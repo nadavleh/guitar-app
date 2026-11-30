@@ -2,7 +2,7 @@
 // Run alone: npm run verify -- intervals
 
 import { TrainingMode, INTERVAL_CHOICES, intervalTargetMidi, INTERVAL_DEGREES, intervalDegreeSemitones, intervalDegreeLabel, diatonicIntervalSemitones, diatonicIntervalAnswerSet, intervalRefFor, intervalBoxSteps, intervalStepLabel, intervalStepSemitones, intervalStepAnswerSet, intervalStepMode, intervalChoiceFor, IntervalDirection, randomOtherKey, drawAvoiding, melodyNotes, melodyContains, melodyNotesAnchored, INTERVAL_SONGS_ASCENDING, INTERVAL_SONGS_DESCENDING,
-  IntervalMiss, encodeIntervalMisses, decodeIntervalMisses, appendIntervalMiss, intervalMissStats, INTERVAL_MISSES_MAX_KEPT } from "../../src/theory";
+  IntervalMiss, encodeIntervalMisses, decodeIntervalMisses, appendIntervalMiss, intervalMissStats, weightedIntervalMissPick, INTERVAL_MISSES_MAX_KEPT } from "../../src/theory";
 import { check } from "./harness";
 
 export function run(): void {
@@ -85,6 +85,10 @@ export function run(): void {
       JSON.stringify([{ asked: 2, ascending: true, guess: 1, tonicMidi: 60, dateMillis: 7 }]));
     check("interval miss stats (= Kotlin)", intervalMissStats(ms).map((r) => `${r.asked}${r.ascending ? "u" : "d"}${r.count}/${r.topGuess}x${r.topGuessCount}`).join() ===
       "4d3/5x2,3u1/4x1,3d1/4x1,7u1/5x1");
+    const st = intervalMissStats(ms);
+    check("only-my-misses weighted draw (= Kotlin)",
+      [0, 0.49, 0.5, 0.7, 0.99].map((r) => { const p = weightedIntervalMissPick(st, r)!; return `${p.asked}${p.ascending ? "u" : "d"}`; }).join() === "4d,4d,3u,3d,7u"
+      && weightedIntervalMissPick([], 0.3) === null);
     let list: IntervalMiss[] = [];
     for (let i = 0; i < INTERVAL_MISSES_MAX_KEPT + 3; i++) list = appendIntervalMiss(list, { asked: 1, ascending: true, guess: 2, tonicMidi: 60, dateMillis: i });
     check("interval misses keep only the newest", list.length === INTERVAL_MISSES_MAX_KEPT && list[0].dateMillis === 3);

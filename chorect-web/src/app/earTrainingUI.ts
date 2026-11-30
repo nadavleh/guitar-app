@@ -1351,7 +1351,7 @@ export class EarTrainingUI {
     // strip cost ~70px of height for information a text row carries fine. ----
     parent.appendChild(this.challengeScoreRow(
       `Q ${ear.challengeIndex + 1}/${ear.challengeTotal}`,
-      `Score: ${ear.challengeBarScore()} / ${ear.challengeBarTotal()} bars`));
+      `Score: ${ear.challengeScore()} / ${ear.challengeTotal}`));
 
     parent.appendChild(el("div", { class: "v-gap-8" }));
 
@@ -1496,6 +1496,15 @@ export class EarTrainingUI {
         btn(`Restart all ${ear.challengeTotal}`, () => ear.startChallenge()),
       ]));
       pop.appendChild(el("div", { class: "v-gap-8" }));
+      // Voicing mid-challenge: Standard / Shell re-voice THIS question at once;
+      // Mix also changes chord types, so it waits for the next question.
+      pop.appendChild(labelSm("Voicing"));
+      pop.appendChild(chipsRow([
+        chip("Standard", !ear.earShellVoicing && !ear.earMixAll, () => { ear.setEarVoicing(0); this.rerender(); }),
+        chip("Shell", ear.earShellVoicing && !ear.earMixAll, () => { ear.setEarVoicing(1); this.rerender(); }),
+        chip("Mix (next Q)", ear.earMixAll, () => { ear.setEarVoicing(2); this.rerender(); }),
+      ]));
+      pop.appendChild(el("div", { class: "v-gap-8" }));
       pop.appendChild(labelSm("Drawn from  (tap to change — applies to the next question)"));
       pop.appendChild(this.challengeSourceRow());
       pop.appendChild(this.generatorSummaryCard(() => this.openSettingsSheet()));
@@ -1566,11 +1575,13 @@ export class EarTrainingUI {
 
   private challengeDone(parent: HTMLElement): void {
     const ear = this.ear, s = this.state;
-    const score = ear.challengeBarScore(), total = ear.challengeBarTotal(), dur = ear.challengeDurationMs;
+    const score = ear.challengeScore(), total = ear.challengeTotal, dur = ear.challengeDurationMs;
+    // Only runs on the same scale: older progression runs were scored in bars (/40).
+    const sameScale = s.challengeScores.filter((h) => (h.kind ?? "progression") === "progression" && h.total === total);
     const card = el("div", { class: "et-card", style: `background:${BG_PRIMARY};padding:20px;text-align:center` });
     card.appendChild(el("div", { style: "font-weight:600" }, ["Challenge complete!"]));
     card.appendChild(el("div", { class: "et-score-big", style: "margin:6px 0" }, [`${score} / ${total}`]));
-    card.appendChild(el("div", { class: "et-muted" }, [`bars correct  ·  ${formatDuration(dur)}`]));
+    card.appendChild(el("div", { class: "et-muted" }, [`progressions right  ·  ${formatDuration(dur)}`]));
     // per-question dots
     const dots = el("div", { class: "chip-row", style: "justify-content:center;margin:12px 0" });
     ear.challengeAnswers.forEach((a, i) => {
@@ -1580,9 +1591,9 @@ export class EarTrainingUI {
     card.appendChild(dots);
 
     // high-score table (merge this run in case persistence hasn't flushed)
-    const merged: ChallengeScore[] = s.challengeScores.some((h) => h.score === score && h.durationMs === dur)
-      ? s.challengeScores.slice()
-      : [...s.challengeScores, { score, total, durationMs: dur, dateMillis: Date.now() }].sort(CHALLENGE_SCORE_ORDER);
+    const merged: ChallengeScore[] = sameScale.some((h) => h.score === score && h.durationMs === dur)
+      ? sameScale.slice()
+      : [...sameScale, { score, total, durationMs: dur, dateMillis: Date.now() }].sort(CHALLENGE_SCORE_ORDER);
     if (merged.length) {
       card.appendChild(el("div", { class: "divider-line" }));
       card.appendChild(el("div", { style: "font-weight:600" }, ["High scores"]));
@@ -2028,6 +2039,11 @@ export class EarTrainingUI {
    *  ⚙ overlay, so a running drill can be re-tuned without quitting it. */
   private intervalSettings(parent: HTMLElement, keyName: string): void {
     const ear = this.ear;
+    // Only my misses: ask just the intervals you got wrong (Drill tab lists them).
+    const missN = ear.intervalMissCount;
+    parent.appendChild(switchRow("Only my misses",
+      missN > 0 ? `${missN} saved — most-missed asked most (Drill tab lists them)` : "No misses saved yet — the normal draw is used",
+      ear.intervalFromMisses, (v) => ear.setIntervalFromMisses(v)));
     parent.appendChild(labelSm("Draw from"));
     parent.appendChild(chipsRow([
       chip("Scale degrees", ear.intervalSource === IntervalSource.Diatonic, () => ear.setIntervalSource(IntervalSource.Diatonic)),
@@ -2104,7 +2120,6 @@ export class EarTrainingUI {
         btn("Start challenge ▶", () => ear.startIntervalChallenge(), "btn primary"),
         btn("♪ Song refs", openRefs),
       ]));
-      this.intervalMissesCard(parent);
       this.intervalSettings(parent, keyName);
       return;
     }
@@ -2191,7 +2206,7 @@ export class EarTrainingUI {
     const stats = intervalMissStats(misses);
     const rows: HTMLElement[] = [
       el("div", { class: "row", style: "align-items:center" }, [
-        el("div", { style: "font-weight:700;flex:1" }, [`Your interval misses (${misses.length})`]),
+        el("div", { style: "font-weight:700;flex:1" }, [`Intervals — your misses (${misses.length})`]),
         btn("Clear", () => { this.state.clearIntervalMisses(); this.rerender(); }, "btn text"),
       ]),
     ];
@@ -2208,6 +2223,7 @@ export class EarTrainingUI {
       rows.push(btn(this.intervalMissesShowAll ? "Show fewer" : `Show all ${stats.length}`,
         () => { this.intervalMissesShowAll = !this.intervalMissesShowAll; this.rerender(); }, "btn text"));
     }
+    rows.push(el("div", { class: "et-muted", style: "font-size:12px" }, ['Drill them: Intervals → settings → "Only my misses".']));
     parent.appendChild(el("div", { class: "et-card", style: "margin-top:12px" }, rows));
   }
 
@@ -2220,6 +2236,7 @@ export class EarTrainingUI {
       .filter((e) => e.prog !== null)
       .sort((a, b) => b.count - a.count);
 
+    parent.appendChild(el("div", { style: "font-weight:700" }, ["Progressions"]));
     parent.appendChild(el("div", { class: "et-muted", style: "margin-bottom:8px" }, [
       "Progressions you've missed in the Progression Challenge, most-missed first. Loop one to drill it by ear — it replays the EXACT rendition you missed (same key, same octaves), and you can still override each chord's voicing to isolate the sound you keep missing.",
     ]));
@@ -2229,7 +2246,6 @@ export class EarTrainingUI {
         el("div", { style: "font-weight:700" }, ["No mistakes tracked yet."]),
         el("div", { class: "et-muted", style: "margin-top:4px" }, ["Finish a Progression Challenge; any progression you get wrong lands here to drill."]),
       ]));
-      return;
     }
 
     for (const e of entries) {
@@ -2251,6 +2267,9 @@ export class EarTrainingUI {
       if (drilling) row.appendChild(this.drillControls());
       parent.appendChild(row);
     }
+    // Interval misses live here too (moved off the Intervals page). Drill them with
+    // Intervals → settings → "Only my misses".
+    this.intervalMissesCard(parent);
   }
 
   // ======================================================================================

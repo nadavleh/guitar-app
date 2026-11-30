@@ -1150,4 +1150,14 @@ object IntervalMisses {
                 .sortedWith(compareByDescending<Map.Entry<Int, Int>> { it.value }.thenBy { it.key }).first()
             IntervalMissStat(k.first, k.second, ms.size, top.key, top.value)
         }.sortedWith(compareByDescending<IntervalMissStat> { it.count }.thenBy { it.asked }.thenByDescending { it.ascending })
+
+    /** The "only my misses" draw: one row of [stats], weighted by its miss count (missed 3×
+     *  = three times as likely). [r] is a uniform number in [0, 1). Null when empty. */
+    fun weightedPick(stats: List<IntervalMissStat>, r: Double): IntervalMissStat? {
+        val total = stats.sumOf { it.count }
+        if (total <= 0) return null
+        var x = (r * total).toInt().coerceIn(0, total - 1)
+        for (st in stats) { if (x < st.count) return st; x -= st.count }
+        return stats.last()
+    }
 }

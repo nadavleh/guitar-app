@@ -883,6 +883,13 @@ class EarTrainingTest {
             IntervalMissStat(3, false, 1, 4, 1), IntervalMissStat(7, true, 1, 5, 1)), s)
     }
 
+    @Test fun `only-my-misses draw is weighted by miss count`() {
+        val s = IntervalMisses.stats(sampleMisses)   // counts 3,1,1,1
+        val pick = { r: Double -> IntervalMisses.weightedPick(s, r)!!.let { "${it.asked}${if (it.ascending) "u" else "d"}" } }
+        assertEquals(listOf("4d", "4d", "3u", "3d", "7u"), listOf(0.0, 0.49, 0.5, 0.7, 0.99).map(pick))
+        assertEquals(null, IntervalMisses.weightedPick(emptyList(), 0.3))
+    }
+
     @Test fun `interval misses keep only the newest`() {
         var list = emptyList<IntervalMiss>()
         for (i in 0 until IntervalMisses.MAX_KEPT + 3) list = IntervalMisses.append(list, IntervalMiss(1, true, 2, 60, i.toLong()))

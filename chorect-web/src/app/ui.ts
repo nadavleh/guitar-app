@@ -207,8 +207,11 @@ export class App {
       onProgressionMistakeTake: (k, enc) => state.setProgressionMistakeTake(k, enc),
       progressionMistakeTakeProvider: (k) => state.progressionMistakeTakes[k] ?? null,
       onIntervalMiss: (m) => state.recordIntervalMiss(m),
+      intervalMissesProvider: () => state.intervalMisses,
       speak,
     });
+    // Remember the last-chosen ear-training settings (saved after every render).
+    if (state.earSettings) this.ear.importSettings(state.earSettings);
     this.loop = new LoopState({
       audio: state.audio,
       tuningProvider: () => state.liveTuning,
@@ -606,6 +609,9 @@ export class App {
     else document.documentElement.dataset.accent = this.state.accent;
     try {
       this.renderInner();
+      // Every settings change ends in a render, so this catches them all; it writes only
+      // when something actually changed.
+      this.state.setEarSettings(this.ear.exportSettings());
     } finally {
       this.rendering = false;
     }

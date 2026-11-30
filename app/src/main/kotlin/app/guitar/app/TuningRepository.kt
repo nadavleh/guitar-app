@@ -403,6 +403,15 @@ class TuningRepository(private val context: Context) {
         }
     }
 
+    // ---------- Ear-training settings (EarTrainingState.exportSettings) ----------
+
+    private val keyEarSettings = stringPreferencesKey("ear_settings")
+    /** The last ear-training settings, "key=value" lines; "" before anything was saved. */
+    val earSettings: Flow<String> = context.tuningDataStore.data.map { prefs -> prefs[keyEarSettings] ?: "" }
+    suspend fun setEarSettings(raw: String) {
+        context.tuningDataStore.edit { prefs -> prefs[keyEarSettings] = raw }
+    }
+
     // ---------- Missed-progression TAKES (the rendition actually heard) ----------
 
     private val keyProgMistakeTakes = stringPreferencesKey("progression_mistake_takes")

@@ -16,7 +16,7 @@ import { WebAudioEngine, Timbre, Timbres, midiToFreqA4, SampleBank } from "../au
 
 export const DISPLAY_FRETS = 14;
 /** App version shown beside the header wordmark. Keep in sync with package.json on release. */
-export const APP_VERSION = "2.101.0";
+export const APP_VERSION = "2.102.0";
 const MIDI_MIN = 28; // E1
 const MIDI_MAX = 84; // C6
 
@@ -131,6 +131,8 @@ interface Persisted {
   progressionMistakeTakes?: Record<string, string>;
   /** Interval-challenge misses, IntervalMisses-encoded (same rows as Android's DataStore). */
   intervalMisses?: string;
+  /** Last ear-training settings (EarTrainingState.exportSettings "key=value" lines). */
+  earSettings?: string;
   drumPatterns: Record<string, string>;
   drumBlocks: Record<string, string>;
   drumTrackPresets: Record<string, string>;
@@ -224,6 +226,8 @@ export class AppState {
   progressionMistakeTakes: Record<string, string> = {};
   /** Saved interval-challenge misses (exact renditions), oldest first. */
   intervalMisses: IntervalMiss[] = [];
+  /** Last ear-training settings, restored on launch (EarTrainingState.importSettings). */
+  earSettings = "";
   /** Saved drum beats: name Ã¢â€ â€™ encoded PercussionPattern string (insertion order). */
   drumPatterns = new Map<string, string>();
   /** Saved drum BLOCKS (phrase sequences), name -> DrumBlock.encode(). */
@@ -323,6 +327,7 @@ export class AppState {
         for (const [k, v] of Object.entries(p.progressionMistakeTakes)) if (typeof v === "string" && v) this.progressionMistakeTakes[k] = v;
       }
       if (typeof p.intervalMisses === "string") this.intervalMisses = decodeIntervalMisses(p.intervalMisses);
+      if (typeof p.earSettings === "string") this.earSettings = p.earSettings;
       if (p.drumPatterns) for (const [name, enc] of Object.entries(p.drumPatterns)) this.drumPatterns.set(name, enc);
       if (p.drumBlocks) for (const [name, enc] of Object.entries(p.drumBlocks)) this.drumBlocks.set(name, enc);
       if (p.drumTrackPresets) for (const [name, enc] of Object.entries(p.drumTrackPresets)) this.drumTrackPresets.set(name, enc);
@@ -371,6 +376,7 @@ export class AppState {
       progressionMistakes: this.progressionMistakes,
       progressionMistakeTakes: this.progressionMistakeTakes,
       intervalMisses: encodeIntervalMisses(this.intervalMisses),
+      earSettings: this.earSettings,
       drumPatterns: Object.fromEntries(this.drumPatterns),
       drumBlocks: Object.fromEntries(this.drumBlocks),
       drumTrackPresets: Object.fromEntries(this.drumTrackPresets),
@@ -405,6 +411,14 @@ export class AppState {
   }
   clearChallengeScoresOfKind(kind: string): void {
     this.commit(() => { this.challengeScores = this.challengeScores.filter((s) => (s.kind ?? "progression") !== kind); });
+  }
+
+  /** Remember the ear-training settings. Saves only on a real change and never re-renders
+   *  (ui.ts calls this from inside render). */
+  setEarSettings(raw: string): void {
+    if (raw === this.earSettings) return;
+    this.earSettings = raw;
+    this.save();
   }
 
   /** Save one interval-challenge miss (only the newest INTERVAL_MISSES_MAX_KEPT are kept). */

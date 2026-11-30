@@ -940,6 +940,17 @@ export function intervalMissStats(list: IntervalMiss[]): IntervalMissStat[] {
   return rows.sort((a, b) => b.count - a.count || a.asked - b.asked || Number(b.ascending) - Number(a.ascending));
 }
 
+/** The "only my misses" draw: one row of `stats`, weighted by its miss count (missed 3× =
+ *  three times as likely). `r` is uniform in [0, 1). Null when empty.
+ *  Mirror of Kotlin IntervalMisses.weightedPick. */
+export function weightedIntervalMissPick(stats: IntervalMissStat[], r: number): IntervalMissStat | null {
+  const total = stats.reduce((a, s) => a + s.count, 0);
+  if (total <= 0) return null;
+  let x = Math.min(Math.max(Math.floor(r * total), 0), total - 1);
+  for (const st of stats) { if (x < st.count) return st; x -= st.count; }
+  return stats[stats.length - 1];
+}
+
 /** A random key other than `previous`, so consecutive questions never share a key.
  *  Mirror of Kotlin IntervalTrainer.randomOtherKey. */
 export function randomOtherKey(previous: PitchClass, rng: Rng = defaultRng): PitchClass {

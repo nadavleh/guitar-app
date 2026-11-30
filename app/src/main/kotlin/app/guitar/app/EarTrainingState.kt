@@ -16,6 +16,7 @@ import app.guitar.theory.EarTraining
 import app.guitar.theory.IntervalChoice
 import app.guitar.theory.IntervalDirection
 import app.guitar.theory.IntervalMiss
+import app.guitar.theory.IntervalMisses
 import app.guitar.theory.IntervalSongs
 import app.guitar.theory.IntervalSource
 import app.guitar.theory.IntervalTrainer
@@ -78,6 +79,8 @@ class EarTrainingState(
     /** Called once per wrongly-answered interval question (on Next / finish / quit), with
      *  the exact rendition heard — saved on the device for the misses list. */
     private val onIntervalMiss: (IntervalMiss) -> Unit = { },
+    /** Snapshot of every saved interval miss — the pool the "Only my misses" draw uses. */
+    private val intervalMissesProvider: () -> List<IntervalMiss> = { emptyList() },
     /** Speaks a chord label aloud in car mode at a 0..1 volume (see `Speaker`), or does
      *  nothing on a device with no TTS engine. An EMPTY string means "stop talking now".
      *  Injected rather than constructed here so this class stays Context-free. */
@@ -101,6 +104,22 @@ class EarTrainingState(
     /** Include the harmonic-minor progressions (major V / V7 → i cadences) in the minor
      *  generator pool + library. Default on. When off, minor uses only the natural-minor set. */
     var earHarmonicMinor by mutableStateOf(true)
+
+    /** Voicing pick usable mid-challenge: 0 Standard, 1 Shell, 2 Mix all. Standard / Shell
+     *  re-voice the current progression at once (same chords, so the answers stay valid).
+     *  Mix also randomizes chord types, so during a challenge it applies from the next
+     *  question; outside one it re-resolves the current progression too. */
+    fun setEarVoicing(choice: Int) {
+        when (choice) {
+            0 -> { earShellVoicing = false; earMixAll = false }
+            1 -> { earShellVoicing = true; earMixAll = false }
+            else -> {
+                earMixAll = true
+                if (!challengeActive) reresolveCurrent()
+            }
+        }
+        ensureProgShapes()
+    }
 
     /** Voicing style for the next chord, honoring shell / mix settings. */
     private fun earStyle(): VoicingStyle = when {
@@ -641,8 +660,8 @@ class EarTrainingState(
         get() { challengeMarkTick; return challengeIndex in challengeMistakesRecorded }
 
     /** "Mark wrong": put the current progression on the Drill list even though every box
-     *  ends up correct — for when it took several tries to get there. The score is not
-     *  touched; only the mistake tracking (count + exact take). Diatonic only, like misses. */
+     *  ends up correct — for when it took several tries to get there. It also costs the
+     *  question its point in [challengeScore]. Diatonic only, like misses. */
     fun markCurrentChallengeWrong() {
         if (specialProgMode || !challengeActive) return
         val i = challengeIndex
@@ -1018,7 +1037,7 @@ class EarTrainingState(
             challengeIndex = challengeTotal
             challengeDurationMs = System.currentTimeMillis() - challengeStartMs
             stopLoop()
-            onProgressionChallengeComplete(challengeBarScore, challengeBarTotal, challengeDurationMs)
+            onProgressionChallengeComplete(challengeScore, challengeTotal, challengeDurationMs)
             return
         }
         val next = challengeIndex + 1
@@ -1041,10 +1060,14 @@ class EarTrainingState(
         stopLoop()
     }
 
-    /** Partial-credit score: total correctly-identified bars across all questions. */
-    val challengeBarScore: Int get() = challengeBarsCorrect.sum()
-    /** Maximum possible bar score (4 bars × every question). */
-    val challengeBarTotal: Int get() = challengeTotal * 4
+    /** Score = progressions right out of [challengeTotal]. A progression scores only when
+     *  every bar is right AND it was not sent to the Drill list ("Mark wrong" counts as a
+     *  miss — it took several tries). Bars no longer score on their own. */
+    val challengeScore: Int
+        get() {
+            challengeMarkTick
+            return challengeAnswers.indices.count { challengeAnswers[it] == true && it !in challengeMistakesRecorded }
+        }
 
     // ---- #8/#9: gamified per-bar answering ----
 
@@ -2547,9 +2570,19 @@ class EarTrainingState(
         if (next.intersect(intervalBoxSteps.toSet()).isNotEmpty()) intervalSteps = next
     }
 
-    /** The answer chips: every chromatic interval, or only what the diatonic draw can produce. */
+    /** Draw questions ONLY from the saved interval misses (weighted most-missed first),
+     *  in the direction each was missed. Falls back to the normal draw while there are none. */
+    var intervalFromMisses by mutableStateOf(false)
+    /** How many interval misses are saved (for the toggle's label). */
+    val intervalMissCount: Int get() = intervalMissesProvider().size
+    /** The misses draw is live: the toggle is on AND there is something to draw. */
+    private val intervalMissDrawActive: Boolean
+        get() = intervalFromMisses && intervalMissesProvider().isNotEmpty()
+
+    /** The answer chips: every chromatic interval, or only what the diatonic draw can produce.
+     *  The misses draw can ask any interval, so it offers the full chromatic set. */
     fun intervalAnswerChoices(): List<IntervalChoice> =
-        if (intervalSource == IntervalSource.Chromatic)
+        if (intervalSource == IntervalSource.Chromatic || intervalMissDrawActive)
             IntervalTrainer.INTERVALS.filter { intervalIncludeUnison || it.semitones > 0 }
         else IntervalTrainer.stepAnswerSet(intervalActiveSteps, intervalDirection)
             .map { IntervalTrainer.choiceFor(it) }
@@ -2735,7 +2768,14 @@ class EarTrainingState(
         val oldKey = intervalKey
         val oldMode = intervalKeyMode
         if (intervalRandomKey) intervalKey = IntervalTrainer.randomOtherKey(intervalKey, rng)
+        val missStats = if (intervalFromMisses) IntervalMisses.stats(intervalMissesProvider()) else emptyList()
         val d = IntervalTrainer.drawAvoiding(lastIntervalSemitones, { it.semitones }) {
+            IntervalMisses.weightedPick(missStats, rng.nextDouble())?.let { m ->
+                // Diatonic keeps the key's scale step (so Both still picks major/minor);
+                // stepSemitones is its own inverse.
+                val step = if (intervalSource == IntervalSource.Diatonic) IntervalTrainer.stepSemitones(m.asked, m.ascending) else null
+                return@drawAvoiding IntervalDraw(m.ascending, m.asked, step)
+            }
             val up = when (intervalDirection) {
                 IntervalDirection.Ascending -> true
                 IntervalDirection.Descending -> false
@@ -2904,6 +2944,82 @@ class EarTrainingState(
         if (midis.isEmpty()) return
         audio.chokeChords()      // one chord at a time — see playEarChord
         audio.playChord(midis, strumDelayMillis = strumProvider(), sustainMillis = sustainMs, timbre = Timbre.Clarity)
+    }
+
+    // ---------- Saved settings (restored on launch) ----------
+
+    /**
+     * Every user-chosen ear-training setting as "key=value" lines — voicing, chord type,
+     * generator, tempo, interval options, toggles. Reading it inside a snapshotFlow makes
+     * any change observable, so AppState saves on change. Questions, scores and other
+     * per-run state are deliberately NOT here. Mirror of web EarTrainingState.exportSettings.
+     */
+    fun exportSettings(): String {
+        fun strSet(v: Set<String>) = v.joinToString("|") { "~$it" }
+        val m = linkedMapOf(
+            "shell" to earShellVoicing, "mix" to earMixAll, "harmMinor" to earHarmonicMinor,
+            "incMajor" to includeMajor, "incMinor" to includeMinor, "fret" to showFretboard,
+            "boostTonic" to earBoostTonic, "follow" to challengeFollowPlayhead,
+            "showAnsMiss" to challengeShowAnswerOnMiss, "kbMinor" to keyboardMinor,
+            "flMajor" to flavorIncludeMajor, "flMinor" to flavorIncludeMinor, "flFret" to flavorShowFretboard,
+            "refChords" to degreeRefChords, "carAuto" to carAutoAdvance, "carSpeak" to carSpeakChords,
+            "invFret" to invShowFretboard, "adFret" to adShowFretboard,
+            "ivCadence" to intervalCadence, "ivUnison" to intervalIncludeUnison, "ivBoth" to intervalBoth,
+            "ivFret" to intervalShowFretboard, "ivMisses" to intervalFromMisses, "ivHarm" to intervalHarmonic,
+            "ivRandKey" to intervalRandomKey, "adv" to advancedMode, "circle" to circleMode,
+            "iii" to iiiFocusMode, "t6" to third6FocusMode,
+        ).mapValues { if (it.value) "1" else "0" }.toMutableMap()
+        m["bpm"] = progBpm.toString()
+        m["carVol"] = carSpeechVolume.toString()
+        m["level"] = chordTypeLevel.name
+        m["tab"] = progSubMode.name
+        m["source"] = challengeSource.name
+        m["ivDir"] = intervalDirection.name
+        m["ivSource"] = intervalSource.name
+        m["ivMode"] = intervalMode.name
+        m["advCat"] = advCategory
+        m["fixedKey"] = fixedKey?.value?.toString() ?: ""
+        m["flAllowed"] = strSet(flavorAllowed)
+        m["invAllowed"] = strSet(invAllowed)
+        m["adAllowed"] = strSet(augDimAllowed)
+        m["ivSteps"] = intervalSteps.sorted().joinToString(",")
+        return m.entries.joinToString("\n") { "${it.key}=${it.value}" }
+    }
+
+    private fun <E : Enum<E>> enumNamed(name: String?, values: Array<E>): E? = values.firstOrNull { it.name == name }
+
+    /** Restore [exportSettings] output. Unknown keys and bad values are ignored (each
+     *  field keeps its default), so an older or newer saved string never breaks launch. */
+    fun importSettings(raw: String) {
+        val m = raw.split("\n").mapNotNull { l -> l.indexOf('=').takeIf { it > 0 }?.let { l.substring(0, it) to l.substring(it + 1) } }.toMap()
+        fun bool(k: String, apply: (Boolean) -> Unit) { when (m[k]) { "1" -> apply(true); "0" -> apply(false) } }
+        fun strSet(k: String): Set<String>? = m[k]?.takeIf { it.isNotEmpty() }?.split("|")?.map { it.removePrefix("~") }?.toSet()
+        bool("shell") { earShellVoicing = it }; bool("mix") { earMixAll = it }; bool("harmMinor") { earHarmonicMinor = it }
+        bool("incMajor") { includeMajor = it }; bool("incMinor") { includeMinor = it }; bool("fret") { showFretboard = it }
+        bool("boostTonic") { earBoostTonic = it }; bool("follow") { challengeFollowPlayhead = it }
+        bool("showAnsMiss") { challengeShowAnswerOnMiss = it }; bool("kbMinor") { keyboardMinor = it }
+        bool("flMajor") { flavorIncludeMajor = it }; bool("flMinor") { flavorIncludeMinor = it }; bool("flFret") { flavorShowFretboard = it }
+        bool("refChords") { degreeRefChords = it }; bool("carAuto") { carAutoAdvance = it }; bool("carSpeak") { carSpeakChords = it }
+        bool("invFret") { invShowFretboard = it }; bool("adFret") { adShowFretboard = it }
+        bool("ivCadence") { intervalCadence = it }; bool("ivUnison") { intervalIncludeUnison = it }; bool("ivBoth") { intervalBoth = it }
+        bool("ivFret") { intervalShowFretboard = it }; bool("ivMisses") { intervalFromMisses = it }; bool("ivHarm") { intervalHarmonic = it }
+        bool("ivRandKey") { intervalRandomKey = it }; bool("adv") { advancedMode = it }; bool("circle") { circleMode = it }
+        bool("iii") { iiiFocusMode = it }; bool("t6") { third6FocusMode = it }
+        m["bpm"]?.toIntOrNull()?.takeIf { it in 40..220 }?.let { progBpm = it }
+        m["carVol"]?.toFloatOrNull()?.takeIf { it in 0f..1f }?.let { carSpeechVolume = it }
+        enumNamed(m["level"], ChordTypeLevel.entries.toTypedArray())?.let { chordTypeLevel = it }
+        enumNamed(m["tab"], EarSubMode.entries.toTypedArray())?.let { switchTab(it) }
+        enumNamed(m["source"], ChallengeSource.entries.toTypedArray())?.let { challengeSource = it }
+        enumNamed(m["ivDir"], IntervalDirection.entries.toTypedArray())?.let { intervalDirection = it }
+        enumNamed(m["ivSource"], IntervalSource.entries.toTypedArray())?.let { intervalSource = it }
+        enumNamed(m["ivMode"], TrainingMode.entries.toTypedArray())?.let { intervalMode = it }
+        m["advCat"]?.takeIf { it in setOf("advanced", "sus", "advanced2") }?.let { advCategory = it }
+        m["fixedKey"]?.let { fixedKey = it.toIntOrNull()?.takeIf { v -> v in 0..11 }?.let { v -> PitchClass(v) } }
+        strSet("flAllowed")?.let { flavorAllowed = it }
+        strSet("invAllowed")?.let { invAllowed = it }
+        strSet("adAllowed")?.let { augDimAllowed = it }
+        m["ivSteps"]?.split(",")?.mapNotNull { it.toIntOrNull()?.takeIf { v -> v in 0..12 } }?.toSet()
+            ?.takeIf { it.isNotEmpty() }?.let { intervalSteps = it }
     }
 
     fun release() {

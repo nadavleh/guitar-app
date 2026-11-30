@@ -386,6 +386,32 @@ private fun ChallengeModeFold(state: AppState, ear: EarTrainingState) {
                         }
                     }
                     Spacer(Modifier.height(8.dp))
+                    // Voicing mid-challenge: Standard / Shell re-voice THIS question at once;
+                    // Mix also changes chord types, so it waits for the next question.
+                    Text(
+                        "Voicing",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 4.dp, bottom = 4.dp),
+                    )
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FilterChip(
+                            selected = !ear.earShellVoicing && !ear.earMixAll,
+                            onClick = { ear.setEarVoicing(0) },
+                            label = { Text("Standard") },
+                        )
+                        FilterChip(
+                            selected = ear.earShellVoicing && !ear.earMixAll,
+                            onClick = { ear.setEarVoicing(1) },
+                            label = { Text("Shell") },
+                        )
+                        FilterChip(
+                            selected = ear.earMixAll,
+                            onClick = { ear.setEarVoicing(2) },
+                            label = { Text("Mix (next Q)") },
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
                     Text(
                         "Drawn from  (tap to change — applies to the next question)",
                         style = MaterialTheme.typography.labelSmall,
@@ -1575,11 +1601,12 @@ private fun ProgressionChallengeView(state: AppState, ear: EarTrainingState) {
         if (ear.challengeIndex >= ear.challengeTotal) {
             val highScores by state.challengeScores.collectAsState(initial = emptyList())
             ChallengeDoneCard(
-                score = ear.challengeBarScore,
-                total = ear.challengeBarTotal,
+                score = ear.challengeScore,
+                total = ear.challengeTotal,
                 durationMs = ear.challengeDurationMs,
                 answers = ear.challengeAnswers,
-                highScores = highScores,
+                // Only runs on the same scale: older progression runs were scored in bars (/40).
+                highScores = highScores.filter { it.kind == "progression" && it.total == ear.challengeTotal },
                 onRestart = { ear.startChallenge() },
                 onExit = { ear.exitChallenge() },
             )
@@ -1597,7 +1624,7 @@ private fun ProgressionChallengeView(state: AppState, ear: EarTrainingState) {
                 modifier = Modifier.weight(1f),
             )
             Text(
-                "Score: ${ear.challengeBarScore} / ${ear.challengeBarTotal} bars",
+                "Score: ${ear.challengeScore} / ${ear.challengeTotal}",
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.primary,
             )
@@ -2055,7 +2082,7 @@ private fun ChallengeDoneCard(
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
             )
             Text(
-                "bars correct  ·  ${formatDuration(durationMs)}",
+                "progressions right  ·  ${formatDuration(durationMs)}",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
             )
@@ -2650,6 +2677,18 @@ private fun IntervalGuessChips(ear: EarTrainingState) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun IntervalSettings(ear: EarTrainingState, keyName: String) {
+    // Only my misses: ask just the intervals you got wrong (Drill tab lists them).
+    val missN = ear.intervalMissCount
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.weight(1f)) {
+            Text("Only my misses", style = MaterialTheme.typography.bodyMedium)
+            Text(if (missN > 0) "$missN saved — most-missed asked most (Drill tab lists them)"
+                 else "No misses saved yet — the normal draw is used",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Switch(checked = ear.intervalFromMisses, onCheckedChange = { ear.intervalFromMisses = it })
+    }
+    Spacer(Modifier.height(8.dp))
     Text("Draw from", style = MaterialTheme.typography.labelMedium)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         FilterChip(selected = ear.intervalSource == IntervalSource.Diatonic,
@@ -2767,7 +2806,7 @@ private fun IntervalMissesCard(state: AppState) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Your interval misses (${misses.size})", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text("Intervals — your misses (${misses.size})", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 TextButton(onClick = { state.clearIntervalMisses() }) { Text("Clear") }
             }
             for (r in if (showAll) stats else stats.take(6)) {
@@ -2784,6 +2823,8 @@ private fun IntervalMissesCard(state: AppState) {
             if (stats.size > 6) TextButton(onClick = { showAll = !showAll }) {
                 Text(if (showAll) "Show fewer" else "Show all ${stats.size}")
             }
+            Text("Drill them: Intervals → settings → \"Only my misses\".",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -2840,7 +2881,6 @@ private fun IntervalsView(state: AppState, ear: EarTrainingState) {
                 Spacer(Modifier.width(8.dp))
                 OutlinedButton(onClick = { refsOpen = true }) { Text("♪ Song refs") }
             }
-            IntervalMissesCard(state)
             Spacer(Modifier.height(12.dp))
             IntervalSettings(ear, keyName)
             Spacer(Modifier.height(20.dp))
@@ -2958,6 +2998,7 @@ private fun DrillView(state: AppState, ear: EarTrainingState) {
         .mapNotNull { e -> app.guitar.theory.EarTraining.progressionFromKey(e.key)?.let { Triple(e.key, e.value, it) } }
         .sortedByDescending { it.second }
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Text("Progressions", fontWeight = FontWeight.Bold)
         Text("Progressions you've missed in the Progression Challenge, most-missed first. Loop one to " +
             "drill it by ear — it replays the EXACT rendition you missed (same key, same octaves), " +
             "and you can still override each chord's voicing to isolate the sound you keep missing.",
@@ -2971,8 +3012,6 @@ private fun DrillView(state: AppState, ear: EarTrainingState) {
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            Spacer(Modifier.height(20.dp))
-            return@Column
         }
         for ((key, count, prog) in entries) {
             val drilling = ear.isDrilling && ear.drillKey == key
@@ -2998,6 +3037,9 @@ private fun DrillView(state: AppState, ear: EarTrainingState) {
                 }
             }
         }
+        // Interval misses live here too (moved off the Intervals page). Drill them with
+        // Intervals → settings → "Only my misses".
+        IntervalMissesCard(state)
         Spacer(Modifier.height(20.dp))
     }
 }

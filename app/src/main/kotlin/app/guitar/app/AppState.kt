@@ -26,6 +26,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -453,6 +456,8 @@ class AppState(
      * instead of regenerating a fresh one. Created lazily on first entry.
      */
     val earTraining: EarTrainingState by lazy {
+        // Start the misses mirror now, so it has loaded before the first question is drawn.
+        val missesWarm = intervalMissesSnapshot
         EarTrainingState(
             audio = audio,
             scope = scope,
@@ -475,14 +480,30 @@ class AppState(
             },
             progressionMistakeTakeProvider = { progKey -> progressionMistakeTakesSnapshot.value[progKey] },
             onIntervalMiss = { m -> scope.launch { repo.recordIntervalMiss(m) } },
+            intervalMissesProvider = { missesWarm.value },
             speak = speak,
-        )
+        ).also { ear ->
+            // Remember the last-chosen settings: restore once, then save on every change.
+            scope.launch {
+                val saved = repo.earSettings.first()
+                if (saved.isNotEmpty()) ear.importSettings(saved)
+                androidx.compose.runtime.snapshotFlow { ear.exportSettings() }
+                    .distinctUntilChanged()
+                    .drop(1)                     // the value just restored needs no write
+                    .collectLatest { delay(400); repo.setEarSettings(it) }   // debounce slider drags
+            }
+        }
     }
 
     /** Eager in-memory mirror of [progressionMistakes], so question generation (which is
      *  synchronous) can read the Drill pool without suspending. */
     private val progressionMistakesSnapshot by lazy {
         repo.progressionMistakes.stateIn(scope, SharingStarted.Eagerly, emptyMap())
+    }
+
+    /** Eager mirror of [TuningRepository.intervalMisses] for the "Only my misses" draw. */
+    private val intervalMissesSnapshot by lazy {
+        repo.intervalMisses.stateIn(scope, SharingStarted.Eagerly, emptyList())
     }
 
     /** Eager mirror of [TuningRepository.progressionMistakeTakes] — the drill looper reads
