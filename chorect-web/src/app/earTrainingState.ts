@@ -2661,16 +2661,14 @@ export class EarTrainingState {
     m.invAllowed = strSet(this.invAllowed);
     m.adAllowed = strSet(this.augDimAllowed);
     m.ivSteps = [...this.intervalSteps].sort((a, b) => a - b).join(",");
-    return Object.entries(m).map(([k, v]) => `${k}=${v}`).join("
-");
+    return Object.entries(m).map(([k, v]) => `${k}=${v}`).join("\n");
   }
 
   /** Restore exportSettings() output. Unknown keys and bad values are ignored (each field
    *  keeps its default), so an older or newer saved string never breaks launch. */
   importSettings(raw: string) {
     const m = new Map<string, string>();
-    for (const l of raw.split("
-")) { const i = l.indexOf("="); if (i > 0) m.set(l.slice(0, i), l.slice(i + 1)); }
+    for (const l of raw.split("\n")) { const i = l.indexOf("="); if (i > 0) m.set(l.slice(0, i), l.slice(i + 1)); }
     const bool = (k: string, apply: (v: boolean) => void) => { const v = m.get(k); if (v === "1") apply(true); else if (v === "0") apply(false); };
     const strSet = (k: string): Set<string> | null => { const v = m.get(k); return v ? new Set(v.split("|").map((x) => x.replace(/^~/, ""))) : null; };
     const oneOf = <T extends string>(k: string, values: readonly T[]): T | null => { const v = m.get(k); return v !== undefined && (values as readonly string[]).includes(v) ? v as T : null; };
