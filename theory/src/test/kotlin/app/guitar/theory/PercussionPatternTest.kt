@@ -525,6 +525,17 @@ class PercussionPatternTest {
         assertEquals(Math.round((8.0 / 3.0) * base), onset(3))      // 4th at 2/3
     }
 
+    @Test fun `Static swing sits at 0, 25, 45, 70 percent at any swing above 0`() {
+        val m = SwingModel.Static
+        val base = PercussionTiming.slotMs(120)   // 125 ms, beat = 500 ms
+        for (pct in listOf(1, 50, 100)) {
+            fun onset(slot: Int) = (0 until slot).sumOf { PercussionTiming.swungSlotMs(it, 120, pct, swingMeter, m) }
+            assertEquals(listOf(0L, 125L, 225L, 350L, 500L), (0..4).map { onset(it) })   // 0, .25, .45, .70, 1
+        }
+        // 0 % stays straight (the slider is still the on/off switch).
+        assertEquals(base, PercussionTiming.swungSlotMs(2, 120, 0, swingMeter, m))
+    }
+
     @Test fun `full Brazilian swing delays the 2nd half as far as it anticipates the 3rd and 4th`() {
         // Brazilian at 100 %: [0, 7/24, 5/12, 2/3] of the beat = slot units [0, 7/6, 5/3, 8/3].
         val m = SwingModel.Brazilian

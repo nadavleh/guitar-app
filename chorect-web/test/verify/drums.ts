@@ -92,6 +92,13 @@ export function run(): void {
     // BRAZILIAN: 2nd delayed half as far as the 3rd & 4th are anticipated → [0, 7/24, 5/12, 2/3].
     const db = [0, 1, 2, 3].map((i) => swungSlotMs(i, 120, 100, M, SwingModel.Brazilian));
     const onsetB = (slot: number) => db.slice(0, slot).reduce((a, b) => a + b, 0);
+    // STATIC: fixed [0, .25, .45, .70] of the beat at any swing > 0; 0 % stays straight.
+    for (const pct of [1, 50, 100]) {
+      const ds = [0, 1, 2, 3].map((i) => swungSlotMs(i, 120, pct, M, SwingModel.Static));
+      const on = (slot: number) => ds.slice(0, slot).reduce((a, b) => a + b, 0);
+      check(`static onsets 0/125/225/350/500 ms at ${pct}% (= Kotlin)`, [0, 1, 2, 3, 4].map(on).join() === "0,125,225,350,500");
+    }
+    check("static at 0% is straight", swungSlotMs(2, 120, 0, M, SwingModel.Static) === base);
     check("brazilian onsets sit at 0, 7/24, 5/12, 2/3 of the beat",
       onsetB(0) === 0 && onsetB(1) === Math.round((7 / 6) * base) &&
       onsetB(2) === Math.round((5 / 3) * base) && onsetB(3) === Math.round((8 / 3) * base) && onsetB(4) === base * 4);

@@ -21,7 +21,7 @@ strictly increasing at every p.
 
 ## Models (played 16th positions, in beat units)
 
-There are exactly three, shown with their live formula in the UI. (History: an
+There are exactly four, shown with their live formula in the UI. (History: an
 earlier draft had V1/V2/V3; V3 was discarded, and V1→**Hemiola**, V2→**Default**.)
 
 **Default** (the app default = former V2) — Hemiola's 2nd/4th shift plus the outer
@@ -42,6 +42,13 @@ diagrams) — 2nd delayed toward 1/3, 3rd and 4th anticipated equally (4th towar
 the anticipation is about double the 2nd's delay:
 ```
 [ 0,  1/4 + q·(1/3−1/4)/2,  1/2 − q·(3/4−2/3),  3/4 − q·(3/4−2/3) ]
+```
+
+**Static** (added 2026-12-04, v2.103.0) — NOT scaled by p: any swing % > 0 plays the
+same fixed positions; 0 % stays straight (so the slider is still the on/off and the
+global-vs-track switch). Values "for now", per Nadav:
+```
+[ 0,  0.25,  0.45,  0.70 ]
 ```
 
 ### As slot-unit offsets δ (what `swingOffset` returns), s = q

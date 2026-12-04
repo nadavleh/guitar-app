@@ -890,8 +890,13 @@ export function swungOnsetMsExact(
  *  • Brazilian: [0, 1/4+q·(1/3−1/4)/2, 1/2−q·(3/4−2/3), 3/4−q·(3/4−2/3)] — 2nd delayed half as far as the 3rd+4th are anticipated
  * swingOffset returns SLOT-unit offsets; the 2nd-16th shift d = q/3 slot (1/12 beat).
  * Default = Default.
+ *  • Static: fixed [0, 1/4, 0.45, 0.70] of the beat at every p > 0 (p = 0 stays straight)
  */
-export enum SwingModel { Default = "default", Hemiola = "hemiola", Brazilian = "brazilian" }
+export enum SwingModel { Default = "default", Hemiola = "hemiola", Brazilian = "brazilian", Static = "static" }
+
+/** SwingModel.Static: the 3rd and 4th 16ths sit at 0.45 / 0.70 of the beat = 0.2 slot early.
+ *  Mirror of Kotlin PercussionTiming.STATIC_EARLY_SLOTS. */
+export const STATIC_EARLY_SLOTS = 0.2;
 
 /** Per-16th onset offset (slot units) added to nominal position [pos] (0..3), given s∈[0,1]. */
 export function swingOffset(pos: number, s: number, model: SwingModel): number {
@@ -899,6 +904,7 @@ export function swingOffset(pos: number, s: number, model: SwingModel): number {
   switch (model) {
     case SwingModel.Hemiola: return pos === 1 ? d : pos === 3 ? -d : 0;
     case SwingModel.Brazilian: return pos === 1 ? d / 2 : pos === 2 || pos === 3 ? -d : 0;
+    case SwingModel.Static: return s <= 0 ? 0 : pos === 2 || pos === 3 ? -STATIC_EARLY_SLOTS : 0;   // p-independent
     default:                 return pos === 0 ? d / 2 : pos === 1 ? d : pos === 3 ? -d / 2 : 0;   // Default
   }
 }
@@ -910,6 +916,7 @@ export const SWING_MODEL_FORMULA: Record<SwingModel, string> = {
   [SwingModel.Default]: "[p(⅓−¼)/2,  ¼+p(⅓−¼),  ½,  ¾−p(¾−⅔)/2]",
   [SwingModel.Hemiola]: "[0,  ¼+p(⅓−¼),  ½,  ¾−p(¾−⅔)]",
   [SwingModel.Brazilian]: "[0,  ¼+p(⅓−¼)/2,  ½−p(¾−⅔),  ¾−p(¾−⅔)]",
+  [SwingModel.Static]: "[0,  ¼,  0.45,  0.70]  (fixed — any swing % > 0)",
 };
 
 /** Exact duration of [slot] in ms — [swungSlotMs] with no rounding at all. Playback

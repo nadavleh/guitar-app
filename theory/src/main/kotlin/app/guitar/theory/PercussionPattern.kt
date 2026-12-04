@@ -955,8 +955,10 @@ private fun parseFlatJsonObject(text: String): Map<String, String>? {
  * (1/3−1/4 = 3/4−2/3 = 1/12 beat = 1/3 of a 16th slot.) [swingOffset] returns the
  * offset in SLOT units: the 2nd-16th shift is d = q/3 slots; halves are d/2. All
  * onsets stay strictly increasing at every p. Default = [Default].
+ *  • [Static]: fixed [0, 1/4, 0.45, 0.70] of the beat, the same at every p > 0 (p = 0 is
+ *    still straight, so the slider keeps working as the on/off and global-vs-track switch).
  */
-enum class SwingModel { Default, Hemiola, Brazilian }
+enum class SwingModel { Default, Hemiola, Brazilian, Static }
 
 /** Human-readable per-16th position formulas (p = swing%/100). The one place to read
  *  "what are the swing models" without inferring from code; in lock-step with
@@ -965,10 +967,15 @@ val SWING_MODEL_FORMULA: Map<SwingModel, String> = mapOf(
     SwingModel.Default to "[p(⅓−¼)/2,  ¼+p(⅓−¼),  ½,  ¾−p(¾−⅔)/2]",
     SwingModel.Hemiola to "[0,  ¼+p(⅓−¼),  ½,  ¾−p(¾−⅔)]",
     SwingModel.Brazilian to "[0,  ¼+p(⅓−¼)/2,  ½−p(¾−⅔),  ¾−p(¾−⅔)]",
+    SwingModel.Static to "[0,  ¼,  0.45,  0.70]  (fixed — any swing % > 0)",
 )
 
 /** Loop timing helpers (kept pure so they're unit-testable on the JVM). */
 object PercussionTiming {
+    /** [SwingModel.Static]: the 3rd and 4th 16ths sit at 0.45 / 0.70 of the beat, i.e.
+     *  0.2 of a slot early each. */
+    const val STATIC_EARLY_SLOTS = 0.2
+
     /** Per-16th onset offset (slot units) added to the nominal position [pos] (0..3),
      *  given normalized swing [s]∈[0,1]. Shared by every consumer of the swing feel.
      *  d = s/3 is the 2nd-16th shift toward the hemiola third (1/12 beat = 1/3 slot). */
@@ -978,6 +985,8 @@ object PercussionTiming {
             SwingModel.Hemiola -> when (pos) { 1 -> d; 3 -> -d; else -> 0.0 }
             SwingModel.Brazilian -> when (pos) { 1 -> d / 2; 2, 3 -> -d; else -> 0.0 }
             SwingModel.Default -> when (pos) { 0 -> d / 2; 1 -> d; 3 -> -d / 2; else -> 0.0 }
+            // 0.45 beat = 1.8 slots, 0.70 beat = 2.8 slots → both 0.2 slot early; p-independent.
+            SwingModel.Static -> if (s <= 0.0) 0.0 else when (pos) { 2, 3 -> -STATIC_EARLY_SLOTS; else -> 0.0 }
         }
     }
 
