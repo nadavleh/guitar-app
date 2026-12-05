@@ -96,6 +96,8 @@ export const INTERVAL_SONGS_ASCENDING: IntervalSongRef[] = [
   asc("P4", "Perfect 4th", 5, "inverts to P5 descending", [
     s("Bridal Chorus (“Here Comes the Bride”)", "Wagner", "The opening leap.",
       "0/2 5/1.5 5/0.5 5/4 0/2 7/1.5 4/0.5 5/4"),
+    s("Imperial March (Darth Vader’s theme)", "John Williams", "The middle section: after the rest, G♯ leaping up to C♯, then sliding down.",
+      "0/1 5/2 4/1.5 3/0.5 2/0.5 1/0.5 2/1"),
     s("Amazing Grace", "traditional", "“A-ma-” — the pickup into the first beat.",
       "0/2 5/4 9/1 5/1 9/4 7/2 5/4 2/2 0/4"),
     s("Auld Lang Syne", "traditional", "“Should auld” — the pickup leap.",
@@ -191,6 +193,8 @@ export const INTERVAL_SONGS_DESCENDING: IntervalSongRef[] = [
   desc("P4", "Perfect 4th", 5, "inverts to P5 ascending", [
     s("Under Pressure", "Queen & David Bowie", "The exposed downward leap in the opening bass riff.",
       "0/1 0/1 0/1 0/1 0/1 0/1 -5/2 0/4 0/1 0/1 0/1 -5/2"),
+    s("Imperial March (Darth Vader’s theme)", "John Williams", "The second phrase: “D D D E♭–B♭” — the high E♭ dropping to B♭.",
+      "0/2 0/2 0/2 1/1.5 -4/0.5 -8/2 -11/1.5 -4/0.5 -7/4"),
     s("Eine kleine Nachtmusik", "Mozart", "The opening: down a fourth, twice.",
       "0/3 -5/1 0/3 -5/1 0/1 -5/1 0/1 4/1 7/4"),
     s("O Come, All Ye Faithful", "traditional", "“come, all” — the drop after the repeated opening note.",
