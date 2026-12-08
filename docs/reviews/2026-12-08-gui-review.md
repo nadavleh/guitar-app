@@ -586,7 +586,13 @@ Effort: S = under a day for one agent on both platforms, M = one to three days, 
 
 Suggested order: 1, 2, then the component files for 3 and 6, then 4 and 5 (the two screens that hurt most), 7, then the structural trio 8–9–10, then the rest. Items 1–7 are independently shippable and do not depend on agreeing the new navigation; 8 onward should wait for the HTML mockup to be approved.
 
-### Open questions for the owner
+### Owner decisions (2026-12-08)
+
+- **Tabs: KEEP user-picked tabs.** Do not build five fixed areas. Use the fallback: 4 picked tabs + More, More sorted into the Neck/Ear/Rhythm/Harmony/Library groups with headers, Settings as a gear in the app bar.
+- **Long-press-to-audition: YES.** Tap answers, long-press plays the chord.
+- **Loops keep playing across screens: YES.** Build the cross-screen mini dock.
+
+### Open questions for the owner (answered above)
 
 - Five fixed areas removes the "pick your own 4 tabs" feature. If that freedom matters more than tidiness, the fallback is: keep 4+More, but sort More into the same four groups with headers and move Settings to a gear in the app bar.
 - Long-press-to-audition on answer keys changes a core habit in the progression challenge; it is specified with a swap option, but it is the one proposal here that could be unwelcome.
