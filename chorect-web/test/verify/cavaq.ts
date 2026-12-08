@@ -8,22 +8,19 @@ import { resolveNamed, parseChord, cavaquinhoVoicingPool } from "../../src/theor
 
 export function run(): void {
 
-  // --- Sou Mais o Samba extended A / B (mirror of CavaqSequencesTest) ---
+  // --- Sou Mais o Samba with sixths (mirror of CavaqSequencesTest) ---
   {
     const syms = (id: string) => resolveNamed(cavaqSequenceById(id)!.prog, 0).map((c) => c.symbol);
-    const a = syms("sou_mais_o_samba_a_ext");
-    const b = syms("sou_mais_o_samba_b_ext");
-    check("cavaq: SoMiSo A extended resolves in C", a.join() === "Dm9,G13,C6add9,A7b9,Dm9,G7b9,C6add9,G7");
-    check("cavaq: SoMiSo B extended resolves in C", b.join() === "C6add9,Dm9,G13,C6,Cdim7,Dm9");
+    const a = syms("sou_mais_o_samba_a_6");
+    const b = syms("sou_mais_o_samba_b_6");
+    check("cavaq: SoMiSo A with sixths resolves in C", a.join() === "Dm,G7,C6,A7,Dm,G7,C6,G7");
+    check("cavaq: SoMiSo B with sixths resolves in C", b.join() === "C6,Dm,G7,C6");
+    check("cavaq: SoMiSo extended pair removed", cavaqSequenceById("sou_mais_o_samba_a_ext") === undefined);
     const pool = (sym: string) => {
       const [r, q] = parseChord(sym)!;
-      return cavaquinhoVoicingPool(r, q, cavaqDgbd, 14).map((s) => s.frets.join());
+      return cavaquinhoVoicingPool(r, q, cavaqDgbd, 14);
     };
-    check("cavaq: every SoMiSo extended chord has a grip", [...a, ...b].every((s) => pool(s).length > 0));
-    check("cavaq: ChatGPT chart grips are in the pool",
-      pool("Dm9").includes("3,2,1,2") && pool("G13").includes("3,2,0,2") &&
-      pool("C6add9").includes("2,2,1,0") && pool("A7b9").includes("5,3,2,2") &&
-      pool("G7b9").includes("3,1,0,0") && pool("C6").includes("2,2,1,2"));
+    check("cavaq: every SoMiSo chord has a grip", [...a, ...b].every((s) => pool(s).length > 0));
   }
 
   // --- Cavaquinho forms (mirror of CavaqFormsTest) ---

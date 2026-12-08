@@ -34,23 +34,25 @@ object CavaqSequences {
         // Quadradinho — the staple I VI7 ii V7 turnaround (C A7 Dm G7).
         seq("quadradinho_maj", "Quadradinho", "Quadradinho", TrainingMode.Major,
             ac(0, "", "I"), ac(9, "7", "VI7"), ac(2, "m", "ii"), ac(7, "7", "V7")),
-        // Sou Mais o Samba, part A — ii V7 I VI7 ii V7 I V7 (Dm G7 C A7 Dm G7 C G7).
-        seq("sou_mais_o_samba_a", "Sou Mais o Samba A", "Sou Mais o Samba A", TrainingMode.Major,
+        // Sou Mais o Samba (Candeia), key of C. Two renditions of each part:
+        //  • Tríades — plain triads; only the dominant-function chords (V7, and VI7 = V/ii)
+        //    carry the 7th, the way roots samba cavaquinho plays it.
+        //  • Com Sexta — the same, with the 6th added on the tonic only (C6): the colloquial
+        //    samba tonic colour. ii stays a plain triad (Dm6 would blur the ii→V7 pull).
+        // Part A — ii V7 I VI7 ii V7 I V7 (Dm G7 C A7 Dm G7 C G7).
+        seq("sou_mais_o_samba_a", "Sou Mais o Samba A (Tríades)", "Sou Mais o Samba A (Triads)", TrainingMode.Major,
             ac(2, "m", "ii"), ac(7, "7", "V7"), ac(0, "", "I"), ac(9, "7", "VI7"),
             ac(2, "m", "ii"), ac(7, "7", "V7"), ac(0, "", "I"), ac(7, "7", "V7")).inKey(PitchClass.C),
-        // Sou Mais o Samba, part B — I ii V7 I (C Dm G7 C).
-        seq("sou_mais_o_samba_b", "Sou Mais o Samba B", "Sou Mais o Samba B", TrainingMode.Major,
+        // Part B — I ii V7 I (C Dm G7 C).
+        seq("sou_mais_o_samba_b", "Sou Mais o Samba B (Tríades)", "Sou Mais o Samba B (Triads)", TrainingMode.Major,
             ac(0, "", "I"), ac(2, "m", "ii"), ac(7, "7", "V7"), ac(0, "", "I")).inKey(PitchClass.C),
-        // Sou Mais o Samba, part A spiced up (extended) — ii9 V13 I6/9 VI7b9 ii9 V7b9 I6/9 V7
-        // (Dm9 G13 C6/9 A7b9 Dm9 G7b9 C6/9 G7), from Nadav's ChatGPT cavaquinho reharmonization.
-        seq("sou_mais_o_samba_a_ext", "Sou Mais o Samba A (Estendido)", "Sou Mais o Samba A (Extended)", TrainingMode.Major,
-            ac(2, "m9", "ii9"), ac(7, "13", "V13"), ac(0, "6add9", "I6/9"), ac(9, "7b9", "VI7b9"),
-            ac(2, "m9", "ii9"), ac(7, "7b9", "V7b9"), ac(0, "6add9", "I6/9"), ac(7, "7", "V7")).inKey(PitchClass.C),
-        // Sou Mais o Samba, part B extended — I6/9 ii9 V13 I6 I°7 ii9
-        // (C6/9 Dm9 G13 C6 Cdim7 Dm9): the C Cdim7 Dm chromatic passing move.
-        seq("sou_mais_o_samba_b_ext", "Sou Mais o Samba B (Estendido)", "Sou Mais o Samba B (Extended)", TrainingMode.Major,
-            ac(0, "6add9", "I6/9"), ac(2, "m9", "ii9"), ac(7, "13", "V13"), ac(0, "6", "I6"),
-            ac(0, "dim7", "I°7"), ac(2, "m9", "ii9")).inKey(PitchClass.C),
+        // Part A with sixths — Dm G7 C6 A7 Dm G7 C6 G7.
+        seq("sou_mais_o_samba_a_6", "Sou Mais o Samba A (Com Sexta)", "Sou Mais o Samba A (Added 6th)", TrainingMode.Major,
+            ac(2, "m", "ii"), ac(7, "7", "V7"), ac(0, "6", "I6"), ac(9, "7", "VI7"),
+            ac(2, "m", "ii"), ac(7, "7", "V7"), ac(0, "6", "I6"), ac(7, "7", "V7")).inKey(PitchClass.C),
+        // Part B with sixths — C6 Dm G7 C6.
+        seq("sou_mais_o_samba_b_6", "Sou Mais o Samba B (Com Sexta)", "Sou Mais o Samba B (Added 6th)", TrainingMode.Major,
+            ac(0, "6", "I6"), ac(2, "m", "ii"), ac(7, "7", "V7"), ac(0, "6", "I6")).inKey(PitchClass.C),
         // Basic minor — i I7 iv V7 (Cm C7 Fm G7).
         seq("basic_min", "Sequência Menor (Básico)", "Basic Minor", TrainingMode.Minor,
             ac(0, "m", "i"), ac(0, "7", "I7"), ac(5, "m", "iv"), ac(7, "7", "V7")),
