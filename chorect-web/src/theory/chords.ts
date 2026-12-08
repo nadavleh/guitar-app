@@ -760,7 +760,7 @@ export function cavaquinhoVoicingPool(
 
 /** A grip a player avoids: three strings barred at one fret and the fourth alone, a full
  *  3 frets lower (C's 2 5 5 5). Mirror of Kotlin isAwkwardBarreStretch. */
-export function isAwkwardBarreStretch(frets: (number | null)[]): boolean {
+export function isAwkwardBarreStretch(frets: readonly (number | null)[]): boolean {
   const f = frets.filter((x): x is number => x !== null);
   if (f.length !== 4 || f.some((x) => x <= 0)) return false;
   const lo = Math.min(...f), hi = Math.max(...f);
