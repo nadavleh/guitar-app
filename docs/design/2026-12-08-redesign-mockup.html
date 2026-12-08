@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chorect — redesign mockup (2026-12-08)</title>
+<style>
+/* ============ page chrome (fixed, independent of app theme) ============ */
+:root{
+  --pg-bg:#0A0D14; --pg-ink:#E9E4D8; --pg-dim:#8A8FA0; --pg-line:#1E2433; --pg-accent:#FF5C57; --pg-note:#FFB454;
+  --serif: "Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+  --sans: system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono: ui-monospace,"Cascadia Mono",Consolas,"SF Mono",Menlo,monospace;
+  --zoom:.82;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--pg-bg);color:var(--pg-ink);font-family:var(--sans);
+  background-image:radial-gradient(1200px 600px at 85% -10%,rgba(255,92,87,.10),transparent 60%),
+  radial-gradient(900px 500px at -10% 30%,rgba(61,220,200,.06),transparent 60%);}
+.topbar{position:sticky;top:0;z-index:50;display:flex;gap:18px;align-items:center;padding:10px 28px;
+  background:rgba(10,13,20,.86);backdrop-filter:blur(10px);border-bottom:1px solid var(--pg-line);font-size:13px}
+.wm{font-family:var(--sans);font-weight:800;font-size:20px;letter-spacing:-.02em}
+.wm .ct{letter-spacing:-.13em;color:var(--pg-accent)}
+.topbar .grow{flex:1}
+.topbar label{color:var(--pg-dim);display:flex;gap:8px;align-items:center}
+.tb-seg{display:inline-flex;border:1px solid var(--pg-line);border-radius:999px;padding:2px}
+.tb-seg button{background:none;border:0;color:var(--pg-dim);padding:5px 12px;border-radius:999px;font:inherit;cursor:pointer}
+.tb-seg button.on{background:#1C2233;color:var(--pg-ink)}
+.sw-acc{width:20px;height:20px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
+.sw-acc.on{border-color:var(--pg-ink)}
+.toc{display:flex;gap:12px;flex-wrap:wrap;font-size:12px}
+.toc a{color:var(--pg-dim);text-decoration:none}.toc a:hover{color:var(--pg-ink)}
+header.hero{padding:64px 28px 28px;max-width:1500px;margin:0 auto;display:grid;grid-template-columns:1.1fr 1fr;gap:48px;align-items:end}
+.hero h1{font-family:var(--serif);font-weight:400;font-size:64px;line-height:1.02;margin:0;letter-spacing:-.01em}
+.hero h1 em{color:var(--pg-accent);font-style:italic}
+.hero p{color:var(--pg-dim);font-size:15px;line-height:1.6;max-width:62ch}
+.legend{display:grid;grid-template-columns:repeat(2,1fr);gap:10px 24px;font-size:12.5px;color:var(--pg-dim)}
+.legend b{color:var(--pg-ink);font-weight:600}
+.legend .k{display:inline-block;min-width:44px;font-family:var(--mono);color:var(--pg-note)}
+section.sec{max-width:1600px;margin:0 auto;padding:56px 28px 24px;border-top:1px solid var(--pg-line)}
+.sec-h{display:grid;grid-template-columns:120px 1fr;gap:24px;align-items:start;margin-bottom:28px}
+.sec-n{font-family:var(--serif);font-size:72px;line-height:.8;color:#252C3E}
+.sec-h h2{font-family:var(--serif);font-weight:400;font-size:34px;margin:0 0 8px}
+.sec-h p{margin:0;color:var(--pg-dim);max-width:80ch;line-height:1.55;font-size:14px}
+.figs{display:flex;flex-wrap:wrap;gap:36px 28px}
+.fig{margin:0;display:flex;flex-direction:column;gap:10px}
+.fig-cap{font-size:13px;color:var(--pg-dim);max-width:640px;zoom:1}
+.fig-cap b{color:var(--pg-ink);font-weight:600;font-size:14px;display:block;margin-bottom:2px}
+.stage{position:relative;display:flex;zoom:var(--zoom)}
+.notes{position:relative;width:250px;flex:none}
+.note{position:absolute;left:0;width:250px;transform:translateY(-50%);padding-left:34px;font-size:12.5px;line-height:1.38;color:#C9C4B8}
+.note::before{content:"";position:absolute;left:0;top:50%;width:28px;border-top:1px dashed #475069}
+.note::after{content:"";position:absolute;left:-4px;top:calc(50% - 4px);width:8px;height:8px;border-radius:50%;background:var(--pg-note)}
+.note .ref{font-family:var(--mono);font-size:11px;color:var(--pg-note);display:block;margin-bottom:1px;letter-spacing:.02em}
+.stage.left .notes{order:-1}.stage.left .note{padding-left:0;padding-right:34px;text-align:right}
+.stage.left .note::before{left:auto;right:0}.stage.left .note::after{left:auto;right:-4px}
+/* phone frame */
+.phone{position:relative;flex:none;padding:10px;border-radius:46px;background:linear-gradient(145deg,#2A3042,#11141C 40%,#1B2030);
+  box-shadow:0 40px 80px -30px rgba(0,0,0,.8),0 0 0 1px #313850 inset}
+.screen{position:relative;width:412px;height:915px;border-radius:36px;overflow:hidden;background:#000}
+.phone.land .screen{width:915px;height:412px}
+.phone.desk{border-radius:14px;padding:8px;background:#1A1F2C}
+.phone.desk .screen{width:1280px;height:800px;border-radius:8px}
+.stage.desk{zoom:calc(var(--zoom)*.7)}
+.hap{position:absolute;top:18px;left:50%;transform:translate(-50%,-8px);z-index:90;pointer-events:none;opacity:0;
+  font:600 10px/1 var(--mono);letter-spacing:.08em;color:#10141E;background:var(--pg-note);padding:5px 9px;border-radius:999px;transition:opacity .15s,transform .15s}
+.hap.show{opacity:1;transform:translate(-50%,0)}
+.hap::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#10141E;margin-right:6px;vertical-align:1px;animation:buzz .12s linear infinite}
+@keyframes buzz{50%{transform:translateX(1.5px)}}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:28px;max-width:1100px}
+.pair h4{margin:0 0 8px;font:600 11px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--pg-dim)}
+.pair .gain{grid-column:1/-1;color:var(--pg-dim);font-size:13px;line-height:1.5;margin-top:-8px}
+.pair .gain b{color:var(--pg-ink)}
+.topbar{flex-wrap:wrap;row-gap:6px}.topbar>span,.toc a,.topbar label{white-space:nowrap}
+@media (max-width:1300px){.toc{display:none}}
+@media (max-width:1000px){header.hero{grid-template-columns:1fr}.hero h1{font-size:46px}}
+footer{max-width:1600px;margin:0 auto;padding:40px 28px 80px;color:var(--pg-dim);font-size:12px;border-top:1px solid var(--pg-line)}
+
+/* ============ APP (themed) ============ */
+.app,.kit{--bg:#10141E;--surface:#191F2E;--surface2:#20283C;--line:#273049;--text:#EAEEF7;--muted:#7C86A2;
+  --error:#F0505A;--warning:#FFB454;--scale:#8AA3FF;--on-act:#10141E;
+  --actC:color-mix(in srgb,var(--act) 20%,transparent);--fbC:color-mix(in srgb,var(--feedback) 18%,transparent);
+  --text70:color-mix(in srgb,var(--text) 70%,transparent);
+  font-family:var(--sans);color:var(--text);font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent}
+body[data-theme=light] .app,body[data-theme=light] .kit{--bg:#F3EDDF;--surface:#FBF7EC;--surface2:#EAE1CD;--line:#DCD1B8;--text:#2B241A;--muted:#7C7159;
+  --error:#B3282E;--warning:#B8720E;--scale:#3D5CC7;--on-act:#FFFFFF}
+.app{position:absolute;inset:0;background:var(--bg);display:flex;flex-direction:column;overflow:hidden;user-select:none}
+.app *{box-sizing:border-box}
+.app button{font:inherit;color:inherit;cursor:pointer}
+.status{height:24px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font-size:11px;font-weight:600;color:var(--text70)}
+.shellrow{flex:1;display:flex;min-height:0}
+.main{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;position:relative}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.i.s{width:18px;height:18px}
+/* app bar */
+.appbar{height:48px;flex:none;display:flex;align-items:center;gap:8px;padding:0 4px 0 16px}
+.land .appbar,.desk .appbar{height:40px}
+.appbar .title{font-size:16px;font-weight:600;white-space:nowrap}
+.appbar .title .wm2{font-weight:800;letter-spacing:-.02em}.appbar .title .wm2 .ct{letter-spacing:-.13em;color:var(--act)}
+.appbar .sp{flex:1}
+.cchip{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border-radius:999px;background:var(--surface2);
+  border:1px solid var(--line);font-size:12px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px;border-style:solid}
+.cchip.dot::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--warning);margin-left:2px}
+.ib{width:44px;height:44px;border:0;background:none;border-radius:999px;display:grid;place-items:center;color:var(--text);position:relative;flex:none}
+.ib:hover{background:color-mix(in srgb,var(--text) 6%,transparent)}
+.ib:active{background:color-mix(in srgb,var(--text) 12%,transparent)}
+.ib.on{background:var(--actC);color:var(--act)}
+.ib[disabled]{opacity:.35}
+/* tool tabs */
+.tabs{height:40px;flex:none;display:flex;gap:2px;padding:0 8px;border-bottom:1px solid var(--line);position:relative}
+.tabs button{border:0;background:none;padding:0 12px;font-size:14px;color:var(--text70);position:relative;white-space:nowrap}
+.tabs button.on{color:var(--text);font-weight:600}
+.tabs button.on::after{content:"";position:absolute;left:12px;right:12px;bottom:-1px;height:3px;border-radius:3px 3px 0 0;background:var(--act)}
+.land .tabs-inline{display:flex;gap:0;height:40px;align-items:stretch}
+.land .tabs-inline button{border:0;background:none;padding:0 10px;font-size:14px;color:var(--text70);position:relative}
+.land .tabs-inline button.on{color:var(--text);font-weight:600}
+.land .tabs-inline button.on::after{content:"";position:absolute;left:10px;right:10px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:var(--act)}
+/* body */
+.body{flex:1;overflow-y:auto;overflow-x:hidden;padding:12px 16px 16px;position:relative;scrollbar-width:none;min-height:0}
+.body::-webkit-scrollbar{display:none}
+.land .body{padding:8px 12px}
+.body.slideL{animation:slideL .22s cubic-bezier(.2,.8,.2,1)}
+.body.slideR{animation:slideR .22s cubic-bezier(.2,.8,.2,1)}
+.body.fade{animation:fade .12s linear}
+@keyframes slideL{from{transform:translateX(40px);opacity:.3}}
+@keyframes slideR{from{transform:translateX(-40px);opacity:.3}}
+@keyframes fade{from{opacity:.2}}
+.rm *{animation:none!important;transition:none!important}
+/* quick row */
+.quick{height:44px;flex:none;display:flex;align-items:center;gap:6px;padding:0 10px;border-top:1px solid var(--line);background:var(--bg);overflow-x:auto;scrollbar-width:none}
+.quick::-webkit-scrollbar{display:none}
+.qbtn{height:32px;display:inline-flex;align-items:center;gap:5px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:12.5px;white-space:nowrap;flex:none}
+.qbtn.on{background:var(--actC);border-color:transparent;color:var(--act)}
+.qbtn .k{color:var(--muted);font-size:11px}
+.qbtn.icon{width:32px;padding:0;justify-content:center}
+/* dock */
+.dock{flex:none;background:var(--surface);border-top:1px solid var(--line)}
+.dock .tier{height:56px;display:flex;align-items:center;gap:6px;padding:0 10px 0 8px}
+.land .dock .tier{height:48px}
+.dock .tier2{height:44px;display:flex;align-items:center;gap:10px;padding:0 14px;border-top:1px solid var(--line)}
+.play{width:44px;height:44px;border-radius:50%;border:0;background:var(--act);color:var(--on-act);display:grid;place-items:center;flex:none;position:relative;
+  box-shadow:0 0 0 0 var(--actC);transition:box-shadow .2s}
+.play svg{fill:currentColor;stroke:none}
+.play.on{box-shadow:0 0 0 6px var(--actC)}
+.bpm{display:flex;align-items:baseline;gap:3px;padding:0 4px;cursor:ns-resize;touch-action:none}
+.bpm b{font-size:20px;font-weight:700}.bpm span{font-size:11px;color:var(--muted)}
+.mini-step{width:32px;height:32px;border-radius:999px;border:1px solid var(--line);background:none;display:grid;place-items:center;color:var(--text)}
+.dock .slot{flex:1;display:flex;justify-content:center;gap:6px;min-width:0;overflow:hidden}
+.tone{height:32px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface2);display:inline-flex;align-items:center;gap:6px;font-size:12.5px}
+.rng{appearance:none;-webkit-appearance:none;height:4px;border-radius:4px;background:linear-gradient(to right,var(--act) var(--v,50%),var(--line) var(--v,50%));outline:none;flex:1;margin:0}
+.rng::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--text);border:3px solid var(--act)}
+.rng::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--text);border:3px solid var(--act)}
+.mini{height:48px;flex:none;display:flex;align-items:center;gap:10px;padding:0 8px 0 10px;background:var(--surface2);border-top:1px solid var(--line);animation:up .18s ease-out}
+@keyframes up{from{transform:translateY(100%)}}
+.mini .stopc{height:32px;border-radius:999px;border:0;background:var(--act);color:var(--on-act);display:inline-flex;align-items:center;gap:6px;padding:0 12px 0 8px;font-size:12px;font-weight:600}
+.mini .stopc svg{fill:currentColor;stroke:none;width:14px;height:14px}
+.mini .what{flex:1;min-width:0;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini .what .muted{color:var(--muted)}
+.eq{display:inline-flex;gap:2px;align-items:flex-end;height:12px;margin-right:4px}
+.eq i{width:3px;background:var(--feedback);border-radius:1px;animation:eq .6s ease-in-out infinite alternate}
+.eq i:nth-child(2){animation-delay:-.3s}.eq i:nth-child(3){animation-delay:-.15s}
+@keyframes eq{from{height:3px}to{height:12px}}
+/* area bar & rail */
+.areabar{height:60px;flex:none;display:flex;background:var(--surface);border-top:1px solid var(--line)}
+.areabar button,.rail button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:var(--text70);position:relative}
+.areabar .pill,.rail .pill{width:56px;height:28px;border-radius:999px;display:grid;place-items:center;transition:background .1s}
+.areabar button.on,.rail button.on{color:var(--text);font-weight:600}
+.areabar button.on .pill,.rail button.on .pill{background:var(--actC);color:var(--act)}
+.rail{width:64px;flex:none;background:var(--surface);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:6px 0;gap:2px}
+.rail button{flex:none;height:62px}
+.desk .rail{width:200px;padding:14px 10px;gap:2px}
+.desk .rail .brand{padding:4px 10px 16px;font-size:20px}
+.desk .rail button{flex-direction:row;justify-content:flex-start;height:44px;gap:12px;padding:0 10px;font-size:14px;border-radius:12px}
+.desk .rail button .pill{width:auto;height:auto;background:none!important}
+.desk .rail button.on{background:var(--actC);color:var(--act)}
+.desk .rail .sub{display:flex;flex-direction:column;margin:2px 0 8px 44px;gap:2px}
+.desk .rail .sub a{font-size:13px;color:var(--text70);padding:6px 8px;border-radius:8px;cursor:pointer}
+.desk .rail .sub a.on{color:var(--text);background:var(--surface2)}
+/* generic components */
+.seg{display:flex;background:var(--surface2);border-radius:999px;padding:3px;gap:2px}
+.seg button{flex:1;height:34px;border:0;background:none;border-radius:999px;font-size:13px;color:var(--text70);transition:background .1s,color .1s;white-space:nowrap;padding:0 8px}
+.seg button.on{background:var(--surface);color:var(--act);font-weight:600;box-shadow:0 0 0 1px var(--line) inset;background:var(--actC)}
+.seg.sm button{height:28px;font-size:12px}
+.chip{height:32px;display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:none;font-size:13px;color:var(--text);white-space:nowrap}
+.chip.on{background:var(--actC);border-color:transparent;color:var(--act);font-weight:600}
+.chip.f.on::before{content:"";width:10px;height:6px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg) translate(1px,-2px)}
+.chip[disabled]{opacity:.35}
+.grid{display:grid;gap:8px}
+.g4{grid-template-columns:repeat(4,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g6{grid-template-columns:repeat(6,1fr)}
+.btn{height:44px;border-radius:12px;border:0;padding:0 18px;font-size:14px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.filled{background:var(--act);color:var(--on-act)}
+.btn.tonal{background:var(--surface2);color:var(--text)}
+.btn.text{background:none;color:var(--act)}
+.btn.danger{background:none;border:1.5px solid var(--error);color:var(--error)}
+.btn.block{width:100%}
+.btn.lg{height:56px;font-size:16px;border-radius:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px}
+.lbl{font-size:12px;font-weight:500;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);margin:16px 0 8px}
+.lbl:first-child{margin-top:4px}
+.lbl.warn{color:var(--warning)}.lbl.warn::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--warning);margin-right:6px;vertical-align:1px}
+.cap{font-size:12px;color:var(--muted);line-height:1.4}
+.row{min-height:56px;display:flex;align-items:center;gap:12px;padding:6px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row .l{flex:1;min-width:0}.row .l div:first-child{font-size:14px}.row .l .cap{margin-top:2px}
+.row .v{color:var(--muted);font-size:13px;display:flex;align-items:center;gap:2px}
+.sw{width:48px;height:28px;border-radius:999px;background:var(--surface2);border:2px solid var(--line);position:relative;flex:none;cursor:pointer;transition:background .1s}
+.sw::after{content:"";position:absolute;top:4px;left:4px;width:16px;height:16px;border-radius:50%;background:var(--muted);transition:transform .12s,background .12s}
+.sw.on{background:var(--act);border-color:var(--act)}.sw.on::after{transform:translateX(20px);background:var(--on-act);width:20px;height:20px;top:2px}
+.stepper{display:inline-flex;align-items:center;gap:2px;background:var(--surface2);border-radius:999px;padding:2px}
+.stepper button{width:36px;height:36px;border:0;background:none;border-radius:999px;display:grid;place-items:center}
+.stepper b{min-width:44px;text-align:center;font-size:15px}
+.peek{height:30px;flex:none;display:flex;align-items:center;justify-content:center;gap:8px;font-size:12px;color:var(--muted);border-top:1px solid var(--line);background:var(--surface);cursor:pointer}
+.handle{width:36px;height:4px;border-radius:4px;background:var(--line)}
+/* sheets */
+.scrim{position:absolute;inset:0;background:rgba(5,7,12,.55);z-index:40}
+.scrim.anim{animation:fade .18s}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:88%;background:var(--surface);border-radius:24px 24px 0 0;border-top:1px solid var(--line);z-index:41;display:flex;flex-direction:column}
+.sheet.anim{animation:sheetUp .3s cubic-bezier(.2,.9,.25,1.05)}
+@keyframes sheetUp{from{transform:translateY(100%)}}
+.sheet .sh-h{height:56px;flex:none;display:flex;align-items:center;gap:8px;padding:0 6px 0 20px;position:relative}
+.sheet .sh-h::before{content:"";position:absolute;top:8px;left:50%;margin-left:-18px;width:36px;height:4px;border-radius:4px;background:var(--line)}
+.sheet .sh-h h3{margin:8px 0 0;font-size:17px;font-weight:600;flex:1}
+.sheet .sh-b{overflow-y:auto;padding:0 20px 20px;scrollbar-width:none}
+.sheet .more-link{display:block;margin-top:16px;color:var(--act);font-size:13px}
+.pop{position:absolute;z-index:41;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:12px;box-shadow:0 18px 40px -12px rgba(0,0,0,.6)}
+.pop.anim{animation:pop .14s ease-out;transform-origin:top right}
+@keyframes pop{from{transform:scale(.92);opacity:0}}
+.menu{padding:6px 0;min-width:210px}
+.menu button{display:flex;width:100%;align-items:center;gap:12px;height:44px;border:0;background:none;padding:0 16px;font-size:14px;text-align:left}
+.menu button:hover{background:color-mix(in srgb,var(--text) 6%,transparent)}
+.menu .dz{color:var(--error)}
+.menu hr{border:0;border-top:1px solid var(--line);margin:6px 0}
+.menu .mh{font-size:12px;color:var(--muted);padding:6px 16px 4px;text-transform:uppercase;letter-spacing:.5px}
+.dialog{position:absolute;left:28px;right:28px;top:34%;z-index:42;background:var(--surface2);border-radius:24px;padding:22px;border:1px solid var(--line)}
+.dialog h3{margin:0 0 8px;font-size:18px}.dialog p{margin:0 0 18px;color:var(--muted);font-size:14px;line-height:1.45}
+.dialog .acts{display:flex;justify-content:flex-end;gap:8px}
+.snack{position:absolute;left:12px;right:12px;z-index:30;background:var(--text);color:var(--bg);border-radius:12px;min-height:44px;display:flex;align-items:center;padding:0 6px 0 14px;font-size:13px;animation:snack .2s ease-out}
+.snack button{border:0;background:none;color:var(--act);font-weight:700;padding:10px;filter:brightness(.8)}
+@keyframes snack{from{transform:translateY(12px);opacity:0}}
+/* gesture hints */
+.gh{display:none;position:absolute;z-index:25;pointer-events:none;font:600 10px/1.15 var(--mono);color:#10141E;background:#FFB454;padding:4px 7px;border-radius:6px;white-space:nowrap;
+  box-shadow:0 0 0 3px rgba(255,180,84,.25)}
+.gh::before{content:"\270B  ";font-family:var(--sans)}
+body.gest .gh{display:block}
+.ghl{display:none;position:absolute;z-index:24;pointer-events:none;border:1.5px dashed #FFB454;border-radius:10px}
+body.gest .ghl{display:block}
+/* neck */
+.neck{width:100%;display:block;touch-action:none}
+.neckwrap{position:relative;margin:4px -6px 0}
+.hint{font-size:11.5px;color:var(--muted);text-align:center;margin-top:6px}
+.posline{font-size:12.5px;color:var(--feedback);display:flex;align-items:center;gap:6px}
+.npanel{flex:none;background:var(--surface);border-top:1px solid var(--line);border-radius:20px 20px 0 0;padding:6px 16px 12px;box-shadow:0 -12px 30px -16px rgba(0,0,0,.5)}
+.npanel.anim{animation:sheetUp .28s cubic-bezier(.2,.9,.25,1.05)}
+.npanel .hdl{display:flex;justify-content:center;padding:4px 0 8px;cursor:pointer}
+.qgroup{font-size:11px;color:var(--muted);margin:10px 0 6px;text-transform:uppercase;letter-spacing:.5px}
+/* ear */
+.prog{height:3px;background:var(--line);border-radius:3px;overflow:hidden;margin:-4px 0 14px}
+.prog i{display:block;height:100%;background:var(--act);transition:width .3s}
+.bars{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;position:relative}
+.barsq{aspect-ratio:1/1.3;border-radius:16px;background:var(--surface);border:1.5px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative}
+.barsq .n{position:absolute;top:7px;left:9px;font-size:10px;color:var(--muted)}
+.barsq b{font-size:26px;font-weight:700}
+.barsq .c{font-size:11px;color:var(--muted)}
+.barsq.cur{border-color:var(--act);box-shadow:0 0 0 3px var(--actC)}
+.barsq.ok{background:var(--fbC);border-color:var(--feedback);animation:okp .18s ease-out}
+.barsq.ok::after{content:"";position:absolute;top:8px;right:9px;width:9px;height:5px;border-left:2px solid var(--feedback);border-bottom:2px solid var(--feedback);transform:rotate(-45deg)}
+.barsq.bad{border-color:var(--error);animation:shake .24s linear}
+.barsq.bad::after{content:"\00d7";position:absolute;top:2px;right:8px;color:var(--error);font-size:18px;font-weight:700}
+.barsq.ph{outline:2px solid var(--text);outline-offset:2px}
+@keyframes okp{50%{transform:scale(1.04)}}
+@keyframes shake{20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+.pad{margin-top:26px}
+.pad .hd{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.deg{height:66px;border-radius:14px;border:1px solid var(--line);background:var(--surface2);font-size:20px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.deg small{font-size:10px;font-weight:500;color:var(--muted);margin-top:3px}
+.deg:active,.deg.press{transform:scale(.97);background:var(--actC)}
+.deg.aud{box-shadow:0 0 0 2px var(--feedback) inset}
+.navrow{display:flex;justify-content:space-between;align-items:center;margin-top:22px}
+.ring{width:150px;height:150px;margin:6px auto 4px;display:block}
+.ring circle{fill:none;stroke-width:12}
+.ring .tr{stroke:var(--line)}.ring .vl{stroke:var(--feedback);stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%;animation:ringup .9s cubic-bezier(.2,.8,.2,1)}
+@keyframes ringup{from{stroke-dashoffset:402}}
+.check{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.check:last-child{border-bottom:0}
+.cb{width:24px;height:24px;border-radius:7px;border:2px solid var(--line);flex:none;display:grid;place-items:center}
+.cb.on{background:var(--feedback);border-color:var(--feedback);color:var(--on-act)}
+.reveal{border:1.5px dashed var(--line);border-radius:14px;padding:14px;text-align:center;color:var(--muted);font-size:13px;cursor:pointer}
+/* drums */
+.meterline{display:flex;gap:8px;margin-bottom:10px;align-items:center}
+.dg{display:grid;grid-template-columns:84px 1fr;row-gap:6px;column-gap:6px;align-items:center;touch-action:none}
+.tl{height:40px;border-radius:10px;display:flex;align-items:center;gap:6px;padding:0 6px 0 8px;font-size:12.5px;font-weight:600;cursor:pointer;border:1px solid transparent}
+.tl.sel{background:var(--surface2);border-color:var(--line)}
+.tl i{width:4px;height:22px;border-radius:2px;flex:none}
+.tl span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tl em{font-style:normal;font-size:9px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:1px 3px}
+.cells{display:grid;grid-template-columns:repeat(16,1fr);gap:3px;height:40px}
+.cell{border-radius:6px;background:var(--surface);border:1px solid var(--line);position:relative;cursor:pointer}
+.cell:nth-child(4n+1){border-left-color:color-mix(in srgb,var(--text) 22%,var(--line))}
+.cell.bar{margin-left:4px}
+.cell[data-v="1"]{background:var(--tc);border-color:var(--tc)}
+.cell[data-v="2"]{background:var(--tc);border-color:var(--text);box-shadow:0 0 0 1.5px var(--text) inset}
+.cell[data-v="2"]::after{content:"";position:absolute;left:50%;top:4px;margin-left:-3px;border:3px solid transparent;border-bottom:4px solid var(--on-act)}
+.cell[data-v="3"]{background:color-mix(in srgb,var(--tc) 35%,transparent);border-color:var(--tc)}
+.cell.pop{animation:cpop .09s ease-out}
+@keyframes cpop{from{transform:scale(.85)}}
+.cell.ph{outline:2px solid var(--text);outline-offset:-1px;filter:brightness(1.25)}
+.toolrow{flex:none;height:44px;display:flex;align-items:center;gap:6px;padding:0 10px;border-top:1px solid var(--line);background:var(--bg)}
+.tool{height:32px;border-radius:10px;border:1px solid var(--line);background:none;display:inline-flex;align-items:center;gap:5px;padding:0 9px;font-size:12.5px}
+.tool.on{background:var(--act);color:var(--on-act);border-color:var(--act);font-weight:600}
+.vsep{width:1px;height:22px;background:var(--line);margin:0 2px}
+.voice{width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:none;display:grid;place-items:center;font-size:12px}
+.voice.on{border-color:var(--act);color:var(--act);background:var(--actC)}
+.mixrow{display:grid;grid-template-columns:14px 82px 1fr auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.mixrow .dot{width:12px;height:12px;border-radius:50%}
+.ms{width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:none;font-size:12px;font-weight:700}
+.ms.on{background:var(--warning);color:#10141E;border-color:var(--warning)}
+.ms.s.on{background:var(--feedback);border-color:var(--feedback)}
+.blk{height:52px;border-radius:12px;display:flex;align-items:center;padding:0 12px;font-size:13px;font-weight:600;color:#10141E;margin-bottom:8px;gap:8px}
+.blk span{font-weight:400;opacity:.75}
+.vstrip{width:52px;flex:none;border-left:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 0;background:var(--bg)}
+.vstrip .tool{width:42px;height:42px;padding:0;justify-content:center;flex-direction:column;gap:1px;font-size:9.5px}
+/* looper */
+.lane{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.lbar{border-radius:14px;background:var(--surface);border:1.5px solid var(--line);padding:10px 8px;min-height:92px;display:flex;flex-direction:column;gap:4px;cursor:pointer;position:relative}
+.lbar .n{font-size:10px;color:var(--muted)}
+.lbar b{font-size:22px;font-weight:700}
+.lbar .r{font-size:12px;color:var(--feedback);font-weight:600}
+.lbar.sel{border-color:var(--act);box-shadow:0 0 0 3px var(--actC)}
+.lbar.ph{background:var(--fbC)}
+.lbar.add{border-style:dashed;align-items:center;justify-content:center;color:var(--muted)}
+.keypad{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+/* metronome / tuner */
+.bignum{font-size:96px;font-weight:800;text-align:center;letter-spacing:-.04em;line-height:1;cursor:ns-resize;touch-action:none;margin-top:22px}
+.bignum small{display:block;font-size:13px;font-weight:500;letter-spacing:.1em;color:var(--muted);margin-top:6px}
+.beats{display:flex;justify-content:center;gap:16px;margin:26px 0}
+.beats i{width:18px;height:18px;border-radius:50%;background:var(--surface2);border:2px solid var(--line);transition:background .06s}
+.beats i.on{background:var(--act);border-color:var(--act);transform:scale(1.15)}
+.beats i.acc{width:22px;height:22px}
+.tap{height:120px;border-radius:24px;border:1.5px dashed var(--line);display:grid;place-items:center;color:var(--muted);font-size:14px;margin-top:20px;background:var(--surface)}
+.tuner-note{font-size:120px;font-weight:800;text-align:center;line-height:1;margin-top:24px;color:var(--feedback)}
+.meter{position:relative;height:70px;margin:20px 6px 6px}
+.meter .tk{position:absolute;bottom:0;width:2px;background:var(--line);border-radius:1px}
+.meter .nd{position:absolute;bottom:0;left:calc(50% - 3px);width:6px;height:66px;border-radius:3px;background:var(--feedback);transform-origin:bottom;transform:translateX(-14px)}
+.meter .zone{position:absolute;bottom:0;left:calc(50% - 30px);width:60px;height:70px;border-radius:8px;background:var(--fbC)}
+/* lists */
+.search{height:44px;border-radius:999px;background:var(--surface2);display:flex;align-items:center;gap:8px;padding:0 14px;color:var(--muted);position:sticky;top:-12px;z-index:3;border:1px solid var(--line)}
+.search input{flex:1;border:0;background:none;outline:none;color:var(--text);font:inherit;font-size:14px}
+.lrow{height:56px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line)}
+.lrow .av{width:36px;height:36px;border-radius:10px;background:var(--surface2);display:grid;place-items:center;font-weight:700;font-size:13px;color:var(--act)}
+.lrow .l{flex:1}.lrow .l div:first-child{font-size:14px}.lrow .l .cap{margin-top:1px}
+.az{position:absolute;right:2px;top:70px;display:flex;flex-direction:column;font-size:9.5px;color:var(--muted);gap:3px;align-items:center}
+.az b{color:var(--act)}
+.setsec{margin-bottom:6px}
+.setsec h4{font-size:12px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;color:var(--act);margin:18px 0 4px}
+.two{display:grid;grid-template-columns:240px 1fr;gap:28px;height:100%}
+.two .seclist button{display:flex;width:100%;height:44px;align-items:center;border:0;background:none;border-radius:12px;padding:0 14px;font-size:14px;color:var(--text70);text-align:left}
+.two .seclist button.on{background:var(--surface2);color:var(--text);font-weight:600}
+.swatch{width:26px;height:26px;border-radius:50%;border:2px solid transparent;display:inline-block}
+.swatch.on{border-color:var(--text);box-shadow:0 0 0 2px var(--surface) inset}
+.unit{border-radius:12px;background:var(--surface);border:1px solid var(--line);padding:10px;text-align:center}
+.unit .u{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;margin-bottom:6px}
+.unit .u i{height:16px;border-radius:4px;background:var(--surface2)}
+.unit .u i.on{background:var(--scale)}
+.unit.on{border-color:var(--act);box-shadow:0 0 0 2px var(--actC)}
+/* kit (component sheet) */
+.kit{background:var(--bg);border-radius:24px;padding:24px;border:1px solid var(--line);overflow-x:auto}
+.kit table{border-collapse:separate;border-spacing:0 0;width:100%;min-width:1180px}
+.kit th{font:600 10.5px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-align:left;padding:8px 12px;border-bottom:1px solid var(--line)}
+.kit td{padding:12px;border-bottom:1px solid var(--line);vertical-align:middle;font-size:13px}
+.kit td:first-child{color:var(--text);font-weight:600;width:150px}
+.kit td:nth-child(2){color:var(--muted);font-size:12px;width:150px}
+.kit .is-press{filter:brightness(1.18);transform:scale(.97)}
+.kit .is-focus{outline:2px solid var(--act);outline-offset:3px}
+.kit .is-dis{opacity:.35;pointer-events:none}
+.tokens{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:22px}
+.tok{width:118px;border-radius:12px;border:1px solid var(--line);overflow:hidden;font-size:11px}
+.tok i{display:block;height:44px}
+.tok div{padding:6px 8px;color:var(--text)}.tok div span{display:block;color:var(--muted);font-family:var(--mono);font-size:10px}
+.ba{border-radius:20px;overflow:hidden;border:1px solid var(--line);background:var(--bg)}
+.old-h{font-family:var(--sans)}
+</style>
+</head>
+<body class="gest" data-theme="dark">
+
+<div class="topbar">
+  <div class="wm">Chore<span class="ct">ct</span></div>
+  <span style="color:var(--pg-dim)">redesign mockup · 2026-12-08</span>
+  <div class="toc">
+    <a href="#s1">Shell</a><a href="#s2">Ear · Progressions</a><a href="#s3">Drums</a><a href="#s4">Neck</a><a href="#s5">Settings</a>
+    <a href="#s6">Workout · Chords</a><a href="#s7">Looper</a><a href="#s8">Components</a><a href="#s9">Before / after</a>
+  </div>
+  <div class="grow"></div>
+  <label>Theme <span class="tb-seg" id="themeSeg"><button class="on" data-t="dark">Dark</button><button data-t="light">Light</button></span></label>
+  <label>Accent <span id="accSeg" style="display:flex;gap:6px"></span></label>
+  <label>Gesture hints <span class="tb-seg" id="gestSeg"><button class="on" data-g="1">On</button><button data-g="0">Off</button></span></label>
+  <label>Scale <span class="tb-seg" id="zoomSeg"><button data-z=".66">S</button><button class="on" data-z=".82">M</button><button data-z="1">1:1</button></span></label>
+</div>
+
+<header class="hero">
+  <div>
+    <h1>Five areas, one frame,<br><em>one place</em> for every setting.</h1>
+    <p>A clickable mockup of the proposal in <code>docs/reviews/2026-12-08-gui-review.md</code>. Every phone below is live: the area bar switches areas, tool tabs and segmented controls switch, the Tune icon opens that screen's Setup sheet, the transport dock plays, and a backing loop keeps running into the mini dock when you leave it. Swipe the body to change tool, swipe a question card, long-press degree keys, drum track labels, the Play button and area icons. Drag across drum cells to paint. Drag the big BPM vertically.</p>
+  </div>
+  <div class="legend">
+    <div><span class="k">#4</span><b>Top-15 item</b> from review §8</div>
+    <div><span class="k">§3.2</span><b>Review section</b> the decision comes from</div>
+    <div><span class="k" style="color:#10141E;background:#FFB454;border-radius:4px;padding:0 4px;min-width:0">hint</span>&nbsp; <b>Gesture hint</b> (toggle in the bar)</div>
+    <div><span class="k">HAPTIC</span><b>Haptic pill</b> shows which §4.3 event fired</div>
+    <div><span class="k">412×915</span><b>Portrait</b> — landscape 915×412, desktop 1280×800</div>
+    <div><span class="k">§5.1</span><b>Exact Signal hex</b>; switch theme / accent above</div>
+  </div>
+</header>
+
+<main id="sections"></main>
+
+<footer>Static mockup only — no source code changed. Heights follow review §5.3 (app bar 48/40, tabs 40, quick row 44, dock 56/48, area bar 60). Colours follow §5.1. Icons are inline SVG; system fonts only; no network.</footer>
+
+<script>
+/* ======================= data ======================= */
+const ACCENTS={
+  coral:{d:'#FF5C57',l:'#E03E39'},amber:{d:'#FFB454',l:'#B8720E'},teal:{d:'#3DDCC8',l:'#159C8B'},blue:{d:'#8AA3FF',l:'#3D5CC7'},purple:{d:'#C98ADF',l:'#9A4DB5'}};
+let THEME='dark',ACC='coral';
+function applyTheme(){
+  document.body.dataset.theme=THEME;
+  const r=document.body.style, a=ACCENTS[ACC][THEME==='dark'?'d':'l'];
+  r.setProperty('--act',a);
+  const fb = ACC==='teal' ? (THEME==='dark'?'#8AA3FF':'#3D5CC7') : (THEME==='dark'?'#3DDCC8':'#159C8B');
+  r.setProperty('--feedback',fb);
+}
+const AREAS=[
+  {id:'neck',label:'Neck',tools:['Explore','Practice','Decompose']},
+  {id:'ear',label:'Ear',tools:['Workout','Progressions','Intervals','Chords','Review']},
+  {id:'rhythm',label:'Rhythm',tools:['Drums','Reading','Metronome']},
+  {id:'harmony',label:'Harmony',tools:['Looper','Sequences']},
+  {id:'library',label:'Library',tools:['Songs','Theory','Tuner','Settings']}];
+const AREA=Object.fromEntries(AREAS.map(a=>[a.id,a]));
+const NOTE=['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
+const IV=['R','♭2','2','♭3','3','4','♭5','5','♯5','6','♭7','7'];
+const OPEN=[4,9,2,7,11,4];
+const SHAPES={maj:[0,2,2,1,0,0],m:[0,2,2,0,0,0],'7':[0,2,0,1,0,0],maj7:[0,null,1,1,0,null],m7:[0,2,0,0,0,0],sus4:[0,2,2,2,0,0],m7b5:[0,null,0,0,null,null],dim:[null,null,1,2,1,null],'6':[0,null,-1,1,0,null],add9:[0,2,4,1,0,0]};
+const QGROUPS=[['Triads',['maj','m','dim','sus4']],['7ths',['maj7','7','m7','m7b5']],['Extended / add',['6','add9']]];
+const QNAME={maj:'',m:'m',dim:'°','7':'7',maj7:'maj7',m7:'m7',sus4:'sus4',m7b5:'m7♭5','6':'6',add9:'add9'};
+const TRACKS=[{n:'Surdo',c:'var(--act)'},{n:'Tamborim',c:'var(--feedback)'},{n:'Pandeiro',c:'var(--scale)'},{n:'Agogô',c:'var(--warning)'}];
+const PAT=[[3,0,0,0,2,0,0,0,3,0,0,0,2,0,0,0],[2,0,1,0,0,1,0,1,0,1,0,1,0,1,1,0],[2,3,3,1,2,3,3,1,2,3,3,1,2,3,3,1],[1,0,1,0,0,2,0,1,0,1,0,0,1,0,1,0]];
+const GDIA=[['I','G'],['ii','Am'],['iii','Bm'],['IV','C'],['V','D'],['vi','Em'],['vii°','F♯°']];
+const ANSWER=['I','vi','IV','V'];
+/* ======================= icons ======================= */
+const IC={
+ play:'<path d="M8 5.5v13l11-6.5z"/>',stop:'<rect x="6.5" y="6.5" width="11" height="11" rx="2"/>',
+ tune:'<path d="M4 7h9M17 7h3M15 5v4M4 17h3M11 17h9M9 15v4"/>',more:'<path d="M12 5.5v.01M12 12v.01M12 18.5v.01" stroke-width="3"/>',
+ undo:'<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',cl:'<path d="M15 6l-6 6 6 6"/>',cr:'<path d="M9 6l6 6-6 6"/>',
+ cd:'<path d="M6 9l6 6 6-6"/>',cu:'<path d="M6 15l6-6 6 6"/>',close:'<path d="M6 6l12 12M18 6L6 18"/>',
+ search:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',plus:'<path d="M12 5v14M5 12h14"/>',minus:'<path d="M5 12h14"/>',
+ check:'<path d="M5 12.5l4.5 4.5L19 7"/>',dice:'<rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M8.5 8.5v.01M15.5 15.5v.01M12 12v.01M15.5 8.5v.01M8.5 15.5v.01" stroke-width="2.6"/>',
+ refresh:'<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5V9H15"/>',click:'<path d="M9.5 3.5h5l4 17h-13z"/><path d="M12 15l5.5-8.5"/><path d="M7 15.5h10"/>',
+ note:'<path d="M9 18V5.5l10-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
+ neck:'<path d="M3 8h18M3 12h18M3 16h18"/><path d="M7 5.5v13M12.5 5.5v13M17.5 5.5v13" stroke-width="1.2"/>',
+ ear:'<path d="M7 9.5a5 5 0 0 1 10 0c0 3.2-3.5 4-3.5 7.5a3 3 0 0 1-5.5 1.5"/><path d="M10 10a2 2 0 0 1 4 0c0 1.3-1.2 1.6-1.8 2.6"/>',
+ rhythm:'<ellipse cx="12" cy="9" rx="8" ry="3"/><path d="M4 9v6.5c0 1.7 3.6 3 8 3s8-1.3 8-3V9"/><path d="M7.5 2.5l3.5 5M16.5 2.5l-3.5 5"/>',
+ harmony:'<circle cx="8" cy="18" r="2.3"/><circle cx="8" cy="12.5" r="2.3"/><circle cx="8" cy="7" r="2.3"/><path d="M10.3 7v11M14 7h6M14 12.5h6M14 18h4"/>',
+ library:'<path d="M5 4h3.5v16H5zM10.5 4H14v16h-3.5z"/><path d="M15.8 5.2l3.4-.9 3.6 14.8-3.4.9z"/>',
+ vol:'<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
+ wave:'<path d="M3 12c1.8-5 3.6-5 5.4 0s3.6 5 5.4 0 3.6-5 5.4 0"/>',stats:'<path d="M5 20v-8M12 20V5M19 20v-5"/>',
+ lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+ phones:'<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3.5" y="14" width="4" height="6" rx="1.5"/><rect x="16.5" y="14" width="4" height="6" rx="1.5"/>',
+ brush:'<path d="M14.5 4.5l5 5-8 8-5-5z"/><path d="M6.5 12.5L4 20l7.5-2.5"/>',accent:'<path d="M5 18L12 6l7 12"/>',
+ dyn:'<path d="M4 18h16M6 18v-4M10 18V10M14 18V7M18 18V4"/>',erase:'<path d="M8 20h12M5.5 14.5l8-8 5 5-7 7H9z"/>',
+ info:'<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8v.01"/>',car:'<path d="M5 16V11l2-5h10l2 5v5M5 16h14M5 16v2.5M19 16v2.5"/><circle cx="8" cy="13" r=".8"/><circle cx="16" cy="13" r=".8"/>',
+ open:'<path d="M14 5h5v5M19 5l-8 8M18 14v5H5V6h5"/>',grip:'<path d="M9 6v.01M15 6v.01M9 12v.01M15 12v.01M9 18v.01M15 18v.01" stroke-width="2.6"/>',
+ trash:'<path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13"/>',copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/>',
+ up:'<path d="M12 19V5M6 11l6-6 6 6"/>',down:'<path d="M12 5v14M6 13l6 6 6-6"/>',save:'<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>',
+ grid:'<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
+ key:'<path d="M12 3v18M3 12h18" stroke-width="0"/><text x="12" y="16.5" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor" stroke="none">♯</text>'
+};
+const I=(n,c='')=>`<svg class="i ${c}" viewBox="0 0 24 24">${IC[n]||''}</svg>`;
+const GH=(t,x,y,extra='')=>`<div class="gh" style="left:${x}px;top:${y}px;${extra}">${t}</div>`;
+
+/* ======================= state ======================= */
+const clone=o=>JSON.parse(JSON.stringify(o));
+function deep(a,b){for(const k in b){if(b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])&&a[k]&&typeof a[k]==='object')deep(a[k],b[k]);else a[k]=b[k];}return a;}
+function mkState(o){return deep({
+  area:'neck',tool:{neck:'Explore',ear:'Progressions',rhythm:'Drums',harmony:'Looper',library:'Settings'},
+  neckMode:'Chord',panel:'collapsed',root:7,qual:'maj7',pos:2,labels:'int',posInfo:null,
+  ear:{phase:'q',bar:1,ans:['I',null,null,null],bad:-1,ref:'chords',key:false,aud:null,q:3,right:2},
+  chordType:'Note→Chord',chordMode:'Challenge',chordPick:null,
+  drumSeg:'Pattern',dtool:'Draw',voice:'cycle',selTrack:1,pattern:clone(PAT),mute:[0,0,0,0],solo:[0,0,0,0],vol:[80,70,62,55],swing:35,
+  sheet:null,menu:null,pop:null,dialog:null,anim:false,toast:null,
+  bpm:100,click:false,playing:{},
+  loop:['G','Em','C','D'],loopSel:2,loopMode:'Degree',
+  reviewTab:'Drill list',sig:'2/4',practSec:'Scales',practMode:'Guided run',step:3,
+  setSec:'Instrument & tuning',sw:{fret:true,touch:false,left:false,haptics:true,reduce:false,boost:true,showMiss:true,follow:true,harm:false,showNeck:false,lock:false,arp:false},
+  land:false,desk:false,slide:'',
+  wk:[true,false,false,false]
+},o||{});}
+
+/* ======================= neck svg ======================= */
+function chordDots(s){
+  let f=(s.root-4+12)%12; const sh=SHAPES[s.qual]||SHAPES.maj, out=[];
+  if(s.qual==='dim'||s.qual==='6'){} // shapes defined relative to same f
+  sh.forEach((o,i)=>{if(o===null)return; const fr=f+o; if(fr<0)return; const pc=(OPEN[i]+fr)%12; out.push({i,fr,pc,iv:IV[(pc-s.root+12)%12]});});
+  return out;
+}
+function scaleDots(s){
+  const f=(s.root-4+12)%12, sc=[0,2,4,5,7,9,11], out=[];
+  for(let i=0;i<6;i++)for(let fr=Math.max(0,f-1);fr<=f+3;fr++){const pc=(OPEN[i]+fr)%12, d=(pc-s.root+12)%12; if(sc.includes(d))out.push({i,fr,pc,iv:IV[d]});}
+  return out;
+}
+function neckSVG(s,opt={}){
+  const W=opt.w||392,H=opt.h||168,nut=28,frets=13,fw=(W-nut-6)/frets,top=16,bot=H-30,sg=(bot-top)/5;
+  const y=i=>bot-i*sg, x=fr=>fr===0?nut-12:nut+(fr-.5)*fw;
+  let g=`<svg class="neck" viewBox="0 0 ${W} ${H}" data-noswipe>`;
+  g+=`<rect x="${nut}" y="${top-8}" width="${W-nut-6}" height="${bot-top+16}" rx="6" fill="var(--surface2)"/>`;
+  [3,5,7,9].forEach(m=>g+=`<circle cx="${nut+(m-.5)*fw}" cy="${(top+bot)/2}" r="4" fill="var(--line)"/>`);
+  g+=`<circle cx="${nut+11.5*fw}" cy="${top+sg*1.5}" r="4" fill="var(--line)"/><circle cx="${nut+11.5*fw}" cy="${bot-sg*1.5}" r="4" fill="var(--line)"/>`;
+  for(let k=1;k<=frets;k++)g+=`<line x1="${nut+k*fw}" y1="${top-8}" x2="${nut+k*fw}" y2="${bot+8}" stroke="var(--line)" stroke-width="2"/>`;
+  g+=`<rect x="${nut-4}" y="${top-8}" width="5" height="${bot-top+16}" rx="2" fill="var(--muted)"/>`;
+  for(let i=0;i<6;i++)g+=`<line x1="${nut}" y1="${y(i)}" x2="${W-6}" y2="${y(i)}" stroke="color-mix(in srgb,var(--text) ${i<3?45:30}%,transparent)" stroke-width="${2.4-i*.3}"/>`;
+  if(s.sw&&s.sw.fret!==false)[3,5,7,9,12].forEach(m=>g+=`<text x="${nut+(m-.5)*fw}" y="${H-8}" text-anchor="middle" font-size="11" fill="var(--muted)">${m}</text>`);
+  // hit cells
+  for(let i=0;i<6;i++)for(let fr=0;fr<=frets;fr++)g+=`<rect data-a="fret:${i}:${fr}" x="${fr===0?0:nut+(fr-1)*fw}" y="${y(i)-sg/2}" width="${fr===0?nut:fw}" height="${sg}" fill="transparent" style="cursor:pointer"/>`;
+  const mode=opt.mode||s.neckMode;
+  let dots=mode==='Scale'?scaleDots(s):(mode==='Free'?[]:chordDots(s));
+  if(opt.dots)dots=opt.dots;
+  dots.forEach((d,k)=>{const root=d.iv==='R';const fill=mode==='Scale'?(root?'var(--act)':'var(--scale)'):(root?'var(--act)':'var(--feedback)');
+    const lab=s.labels==='note'?NOTE[d.pc]:(s.labels==='none'?'':d.iv);
+    g+=`<g style="animation:fade .2s ${k*20}ms both;pointer-events:none"><circle cx="${x(d.fr)}" cy="${y(d.i)}" r="10.5" fill="${fill}"/><text x="${x(d.fr)}" y="${y(d.i)+4}" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--on-act)">${lab}</text></g>`;});
+  if(mode==='Strum'){const sh=SHAPES[s.qual]; for(let i=0;i<6;i++){const m=sh[i]===null; g+=`<text x="10" y="${y(i)+4}" text-anchor="middle" font-size="12" font-weight="700" fill="${m?'var(--error)':'var(--feedback)'}">${m?'×':'○'}</text>`;}}
+  return g+'</svg>';
+}
+const chordName=s=>NOTE[s.root]+QNAME[s.qual];
+
+/* ======================= screens ======================= */
+const S={};
+const setupBtn=`<button class="ib" data-a="sheet:setup" title="Setup" aria-label="Setup">${I('tune')}</button>`;
+const moreBtn=`<button class="ib" data-a="menu" title="More" aria-label="More">${I('more')}</button>`;
+const seg=(key,opts,cur,cls='')=>`<div class="seg ${cls}">${opts.map(o=>`<button class="${o===cur?'on':''}" data-a="set:${key}:${o}">${o}</button>`).join('')}</div>`;
+const sw=(k,s)=>`<div class="sw ${s.sw[k]?'on':''}" data-a="sw:${k}" role="switch"></div>`;
+const row=(l,r,cap='',extra='')=>`<div class="row" ${extra}><div class="l"><div>${l}</div>${cap?`<div class="cap">${cap}</div>`:''}</div>${r}</div>`;
+const picker=(l,v)=>row(l,`<span class="v">${v}${I('cr','s')}</span>`);
+
+S['neck/Explore']=s=>{
+  const dots=chordDots(s);
+  const qr = s.posInfo ? `<div class="posline" style="padding:0 6px">${I('info','s')} ${s.posInfo}</div>` :
+   `<div class="stepper" style="background:none">${`<button data-a="root:-1" aria-label="Previous root">${I('cl','s')}</button><b style="font-size:18px">${NOTE[s.root]}</b><button data-a="root:1" aria-label="Next root">${I('cr','s')}</button>`}</div>
+    <button class="qbtn ${s.panel==='expanded'?'on':''}" data-a="panel">${QNAME[s.qual]||'major'} ${I(s.panel==='expanded'?'cd':'cu','s')}</button>
+    <span class="qbtn" style="border:0;background:none;padding:0 2px"><span class="k">Pos</span>&nbsp;${s.pos}/6</span>
+    <button class="qbtn icon" data-a="pos:-1" aria-label="Previous position">${I('cl','s')}</button><button class="qbtn icon" data-a="pos:1" aria-label="Next position">${I('cr','s')}</button>
+    <button class="qbtn" data-a="labels" title="Label mode">${s.labels==='int'?'1 3 5':s.labels==='note'?'G B D':'·'}</button>`;
+  let panel='';
+  if(s.panel==='expanded'){
+    panel=`<div class="npanel ${s._panelAnim?'anim':''}"><div class="hdl" data-a="panel"><div class="handle"></div></div>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><b style="font-size:20px">${chordName(s)}</b><span class="cap">${dots.map(d=>NOTE[d.pc]).filter((v,i,a)=>a.indexOf(v)===i).join(' · ')}</span><span style="flex:1"></span><button class="ib" data-a="panel" aria-label="Collapse">${I('cd')}</button></div>
+      <div class="qgroup">Root</div><div class="grid g6">${NOTE.map((n,k)=>`<button class="chip ${k===s.root?'on':''}" data-a="rootset:${k}">${n}</button>`).join('')}</div>
+      ${QGROUPS.map(([g,qs])=>`<div class="qgroup">${g}</div><div class="grid g4">${qs.map(q=>`<button class="chip ${q===s.qual?'on':''}" data-a="qual:${q}">${NOTE[s.root]}${QNAME[q]||''}</button>`).join('')}</div>`).join('')}
+      ${GH('swipe down = collapse',230,4)}</div>`;
+  }
+  return {title:`<span class="wm2">Chore<span class="ct">ct</span></span>`,chip:`<button class="cchip" data-a="go:library:Tuner" title="Tuning — opens Tuner" data-lp="toast:Tuning picker (long-press)">Standard · E A D G B e</button>`,
+    actions:setupBtn+moreBtn,
+    body:`${seg('neckMode',['Chord','Scale','Strum','Free'],s.neckMode)}
+      <div class="neckwrap" style="margin-top:${s.panel==='expanded'?6:28}px">${neckSVG(s)}
+        ${GH('pinch = zoom · double-tap = fit',150,-14)}${GH('long-press fret = what is this?',40,120)}
+      </div>
+      <div class="hint">${s.neckMode==='Strum'?'Drag across strings to strum · tap ×/○ at the nut to mute':s.neckMode==='Free'?'Tap any fret to hear and name it':'Tap a dot to hear it · drag between dots to name the interval'}</div>
+      ${s.panel!=='expanded'?`<div class="card" style="margin-top:22px;display:flex;gap:14px;align-items:center"><div style="font-size:30px;font-weight:700">${s.neckMode==='Scale'?NOTE[s.root]+' major':chordName(s)}</div><div class="cap" style="flex:1">${s.neckMode==='Scale'?'Ionian · position '+s.pos+' of 5':'E-shape at fret '+((s.root-4+12)%12)+' · position '+s.pos+' of 6'}<br>Tap the quality chip below to open the picker — the neck stays live above it.</div></div>
+      <div class="lbl">Positions</div><div class="grid g3">${[1,2,3,4,5,6].map(p=>`<button class="card" style="padding:10px;text-align:left;${p===s.pos?'border-color:var(--act);background:var(--actC)':''}" data-a="posset:${p}"><b style="font-size:15px">${p}</b><div class="cap">${['open / E','A-shape','C-shape','D-shape','E-shape','G-shape'][p-1]}</div></button>`).join('')}</div>`:''}`,
+    under: panel, quick: s.panel==='expanded'?null:qr, quickGH: GH('swipe row = step position',210,-12),
+    dock:'full',playKey:'neck',dockSlot:''};
+};
+S['neck/Practice']=s=>({title:'Practice',chip:`<span class="cchip">Key G major</span>`,actions:setupBtn+moreBtn,
+  body:`${seg('practSec',['Scales','Triads'],s.practSec)}<div style="height:10px"></div>${seg('practMode',['Guided run','Challenge','Explore'],s.practMode,'sm')}
+   <div style="display:flex;align-items:center;gap:10px;margin:16px 0 6px"><span class="lbl" style="margin:0">Key</span>${keyStepper('G')}</div>
+   <div class="neckwrap qcard" style="margin-top:14px">${neckSVG(s,{mode:'Scale'})}${GH('swipe neck strip = step',140,-10)}</div>
+   <div class="navrow"><button class="btn tonal" data-a="step:-1">${I('cl','s')} Prev</button><div class="cap">Step <b style="color:var(--text)">${s.step}</b> / 12 · CAGED ${['C','A','G','E','D'][s.step%5]} shape</div><button class="btn tonal" data-a="step:1">Next ${I('cr','s')}</button></div>`,
+  dock:'full',playKey:'neck'});
+S['neck/Decompose']=s=>({title:'Decompose',chip:`<span class="cchip">Cmaj9</span>`,actions:moreBtn,
+  body:`<div class="card"><div style="font-size:26px;font-weight:700">Cmaj9</div><div class="cap">= C–E–B shell + Em triad on top (E G B)</div></div>
+   <div class="lbl">What you hear</div>${seg('dec',['Shell → triad','Shell','Triad','Full'],s.dec||'Shell → triad','sm')}
+   <div class="neckwrap" style="margin-top:20px">${neckSVG(s,{mode:'Chord',dots:[{i:1,fr:3,pc:0,iv:'R'},{i:2,fr:2,pc:4,iv:'3'},{i:3,fr:4,pc:11,iv:'7'},{i:4,fr:3,pc:2,iv:'9'},{i:5,fr:3,pc:7,iv:'5'}]})}</div>
+   <div class="hint">Shell first, then the upper triad — Play in the dock</div>`,dock:'full',playKey:'neck'});
+
+function keyStepper(k){return `<div class="stepper"><button aria-label="Previous key">${I('cl','s')}</button><b>${k}</b><button aria-label="Next key">${I('cr','s')}</button><button title="Random key" aria-label="Random key">${I('dice','s')}</button></div>`;}
+
+/* ---- Ear ---- */
+S['ear/Workout']=s=>{
+  const items=[['Intervals · P4 vs P5','song refs, ascending + descending','5 min','ear','Intervals'],['Progressions · I–vi–IV–V family','diatonic, key G, close voicing','8 min','ear','Progressions'],['Chords · Flavor','maj7 vs 7 vs m7','6 min','ear','Chords'],['Function by ear · song','bars 1–8, harmonize the melody','6 min','library','Songs']];
+  const done=s.wk.filter(Boolean).length;
+  return {title:'Workout',chip:`<span class="cchip">Day 12 · Month 2</span>`,actions:setupBtn+moreBtn,
+  body:`<div class="card" style="padding:16px">
+     <div style="display:flex;align-items:center;gap:14px"><svg viewBox="0 0 48 48" width="52" height="52"><circle cx="24" cy="24" r="20" fill="none" stroke="var(--line)" stroke-width="6"/><circle cx="24" cy="24" r="20" fill="none" stroke="var(--feedback)" stroke-width="6" stroke-linecap="round" stroke-dasharray="125.6" stroke-dashoffset="${125.6*(1-done/4)}" transform="rotate(-90 24 24)" style="transition:stroke-dashoffset .3s"/><text x="24" y="28" text-anchor="middle" font-size="12" font-weight="700" fill="var(--text)">${done}/4</text></svg>
+     <div><div style="font-size:18px;font-weight:600">Today's plan — 25 min</div><div class="cap">Spiral week 2 · work directly in function</div></div></div>
+     <div style="margin-top:8px">${items.map((it,k)=>`<div class="check"><div class="cb ${s.wk[k]?'on':''}" data-a="wk:${k}">${s.wk[k]?I('check','s'):''}</div><div style="flex:1"><div style="font-size:14px;${s.wk[k]?'color:var(--muted);text-decoration:line-through':''}">${it[0]}</div><div class="cap">${it[1]} · ${it[2]}</div></div>${s.wk[k]?'':`<button class="btn tonal" style="height:36px;padding:0 14px" data-a="go:${it[3]}:${it[4]}">Start</button>`}</div>`).join('')}</div></div>
+   <div class="lbl">Song of the week</div>
+   <div class="reveal" data-a="toast:Answer revealed (spoilers stay behind this card)">Reveal answer — bars 1–8 functions</div>
+   <div class="lbl">Curriculum</div>${picker('Month 2 · function over intervals','12 lessons')}${picker('Your bottlenecks','3 tracked')}`,
+  dock:null};
+};
+S['ear/Progressions']=s=>{
+  const e=s.ear;
+  if(e.phase==='config')return {title:'Progressions',chip:`<span class="cchip">Challenge · 10 Q</span>`,actions:setupBtn+moreBtn,
+    body:`${seg('earMode',['Practice','Challenge'],'Challenge')}
+     <div class="card" style="margin-top:16px;padding:6px 16px"><div class="lbl" style="margin:10px 0 0">What you will be asked</div>
+      ${picker('Source','Diatonic')}${picker('Level','2 · triads + 7ths')}${picker('Voicing','Close')}${picker('Key','G major · fixed')}</div>
+     <button class="btn filled lg block" style="margin-top:22px" data-a="ear:start">${I('play')} Start challenge</button>
+     <button class="btn tonal block" style="margin-top:10px" data-a="toast:Car mode — whole screen is two tap zones">${I('car','s')} Car mode</button>
+     <p class="cap" style="text-align:center;margin-top:14px">Last run: 7/10 · 2 days ago · <a style="color:var(--act)" data-a="go:ear:Review">Review</a></p>`,dock:'full',playKey:'ear'};
+  if(e.phase==='done')return {title:'Progressions',chip:`<span class="cchip">Done · 8/10</span>`,actions:moreBtn,
+    body:`<div class="card" style="text-align:center;padding:18px 14px">
+     <svg class="ring" viewBox="0 0 150 150"><circle class="tr" cx="75" cy="75" r="64"/><circle class="vl" cx="75" cy="75" r="64" stroke-dasharray="402" stroke-dashoffset="${402*.2}"/><text x="75" y="84" text-anchor="middle" font-size="34" font-weight="800" fill="var(--text)">8/10</text></svg>
+     <div style="font-size:17px;font-weight:600">Best this week</div><div class="cap">G major · diatonic · close voicing</div></div>
+     <div class="lbl">Per bar</div><div class="grid g4">${[['I',100],['vi',90],['IV',80],['V',70]].map(([d,p])=>`<div class="card" style="padding:10px;text-align:center"><b style="font-size:18px">${d}</b><div class="cap">${p}%</div><div style="height:4px;border-radius:3px;background:var(--line);margin-top:6px"><div style="height:100%;width:${p}%;background:var(--feedback);border-radius:3px"></div></div></div>`).join('')}</div>
+     <div class="lbl">Misses</div>${row('Q4 · bar 3','<span class="v">heard ii for IV</span>')}${row('Q7 · bar 4','<span class="v">heard vii° for V</span>')}
+     <div style="display:flex;flex-direction:column;gap:8px;margin-top:16px"><button class="btn filled block" data-a="go:ear:Review">Review misses</button><button class="btn tonal block" data-a="ear:again">Again</button><button class="btn text block" data-a="ear:config">Done</button></div>`,dock:null};
+  const sq=[0,1,2,3].map(k=>{const a=e.ans[k], cls=[a?'ok':'',k===e.bar&&!a?'cur':'',k===e.bad?'bad':''].join(' ');
+    return `<div class="barsq ${cls}" data-bar="${k}"><span class="n">${k+1}</span><b>${a||'?'}</b><span class="c">${a?GDIA.find(g=>g[0]===a)[1]:(e.key&&k===e.bar?'<span style="color:var(--warning)">in G</span>':'&nbsp;')}</span></div>`;}).join('');
+  const all=e.ans.every(Boolean);
+  return {title:'Progressions',chip:`<span class="cchip">Q ${e.q}/10 · ${e.right} right</span>`,actions:setupBtn+moreBtn,
+   body:`<div class="prog"><i style="width:${(e.q-1+(all?1:0))*10}%"></i></div>
+    <div class="qcard" style="position:relative"><div class="bars">${sq}</div>${GH('swipe card ↔ = prev / next question',60,-14)}</div>
+    ${e.key?`<div class="cap" style="margin-top:10px;color:var(--warning)">Key: G major — tonic heard in bar 1</div>`:''}
+    ${all?`<div class="card" style="margin-top:14px;display:flex;align-items:center;gap:10px;border-color:var(--feedback);background:var(--fbC)">${I('check')}<div style="flex:1"><b>I – vi – IV – V</b><div class="cap">G – Em – C – D</div></div><button class="btn filled" data-a="ear:finish">Next ${I('cr','s')}</button></div>`:''}
+    <div class="pad"><div class="hd"><span class="lbl" style="margin:0">Answer pad</span><span style="flex:1"></span>${seg('mm',['Major','minor'],'Major','sm').replace('class="seg sm"','class="seg sm" style="width:150px"')}</div>
+     <div class="cap" style="display:flex;justify-content:space-between;margin-bottom:8px"><span>Bar ${e.bar+1} · tap = answer · long-press = hear</span><a style="color:var(--act)" data-a="ear:clear">Clear</a></div>
+     <div class="grid g4" style="position:relative">${GDIA.map(([d,c])=>`<button class="deg ${e.aud===d?'aud':''}" data-a="ans:${d}" data-lp="aud:${d}">${d}<small>${c}</small></button>`).join('')}<button class="deg" data-a="toast:7th chooser (V7, ii7…)" style="font-size:15px">7th${I('cd','s')}</button>
+     ${GH('long-press key = audition',150,-12)}</div></div>
+    <div class="navrow"><button class="btn tonal" data-a="ear:prev">${I('cl','s')} Prev</button><button class="btn text" style="color:var(--muted)" data-a="ear:mark">Mark wrong</button><button class="btn tonal" data-a="ear:next">Next ${I('cr','s')}</button></div>`,
+   under:`<div class="peek" data-a="toast:Fretboard peek panel (drag up: 96 dp, then half)"><div class="handle"></div>Neck</div>`,underGH:GH('drag up = fretboard peek',120,-12),
+   quick:`<button class="qbtn on" data-a="ear:ref"><span class="k">Ref</span> ${e.ref==='chords'?'chords':'notes'}</button>
+     <button class="qbtn" data-a="toast:Cadence I–V–I in G">${I('note','s')} I–V–I</button>
+     <button class="qbtn ${e.key?'on':''}" data-a="ear:key">Key ${e.key?'G':'?'}</button>
+     <button class="qbtn icon" data-a="toast:Re-rolled voicing" title="Re-roll" aria-label="Re-roll">${I('refresh','s')}</button>
+     <button class="qbtn" data-a="go:library:Songs">Songs</button>`,
+   dock:'full',playKey:'ear'};
+};
+S['ear/Intervals']=s=>({title:'Intervals',chip:`<span class="cchip">Q 5/12</span>`,actions:setupBtn+moreBtn,
+  body:`<div class="card qcard" style="text-align:center;padding:26px"><div class="cap">Ascending · from G</div><div style="font-size:40px;font-weight:800;margin:6px 0">?</div><div class="cap">Play replays (dock)</div></div>
+   <div class="lbl">Answer — fixed grid, positions never move</div>
+   <div class="grid g4">${['m2','M2','m3','M3','P4','TT','P5','m6','M6','m7','M7','P8'].map(x=>`<button class="deg" style="height:50px;font-size:17px" data-a="toast:${x}">${x}</button>`).join('')}</div>`,
+  quick:`<button class="qbtn">Tonic</button><button class="qbtn">Note</button><button class="qbtn">Together</button><button class="qbtn">I–V–I</button><button class="qbtn">Songs</button>`,dock:'full',playKey:'ear'});
+S['ear/Chords']=s=>{
+  const opts={'Note→Chord':['G','Am','Bm','C','D','Em','F♯°','G7'],'Flavor':['maj7','7','m7','m7♭5','6','m6','sus4','add9'],'Inversions':['Root','1st','2nd','3rd'],'Aug/Dim':['aug','dim','dim7','m7♭5']}[s.chordType];
+  return {title:'Chords',chip:`<span class="cchip">${s.chordMode==='Challenge'?'Q 2/10':'Practice'}</span>`,actions:setupBtn+moreBtn,
+  body:`${seg('chordType',['Note→Chord','Flavor','Inversions','Aug/Dim'],s.chordType,'sm')}<div style="height:8px"></div>${seg('chordMode',['Practice','Challenge'],s.chordMode,'sm')}
+   <div class="card qcard" style="margin-top:16px;text-align:center;padding:22px 14px;position:relative">
+    <div class="cap">${s.chordType==='Note→Chord'?'Melody note B over…':s.chordType==='Flavor'?'Which flavor is this chord?':s.chordType==='Inversions'?'Which inversion?':'Augmented or diminished?'}</div>
+    <div style="font-size:44px;font-weight:800;margin:6px 0">${s.chordPick?s.chordPick:'?'}</div><div class="cap">Same page shape for all four types · Play is in the dock</div>${GH('swipe ↔ = prev / next',100,-12)}</div>
+   <div class="lbl">Reference</div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="chip">Root</button><button class="chip">Triad</button><button class="chip">Arp</button></div>
+   <div class="lbl">Answer</div><div class="grid ${opts.length>4?'g4':'g4'}">${opts.map(o=>`<button class="deg" style="height:52px;font-size:17px" data-a="cpick:${o}">${o}</button>`).join('')}</div>
+   <div class="navrow"><button class="btn tonal">${I('cl','s')} Prev</button><button class="btn tonal">Next ${I('cr','s')}</button></div>`,dock:'full',playKey:'ear'};
+};
+S['ear/Review']=s=>({title:'Review',chip:`<span class="cchip">14 tracked</span>`,actions:moreBtn,
+  body:`${seg('reviewTab',['Drill list','Interval misses','Stats'],s.reviewTab,'sm')}
+   <div style="margin-top:10px;position:relative">${s.reviewTab==='Stats'?`<div class="card"><div class="lbl" style="margin-top:0">Last 10 runs</div><svg viewBox="0 0 340 90" width="100%"><polyline fill="none" stroke="var(--feedback)" stroke-width="2.5" points="0,70 38,60 76,64 114,48 152,52 190,40 228,36 266,42 304,24 340,20"/></svg><div class="cap">Read-only — deleting runs lives in Settings › Data</div></div>`:
+   [['I – vi – ii – V','missed bar 3 twice','2d'],['IV – V – iii – vi','missed bar 3','3d'],['P4 desc','Imperial March ref','4d'],['ii – V – I (minor)','missed bar 1','5d'],['I – IV – vii° – iii','missed bar 3','1w']].map((r,k)=>`<div class="lrow"><div class="av">${k+1}</div><div class="l"><div>${r[0]}</div><div class="cap">${r[1]}</div></div><span class="cap">${r[2]}</span><button class="ib" aria-label="Drill">${I('play','s')}</button></div>`).join('')+GH('swipe row left = delete (Undo)',150,20)}</div>`,dock:null});
+
+/* ---- Rhythm ---- */
+function drumGrid(s,land){
+  return `<div class="dg" data-noswipe style="position:relative">${s.pattern.map((r,t)=>`<div class="tl ${s.selTrack===t?'sel':''}" data-a="seltrack:${t}" data-lp="trackmenu:${t}"><i style="background:${TRACKS[t].c}"></i><span>${TRACKS[t].n}</span>${s.mute[t]?'<em>M</em>':''}${s.solo[t]?'<em>S</em>':''}</div>
+    <div class="cells" style="--tc:${TRACKS[t].c}">${r.map((v,k)=>`<div class="cell ${k===8?'bar':''}" data-t="${t}" data-k="${k}" data-v="${v}"></div>`).join('')}</div>`).join('')}
+    <div></div><button class="chip" style="justify-self:start;height:30px" data-a="toast:Add track">${I('plus','s')} Track</button>
+    ${GH('drag = paint · pinch = zoom',150,-14)}${GH('long-press label = track menu',0,land?120:150)}</div>`;
+}
+function toolRow(s,vertical){
+  const tools=[['Draw','brush'],['Accent','accent'],['Dynamics','dyn'],['Erase','erase']];
+  if(vertical)return `<div class="vstrip">${tools.map(([t,i])=>`<button class="tool ${s.dtool===t?'on':''}" data-a="dtool:${t}">${I(i,'s')}${t.slice(0,4)}</button>`).join('')}</div>`;
+  return `<div class="toolrow">${tools.map(([t,i])=>`<button class="tool ${s.dtool===t?'on':''}" data-a="dtool:${t}" title="${t}">${I(i,'s')}${t==='Dynamics'?'Dyn':t}</button>`).join('')}
+   <span class="vsep"></span>${['↻','●','◐','·'].map((v,k)=>`<button class="voice ${['cycle','open','slap','ghost'][k]===s.voice?'on':''}" data-a="voice:${['cycle','open','slap','ghost'][k]}" title="${['Cycle','Open','Slap','Ghost'][k]}">${v}</button>`).join('')}</div>`;
+}
+S['rhythm/Drums']=s=>{
+  const meter=`<button class="cchip" data-a="pop:meter" style="height:32px">2 bars · 2/4 · 16ths ${I('cd','s')}</button><button class="cchip" data-a="pop:swing" style="height:32px">Swing ${s.swing}% ${I('cd','s')}</button>`;
+  let body, quick=null, under='';
+  if(s.drumSeg==='Pattern'){
+    body=`${s.land?'':seg('drumSeg',['Pattern','Mixer','Blocks'],s.drumSeg)}
+      ${s.land?'':`<div class="meterline" style="margin-top:12px">${meter}<span style="flex:1"></span><button class="chip" style="height:32px" data-a="toast:Intro block added">${I('plus','s')} Opening</button></div>`}
+      ${drumGrid(s,s.land)}
+      <div class="hint" style="margin-top:12px">${{Draw:'Draw: tap to cycle voices, drag to paint, long-press to clear',Accent:'Accent: tap or drag to toggle accents',Dynamics:'Dynamics: tap to set ghost / normal / loud',Erase:'Erase: tap or drag to clear cells'}[s.dtool]}</div>`;
+    if(!s.land)under=toolRow(s);
+  } else if(s.drumSeg==='Mixer'){
+    body=`${seg('drumSeg',['Pattern','Mixer','Blocks'],s.drumSeg)}<div style="margin-top:6px">${TRACKS.map((t,k)=>`<div class="mixrow"><span class="dot" style="background:${t.c}"></span><div><div style="font-size:14px;font-weight:600">${t.n}</div><div class="cap">swing: ${k===2?'straight':'beat'}</div></div>
+      <input type="range" class="rng" min="0" max="100" value="${s.vol[k]}" style="--v:${s.vol[k]}%" data-vol="${k}" aria-label="${t.n} volume">
+      <div style="display:flex;gap:4px"><button class="ms ${s.mute[k]?'on':''}" data-a="mute:${k}">M</button><button class="ms s ${s.solo[k]?'on':''}" data-a="solo:${k}">S</button><button class="ib" style="width:32px;height:32px" aria-label="Audition">${I('phones','s')}</button></div></div>`).join('')}</div>
+      <p class="cap" style="margin-top:12px">All tracks at once — replaces the one-track popup that covered the grid.</p>`;
+  } else {
+    body=`${seg('drumSeg',['Pattern','Mixer','Blocks'],s.drumSeg)}<div style="margin-top:14px">
+     ${[['Intro','2 bars','var(--scale)',40],['Groove A','4 bars','var(--act)',100],['Break','1 bar','var(--warning)',25],['Groove B','4 bars','var(--feedback)',100]].map(b=>`<div class="blk" style="background:${b[2]};width:${b[3]}%">${I('grip','s')}${b[0]} <span>${b[1]}</span></div>`).join('')}</div>
+     <p class="cap">Block name chip, file ops in ⋮, Metronome / Count-in in the dock — same split as Pattern.</p>`;
+  }
+  return {title:'Drums',chip:`<button class="cchip ${s.dirty?'dot':''}" data-a="toast:Load · Save · Rename">Samba partido alto ${I('cd','s')}</button>`,
+    landChip: meter,
+    actions:`<button class="ib" data-a="undo" title="Undo (long-press: Redo)" aria-label="Undo" data-lp="toast:Redo">${I('undo')}</button>`+setupBtn+moreBtn,
+    body, under, quick, dock:s.land?'full':'tall', playKey:'drums', vstrip:s.land&&s.drumSeg==='Pattern'?toolRow(s,true):''};
+};
+S['rhythm/Reading']=s=>{const U=[[1,0,0,0],[1,0,1,0],[1,0,1,1],[1,1,0,1],[0,1,1,1],[1,1,1,1],[1,0,0,1],[0,1,0,1]];
+  return {title:'Rhythm reading',chip:`<span class="cchip">Units · 8</span>`,actions:setupBtn+moreBtn,
+  body:`${seg('readSeg',['Units','Phrases'],s.readSeg||'Units')}<div class="grid g4" style="margin-top:16px">${U.map((u,k)=>`<div class="unit ${k===2?'on':''}"><div class="u">${u.map(v=>`<i class="${v?'on':''}"></i>`).join('')}</div><div class="cap">${['1','1 &','1 & a','1 e a','e & a','1 e & a','1 a','e a'][k]}</div></div>`).join('')}</div>
+   <p class="cap" style="margin-top:14px">Tempo and click come from the dock — no in-body slider.</p>`,dock:'full',playKey:'met'};};
+S['rhythm/Metronome']=s=>({title:'Metronome',chip:`<span class="cchip">${s.sig}</span>`,actions:moreBtn,
+  body:`<div class="bignum" data-scrub>${s.bpm}<small>BPM · DRAG ↕ · DOUBLE-TAP TO TYPE</small></div>
+   <div style="position:relative">${GH('drag ↕ = scrub, detent haptics',90,-6)}</div>
+   <div class="beats">${Array.from({length:+s.sig[0]},(_,k)=>`<i class="${k===0?'acc':''}" data-beat="${k}"></i>`).join('')}</div>
+   ${seg('sig',['2/4','3/4','4/4','6/8','More'],s.sig)}
+   <div class="tap" data-a="tap">Tap tempo</div>`,dock:'full',playKey:'met'});
+
+/* ---- Harmony ---- */
+S['harmony/Looper']=s=>{
+  const deg=c=>{const g=GDIA.find(x=>x[1]===c);return g?g[0]:'—';};
+  return {title:'Looper',chip:`<span class="cchip">Key G major</span>`,actions:setupBtn+moreBtn,
+  body:`<div class="meterline"><button class="cchip" style="height:32px" data-a="toast:Meter popover (same component as Drums)">4 bars · 1 slot/bar ${I('cd','s')}</button><span style="flex:1"></span><span class="cap">Now <b style="color:var(--text)" class="lnow">${s.loop[0]}</b> → next <b style="color:var(--text)">${s.loop[1]}</b></span></div>
+   <div class="lane" style="position:relative">${s.loop.map((c,k)=>`<div class="lbar ${k===s.loopSel?'sel':''}" data-a="loopsel:${k}" data-lp="toast:Bar ${k+1}: Duplicate · Clear · Delete" data-lb="${k}"><span class="n">Bar ${k+1}</span><b>${c}</b><span class="r">${deg(c)}</span></div>`).join('')}
+    ${GH('drag = reorder · long-press = menu',40,-14)}</div>
+   <div style="display:flex;gap:6px;margin-top:10px"><button class="chip">Arpeggio</button><button class="chip">×2</button><span style="flex:1"></span><button class="chip" style="border-style:dashed">${I('plus','s')} Bar</button></div>`,
+  under:`<div class="npanel"><div class="hdl"><div class="handle"></div></div>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><b style="font-size:15px">Bar ${s.loopSel+1}</b><span style="flex:1"></span>${seg('loopMode',['Degree','Name'],s.loopMode,'sm').replace('class="seg sm"','class="seg sm" style="width:170px"')}</div>
+    ${s.loopMode==='Degree'?`<div class="keypad">${GDIA.map(([d,c])=>`<button class="deg ${s.loop[s.loopSel]===c?'aud':''}" style="height:52px" data-a="loopset:${c}">${d}<small>${c}</small></button>`).join('')}<button class="deg" style="font-size:13px">♭VII…</button></div>`:
+    `<div class="search" style="position:static"><input value="${s.loop[s.loopSel]}" aria-label="Chord name"></div><div class="cap" style="margin-top:8px">Type any chord: Cmaj7, D7♭9, F♯m7♭5</div>`}
+    <div style="display:flex;gap:8px;margin-top:10px"><button class="btn tonal" style="flex:1" data-a="toast:Watch on neck peek panel">${I('neck','s')} Watch on neck</button></div></div>`,
+  dock:'full',playKey:'looper'};
+};
+S['harmony/Sequences']=s=>({title:'Sequences',chip:`<span class="cchip">Cavaquinho</span>`,actions:setupBtn+moreBtn,
+  body:`${picker('Sequence','ii–V chain ›')}<div style="display:flex;align-items:center;gap:10px;margin:12px 0"><span class="lbl" style="margin:0">Key</span>${keyStepper('G')}</div>
+   <div class="neckwrap qcard">${neckSVG(s,{mode:'Chord'})}</div><div style="display:flex;justify-content:center;gap:6px;margin-top:10px">${[0,1,2,3,4].map(k=>`<i style="width:7px;height:7px;border-radius:50%;background:${k===1?'var(--act)':'var(--line)'}"></i>`).join('')}</div>
+   <div class="hint">Swipe the neck strip to step positions</div>`,dock:'full',playKey:'looper'});
+
+/* ---- Library ---- */
+S['library/Songs']=s=>({title:'Songs',chip:`<span class="cchip">42 sheets</span>`,actions:moreBtn,
+  body:`<div class="search">${I('search','s')}<input placeholder="Search songs, artists, keys" aria-label="Search songs"></div>
+   <div style="margin-top:6px;padding-right:14px">${[['Águas de Março','Jobim · D'],['All of Me','Simons/Marks · C'],['Chega de Saudade','Jobim · Dm'],['Corcovado','Jobim · C'],['Garota de Ipanema','Jobim · F'],['Mas Que Nada','Ben · Em'],['Samba de uma Nota Só','Jobim · B♭'],['Sou Mais o Samba','Cavaquinho · G'],['Trem das Onze','Adoniran · G'],['Wave','Jobim · D']].map(r=>`<div class="lrow"><div class="av">${r[0][0]}</div><div class="l"><div>${r[0]}</div><div class="cap">${r[1]}</div></div>${I('cr','s')}</div>`).join('')}</div>
+   <div class="az">${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(c=>'ACGMSTW'.includes(c)?`<b>${c}</b>`:c).join('<br>')}</div>`,dock:null});
+S['library/Theory']=s=>({title:'Theory',chip:`<span class="cchip">Intervals</span>`,actions:moreBtn,
+  body:[['m2','Jaws'],['M2','Happy Birthday'],['m3','Greensleeves'],['M3','When the Saints'],['P4','Here Comes the Bride · Imperial March ↓'],['TT','The Simpsons'],['P5','Star Wars main theme'],['M6','My Bonnie'],['m7','Somewhere (West Side Story)'],['P8','Somewhere Over the Rainbow']].map(r=>`<div class="lrow"><div class="av">${r[0]}</div><div class="l"><div>${r[1]}</div></div>${I('cr','s')}</div>`).join(''),dock:null});
+S['library/Tuner']=s=>({title:'Tuner',chip:`<button class="cchip" data-a="toast:A4 stepper popover">A4 = 440 Hz ${I('cd','s')}</button>`,actions:moreBtn,
+  body:`<div class="tuner-note">A</div><div style="text-align:center;color:var(--muted)">110.0 Hz · string 5</div>
+   <div class="meter"><div class="zone"></div>${Array.from({length:21},(_,k)=>`<i class="tk" style="left:${k*5}%;height:${k%5?14:28}px"></i>`).join('')}<i class="nd"></i></div>
+   <div style="text-align:center;font-size:22px;font-weight:700;color:var(--feedback)">−3 ¢ · in tune</div>
+   <div style="display:flex;justify-content:center;gap:8px;margin-top:22px">${['E','A','D','G','B','e'].map((n,k)=>`<button class="chip ${k===1?'on':''}" style="width:44px;height:44px">${n}</button>`).join('')}</div>
+   <p class="cap" style="text-align:center;margin-top:16px">Screen stays awake · haptic tick on entering ±5 ¢</p>`,dock:null});
+const SETTINGS=[
+ ['Instrument & tuning',[['Instrument','seg:Guitar|Cavaquinho'],['Tuning','pick:Standard'],['Left-handed','sw:left'],['Chord voicings','seg:Standard|Shell']]],
+ ['Neck display',[['Labels on dots','seg:Notes|Intervals|Empty'],['Play on touch-down','sw:touch','Sound on finger-down instead of release'],['Fret numbers','sw:fret']]],
+ ['Sound',[['Instrument sound','seg:Synth|Acoustic|Nylon|Electric'],['Volume, EQ, Reverb','pick:'],['Strum spread, Ring sustain','pick:']]],
+ ['Audio & latency',[['A4 reference','step:440 Hz'],['Playhead lead','step:80 ms'],['Output latency','pick:Calibrate']]],
+ ['Ear training defaults',[['Boost root note','sw:boost'],['Show answer on miss','sw:showMiss'],['Keys follow playhead','sw:follow'],['Reference plays','seg:Chords|Notes']]],
+ ['Appearance',[['Theme','seg:Dark|Light|Auto'],['Accent','acc:'],['Start screen','pick:Last used'],['Haptics','sw:haptics'],['Reduce motion','sw:reduce']]],
+ ['Data',[['Challenge stats — 38 runs','pick:Delete runs…'],['Drill list — 14 tracked','pick:Clear'],['Export / import all data','pick:One file']]],
+ ['About',[['Version','pick:2.105.0'],['Gesture guide','pick:Replay coach marks']]]];
+function setRow(s,[l,spec,cap]){const [t,v]=spec.split(':');let r='';
+  if(t==='sw')r=sw(v,s);else if(t==='seg'){const os=v.split('|');let ix=os.findIndex(o=>o==='Nylon'||o==='Intervals'||(o==='Light'&&THEME==='light'));if(ix<0)ix=0;r=`<div class="seg sm" style="flex:none">${os.map((o,k)=>`<button class="${k===ix?'on':''}" style="padding:0 9px">${o}</button>`).join('')}</div>`;}
+  else if(t==='step')r=`<div class="stepper"><button>${I('minus','s')}</button><b style="font-size:13px">${v}</b><button>${I('plus','s')}</button></div>`;
+  else if(t==='acc')r=`<div style="display:flex;gap:6px">${Object.keys(ACCENTS).map(a=>`<span class="swatch ${a===ACC?'on':''}" style="background:${ACCENTS[a][THEME==='dark'?'d':'l']}"></span>`).join('')}</div>`;
+  else r=`<span class="v">${v}${I('cr','s')}</span>`;
+  return `<div class="row srow" data-q="${(l+' '+(cap||'')).toLowerCase()}"><div class="l"><div>${l}</div>${cap?`<div class="cap">${cap}</div>`:''}</div>${r}</div>`;}
+S['library/Settings']=s=>{
+  if(s.desk)return {title:'Settings',actions:'',body:`<div class="two"><div class="seclist"><div class="search" style="position:static;margin-bottom:12px">${I('search','s')}<input class="setq" placeholder="Search settings"></div>${SETTINGS.map(([n])=>`<button class="${n===s.setSec?'on':''}" data-a="setsec:${n}">${n}</button>`).join('')}</div>
+    <div style="max-width:640px"><h2 style="margin:6px 0 4px;font-size:22px">${s.setSec}</h2><div class="cap" style="margin-bottom:10px">Two-pane at ≥ 960 px · same rows as the phone page</div><div class="card" style="padding:4px 18px">${SETTINGS.find(x=>x[0]===s.setSec)[1].map(r=>setRow(s,r)).join('')}</div></div></div>`,dock:null};
+  return {title:'Settings',actions:'',body:`<div class="search">${I('search','s')}<input class="setq" placeholder="Search settings" aria-label="Search settings"></div>
+   ${SETTINGS.map(([n,rows])=>`<div class="setsec"><h4>${n}</h4>${rows.map(r=>setRow(s,r)).join('')}</div>`).join('')}`,dock:null};
+};
+S.stub=s=>({title:s.tool[s.area],body:'<p class="cap">—</p>',dock:null});
+
+/* ======================= sheets ======================= */
+function setupSheet(s,key){
+  const link=sec=>`<a class="more-link" data-a="go:library:Settings">More in Settings › ${sec}</a>`;
+  if(key==='ear/Progressions')return ['Progression setup',`
+    <div class="lbl">This question</div>
+    ${row('Reference plays',`<div class="seg sm" style="width:150px"><button class="${s.ear.ref==='chords'?'on':''}" data-a="ear:ref">Chords</button><button class="${s.ear.ref==='notes'?'on':''}" data-a="ear:ref">Notes</button></div>`)}
+    ${row('Show chord on fretboard',sw('showNeck',s),'Peek panel at the bottom edge')}
+    ${row('Tap = answer, long-press = hear',sw('swap',s),'Off swaps them')}
+    <div class="lbl warn">From the next question</div>
+    <div class="cap" style="margin-bottom:8px">Generator</div>
+    <div class="grid g3">${['Diatonic','Advanced','Circle','iii-focus','Library','Drill list'].map((g,k)=>`<button class="chip ${k===0?'on':''}">${g}</button>`).join('')}</div>
+    ${row('Voicing',`<div class="seg sm" style="width:180px"><button class="on">Close</button><button>Open</button><button>Drop 2</button></div>`)}
+    ${row('Key',keyStepper('G'),'Fixed · modes: Major')}
+    ${row('Harmonic minor',sw('harm',s))}${row('Keys follow playhead',sw('follow',s))}${row('Show answer on miss',sw('showMiss',s))}
+    ${row('Transpose',`<div class="stepper"><button>${I('minus','s')}</button><b>0</b><button>${I('plus','s')}</button></div>`)}
+    ${link('Ear training defaults')}`];
+  if(key==='rhythm/Drums')return ['Drums setup',`${row('Lock landscape',sw('lock',s),'This screen does not auto-rotate')}${row('Count-in',`<div class="seg sm" style="width:150px"><button>Off</button><button class="on">1 bar</button></div>`)}${row('Show gesture hint line',sw('fret',s))}${picker('Kit','Escola · 4 tracks')}${link('Audio & latency (playhead lead)')}`];
+  if(key.startsWith('neck/'))return ['Neck setup',`${row('Labels on dots',`<div class="seg sm" style="width:190px">${['note','int','none'].map(l=>`<button class="${s.labels===l?'on':''}" data-a="set:labels:${l}">${{note:'Notes',int:'Intervals',none:'Empty'}[l]}</button>`).join('')}</div>`)}${row('Fret numbers',sw('fret',s))}${row('Left-handed',sw('left',s))}${row('Strum: long-press Play = arpeggio',sw('arp',s))}${link('Neck display')}`];
+  return ['Setup',`${row('Option one',sw('fret',s))}${row('Option two',sw('touch',s))}${link('this section')}`];
+}
+function toneSheet(s){return ['Tone',`${row('Instrument sound',`<div class="seg sm" style="flex:none"><button>Synth</button><button>Acoustic</button><button class="on">Nylon</button><button>Electric</button></div>`)}
+  ${['Volume','Bass','Mid','Treble','Reverb','Strum spread','Ring sustain'].map((n,k)=>`<div class="row"><div class="l" style="flex:none;width:110px">${n}</div><input type="range" class="rng" value="${[80,50,45,60,30,40,70][k]}" style="--v:${[80,50,45,60,30,40,70][k]}%"></div>`).join('')}
+  <p class="cap" style="margin-top:10px">The same component as Settings › Sound — a slider cannot exist in one and not the other (§3.9).</p>`];}
+function menuFor(s,key){
+  if(key==='ear/Progressions')return [['Restart all','refresh','confirm:restart'],['Quit run','close','confirm:quit'],null,['Car mode','car','toast:Car mode'],['Stats','stats','go:ear:Review'],['Help','info','toast:Help']];
+  if(key==='rhythm/Drums')return [['Save as…','save','toast:Saved'],['Export beat','open','toast:Exported'],['Export audio','vol','toast:WAV exported'],['Import','down','toast:Import'],null,['Lock landscape','lock','sw:lock'],['Notes','info','toast:Notes'],['Gesture help','info','toast:Coach marks'],null,['Clear cells','erase','danger:Cells cleared'],['Remove all tracks','trash','danger:Tracks removed']];
+  return [['Help','info','toast:Help'],['Settings','tune','go:library:Settings']];
+}
+
+/* ======================= phone ======================= */
+const PHONES=[];
+class Phone{
+  constructor(host,init,opt={}){
+    this.host=host; this.s=mkState(init); this.opt=opt;
+    host.classList.add('phone'); if(this.s.land)host.classList.add('land'); if(this.s.desk)host.classList.add('desk');
+    host.innerHTML=`<div class="screen"></div><div class="hap"></div>`;
+    this.scr=host.querySelector('.screen'); this.hapEl=host.querySelector('.hap');
+    this.t0={}; this.lastStep=-1; this.bind(); this.render(); PHONES.push(this);
+  }
+  key(){return this.s.area+'/'+this.s.tool[this.s.area];}
+  haptic(n){if(!this.s.sw.haptics)return;this.hapEl.textContent=n;this.hapEl.classList.add('show');clearTimeout(this._ht);this._ht=setTimeout(()=>this.hapEl.classList.remove('show'),650);try{navigator.vibrate&&navigator.vibrate(n==='REJECT'?[20,40,20]:n==='LONG_PRESS'?30:8)}catch(e){}}
+  toast(t,undo){this.s.toast={t,undo};clearTimeout(this._tt);this._tt=setTimeout(()=>{this.s.toast=null;this.render();},2600);}
+  render(){
+    const s=this.s,a=AREA[s.area],tool=s.tool[s.area],k=this.key(),sc=(S[k]||S.stub)(s,this);
+    const area=AREAS.map(ar=>`<button class="${ar.id===s.area?'on':''}" data-a="area:${ar.id}" data-lp="jump:${ar.id}" aria-label="${ar.label}"><span class="pill">${I(ar.id)}</span>${ar.label}</button>`).join('');
+    const sideRail = s.desk ? `<nav class="rail"><div class="brand wm2" style="font-weight:800">Chore<span class="ct" style="letter-spacing:-.13em;color:var(--act)">ct</span></div>${AREAS.map(ar=>`<button class="${ar.id===s.area?'on':''}" data-a="area:${ar.id}"><span class="pill">${I(ar.id)}</span>${ar.label}</button>${ar.id===s.area?`<div class="sub">${ar.tools.map(t=>`<a class="${t===tool?'on':''}" data-a="tool:${t}">${t}</a>`).join('')}</div>`:''}`).join('')}</nav>`
+      : s.land ? `<nav class="rail">${area}</nav>` : '';
+    const tabs = (!s.land && !s.desk && a.tools.length>1) ? `<div class="tabs">${a.tools.map(t=>`<button class="${t===tool?'on':''}" data-a="tool:${t}">${t}</button>`).join('')}${GH('swipe body ↔ = change tool',200,30)}</div>`:'';
+    const landTabs = s.land ? `<div class="tabs-inline">${a.tools.map(t=>`<button class="${t===tool?'on':''}" data-a="tool:${t}">${t}</button>`).join('')}</div>` : '';
+    const appbar=`<div class="appbar">${s.land?landTabs:`<div class="title">${sc.title}</div>`}${s.land?(sc.landChip||sc.chip||''):(sc.chip||'')}<div class="sp"></div>${sc.actions||''}</div>`;
+    // mini dock
+    const vis={drums:k==='rhythm/Drums',looper:k==='harmony/Looper',met:k==='rhythm/Metronome'||k==='rhythm/Reading'};
+    const bg=['drums','looper','met'].filter(x=>s.playing[x]&&!vis[x]);
+    const names={drums:['Drums','Samba partido alto','rhythm','Drums'],looper:['Looper',`<span class="mnow">${s.loop[0]}</span> → ${s.loop[1]}`,'harmony','Looper'],met:['Click',s.sig,'rhythm','Metronome']};
+    const mini = bg.length ? `<div class="mini">${bg.map(x=>`<button class="stopc" data-a="stop:${x}">${I('stop')}${names[x][0]}</button>`).join('')}<div class="what"><span class="eq"><i></i><i></i><i></i></span>${bg.length===1?names[bg[0]][1]:'2 sources'} <span class="muted">· ${s.bpm} BPM</span></div>
+      ${bg.length>1?`<button class="btn text" style="height:32px;padding:0 8px" data-a="stopall">Stop all</button>`:''}<button class="ib" data-a="go:${names[bg[0]][2]}:${names[bg[0]][3]}" aria-label="Open">${I('open','s')}</button></div>`:'';
+    let dock='';
+    if(sc.dock){const pk=sc.playKey,on=!!s.playing[pk];
+      dock=`<div class="dock" style="position:relative"><div class="tier"><button class="play ${on?'on':''}" data-a="play" data-lp="lpplay" aria-label="${on?'Stop':'Play'}">${I(on?'stop':'play')}</button>
+        <div class="bpm" data-bpm><b>${s.bpm}</b><span>BPM</span></div><button class="mini-step" data-a="bpm:-1" aria-label="Slower">${I('minus','s')}</button><button class="mini-step" data-a="bpm:1" aria-label="Faster">${I('plus','s')}</button>
+        <div class="slot">${s.land&&sc.dockSlot!==undefined?'':''}${sc.dock==='tall'||s.land?`<button class="ib" data-a="tap" title="Tap tempo" aria-label="Tap tempo" style="width:40px;height:40px;font-size:11px;font-weight:700">TAP</button>`:''}</div>
+        <button class="ib ${s.click?'on':''}" data-a="click" title="Metronome click (M)" aria-label="Click">${I('click')}</button>
+        <button class="tone" data-a="sheet:tone">${I('wave','s')}Nylon</button></div>
+        ${sc.dock==='tall'&&!s.land?`<div class="tier2"><span class="cap" style="width:46px">Tempo</span><input type="range" class="rng" min="40" max="220" value="${s.bpm}" style="--v:${(s.bpm-40)/1.8}%" data-tempo aria-label="Tempo"><span class="cap">${I('vol','s')}</span><input type="range" class="rng" style="max-width:70px;--v:80%" value="80" aria-label="Volume"></div>`:''}
+        ${GH('long-press ▶ = '+(pk==='neck'?'arpeggio':'click on/off'),56,1)}${GH('drag BPM ↕ = scrub',56,41)}</div>`;}
+    const snack = s.toast?`<div class="snack" style="bottom:${(s.land?48:60)+(sc.dock?(sc.dock==='tall'&&!s.land?100:56):0)+(mini?48:0)+(sc.quick?44:0)+10}px"><span style="flex:1">${s.toast.t}</span>${s.toast.undo?`<button data-a="undo">Undo</button>`:''}</div>`:'';
+    // overlays
+    let ov='';
+    if(s.sheet){const [h,b]=s.sheet==='tone'?toneSheet(s):setupSheet(s,k);
+      ov=`<div class="scrim ${s.anim?'anim':''}" data-a="close"></div><div class="sheet ${s.anim?'anim':''}"><div class="sh-h" data-handle><h3>${h}</h3><button class="ib" data-a="close" aria-label="Close">${I('close')}</button></div><div class="sh-b">${b}</div>${GH('swipe handle down = close',130,2)}</div>`;}
+    if(s.menu){const m=menuFor(s,k);ov=`<div class="scrim" style="background:transparent" data-a="close"></div><div class="pop menu ${s.anim?'anim':''}" style="right:8px;top:${s.land?36:66}px">${m.map(x=>x?`<button class="${x[2].startsWith('danger')?'dz':''}" data-a="${x[2]}">${I(x[1],'s')}${x[0]}</button>`:'<hr>').join('')}</div>`;}
+    if(s.pop==='meter')ov=`<div class="scrim" style="background:transparent" data-a="close"></div><div class="pop ${s.anim?'anim':''}" style="left:16px;right:16px;top:${s.land?48:196}px;transform-origin:top left">
+      ${row('Bars',`<div class="stepper"><button>${I('minus','s')}</button><b>2</b><button>${I('plus','s')}</button></div>`)}
+      <div class="cap" style="margin:10px 0 6px">Time signature</div><div class="seg sm">${['2/4','3/4','4/4','6/8','7/8'].map(x=>`<button class="${x==='2/4'?'on':''}">${x}</button>`).join('')}</div>
+      <div class="cap" style="margin:12px 0 6px">Division</div><div class="seg sm"><button>8ths</button><button class="on">16ths</button><button>Triplets</button></div>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:12px"><span class="cap" style="flex:1">Shift pattern</span><button class="qbtn icon">${I('cl','s')}</button><button class="qbtn icon">${I('cr','s')}</button><button class="qbtn">${I('plus','s')} Opening</button></div></div>`;
+    if(s.pop==='swing')ov=`<div class="scrim" style="background:transparent" data-a="close"></div><div class="pop ${s.anim?'anim':''}" style="left:120px;right:16px;top:196px">
+      <div style="display:flex;justify-content:space-between"><span class="cap">Amount</span><b>${s.swing}%</b></div><input type="range" class="rng" value="${s.swing}" style="--v:${s.swing}%;width:100%;margin:12px 0" data-swing>
+      <div class="cap" style="margin-bottom:6px">Model</div><div class="seg sm"><button class="on">Static</button><button>Linear</button></div></div>`;
+    if(s.pop&&s.pop.startsWith('track')){const t=+s.pop.split(':')[1];ov=`<div class="scrim" data-a="close"></div><div class="pop menu ${s.anim?'anim':''}" style="left:16px;top:${(s.land?150:250)+t*46}px;transform-origin:top left"><div class="mh">${TRACKS[t].n}</div>
+      <button data-a="toast:Track duplicated">${I('copy','s')}Duplicate</button><button data-a="toast:Saved as phrase">${I('save','s')}Save as phrase</button><button data-a="toast:Moved up">${I('up','s')}Move up</button><button data-a="toast:Moved down">${I('down','s')}Move down</button><hr><button class="dz" data-a="danger:Track removed">${I('trash','s')}Remove</button></div>`;}
+    if(s.pop&&s.pop.startsWith('jump')){const ar=AREA[s.pop.split(':')[1]];const ix=AREAS.indexOf(ar);ov=`<div class="scrim" data-a="close"></div><div class="pop menu ${s.anim?'anim':''}" style="left:${Math.min(ix*82+4,190)}px;bottom:68px;top:auto;transform-origin:bottom left"><div class="mh">${ar.label} — jump to</div>${ar.tools.map(t=>`<button data-a="go:${ar.id}:${t}">${t}</button>`).join('')}${ar.id==='neck'?`<hr><button data-a="go:library:Tuner">${I('note','s')}Tuner</button>`:''}</div>`;}
+    if(s.dialog)ov+=`<div class="scrim" data-a="close"></div><div class="dialog"><h3>${s.dialog==='quit'?'Quit this run?':'Restart all questions?'}</h3><p>${s.ear.right} answered questions will not be saved. This cannot be undone.</p><div class="acts"><button class="btn text" data-a="close">Cancel</button><button class="btn danger" data-a="ear:${s.dialog==='quit'?'config':'again'}">${s.dialog==='quit'?'Quit':'Restart'}</button></div></div>`;
+    const quick = sc.quick?`<div class="quick" data-quick style="position:relative">${sc.quick}</div>`:'';
+    const mainCol=`<div class="main">${appbar}${tabs}<div class="body ${s.slide}" data-body>${sc.body}</div>
+      ${sc.under?`<div style="position:relative;flex:none">${sc.underGH||''}${sc.under}</div>`:''}
+      ${quick?`<div style="position:relative;flex:none">${sc.quickGH||''}${quick}</div>`:''}${s.land?'':mini}${s.land?'':dock}</div>`;
+    let html;
+    if(s.land||s.desk){
+      const inner = sc.vstrip ? `<div style="flex:1;display:flex;min-height:0">${mainCol.replace('<div class="main">','<div class="main">')}${sc.vstrip}</div>` : mainCol;
+      html=`<div class="app ${s.land?'land':''} ${s.desk?'desk':''} ${s.sw.reduce?'rm':''}"><div class="shellrow">${sideRail}<div style="flex:1;display:flex;flex-direction:column;min-width:0">${inner}${s.land?mini+dock:''}</div></div>${snack}${ov}</div>`;
+    } else {
+      html=`<div class="app ${s.sw.reduce?'rm':''}"><div class="status"><span>9:41</span><span>5G ▮▮▮ 86%</span></div>${mainCol}<div class="areabar" style="position:relative">${area}${GH('long-press area = jump menu',230,-2)}</div>${snack}${ov}</div>`;
+    }
+    const scrollTop = this.scr.querySelector('[data-body]')?.scrollTop||0;
+    this.scr.innerHTML=html;
+    if(!s.slide){const b=this.scr.querySelector('[data-body]'); if(b)b.scrollTop=scrollTop;}
+    s.anim=false; s.slide=''; s._panelAnim=false;
+    this.lastStep=-1;
+  }
+  go(area,tool,dir){const s=this.s;const prev=s.area;s.area=area;if(tool)s.tool[area]=tool;s.sheet=s.menu=s.pop=s.dialog=null;s.slide=dir||(prev!==area?'fade':'');}
+  play(key){const s=this.s;if(s.playing[key]){delete s.playing[key];}else{s.playing[key]=true;this.t0[key]=performance.now();if(key==='ear'){setTimeout(()=>{delete s.playing.ear;this.render();},16*15000/s.bpm);} if(key==='neck'){delete s.playing.neck;this.toast(s.sw.arp?'Arpeggio ↑':'Strum ↓ — long-press Play for arpeggio');}}}
+  act(a,el){
+    const s=this.s,[c,x,y]=a.split(':'),k=this.key();
+    switch(c){
+      case 'area': if(s.area===x){s.tool[x]=AREA[x].tools[x==='ear'?0:0];s.slide='fade';}else this.go(x); this.haptic('CLOCK_TICK');break;
+      case 'tool': {const t=AREA[s.area].tools,d=t.indexOf(x)>t.indexOf(s.tool[s.area])?'slideL':'slideR';s.tool[s.area]=x;s.slide=d;s.sheet=s.menu=s.pop=null;this.haptic('CLOCK_TICK');break;}
+      case 'go': this.go(x,y);break;
+      case 'set': s[x]=a.slice(c.length+x.length+2); this.haptic('CLOCK_TICK'); if(x==='neckMode'||x==='drumSeg'||x==='chordType')s.slide='fade'; break;
+      case 'sw': s.sw[x]=!s.sw[x]; this.haptic('CLOCK_TICK'); if(s.menu)s.menu=null; break;
+      case 'sheet': s.sheet=x;s.anim=true;break;
+      case 'menu': s.menu=true;s.anim=true;break;
+      case 'pop': s.pop=x;s.anim=true;break;
+      case 'close': s.sheet=s.menu=s.pop=s.dialog=null;break;
+      case 'jump': s.pop='jump:'+x;s.anim=true;this.haptic('LONG_PRESS');break;
+      case 'trackmenu': s.pop='track:'+x;s.selTrack=+x;s.anim=true;this.haptic('LONG_PRESS');break;
+      case 'toast': s.menu=s.pop=null;this.toast(a.slice(6));break;
+      case 'danger': s.menu=s.pop=null;this.haptic('REJECT');this.toast(a.slice(7),true);break;
+      case 'confirm': s.menu=null;s.dialog=x;break;
+      case 'play': this.play((S[k]||S.stub)(s,this).playKey);break;
+      case 'lpplay': {const pk=(S[k]||S.stub)(s,this).playKey; this.haptic('LONG_PRESS'); if(pk==='neck')this.toast('Arpeggio ↑ (long-press Play)'); else {s.click=!s.click;this.toast('Click '+(s.click?'on':'off'));} break;}
+      case 'stop': delete s.playing[x];break;
+      case 'stopall': s.playing={};break;
+      case 'bpm': s.bpm=Math.max(40,Math.min(220,s.bpm+(+x)));this.haptic('CLOCK_TICK');break;
+      case 'click': s.click=!s.click;if(!(S[k]||S.stub)(s,this).playKey||k==='rhythm/Metronome'){} this.haptic('CLOCK_TICK');break;
+      case 'tap': this.haptic('CLOCK_TICK');this.toast('Tap tempo — keep tapping');break;
+      case 'root': s.root=(s.root+(+x)+12)%12;this.haptic('CLOCK_TICK');break;
+      case 'rootset': s.root=+x;this.haptic('CLOCK_TICK');break;
+      case 'qual': s.qual=x;this.haptic('CLOCK_TICK');break;
+      case 'pos': s.pos=((s.pos-1+(+x)+6)%6)+1;this.haptic('CLOCK_TICK');break;
+      case 'posset': s.pos=+x;this.haptic('CLOCK_TICK');break;
+      case 'labels': s.labels={int:'note',note:'none',none:'int'}[s.labels];break;
+      case 'panel': s.panel=s.panel==='expanded'?'collapsed':'expanded';s._panelAnim=true;break;
+      case 'fret': {const i=+x,fr=+y,pc=(OPEN[i]+fr)%12;s.posInfo=`string ${6-i} · fret ${fr} · ${NOTE[pc]} · ${IV[(pc-s.root+12)%12]} of ${chordName(s)}`;clearTimeout(this._pi);this._pi=setTimeout(()=>{s.posInfo=null;this.render();},3000);this.haptic('CLOCK_TICK');break;}
+      case 'ans': {const e=s.ear; if(e.ans.every(Boolean))break; if(x===ANSWER[e.bar]){e.ans[e.bar]=x;e.bad=-1;this.haptic('CONFIRM');let n=e.ans.indexOf(null);e.bar=n<0?3:n;if(n<0)e.right++;}else{e.bad=e.bar;this.haptic('REJECT');setTimeout(()=>{e.bad=-1;},260);} break;}
+      case 'aud': s.ear.aud=x;this.haptic('LONG_PRESS');this.toast(`Hearing ${x} — ${GDIA.find(g=>g[0]===x)[1]} (not answered)`);setTimeout(()=>{s.ear.aud=null;this.render();},900);break;
+      case 'ear': {const e=s.ear;
+        if(x==='start'){e.phase='q';e.q=1;e.right=0;e.ans=['I',null,null,null];e.bar=1;s.slide='fade';}
+        else if(x==='finish'){if(e.q>=3){e.phase='done';s.slide='fade';}else{e.q++;e.ans=['I',null,null,null];e.bar=1;s.slide='slideL';}}
+        else if(x==='next'){e.q=Math.min(10,e.q+1);e.ans=['I',null,null,null];e.bar=1;e.key=false;s.slide='slideL';}
+        else if(x==='prev'){e.q=Math.max(1,e.q-1);s.slide='slideR';}
+        else if(x==='mark'){this.haptic('REJECT');this.toast('Marked wrong — added to Drill list',true);}
+        else if(x==='ref'){e.ref=e.ref==='chords'?'notes':'chords';this.haptic('CLOCK_TICK');}
+        else if(x==='key'){e.key=!e.key;}
+        else if(x==='clear'){e.ans=['I',null,null,null];e.bar=1;}
+        else if(x==='again'){e.phase='q';e.q=1;e.right=0;e.ans=['I',null,null,null];e.bar=1;s.dialog=null;s.slide='fade';}
+        else if(x==='config'){e.phase='config';s.dialog=null;s.slide='fade';}
+        break;}
+      case 'cpick': s.chordPick=x; this.haptic(Math.random()<.6?'CONFIRM':'REJECT'); break;
+      case 'wk': s.wk[+x]=!s.wk[+x];this.haptic('CONFIRM');break;
+      case 'step': s.step=Math.max(1,Math.min(12,s.step+(+x)));s.slide=+x>0?'slideL':'slideR';break;
+      case 'dtool': s.dtool=x;this.haptic('CLOCK_TICK');break;
+      case 'voice': s.voice=x;break;
+      case 'seltrack': s.selTrack=s.selTrack===+x?-1:+x;break;
+      case 'mute': s.mute[+x]^=1;this.haptic('CLOCK_TICK');break;
+      case 'solo': s.solo[+x]^=1;this.haptic('CLOCK_TICK');break;
+      case 'undo': if(this.undoBuf){s.pattern=this.undoBuf;this.undoBuf=null;s.toast=null;this.toast('Undone');}else this.toast('Nothing to undo');break;
+      case 'loopsel': s.loopSel=+x;break;
+      case 'loopset': s.loop[s.loopSel]=a.slice(8);this.haptic('CLOCK_TICK');break;
+      case 'setsec': s.setSec=a.slice(7);break;
+    }
+    this.render();
+  }
+  bind(){
+    const r=this.scr;let lp=null,suppress=false,sx=0,sy=0,swipeOK=false,paint=null,scrub=null,handle=null;
+    r.addEventListener('click',ev=>{if(suppress){suppress=false;ev.preventDefault();return;}const el=ev.target.closest('[data-a]');if(el&&r.contains(el)){ev.preventDefault();this.act(el.dataset.a,el);}});
+    r.addEventListener('pointerdown',ev=>{
+      sx=ev.clientX;sy=ev.clientY;
+      const lpEl=ev.target.closest('[data-lp]');
+      if(lpEl){clearTimeout(lp);lp=setTimeout(()=>{suppress=true;paint=null;this.act(lpEl.dataset.lp,lpEl);},480);}
+      swipeOK=!!ev.target.closest('[data-body]')&&!ev.target.closest('[data-noswipe],input,.seg,.cells');
+      handle=ev.target.closest('[data-handle]')?ev.clientY:null;
+      const cell=ev.target.closest('.cell');
+      if(cell){const t=+cell.dataset.t,k=+cell.dataset.k,v=this.s.pattern[t][k];this.undoBuf=clone(this.s.pattern);
+        const nv={Draw:this.s.voice==='cycle'?(v+1)%4:({open:1,slap:2,ghost:3}[this.s.voice]===v?0:{open:1,slap:2,ghost:3}[this.s.voice]),Accent:v===2?1:2,Dynamics:v===3?1:v===1?2:3,Erase:0}[this.s.dtool];
+        paint={nv,seen:new Set()};this.paintCell(cell,paint);ev.preventDefault();}
+      const bpm=ev.target.closest('[data-bpm],[data-scrub]');
+      if(bpm){scrub={y:ev.clientY,b:this.s.bpm,el:bpm};}
+    });
+    r.addEventListener('pointermove',ev=>{
+      if(Math.hypot(ev.clientX-sx,ev.clientY-sy)>8)clearTimeout(lp);
+      if(paint){const el=document.elementFromPoint(ev.clientX,ev.clientY);const c=el&&el.closest('.cell');if(c&&r.contains(c))this.paintCell(c,paint);}
+      if(scrub){const z=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--zoom'))||1;const d=Math.round((scrub.y-ev.clientY)/(6*z));const nb=Math.max(40,Math.min(220,scrub.b+d));if(nb!==this.s.bpm){this.s.bpm=nb;const b=scrub.el.querySelector('b');if(b)b.textContent=nb;else scrub.el.firstChild.textContent=nb;this.haptic('CLOCK_TICK');}}
+    });
+    const up=ev=>{clearTimeout(lp);
+      if(paint){paint=null;this.s.dirty=true;}
+      if(scrub){const moved=Math.abs(ev.clientY-scrub.y)>4;scrub=null;if(moved){suppress=true;this.render();}}
+      if(handle!==null&&ev.clientY-handle>50){handle=null;suppress=true;this.act('close');return;}
+      handle=null;
+      const dx=ev.clientX-sx,dy=ev.clientY-sy;
+      if(swipeOK&&Math.abs(dx)>70&&Math.abs(dy)<60){swipeOK=false;suppress=true;
+        const q=ev.target.closest('.qcard');
+        if(q&&this.key()==='ear/Progressions'){this.act(dx<0?'ear:next':'ear:prev');return;}
+        if(q&&this.key()==='neck/Practice'){this.act('step:'+(dx<0?1:-1));return;}
+        const t=AREA[this.s.area].tools,i=t.indexOf(this.s.tool[this.s.area]),n=i+(dx<0?1:-1);
+        if(n>=0&&n<t.length)this.act('tool:'+t[n]);
+      }
+      swipeOK=false;};
+    r.addEventListener('pointerup',up);r.addEventListener('pointercancel',()=>{clearTimeout(lp);paint=null;scrub=null;});
+    r.addEventListener('input',ev=>{
+      const t=ev.target;
+      if(t.classList.contains('rng'))t.style.setProperty('--v',((t.value-t.min)/(t.max-t.min)*100)+'%');
+      if(t.dataset.vol)this.s.vol[+t.dataset.vol]=+t.value;
+      if(t.dataset.tempo!==undefined){this.s.bpm=+t.value;const b=r.querySelector('[data-bpm] b');if(b)b.textContent=t.value;}
+      if(t.dataset.swing!==undefined){this.s.swing=+t.value;t.parentElement.querySelector('b').textContent=t.value+'%';}
+      if(t.classList.contains('setq')){const q=t.value.toLowerCase();r.querySelectorAll('.srow').forEach(x=>x.style.display=!q||x.dataset.q.includes(q)?'':'none');r.querySelectorAll('.setsec').forEach(sec=>{sec.style.display=[...sec.querySelectorAll('.srow')].some(x=>x.style.display!=='none')?'':'none';});}
+    });
+    r.addEventListener('dblclick',ev=>{if(ev.target.closest('[data-bpm],[data-scrub]')){const v=prompt('BPM',this.s.bpm);if(v&&+v>=40&&+v<=220){this.s.bpm=+v;this.render();}}});
+  }
+  paintCell(c,p){const id=c.dataset.t+'-'+c.dataset.k;if(p.seen.has(id))return;p.seen.add(id);const t=+c.dataset.t,k=+c.dataset.k;this.s.pattern[t][k]=p.nv;c.dataset.v=p.nv;c.classList.remove('pop');void c.offsetWidth;c.classList.add('pop');this.haptic('CLOCK_TICK');}
+  tick(now){
+    const s=this.s;const keys=Object.keys(s.playing).filter(k=>['drums','looper','met','ear'].includes(k));
+    if(!keys.length)return;const k0=keys[0];const step=Math.floor((now-this.t0[k0])/(15000/s.bpm));
+    if(step===this.lastStep)return;this.lastStep=step;
+    if(s.playing.drums){const st=Math.floor((now-this.t0.drums)/(15000/s.bpm))%16;this.scr.querySelectorAll('.cell.ph').forEach(c=>c.classList.remove('ph'));this.scr.querySelectorAll(`.cell[data-k="${st}"]`).forEach(c=>c.classList.add('ph'));}
+    if(s.playing.looper){const b=Math.floor((now-this.t0.looper)/(60000/s.bpm)/4)%4;this.scr.querySelectorAll('[data-lb]').forEach(e=>e.classList.toggle('ph',+e.dataset.lb===b));
+      const m=this.scr.querySelector('.mnow');if(m)m.textContent=s.loop[b];const ln=this.scr.querySelector('.lnow');if(ln)ln.textContent=s.loop[b];}
+    if(s.playing.met||(s.click&&(s.playing.drums||s.playing.looper))){const beat=Math.floor((now-this.t0[s.playing.met?'met':k0])/(60000/s.bpm))%(+s.sig[0]);this.scr.querySelectorAll('[data-beat]').forEach(e=>e.classList.toggle('on',+e.dataset.beat===beat));}
+    if(s.playing.ear){const b=Math.floor((now-this.t0.ear)/(60000/s.bpm))%4;this.scr.querySelectorAll('[data-bar]').forEach(e=>e.classList.toggle('ph',+e.dataset.bar===b));}
+  }
+}
+(function loop(){const n=performance.now();PHONES.forEach(p=>p.tick(n));requestAnimationFrame(loop);})();
+
+/* ======================= gallery ======================= */
+// note y = px from top of the phone screen (portrait 915 tall)
+const SECS=[
+ {id:'s1',n:'01',t:'The shell',p:'Five fixed areas instead of four user-picked tabs plus an unsorted More. Every screen gets the same three bands: app bar, scrolling body, transport dock. Try it: start the drum beat in the third phone, then tap Neck — the beat keeps playing in the mini dock.',figs:[
+  {cap:['Free-roam prototype','Starts on Neck › Explore. Every area, tool, sheet and dock is live.'],init:{area:'neck'},notes:[[48,'#3 §3.0','App bar: sentence-case title, one context chip (tuning → Tuner), at most three actions + ⋮. No Back button.'],[140,'#11 §3.1','Mode selector promoted out of the old modal sheet; “None” gets a name: Free.'],[777,'§3.0 quick row','Root stepper, quality, position, label mode stay pinned above the dock.'],[827,'#9 §4.4','One dock everywhere: Play is the only act-filled circle on any screen.'],[885,'#8 §2.2','Five fixed areas, same order everywhere; nothing is ever “in More”. Long-press an area = jump menu.']]},
+  {cap:['Mini dock — backing loop survives navigation','Looper is playing; the user moved to Neck to look at a shape.'],init:{area:'neck',playing:{looper:true}},notes:[[795,'#9 §4.4','Mini “now playing” dock: stop chip, live chord, BPM, open. Backing tracks keep playing; Ear questions stop on leave.'],[48,'§4.6','System Back has a defined chain: popover → sheet → in-flight challenge → tool → area landing → Neck → exit.']]},
+  {cap:['Tall dock (Drums only)','Second tier: tempo slider + volume; Tap and Click join the dock.'],init:{area:'rhythm',tool:{rhythm:'Drums'}},notes:[[48,'#5 §3.4','Beat-name chip = Load / Save / Rename. Undo always visible (long-press = Redo).'],[92,'§2.2','Tool tabs: one mechanism replaces five ad-hoc switchers.'],[732,'§3.4','One tool row replaces three booleans + a second brush system.'],[795,'§4.4','Tall dock: Tap tempo and Click are transport functions, so they live here.']]},
+ ]},
+ {id:'s2',n:'02',t:'Ear › Progressions',p:'The most-used screen loses its fifteen-control “More tools” fold. What you touch during a question sits in the quick row; what configures the run is in the Setup sheet; Restart / Quit move to ⋮ with a confirm.',figs:[
+  {cap:['Config — before Start','One card says what you will be asked; one filled button.'],init:{area:'ear',tool:{ear:'Progressions'},ear:{phase:'config'}},notes:[[140,'§3.2','Mode stays a segmented control in the body’s first row.'],[300,'§3.2','“What you will be asked” card: four tappable rows open the Setup sheet.'],[493,'§5.1','The one full-strength act button on this screen.'],[552,'§3.3','Car mode stays a secondary button under Start.']]},
+  {cap:['In-flight challenge','Tap a degree to answer (try vi, then IV, V). Long-press to audition. Swipe the bar squares.'],init:{area:'ear',tool:{ear:'Progressions'}},notes:[[48,'#4 §3.2','Context chip: Q 3/10 · 2 right. ⋮ = Restart all, Quit, Car mode, Stats.'],[180,'#7 §4.5','Correct = teal fill + 1.04 pulse + tick; wrong = 4 dp shake + cross. Never colour alone.'],[420,'§3.2 open q.','Reference buttons merged into the pad: tap = answer, long-press = hear. Swappable in Setup.'],[531,'§5.4','Prev / Next everywhere — the icon carries direction; no tinted buttons needed now Play lives only in the dock.'],[700,'§3.2','Fretboard peek handle replaces the Switch + inline neck.'],[790,'#4 §3.2','Quick row: Ref chords/notes (a real two-state control), I–V–I, Key hint, Re-roll, Songs.']]},
+  {cap:['Setup sheet open','Same Tune icon, same sheet pattern on every screen.'],init:{area:'ear',tool:{ear:'Progressions'},sheet:'setup'},notes:[[260,'§3.2','“This question” applies now…'],[405,'§5.1 warning','…“From the next question” is labelled in the new warning token, replacing “(next Q)” suffixes.'],[500,'§5.4','Generator choices are a fixed grid; Advanced is a generator, not a body Switch.'],[878,'§3.9','Every Setup sheet ends with a link to its Settings section.']]},
+  {cap:['Done card','Score ring tweens up; fixed button order.'],init:{area:'ear',tool:{ear:'Progressions'},ear:{phase:'done'}},notes:[[200,'§4.5','Score ring: 300 ms value tween.'],[420,'§3.2','Per-bar breakdown shows where the ear slips.'],[680,'§3.2','Fixed order: Review misses (primary) · Again · Done.']]},
+ ]},
+ {id:'s3',n:'03',t:'Rhythm › Drums',p:'Samba partido alto, 2 bars of 2/4 in sixteenths, 100 BPM. Undo and the beat name are in the app bar, meter and swing are one visible line, the grid paints by dragging, the Mixer is a segment instead of a per-track popup. Press Play and watch the playhead column.',figs:[
+  {cap:['Pattern','Drag across cells to paint with the armed tool. Long-press a track label for its menu.'],init:{area:'rhythm',tool:{rhythm:'Drums'}},notes:[[48,'#5 §3.4','Undo · Setup · ⋮ (file operations only).'],[180,'#5 §3.4','Meter chip + Swing chip: the two most important hidden facts, now visible.'],[300,'#13 §4.1','Drag-paint across cells; direction locks to the row after 8 dp.'],[452,'§4.7','Hint line changes with the tool — replaces the dismissible legend card.'],[733,'§3.4','Single radio tool row; voice chips to its right.']]},
+  {cap:['Mixer segment','All tracks at once; M / S / audition per row.'],init:{area:'rhythm',tool:{rhythm:'Drums'},drumSeg:'Mixer',mute:[0,0,0,1],solo:[0,1,0,0]},notes:[[140,'#13 §3.4','Pattern | Mixer | Blocks — the Signal spec’s missing segment.'],[260,'§3.4','One row per track: name, volume, M, S, swing-model, audition.']]},
+  {cap:['Meter popover','Bars stepper, time signature, division, shift — one small popover.'],init:{area:'rhythm',tool:{rhythm:'Drums'},pop:'meter'},notes:[[290,'§3.4','Meter popover; the same component serves Looper’s slots / bars.'],[400,'§5.4','Segmented for 2–5 options; stepper for numbers.']]},
+  {cap:['Track context menu','Long-press on “Tamborim”.'],init:{area:'rhythm',tool:{rhythm:'Drums'},pop:'track:1'},notes:[[400,'§3.4','Duplicate, Save as phrase, Move, Remove — empties the palette bar.'],[520,'§5.4','Destructive = error colour, separated by a rule; single-item delete gets an Undo snackbar, not a dialog.']]},
+ ]},
+ {id:'s4',n:'04',t:'Neck › Explore',p:'Choosing a chord no longer hides the neck it changes. The old modal sheet becomes a non-modal two-detent panel; the neck shrinks but stays live, so every chip tap shows on the board at once.',figs:[
+  {cap:['Collapsed panel','G maj7, E-shape at fret 3. Tap a fret: the quick row shows what it is for 3 s.'],init:{area:'neck'},notes:[[140,'#11 §3.1','Chord | Scale | Strum | Free — on screen, not in a sheet.'],[245,'§4.2','Long-press a fret = “what is this?”; drag between dots names the interval.'],[330,'SUGG. #16','Fret numbers under the neck.'],[777,'§3.1','Collapsed detent = quick row. Tapping a fret temporarily replaces it with string · fret · note · interval.']]},
+  {cap:['Expanded panel','Root 12-grid and grouped qualities at ~45 % height.'],init:{area:'neck',panel:'expanded'},notes:[[230,'§3.1','Neck stays visible and live above the panel.'],[560,'§3.1','Root as stepper + 12-chip grid; qualities grouped Triads / 7ths / Extended — stable positions, no reflow.'],[430,'§4.1','Swipe the handle down to collapse, like every sheet.']]},
+ ]},
+ {id:'s5',n:'05',t:'Settings',p:'One full-screen, searchable page with seven sections (plus About), instead of the Options sheet + Tone sheet + per-screen cards. Type in the search field to filter. On desktop web it is two panes.',figs:[
+  {cap:['Settings — portrait','Library › Settings, full screen.'],init:{area:'library',tool:{library:'Settings'}},notes:[[136,'#10 §3.9','Search filters rows live (try “latency” or “haptics”).'],[220,'§3.9','Sections: Instrument & tuning, Neck display, Sound, Audio & latency, Ear defaults, Appearance, Data, About.'],[520,'§5.4','On/off is always a Switch in a labelled row — never a chip or a ticked button.']]},
+  {desk:true,cap:['Settings — desktop web, 1280 × 800','Expanded rail with the area’s tools as a second level; two-pane settings.'],init:{area:'library',tool:{library:'Settings'},desk:true,setSec:'Appearance'},notes:[[120,'§5.5 expanded','Rail expands to icon + label (200 px); the area’s tools become its second level.'],[300,'§3.9','Two-pane settings: section list left, content right (max 960).'],[560,'§5.6','Same rows as the phone page; search filters both panes.']]},
+ ]},
+ {id:'s6',n:'06',t:'Ear landing and the merged Chords page',p:'Workout becomes the Ear landing page: today’s plan as a checklist whose rows deep-link into the right tool. Note→Chord, Flavor, Inversions and Aug/Dim share one page with a Type selector.',figs:[
+  {cap:['Ear › Workout (landing)','Tick items; Start deep-links into Progressions / Chords / Intervals.'],init:{area:'ear',tool:{ear:'Workout'}},notes:[[48,'#14 §3.3','Ear = 1 tap to the daily plan.'],[250,'§3.3','Each item a row with Start that deep-links with the right settings.'],[505,'digest','Spoilers stay behind “Reveal answer” — a hard preference.']]},
+  {cap:['Ear › Chords (merged)','Switch Type: the layout below never changes.'],init:{area:'ear',tool:{ear:'Chords'}},notes:[[115,'#14 §3.3','Four sub-modes become one Type segmented control — the “More” dropdown is gone.'],[190,'§2.2','Practice | Challenge beneath it, never more than four segments.'],[540,'§5.4','Answers in a fixed 4-column grid — targets never move between questions.']]},
+ ]},
+ {id:'s7',n:'07',t:'Harmony › Looper',p:'Key G, I – vi – IV – V. The slot editor is a bottom panel in portrait (a right column in landscape / web) with Degree as the default input mode. Select a bar, tap a degree. Press Play, then switch area.',figs:[
+  {cap:['Looper with bottom slot editor','Build by degree is the default, not a collapsed panel.'],init:{area:'harmony',tool:{harmony:'Looper'}},notes:[[130,'§3.6','Meter chip: same popover component as Drums.'],[210,'§3.6','Bar lane: drag to reorder, long-press = Duplicate / Clear / Delete.'],[590,'§3.6','Degree | Name segmented at the top of the editor; Degree shows the seven Roman keys in G.'],[770,'§3.6','“Watch on neck” = peek panel, not navigation away.']]},
+  {land:true,cap:['Landscape — Drums at 915 × 412','Rail on the left, tabs inline in a 40 dp app bar, single-tier 48 dp dock, tool strip on the right.'],init:{area:'rhythm',tool:{rhythm:'Drums'},land:true},notes:[[20,'§3.0 landscape','App bar 40 dp; tool tabs fold into it, meter + swing chips move up.'],[160,'§3.4','The grid gets the whole remaining height; the tool row becomes a vertical strip on the right.'],[388,'§5.3','Single-tier 48 dp dock; rail 64 dp keeps the five areas.']]},
+ ]},
+];
+
+function buildFig(f){
+  const fig=document.createElement('figure');fig.className='fig';
+  const stage=document.createElement('div');stage.className='stage'+(f.desk?' desk':'')+(f.left?' left':'');
+  const ph=document.createElement('div');stage.appendChild(ph);
+  if(f.notes&&f.notes.length){const n=document.createElement('div');n.className='notes';n.innerHTML=f.notes.map(([y,r,t])=>`<div class="note" style="top:${y+10}px"><span class="ref">${r}</span>${t}</div>`).join('');stage.appendChild(n);}
+  const cap=document.createElement('figcaption');cap.className='fig-cap';cap.innerHTML=`<b>${f.cap[0]}</b>${f.cap[1]}`;
+  fig.appendChild(cap);fig.appendChild(stage);
+  new Phone(ph,clone(f.init));
+  return fig;
+}
+const main=document.getElementById('sections');
+SECS.forEach(sec=>{
+  const el=document.createElement('section');el.className='sec';el.id=sec.id;
+  el.innerHTML=`<div class="sec-h"><div class="sec-n">${sec.n}</div><div><h2>${sec.t}</h2><p>${sec.p}</p></div></div><div class="figs"></div>`;
+  const figs=el.querySelector('.figs');sec.figs.forEach(f=>figs.appendChild(buildFig(f)));
+  main.appendChild(el);
+});
+
+/* ---- 08 component sheet ---- */
+(function(){
+  const el=document.createElement('section');el.className='sec';el.id='s8';
+  const st=['','is-sel','is-dis','is-press','is-focus'];
+  const cellsFor=(fn)=>st.map(x=>`<td>${fn(x)}</td>`).join('');
+  const rows=[
+   ['Tab strip','switch tool',x=>`<div class="tabs" style="border:0;height:36px;padding:0"><button class="${x==='is-sel'?'on':''} ${x}">Drums</button></div>`],
+   ['Segmented','1 of 2–4',x=>`<div class="seg sm ${x==='is-dis'?'is-dis':''}" style="width:150px"><button class="${x==='is-sel'||x==='is-press'?'on':''} ${x==='is-press'?'is-press':''} ${x==='is-focus'?'is-focus':''}">Practice</button><button>Challenge</button></div>`],
+   ['Choice chip','1 of 5–12, grid',x=>`<button class="chip ${x==='is-sel'?'on':''} ${x}">maj7</button>`],
+   ['Filter chip','pick many',x=>`<button class="chip f ${x==='is-sel'?'on':''} ${x}">Dominant</button>`],
+   ['Picker row','1 of many',x=>`<div class="row ${x}" style="min-height:44px;width:200px;border:0;${x==='is-sel'?'background:var(--surface2);border-radius:10px;padding:0 8px':''}"><div class="l">Tuning</div><span class="v">Standard${I('cr','s')}</span></div>`],
+   ['Switch','on / off setting',x=>`<div class="sw ${x==='is-sel'?'on':''} ${x}"></div>`],
+   ['Icon toggle','tool in a bar',x=>`<button class="ib ${x==='is-sel'?'on':''} ${x}" style="border:1px solid var(--line)">${I('click')}</button>`],
+   ['Stepper','numeric',x=>`<div class="stepper ${x}"><button>${I('minus','s')}</button><b>100</b><button>${I('plus','s')}</button></div>`],
+   ['Key stepper','key selection',x=>`<div class="${x}" style="display:inline-block">${keyStepper(x==='is-sel'?'D':'G')}</div>`],
+   ['Filled','one per screen',x=>`<button class="btn filled ${x}">Start</button>`],
+   ['Tonal','secondary',x=>`<button class="btn tonal ${x}">Again</button>`],
+   ['Text','tertiary',x=>`<button class="btn text ${x}">Done</button>`],
+   ['Destructive','outlined, error',x=>`<button class="btn danger ${x}">Delete all</button>`],
+   ['Icon button','44 dp, bars',x=>`<button class="ib ${x}" style="${x==='is-sel'?'background:var(--surface2)':''}">${I('undo')}</button>`],
+   ['Play','dock only',x=>`<button class="play ${x==='is-sel'?'on':''} ${x}">${I(x==='is-sel'?'stop':'play')}</button>`],
+   ['Snackbar','transient + Undo',x=>x?'<span class="cap">—</span>':`<div class="snack" style="position:static;animation:none;width:220px">Track removed<span style="flex:1"></span><button>Undo</button></div>`],
+  ];
+  const tok=(n,v,hex)=>`<div class="tok"><i style="background:${v}"></i><div>${n}<span>${hex}</span></div></div>`;
+  el.innerHTML=`<div class="sec-h"><div class="sec-n">08</div><div><h2>Component sheet — one control per job</h2><p>Every row of review §5.4 in default, selected, disabled, pressed and focus states, on the §5.1 tokens (switch theme and accent in the top bar). Touch targets 44 dp; chips may draw at 32 dp with a padded hit area. Radii: pills 999 · buttons 12 · cards 16 · sheets 24 · drum cells 6.</p></div></div>
+   <div class="kit"><div class="tokens">${tok('bg','var(--bg)','#10141E / #F3EDDF')}${tok('surface','var(--surface)','#191F2E / #FBF7EC')}${tok('surface2','var(--surface2)','#20283C / #EAE1CD')}${tok('line','var(--line)','#273049 / #DCD1B8')}${tok('text','var(--text)','#EAEEF7 / #2B241A')}${tok('muted','var(--muted)','#7C86A2 / #7C7159')}${tok('act','var(--act)','accent, Play, 1 primary')}${tok('actContainer','var(--actC)','act @ 20% — selection')}${tok('feedback','var(--feedback)','#3DDCC8 / #159C8B')}${tok('warning (new)','var(--warning)','#FFB454 / #B8720E')}${tok('error','var(--error)','fixed red / #B3282E')}${tok('scale tone','var(--scale)','#8AA3FF / #3D5CC7')}</div>
+   <table><thead><tr><th>component</th><th>job</th><th>default</th><th>selected / on</th><th>disabled</th><th>pressed</th><th>focus</th></tr></thead><tbody>
+   ${rows.map(([n,j,fn])=>`<tr><td>${n}</td><td>${j}</td>${cellsFor(fn)}</tr>`).join('')}</tbody></table>
+   <p class="cap" style="margin-top:16px">Type: titles 16 sp semibold sentence case · section labels 12 sp caps muted (the only caps) · answer keys / chord symbols 18–22 sp semibold (the largest text on screen) · big numerals 22–64 sp · minimum 11 sp. Musical glyphs ♭ ♯ ° only. No emoji and no typed arrows as icons.</p></div>`;
+  main.appendChild(el);
+})();
+
+/* ---- 09 before / after ---- */
+(function(){
+  const el=document.createElement('section');el.className='sec';el.id='s9';
+  const box=(h)=>`<div class="kit ba" style="padding:0">${h}</div>`;
+  const oldEar=`<div style="padding:10px 8px;font-size:12px">
+    <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap"><b style="font-size:17px;letter-spacing:.06em;margin-right:auto">EAR TRAINING</b>
+      ${['Restart','Quit','Stats','Tone'].map(t=>`<span class="chip" style="height:28px;font-size:11px;padding:0 8px">${t}</span>`).join('')}<span class="chip" style="height:28px;font-size:11px;border-width:1.5px">Back</span></div>
+    <div class="chip on" style="margin-top:8px;height:30px;font-size:12px;width:100%;justify-content:flex-start">Progressions · Challenge · More tools ▾</div>
+    <div class="card" style="margin-top:6px;padding:8px;font-size:11px;line-height:1.7;color:var(--muted)">Mode · sub-modes · Car mode · Hear cadence · Re-roll · Songs · <span style="color:var(--act)">♪ chords</span> · Keys follow playhead · Show answer on miss · Restart all · Voicing (3) · Drawn from · generator card · Transpose · Key &amp; mode reveal</div>
+    <div style="display:flex;gap:4px;margin-top:8px;flex-wrap:wrap">${['▶ Play','I','ii','iii','IV','V','vi','vii°'].map(t=>`<span class="chip" style="height:28px;font-size:11px;padding:0 8px">${t}</span>`).join('')}</div></div>`;
+  const newEar=`<div class="app" style="position:relative;height:auto"><div class="appbar"><div class="title">Progressions</div><span class="cchip">Q 3/10 · 2 right</span><div class="sp"></div>${setupBtn}${moreBtn}</div>
+    <div style="padding:0 16px 10px"><div class="prog" style="margin:0 0 10px"><i style="width:20%"></i></div><div class="cap">Reference keys now live inside the answer pad (long-press = hear).</div></div>
+    <div class="quick" style="border-bottom:1px solid var(--line)"><button class="qbtn on"><span class="k">Ref</span> chords</button><button class="qbtn">${I('note','s')} I–V–I</button><button class="qbtn">Key ?</button><button class="qbtn icon">${I('refresh','s')}</button><button class="qbtn">Songs</button></div></div>`;
+  const oldDr=`<div style="padding:10px 8px;font-size:12px">
+    <div style="display:flex;align-items:center;gap:4px"><b style="font-size:17px;letter-spacing:.06em;margin-right:auto">DRUMS</b><span class="chip" style="height:28px;font-size:11px">Beat|Blocks</span><span class="chip" style="height:28px;font-size:11px">Rotate</span><span class="chip" style="height:28px;font-size:11px">Back</span></div>
+    <div style="display:flex;gap:4px;margin-top:8px;flex-wrap:wrap">${['Erase','Accent','Dyn','Load…','+ Add','⋯'].map(t=>`<span class="chip" style="height:26px;font-size:11px;padding:0 8px">${t}</span>`).join('')}</div>
+    <div class="cap" style="margin-top:6px">Save, Undo, loop length, time signature, gesture help → hidden in “⋯”. Swing, Tap tempo, Metronome → below the grid.</div></div>`;
+  const newDr=`<div class="app" style="position:relative;height:auto"><div class="appbar"><div class="title">Drums</div><span class="cchip">Samba partido alto ${I('cd','s')}</span><div class="sp"></div><button class="ib">${I('undo')}</button>${setupBtn}${moreBtn}</div>
+    <div style="padding:6px 16px 10px;display:flex;gap:8px"><span class="cchip" style="height:32px">2 bars · 2/4 · 16ths ${I('cd','s')}</span><span class="cchip" style="height:32px">Swing 35% ${I('cd','s')}</span></div>
+    <div class="toolrow" style="border-bottom:1px solid var(--line)"><button class="tool on">${I('brush','s')}Draw</button><button class="tool">${I('accent','s')}Accent</button><button class="tool">${I('dyn','s')}Dyn</button><button class="tool">${I('erase','s')}Erase</button><span class="vsep"></span><button class="voice on">↻</button><button class="voice">●</button></div></div>`;
+  el.innerHTML=`<div class="sec-h"><div class="sec-n">09</div><div><h2>Before / after</h2><p>The progression-challenge header and the drum toolbar, v2.104.1 (drawn from the code, review §3.2 / §3.4) against the proposal.</p></div></div>
+   <div class="pair"><div><h4>Before · progression challenge</h4>${box(oldEar)}</div><div><h4>After · #4</h4>${box(newEar)}</div>
+   <div class="gain"><b>Gain:</b> six header controls and a fifteen-item fold become one title row (two actions + ⋮) and a five-item quick row. The ♪ chords / notes control sits beside the keys it affects instead of three levels away; Restart / Quit move behind ⋮ with a confirm.</div>
+   <div><h4>Before · drum toolbar</h4>${box(oldDr)}</div><div><h4>After · #5</h4>${box(newDr)}</div>
+   <div class="gain"><b>Gain:</b> Undo and the beat name are one tap; meter and swing are visible without opening anything; one tool model replaces Erase / Accent / Dyn booleans plus the palette brushes; Tap tempo and Click move to the dock so they never scroll off with a tall kit.</div></div>`;
+  main.appendChild(el);
+})();
+
+/* ---- top bar controls ---- */
+const accSeg=document.getElementById('accSeg');
+Object.keys(ACCENTS).forEach(a=>{const b=document.createElement('button');b.className='sw-acc'+(a===ACC?' on':'');b.title=a;b.style.background=ACCENTS[a].d;b.onclick=()=>{ACC=a;accSeg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));applyTheme();PHONES.forEach(p=>p.render());};accSeg.appendChild(b);});
+document.querySelectorAll('#themeSeg button').forEach(b=>b.onclick=()=>{THEME=b.dataset.t;document.querySelectorAll('#themeSeg button').forEach(x=>x.classList.toggle('on',x===b));applyTheme();PHONES.forEach(p=>p.render());});
+document.querySelectorAll('#gestSeg button').forEach(b=>b.onclick=()=>{document.body.classList.toggle('gest',b.dataset.g==='1');document.querySelectorAll('#gestSeg button').forEach(x=>x.classList.toggle('on',x===b));});
+document.querySelectorAll('#zoomSeg button').forEach(b=>b.onclick=()=>{document.documentElement.style.setProperty('--zoom',b.dataset.z);document.querySelectorAll('#zoomSeg button').forEach(x=>x.classList.toggle('on',x===b));});
+if(matchMedia('(prefers-reduced-motion: reduce)').matches)document.body.classList.add('rm-os');
+applyTheme();
+</script>
+</body>
+</html>
