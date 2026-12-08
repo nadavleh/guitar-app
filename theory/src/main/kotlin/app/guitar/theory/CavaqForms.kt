@@ -3,7 +3,7 @@ package app.guitar.theory
 /** One movable cavaquinho form of a chord. [bass] = semitones (0..11) of the LOWEST
  *  sounding note above the root, which is what names the form ("3 in the bass").
  *  [branches] are the form's branch-outs: the same grip with ONE string moved to
- *  another chord tone within reach (C's 5 5 5 5 → 2 5 5 5, the 3rd in the bass). */
+ *  another chord tone within reach. The awkward barre stretch (C's 2 5 5 5) is never offered. */
 data class CavaqForm(val bass: Int, val shape: ChordShape, val branches: List<ChordShape> = emptyList())
 
 /**
@@ -85,6 +85,7 @@ object CavaqForms {
                 val m = sounds(alt)
                 if ((0 until n - 1).any { m[it] == m[it + 1] }) continue
                 if (m.map { it % 12 }.toSet() != pcs || alt in mainGrips) continue
+                if (isAwkwardBarreStretch(alt)) continue   // e.g. C's 2 5 5 5 — avoided
                 branches += alt
             }
             CavaqForm(bass, ChordShape(name, root, quality, fr, tuning,

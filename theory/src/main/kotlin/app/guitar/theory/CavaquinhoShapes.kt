@@ -286,7 +286,19 @@ fun cavaquinhoVoicingPool(
     val completeOut = complete.values.sortedBy { it.position }
     val rootlessOut = rootless.values.sortedBy { it.position }.take(3)
     val shellOut = shell.values.sortedBy { it.position }.take(2)
-    return completeOut + rootlessOut + shellOut
+    val all = completeOut + rootlessOut + shellOut
+    // Avoid the awkward barre stretch (C's 2 5 5 5) whenever any other grip exists —
+    // the 5 5 5 5 barre is the standard one (Nadav, 2026-12-08).
+    return all.filterNot { isAwkwardBarreStretch(it.frets) }.ifEmpty { all }
+}
+
+/** A grip a player avoids: three strings barred at one fret and the fourth alone, a full
+ *  3 frets lower (C's 2 5 5 5 — the 3rd in the bass under the 5 5 5 5 barre). */
+fun isAwkwardBarreStretch(frets: List<Int?>): Boolean {
+    val f = frets.filterNotNull()
+    if (f.size != 4 || f.any { it <= 0 }) return false
+    val lo = f.min(); val hi = f.max()
+    return hi - lo == 3 && f.count { it == lo } == 1 && f.count { it == hi } == 3
 }
 
 private fun realizeCavaqVoicing(

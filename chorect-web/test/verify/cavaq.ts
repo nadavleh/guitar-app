@@ -30,7 +30,9 @@ export function run(): void {
       dm.map((f) => f.bass).join() === "3,7,0" &&
       dm.map((f) => f.shape.frets.join(" ")).join("|") === "3 2 3 3|7 7 6 7|12 10 10 12");
     const c = cavaqFormsFor(0, QUALITIES.get("")!, cavaqDgbd).find((f) => f.shape.frets.join() === "5,5,5,5");
-    check("cavaq C 5555 branches to 2555", !!c && c.branches.some((b) => b.frets.join() === "2,5,5,5"));
+    check("cavaq C 5555 never branches to the awkward 2555", !!c && !c.branches.some((b) => b.frets.join() === "2,5,5,5"));
+    const cPool = cavaquinhoVoicingPool(0, QUALITIES.get("")!, cavaqDgbd, 14).map((s) => s.frets.join());
+    check("cavaq C pool avoids 2555, keeps 5555 (= Kotlin)", !cPool.includes("2,5,5,5") && cPool.includes("5,5,5,5"));
     let counts = true;
     for (let r = 0; r < 12; r++) {
       for (const sym of ["", "m", "dim", "aug", "sus4"]) if (cavaqFormsFor(r, QUALITIES.get(sym)!, cavaqDgbd).length !== 3) counts = false;

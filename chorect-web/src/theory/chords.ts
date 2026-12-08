@@ -748,11 +748,23 @@ export function cavaquinhoVoicingPool(
     if (i < 0) break;
   }
   const byPos = (a: ChordShape, b: ChordShape) => a.position - b.position;
-  return [
+  const all = [
     ...[...complete.values()].sort(byPos),
     ...[...rootless.values()].sort(byPos).slice(0, 3),
     ...[...shell.values()].sort(byPos).slice(0, 2),
   ];
+  // Avoid the awkward barre stretch (C's 2 5 5 5) whenever any other grip exists.
+  const ok = all.filter((sh) => !isAwkwardBarreStretch(sh.frets));
+  return ok.length ? ok : all;
+}
+
+/** A grip a player avoids: three strings barred at one fret and the fourth alone, a full
+ *  3 frets lower (C's 2 5 5 5). Mirror of Kotlin isAwkwardBarreStretch. */
+export function isAwkwardBarreStretch(frets: (number | null)[]): boolean {
+  const f = frets.filter((x): x is number => x !== null);
+  if (f.length !== 4 || f.some((x) => x <= 0)) return false;
+  const lo = Math.min(...f), hi = Math.max(...f);
+  return hi - lo === 3 && f.filter((x) => x === lo).length === 1 && f.filter((x) => x === hi).length === 3;
 }
 
 // ---------- ChordShapeGenerator ----------

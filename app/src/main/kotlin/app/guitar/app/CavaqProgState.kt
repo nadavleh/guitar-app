@@ -97,16 +97,34 @@ class CavaqProgState(
     /** How many neck-region positions the current sequence offers (>= 1 when playable). */
     val positionCount: Int get() = firstShapes().size.coerceAtLeast(1)
 
+    private companion object {
+        /** How much more movement (VoiceLeading.movementCost units) a repeated chord's
+         *  earlier grip may cost than the smoothest grip and still be reused. */
+        const val REPEAT_GRIP_SLACK = 2
+    }
+
     /** Voice-led shapes for the whole sequence, from the chosen [positionIndex]. Entries
      *  are null for any (rare) chord with no playable cavaquinho voicing. */
     fun shapes(): List<ChordShape?> {
         val tuning = tuningProvider()
         val starts = firstShapes()
         var prev: ChordShape? = null
+        // A chord that comes back (the first and last C, a second Dm) keeps the grip it
+        // had the first time — no needless shape change between repeats (Nadav, 2026-12-08).
+        val firstGrip = HashMap<String, ChordShape>()
         return resolved.mapIndexed { i, rc ->
             val parsed = ChordLibrary.parse(rc.symbol) ?: return@mapIndexed null
             val (root, q) = parsed
-            val chosen: ChordShape? = if (i == 0) {
+            val again = firstGrip[rc.symbol]?.takeIf { g ->
+                // …unless real voice leading wants another grip: reuse only while the old grip
+                // moves at most REPEAT_GRIP_SLACK more than the smoothest candidate would.
+                val p = prev ?: return@takeIf true
+                val shs = voicings(root, q, tuning)
+                if (shs.isEmpty()) return@takeIf true
+                val best = VoiceLeading.movementCost(p, shs[VoiceLeading.pickMinMovement(p, shs)])
+                VoiceLeading.movementCost(p, g) <= best + REPEAT_GRIP_SLACK
+            }
+            val chosen: ChordShape? = again ?: if (i == 0) {
                 if (starts.isEmpty()) null else starts[positionIndex.coerceIn(0, starts.size - 1)]
             } else {
                 val shs = voicings(root, q, tuning)
@@ -116,7 +134,7 @@ class CavaqProgState(
                     else -> shs[VoiceLeading.pickMinMovement(prev!!, shs)]
                 }
             }
-            if (chosen != null) prev = chosen
+            if (chosen != null) { prev = chosen; firstGrip.putIfAbsent(rc.symbol, chosen) }
             chosen
         }
     }

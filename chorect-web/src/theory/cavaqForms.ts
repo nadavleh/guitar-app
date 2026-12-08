@@ -1,6 +1,6 @@
 // Mirror of theory/.../CavaqForms.kt — the cavaquinho's movable chord forms.
 import { PitchClass, Tuning, spellPc, stringCount } from "./core";
-import { ChordQuality, ChordShape } from "./chords";
+import { ChordQuality, ChordShape, isAwkwardBarreStretch } from "./chords";
 
 /** One movable cavaquinho form of a chord. `bass` = semitones (0..11) of the LOWEST
  *  sounding note above the root ("3 in the bass"). `branches` = the form's branch-outs:
@@ -84,6 +84,7 @@ export function cavaqFormsFor(root: PitchClass, quality: ChordQuality, tuning: T
       for (let i = 0; i < n - 1; i++) if (m[i] === m[i + 1]) unison = true;
       const k = alt.join(",");
       if (unison || !sameSet(new Set(m.map((x) => x % 12)), pcs) || mainKeys.has(k) || seen.has(k)) continue;
+      if (isAwkwardBarreStretch(alt)) continue;   // e.g. C's 2 5 5 5 — avoided
       seen.add(k); branches.push(alt);
     }
     out.push({ bass, shape: shape(fr), branches: branches.map(shape) });

@@ -12,7 +12,7 @@
 import {
   Tuning, PitchClass, ChordShape, ChordShapeGenerator, ChordQuality,
   ResolvedChord, resolveNamed, parseChord, spellPc, stringCount, cavaquinhoVoicingPool,
-  CavaqSequence, CAVAQ_SEQUENCES, cavaqSequenceById, pickMinMovement,
+  CavaqSequence, CAVAQ_SEQUENCES, cavaqSequenceById, pickMinMovement, movementCost,
   CavaqForm, cavaqFormsFor, cavaqDropOpenStringCopies, QUALITIES, pcOf,
 } from "../theory";
 import { WebAudioEngine, Timbre } from "../audio";
@@ -28,6 +28,10 @@ export interface CavaqProgDeps {
   timbreProvider: () => Timbre;
   onChange: () => void;
 }
+
+/** How much more movement (movementCost units) a repeated chord's earlier grip may cost
+ *  than the smoothest grip and still be reused. Mirror of Kotlin REPEAT_GRIP_SLACK. */
+const REPEAT_GRIP_SLACK = 2;
 
 export class CavaqProgState {
   sequenceId = CAVAQ_SEQUENCES[0].id;
@@ -106,12 +110,27 @@ export class CavaqProgState {
     const tuning = this.deps.tuningProvider();
     const starts = this.firstShapes();
     let prev: ChordShape | null = null;
+    // A chord that comes back (the first and last C, a second Dm) keeps the grip it had
+    // the first time — no needless shape change between repeats. Mirror of Kotlin.
+    const firstGrip = new Map<string, ChordShape>();
     return this.resolved.map((rc, i) => {
       const parsed = parseChord(rc.symbol);
       if (!parsed) return null;
       const [root, q] = parsed;
       let chosen: ChordShape | null;
-      if (i === 0) {
+      // …unless real voice leading wants another grip: reuse only while the old grip moves
+      // at most REPEAT_GRIP_SLACK more than the smoothest candidate would.
+      let again = firstGrip.get(rc.symbol);
+      if (again && prev) {
+        const shs = this.voicings(root, q, tuning);
+        if (shs.length) {
+          const best = movementCost(prev, shs[pickMinMovement(prev, shs)]);
+          if (movementCost(prev, again) > best + REPEAT_GRIP_SLACK) again = undefined;
+        }
+      }
+      if (again) {
+        chosen = again;
+      } else if (i === 0) {
         chosen = starts.length === 0 ? null : starts[Math.min(Math.max(this.positionIndex, 0), starts.length - 1)];
       } else {
         const shs = this.voicings(root, q, tuning);
@@ -119,7 +138,7 @@ export class CavaqProgState {
         else if (prev === null) chosen = shs.slice().sort((a, b) => this.minFret(a) - this.minFret(b))[0];
         else chosen = shs[pickMinMovement(prev, shs)];
       }
-      if (chosen !== null) prev = chosen;
+      if (chosen !== null) { prev = chosen; if (!firstGrip.has(rc.symbol)) firstGrip.set(rc.symbol, chosen); }
       return chosen;
     });
   }

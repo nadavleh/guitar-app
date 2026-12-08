@@ -48,9 +48,12 @@ class CavaqFormsTest {
         assertTrue(CavaqForms.dropOpenStringCopies(listOf(a, c)).contains(a))
     }
 
-    @Test fun `C major 5 5 5 5 branches out to 2 5 5 5 (3rd in the bass)`() {
+    @Test fun `C major 5 5 5 5 never offers the awkward 2 5 5 5 stretch`() {
         val main = forms(0, "").first { it.shape.frets == listOf(5, 5, 5, 5) }
-        assertTrue(listOf(2, 5, 5, 5) in main.branches.map { it.frets }, "${main.branches.map { it.frets }}")
-        assertEquals("3 in the bass", main.branches.first { it.frets == listOf(2, 5, 5, 5) }.templateName)
+        // The awkward 2 5 5 5 stretch is never offered (5 5 5 5 is the standard grip).
+        assertTrue(listOf(2, 5, 5, 5) !in main.branches.map { it.frets }, "${main.branches.map { it.frets }}")
+        assertTrue(isAwkwardBarreStretch(listOf(2, 5, 5, 5)) && !isAwkwardBarreStretch(listOf(5, 5, 5, 5)))
+        val pool = cavaquinhoVoicingPool(PitchClass.C, ChordLibrary.parse("C")!!.second, Tunings.cavaqDgbd, maxFret = 14).map { it.frets }
+        assertTrue(listOf<Int?>(2, 5, 5, 5) !in pool && listOf<Int?>(5, 5, 5, 5) in pool, "$pool")
     }
 }
