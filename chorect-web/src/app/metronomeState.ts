@@ -5,6 +5,7 @@
 
 import { WebAudioEngine } from "../audio";
 import { clickAt, ACCENT_CLICK_HZ, BEAT_CLICK_HZ } from "./woodClick";
+import { Kv } from "./session";
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 /** How far ahead of each beat its click is queued (≥ worst-case timer jitter). */
@@ -95,6 +96,23 @@ export class MetronomeState {
       beat = (beat + 1) % this.beatsPerBar;
       await sleep(Math.max(nextBeat - LOOKAHEAD_SEC - audio.now(), 0) * 1000);
     }
+  }
+
+  // ---- Saved session (see session.ts) ----
+  exportSession(): string {
+    return Kv.encode({ bpm: `${this.bpm}`, beats: `${this.beatsPerBar}`, unit: `${this.beatUnit}` });
+  }
+  importSession(raw: string): void {
+    const m = Kv.decode(raw);
+    const bpm = Kv.int(m.get("bpm"));
+    if (bpm !== null) this.bpm = Math.min(Math.max(bpm, 10), 300);
+    const beats = Kv.int(m.get("beats"));
+    const unit = Kv.int(m.get("unit"));
+    if (beats !== null && unit !== null && METRONOME_TIME_SIGNATURES.some(([b, u]) => b === beats && u === unit)) {
+      this.beatsPerBar = beats;
+      this.beatUnit = unit;
+    }
+    this.deps.onChange();
   }
 }
 

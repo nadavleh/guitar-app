@@ -13,6 +13,7 @@ import {
   explorePositions, ExplorePosition,
 } from "../theory";
 import { WebAudioEngine } from "../audio";
+import { Kv } from "./session";
 
 export type TrainerSection = "scales" | "triads";
 export type TrainerTab = "practice" | "challenge" | "explore";
@@ -210,5 +211,36 @@ export class CagedTrainerState {
         }
       }
     })();
+  }
+
+  // ---- Saved session (see session.ts) ----
+  exportSession(): string {
+    return Kv.encode({
+      section: this.section, tab: this.tab, key: `${this.key}`, bpm: `${this.bpm}`,
+      demo: Kv.b(this.audioDemo), exScale: this.exploreScale, exPos: `${this.explorePos}`,
+    });
+  }
+  importSession(raw: string): void {
+    const m = Kv.decode(raw);
+    if (this.isPlaying) this.stop();
+    const section = Kv.oneOf<TrainerSection>(m.get("section"), ["scales", "triads"]);
+    if (section !== null) this.section = section;
+    const tab = Kv.oneOf<TrainerTab>(m.get("tab"), ["practice", "challenge", "explore"]);
+    if (tab !== null) this.tab = tab;
+    const key = Kv.int(m.get("key"));
+    if (key !== null && key >= 0 && key <= 11) this.key = key as PitchClass;
+    const bpm = Kv.int(m.get("bpm"));
+    if (bpm !== null) this.bpm = Math.min(Math.max(bpm, 30), 240);
+    const demo = Kv.bool(m.get("demo"));
+    if (demo !== null) this.audioDemo = demo;
+    const exScale = Kv.oneOf<ExploreScale>(m.get("exScale"), ["major", "minor", "pentatonic"]);
+    if (exScale !== null) this.exploreScale = exScale;
+    const exPos = Kv.int(m.get("exPos"));
+    if (exPos !== null) {
+      const n = this.explorePositionsList().length;
+      this.explorePos = n ? Math.min(Math.max(exPos, 0), n - 1) : 0;
+    }
+    this.resetPlayback();
+    this.notify();
   }
 }

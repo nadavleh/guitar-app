@@ -330,4 +330,15 @@ class BlocksState(
     }
 
     fun release() = stop()
+
+    // ---- Saved session (see Session.kt) ----
+    fun exportSession(): String = Kv.encode(mapOf(
+        "bpm" to "$bpm", "metro" to Kv.b(metronomeOn), "countIn" to Kv.b(countIn)))
+    fun importSession(raw: String) {
+        val m = Kv.decode(raw)
+        m["bpm"]?.toIntOrNull()?.let { bpm = it }
+        Kv.bool(m["metro"])?.let { metronomeOn = it }
+        Kv.bool(m["countIn"])?.let { countIn = it }
+    }
+
 }

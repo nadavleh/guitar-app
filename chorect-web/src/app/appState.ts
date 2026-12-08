@@ -10,13 +10,16 @@ import {
   noteAt, stringCount, parseNote,
   VoicingStyle, parseChord, ChordShapeGenerator,
   IntervalMiss, encodeIntervalMisses, decodeIntervalMisses, appendIntervalMiss,
+  TrainingMode, ChordTypeLevel,
 } from "../theory";
 import * as Tunings from "../theory/tunings";
 import { WebAudioEngine, Timbre, Timbres, midiToFreqA4, SampleBank } from "../audio";
+import { LoopState, LoopSlot, StrumPattern } from "./loopState";
+import { Kv } from "./session";
 
 export const DISPLAY_FRETS = 14;
 /** App version shown beside the header wordmark. Keep in sync with package.json on release. */
-export const APP_VERSION = "2.104.1";
+export const APP_VERSION = "2.105.0";
 const MIDI_MIN = 28; // E1
 const MIDI_MAX = 84; // C6
 
@@ -74,6 +77,33 @@ function defaultReverb(): Record<SoundName, number> {
 }
 
 const LS_KEY = "chorect-web.v1";
+
+/** Progression loop for the saved session: bars "|"-joined, slots ";"-joined, each slot
+ *  "chord,voicingIndex,strum". Mirror of AppState.kt encodeLoop/decodeLoop. */
+function encodeLoop(p: readonly (readonly LoopSlot[])[]): string {
+  return p.map((bar) => bar.map((s) => `${s.chordSymbol ?? ""},${s.voicingIndex},${s.strum}`).join(";")).join("|");
+}
+function decodeLoop(raw: string): LoopSlot[][] | null {
+  const strums = Object.values(StrumPattern) as StrumPattern[];
+  const bars: LoopSlot[][] = [];
+  for (const barRaw of raw.split("|")) {
+    const bar: LoopSlot[] = [];
+    for (const sl of barRaw.split(";")) {
+      const f = sl.split(",");
+      if (f.length !== 3) return null;
+      const vi = Kv.int(f[1]);
+      const strum = Kv.oneOf(f[2], strums);
+      if (vi === null || vi < 0 || strum === null) return null;
+      const sym = f[0] === "" ? null : f[0];
+      if (sym !== null && parseChord(sym) === null) return null;
+      bar.push({ chordSymbol: sym, voicingIndex: vi, strum });
+    }
+    if (bar.length < 1 || bar.length > 4) return null;
+    bars.push(bar);
+  }
+  if (bars.length < 1 || bars.length > 16 || bars.some((b) => b.length !== bars[0].length)) return null;
+  return bars;
+}
 
 /** Default Play-mode quick-chord palette: the open-chord workhorses. */
 export const DEFAULT_CHORD_SLOTS: readonly string[] = ["C", "G", "Am", "F", "D", "Em", "E", "A"];
@@ -133,6 +163,8 @@ interface Persisted {
   intervalMisses?: string;
   /** Last ear-training settings (EarTrainingState.exportSettings "key=value" lines). */
   earSettings?: string;
+  /** Saved session: every SessionPart (last screen + per-screen choices), Kv.encodeParts. */
+  appSession?: string;
   drumPatterns: Record<string, string>;
   drumBlocks: Record<string, string>;
   drumTrackPresets: Record<string, string>;
@@ -228,6 +260,11 @@ export class AppState {
   intervalMisses: IntervalMiss[] = [];
   /** Last ear-training settings, restored on launch (EarTrainingState.importSettings). */
   earSettings = "";
+  /** Saved session (session.ts): every screen's choices + the last screen; "" when none. */
+  appSession = "";
+  /** The screen Settings was opened from: Settings is a detour, so the session saves
+   *  the screen behind it (Android: lastSheet while on Options). */
+  private sheetBeforeOptions: Sheet | null = null;
   /** Saved drum beats: name Ã¢â€ â€™ encoded PercussionPattern string (insertion order). */
   drumPatterns = new Map<string, string>();
   /** Saved drum BLOCKS (phrase sequences), name -> DrumBlock.encode(). */
@@ -328,6 +365,7 @@ export class AppState {
       }
       if (typeof p.intervalMisses === "string") this.intervalMisses = decodeIntervalMisses(p.intervalMisses);
       if (typeof p.earSettings === "string") this.earSettings = p.earSettings;
+      if (typeof p.appSession === "string") this.appSession = p.appSession;
       if (p.drumPatterns) for (const [name, enc] of Object.entries(p.drumPatterns)) this.drumPatterns.set(name, enc);
       if (p.drumBlocks) for (const [name, enc] of Object.entries(p.drumBlocks)) this.drumBlocks.set(name, enc);
       if (p.drumTrackPresets) for (const [name, enc] of Object.entries(p.drumTrackPresets)) this.drumTrackPresets.set(name, enc);
@@ -377,6 +415,7 @@ export class AppState {
       progressionMistakeTakes: this.progressionMistakeTakes,
       intervalMisses: encodeIntervalMisses(this.intervalMisses),
       earSettings: this.earSettings,
+      appSession: this.appSession,
       drumPatterns: Object.fromEntries(this.drumPatterns),
       drumBlocks: Object.fromEntries(this.drumBlocks),
       drumTrackPresets: Object.fromEntries(this.drumTrackPresets),
@@ -419,6 +458,94 @@ export class AppState {
     if (raw === this.earSettings) return;
     this.earSettings = raw;
     this.save();
+  }
+
+  // ---------- Saved session: last screen + every screen's choices (session.ts) ----------
+
+  /** Remember the session blob. Saves only on a real change and never re-renders
+   *  (ui.ts calls this from a debounced timer after renders). */
+  setAppSession(raw: string): void {
+    if (raw === this.appSession) return;
+    this.appSession = raw;
+    this.save();
+  }
+
+  /** Settings → Data → "Reset saved state": forget the saved blob and the older
+   *  separately-saved ear settings (ui.ts re-imports every part's defaults). */
+  clearSavedSession(): void {
+    this.appSession = "";
+    this.earSettings = "";
+    this.save();
+  }
+
+  /** The "app" part: the screen you were on + Fretboard and progression-loop choices. */
+  exportAppSession(loop: LoopState): string {
+    // Settings is a detour, not a place to land: save the screen behind it.
+    const sheet = this.currentSheet === Sheet.Options ? this.sheetBeforeOptions : this.currentSheet;
+    return Kv.encode({
+      sheet: sheet ?? "",
+      chord: this.chordInput, scaleRoot: this.scaleRoot, scaleType: this.scaleType,
+      display: this.displayMode,
+      chordView: this.chordView, scaleView: this.scaleView,
+      chordPos: `${this.chordPositionIndex}`, scalePos: `${this.scalePositionIndex}`,
+      loopBpm: `${loop.bpm}`, slots: `${loop.slotsPerBar}`, loop: encodeLoop(loop.progression),
+      buildKey: `${loop.buildKey}`, buildMode: loop.buildMode, buildLevel: loop.buildLevel,
+    });
+  }
+
+  /** Restore the "app" part. Validates every value; never throws on bad input. Does not
+   *  notify (ui.ts renders after restoring all parts). */
+  importAppSession(raw: string, loop: LoopState): void {
+    const m = Kv.decode(raw);
+    const sheet = m.get("sheet");
+    if (sheet !== undefined) {
+      if (sheet === "") this.currentSheet = null;
+      else {
+        const s = Kv.oneOf(sheet, Object.values(Sheet) as Sheet[]);
+        if (s !== null && s !== Sheet.Options) { this.currentSheet = s; this.lastSheet = s; }
+      }
+    }
+    const chord = m.get("chord");
+    if (chord !== undefined) this.chordInput = chord;
+    const scaleRoot = m.get("scaleRoot");
+    if (scaleRoot !== undefined) this.scaleRoot = scaleRoot;
+    const scaleType = m.get("scaleType");
+    if (scaleType !== undefined) this.scaleType = scaleType;
+    const display = Kv.oneOf(m.get("display"), Object.values(DisplayMode) as DisplayMode[]);
+    if (display !== null) this.displayMode = display;
+    const views = Object.values(ChordScaleView) as ChordScaleView[];
+    const chordView = Kv.oneOf(m.get("chordView"), views);
+    if (chordView !== null) this.chordView = chordView;
+    const scaleView = Kv.oneOf(m.get("scaleView"), views);
+    if (scaleView !== null) this.scaleView = scaleView;
+    const chordPos = Kv.int(m.get("chordPos"));
+    if (chordPos !== null && chordPos >= 0) this.chordPositionIndex = chordPos;
+    const scalePos = Kv.int(m.get("scalePos"));
+    if (scalePos !== null && scalePos >= 0) this.scalePositionIndex = scalePos;
+
+    if (loop.isLooping) loop.stopLoop();
+    const loopBpm = Kv.int(m.get("loopBpm"));
+    if (loopBpm !== null) loop.bpm = Math.min(Math.max(loopBpm, 10), 300);
+    const slots = Kv.int(m.get("slots"));
+    const loopRaw = m.get("loop");
+    const prog = loopRaw !== undefined ? decodeLoop(loopRaw) : null;
+    if (prog) {
+      loop.progression = prog;
+      loop.slotsPerBar = Math.min(Math.max(prog[0].length, 1), 4);
+      loop.currentBar = 0;
+      loop.currentSlot = 0;
+      loop.buildCursor = 0;
+      loop.editingSlot = null;
+      loop.normalized = false;
+    } else if (slots !== null) {
+      loop.setSlotsPerBar(slots);
+    }
+    const buildKey = Kv.int(m.get("buildKey"));
+    if (buildKey !== null && buildKey >= 0 && buildKey <= 11) loop.buildKey = buildKey;
+    const buildMode = Kv.oneOf(m.get("buildMode"), Object.values(TrainingMode) as TrainingMode[]);
+    if (buildMode !== null) loop.buildMode = buildMode;
+    const buildLevel = Kv.oneOf(m.get("buildLevel"), Object.values(ChordTypeLevel) as ChordTypeLevel[]);
+    if (buildLevel !== null) loop.buildLevel = buildLevel;
   }
 
   /** Save one interval-challenge miss (only the newest INTERVAL_MISSES_MAX_KEPT are kept). */
@@ -726,6 +853,7 @@ export class AppState {
 
   openSheet(sheet: Sheet): void {
     this.commit(() => {
+      if (sheet === Sheet.Options && this.currentSheet !== Sheet.Options) this.sheetBeforeOptions = this.currentSheet;
       this.currentSheet = sheet;
       this.lastSheet = sheet;
       // Fretboard opens EMPTY until the user picks a chord/scale (no auto-Chord).

@@ -782,4 +782,30 @@ class SambaLooperState(
     fun release() {
         stop()
     }
+
+    // ---- Saved session (see Session.kt): the beat on screen and its feel ----
+    fun exportSession(): String = Kv.encode(mapOf(
+        "beat" to app.guitar.theory.SavedBeat(pattern, opening, beatNotes).encode(),
+        "name" to (loadedName ?: ""), "bpm" to "$bpm", "swing" to "$swing",
+        "swingModel" to swingModel.name, "metro" to Kv.b(metronomeOn),
+        "trackModels" to trackSwingModel.entries.joinToString(",") { "${it.key}:${it.value.name}" }))
+    fun importSession(raw: String) {
+        val m = Kv.decode(raw)
+        m["beat"]?.let { app.guitar.theory.SavedBeat.decode(it) }?.let { b ->
+            pattern = b.main; opening = b.opening; beatNotes = b.notes; editingOpening = false
+        }
+        m["name"]?.let { loadedName = it.ifEmpty { null } }
+        m["bpm"]?.toIntOrNull()?.let { bpm = it.coerceIn(10, 300) }
+        m["swing"]?.toIntOrNull()?.let { swing = it.coerceIn(0, 100) }
+        Kv.enumOf(m["swingModel"], app.guitar.theory.SwingModel.entries.toTypedArray())?.let { swingModel = it }
+        Kv.bool(m["metro"])?.let { metronomeOn = it }
+        m["trackModels"]?.let { tm ->
+            trackSwingModel.clear()
+            for (e in tm.split(",")) {
+                val k = e.substringBefore(':', ""); val v = e.substringAfter(':', "")
+                Kv.enumOf(v, app.guitar.theory.SwingModel.entries.toTypedArray())?.let { if (k.isNotEmpty()) trackSwingModel[k] = it }
+            }
+        }
+    }
+
 }

@@ -4,6 +4,7 @@
 
 import { WebAudioEngine } from "../audio";
 import { clickAt } from "./woodClick";
+import { Kv } from "./session";
 import {
   RhythmPhrase, generatePhrase, phraseOnsets, phraseTotalSlots, SLOTS_PER_BEAT,
   PHRASE_MIN_BARS, PHRASE_MAX_BARS, PHRASE_TIME_SIGNATURES,
@@ -102,6 +103,29 @@ export class RhythmPhraseState {
         await sleep(Math.max((nextOnset - this.deps.audio.now()) * 1000, 0));
       }
     }
+  }
+
+  // ---- Saved session (see session.ts) ----
+  exportSession(): string {
+    return Kv.encode({
+      bars: `${this.bars}`, beats: `${this.beatsPerBar}`, bpm: `${this.bpm}`, metro: Kv.b(this.metronomeOn),
+    });
+  }
+  importSession(raw: string): void {
+    const m = Kv.decode(raw);
+    const oldBars = this.bars;
+    const oldBeats = this.beatsPerBar;
+    const bars = Kv.int(m.get("bars"));
+    if (bars !== null) this.bars = Math.min(Math.max(bars, PHRASE_MIN_BARS), PHRASE_MAX_BARS);
+    const beats = Kv.int(m.get("beats"));
+    if (beats !== null && PHRASE_TIME_SIGNATURES.includes(beats)) this.beatsPerBar = beats;
+    const bpm = Kv.int(m.get("bpm"));
+    if (bpm !== null) this.bpm = Math.min(Math.max(bpm, 10), 300);
+    const metro = Kv.bool(m.get("metro"));
+    if (metro !== null) this.metronomeOn = metro;
+    // A phrase already on screen no longer fits a changed bar/beat count: draw a new one.
+    if (this.phrase && (this.bars !== oldBars || this.beatsPerBar !== oldBeats)) this.generate();
+    else this.deps.onChange();
   }
 }
 

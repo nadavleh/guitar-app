@@ -120,4 +120,16 @@ class RhythmPhraseState(
         }
         return buf
     }
+
+    // ---- Saved session (see Session.kt) ----
+    fun exportSession(): String = Kv.encode(mapOf(
+        "bars" to "$bars", "beats" to "$beatsPerBar", "bpm" to "$bpm", "metro" to Kv.b(metronomeOn)))
+    fun importSession(raw: String) {
+        val m = Kv.decode(raw)
+        m["bars"]?.toIntOrNull()?.let { bars = it }
+        m["beats"]?.toIntOrNull()?.let { beatsPerBar = it }
+        m["bpm"]?.toIntOrNull()?.let { bpm = it }
+        Kv.bool(m["metro"])?.let { metronomeOn = it }
+    }
+
 }

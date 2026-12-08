@@ -316,4 +316,20 @@ class CavaqProgState(
             formPlaying = -1
         }
     }
+
+    // ---- Saved session (see Session.kt) ----
+    fun exportSession(): String = Kv.encode(mapOf(
+        "seq" to sequenceId, "key" to "${key.value}", "transpose" to "$transpose", "bpm" to "$bpm",
+        "pos" to "$positionIndex", "formRoot" to "${formRoot.value}", "formQ" to formQuality))
+    fun importSession(raw: String) {
+        val m = Kv.decode(raw)
+        m["seq"]?.takeIf { CavaqSequences.byId(it) != null }?.let { sequenceId = it }
+        m["key"]?.toIntOrNull()?.takeIf { it in 0..11 }?.let { key = PitchClass.of(it) }
+        m["transpose"]?.toIntOrNull()?.let { transpose = it }
+        m["bpm"]?.toIntOrNull()?.let { bpm = it }
+        m["pos"]?.toIntOrNull()?.let { positionIndex = it }
+        m["formRoot"]?.toIntOrNull()?.takeIf { it in 0..11 }?.let { formRoot = PitchClass.of(it) }
+        m["formQ"]?.let { formQuality = it }
+    }
+
 }

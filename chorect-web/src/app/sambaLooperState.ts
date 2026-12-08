@@ -12,6 +12,7 @@ import { WebAudioEngine, PercussionSynth } from "../audio";
 import { clickAt, ACCENT_CLICK_HZ, BEAT_CLICK_HZ } from "./woodClick";
 import { TapTempo } from "./metronomeState";
 import { pandeiroEq } from "./pandeiroEq";
+import { Kv } from "./session";
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -902,5 +903,50 @@ export class SambaLooperState {
         this.playTick();
       }, Math.max(fireIn, 0));
     }
+  }
+
+  // ---- Saved session (see session.ts): the beat on screen and its feel ----
+  exportSession(): string {
+    const trackModels = [...this.trackSwingModel.entries()].map(([k, v]) => `${k}:${v}`).join(",");
+    return Kv.encode({
+      beat: encodeBeatPatterns(this.pattern, this.opening, this.beatNotes),
+      name: this.loadedName ?? "", bpm: `${this.bpm}`, swing: `${this.swing}`,
+      swingModel: this.swingModel, metro: Kv.b(this.metronomeOn), trackModels,
+    });
+  }
+  importSession(raw: string): void {
+    const m = Kv.decode(raw);
+    const models = Object.values(SwingModel) as SwingModel[];
+    if (this.isPlaying) this.stop();
+    const beatRaw = m.get("beat");
+    const beat = beatRaw !== undefined ? decodeBeatPatterns(beatRaw) : null;
+    if (beat) {
+      this.pattern = beat.main;
+      this.opening = beat.opening;
+      this.beatNotes = beat.notes;
+      this.editingOpening = false;
+    }
+    const name = m.get("name");
+    if (name !== undefined) this.loadedName = name === "" ? null : name;
+    const bpm = Kv.int(m.get("bpm"));
+    if (bpm !== null) this.bpm = Math.min(Math.max(bpm, 10), 300);
+    const swing = Kv.int(m.get("swing"));
+    if (swing !== null) this.swing = Math.min(Math.max(swing, 0), 100);
+    const swingModel = Kv.oneOf(m.get("swingModel"), models);
+    if (swingModel !== null) this.swingModel = swingModel;
+    const metro = Kv.bool(m.get("metro"));
+    if (metro !== null) this.metronomeOn = metro;
+    const tm = m.get("trackModels");
+    if (tm !== undefined) {
+      this.trackSwingModel.clear();
+      for (const e of tm.split(",")) {
+        const i = e.indexOf(":");
+        if (i <= 0) continue;
+        const v = Kv.oneOf(e.substring(i + 1), models);
+        if (v !== null) this.trackSwingModel.set(e.substring(0, i), v);
+      }
+    }
+    this.ensureSamplesLoaded();
+    this.notify();
   }
 }

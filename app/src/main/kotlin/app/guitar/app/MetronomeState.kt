@@ -109,6 +109,16 @@ class MetronomeState(
         /** Time signatures offered (beatsPerBar to beatUnit). Cadence uses beatsPerBar. */
         val TIME_SIGNATURES = listOf(2 to 4, 3 to 4, 4 to 4, 5 to 4, 6 to 8, 7 to 8, 3 to 8, 12 to 8, 2 to 2)
     }
+
+    // ---- Saved session (see Session.kt) ----
+    fun exportSession(): String = Kv.encode(mapOf("bpm" to "$bpm", "beats" to "$beatsPerBar", "unit" to "$beatUnit"))
+    fun importSession(raw: String) {
+        val m = Kv.decode(raw)
+        m["bpm"]?.toIntOrNull()?.let { bpm = it }
+        m["beats"]?.toIntOrNull()?.let { beatsPerBar = it }
+        m["unit"]?.toIntOrNull()?.let { beatUnit = it }
+    }
+
 }
 
 /** Tap-tempo: average the intervals of the recent taps (2 s window, last 6). Shared by

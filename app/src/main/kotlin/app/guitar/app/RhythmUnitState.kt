@@ -101,4 +101,13 @@ class RhythmUnitState(
         }
         return buf
     }
+
+    // ---- Saved session (see Session.kt) ----
+    fun exportSession(): String = Kv.encode(mapOf("sel" to (selectedId ?: ""), "bpm" to "$bpm"))
+    fun importSession(raw: String) {
+        val m = Kv.decode(raw)
+        m["sel"]?.let { selectedId = it.ifEmpty { null } }
+        m["bpm"]?.toIntOrNull()?.let { bpm = it }
+    }
+
 }

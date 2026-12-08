@@ -18,6 +18,7 @@ import {
 } from "../theory";
 import { WebAudioEngine, PercussionSynth } from "../audio";
 import { clickAt, ACCENT_CLICK_HZ, BEAT_CLICK_HZ } from "./woodClick";
+import { Kv } from "./session";
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -376,4 +377,19 @@ export class BlocksState {
 
   /** Instruments offered by "+ Track ▾" (catalog order; repeats allowed). */
   instrumentsToAdd(): PercussionInstrument[] { return PercussionCatalog.ALL; }
+
+  // ---- Saved session (see session.ts) ----
+  exportSession(): string {
+    return Kv.encode({ bpm: `${this.bpm}`, metro: Kv.b(this.metronomeOn), countIn: Kv.b(this.countIn) });
+  }
+  importSession(raw: string): void {
+    const m = Kv.decode(raw);
+    const bpm = Kv.int(m.get("bpm"));
+    if (bpm !== null) this.bpm = Math.min(Math.max(bpm, 10), 300);
+    const metro = Kv.bool(m.get("metro"));
+    if (metro !== null) this.metronomeOn = metro;
+    const countIn = Kv.bool(m.get("countIn"));
+    if (countIn !== null) this.countIn = countIn;
+    this.notify();
+  }
 }

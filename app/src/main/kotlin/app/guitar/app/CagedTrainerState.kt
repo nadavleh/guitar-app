@@ -214,4 +214,20 @@ class CagedTrainerState(
             }
         }
     }
+
+    // ---- Saved session (see Session.kt) ----
+    fun exportSession(): String = Kv.encode(mapOf(
+        "section" to section.name, "tab" to tab.name, "key" to "${key.value}", "bpm" to "$bpm",
+        "demo" to Kv.b(audioDemo), "exScale" to exploreScale.name, "exPos" to "$explorePos"))
+    fun importSession(raw: String) {
+        val m = Kv.decode(raw)
+        Kv.enumOf(m["section"], TrainerSection.entries.toTypedArray())?.let { section = it }
+        Kv.enumOf(m["tab"], TrainerTab.entries.toTypedArray())?.let { tab = it }
+        m["key"]?.toIntOrNull()?.takeIf { it in 0..11 }?.let { key = PitchClass.of(it) }
+        m["bpm"]?.toIntOrNull()?.let { bpm = it }
+        Kv.bool(m["demo"])?.let { audioDemo = it }
+        Kv.enumOf(m["exScale"], ExploreScale.entries.toTypedArray())?.let { exploreScale = it }
+        m["exPos"]?.toIntOrNull()?.let { explorePos = it }
+    }
+
 }

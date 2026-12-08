@@ -33,6 +33,7 @@ import { MetronomeUI } from "./metronomeUI";
 import { TheoryUI } from "./theoryUI";
 import { SongsUI } from "./songsUI";
 import { loadDrumSample } from "./drumSamples";
+import { SessionPart, Kv } from "./session";
 import { Timbres } from "../audio";
 import { Colors, withAlpha } from "./theme";
 import { el, clear, btn, segmented, chipRow, valueSlider, switchRow, labelSm } from "./dom";
@@ -210,8 +211,11 @@ export class App {
       intervalMissesProvider: () => state.intervalMisses,
       speak,
     });
-    // Remember the last-chosen ear-training settings (saved after every render).
-    if (state.earSettings) this.ear.importSettings(state.earSettings);
+    // Saved session (session.ts): parts saved last time, by key. Ear settings were saved
+    // on their own before v2.105.0: carry them over once.
+    this.savedSession = Kv.decodeParts(state.appSession);
+    if (!this.savedSession.has("ear") && state.earSettings) this.savedSession.set("ear", state.earSettings);
+    this.registerSession("ear", () => this.ear.exportSettings(), (raw) => this.ear.importSettings(raw));
     this.loop = new LoopState({
       audio: state.audio,
       tuningProvider: () => state.liveTuning,
@@ -275,6 +279,21 @@ export class App {
     this.rhythmUnitsUI = new RhythmUnitsUI(this.rhythmUnits, this.rhythmPhrase, () => state.closeSheet(), () => this.scheduleRender());
     this.metronome = new MetronomeState({ audio: state.audio, onChange: () => this.scheduleRender() });
     this.metronomeUI = new MetronomeUI(this.metronome, () => state.closeSheet(), () => this.scheduleRender());
+    // Every screen's choices + the last screen, restored now (before the first render,
+    // so the app opens where it was left) and saved after renders from here on.
+    this.registerSession("app", () => state.exportAppSession(this.loop), (raw) => state.importAppSession(raw, this.loop));
+    this.registerSession("drums", () => this.samba.exportSession(), (raw) => this.samba.importSession(raw));
+    this.registerSession("blocks", () => this.drumBlocks.exportSession(), (raw) => this.drumBlocks.importSession(raw));
+    this.registerSession("cavaq", () => this.cavaq.exportSession(), (raw) => this.cavaq.importSession(raw));
+    this.registerSession("caged", () => this.caged.exportSession(), (raw) => this.caged.importSession(raw));
+    this.registerSession("rhythmUnits", () => this.rhythmUnits.exportSession(), (raw) => this.rhythmUnits.importSession(raw));
+    this.registerSession("rhythmPhrase", () => this.rhythmPhrase.exportSession(), (raw) => this.rhythmPhrase.importSession(raw));
+    this.registerSession("metronome", () => this.metronome.exportSession(), (raw) => this.metronome.importSession(raw));
+    // A quick close must not lose the last change still waiting in the debounce.
+    window.addEventListener("pagehide", () => this.flushSession());
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") this.flushSession();
+    });
     this.theoryUI = new TheoryUI(this.ear, () => state.closeSheet(), () => this.scheduleRender());
     this.songsUI = new SongsUI();
     this.decomposeUI = new DecomposeUI(state, this.ear, () => state.closeSheet(), (symbols) => {
@@ -355,6 +374,58 @@ export class App {
     const sc = scaleInfo(this.state);
     if (!sc) return [];
     return scalePositionsFor(sc.root, sc.scale, this.state.liveTuning, DISPLAY_FRETS);
+  }
+
+  // ---------- saved session (session.ts) ----------
+
+  /** Parts saved last time, by key (decoded once at launch). */
+  private savedSession = new Map<string, string>();
+  private sessionParts: SessionPart[] = [];
+  private sessionSaveTimer: ReturnType<typeof setTimeout> | null = null;
+
+  /** Make export/import a saved part: capture its defaults, restore it now, keep it
+   *  saved from here on. A bad saved value is ignored (the holder keeps its defaults). */
+  private registerSession(key: string, exportFn: () => string, importFn: (raw: string) => void): void {
+    const part = new SessionPart(key, exportFn, importFn);   // captures the defaults first
+    const saved = this.savedSession.get(key);
+    if (saved !== undefined) {
+      try { importFn(saved); } catch { /* corrupt part: keep the defaults */ }
+    }
+    this.sessionParts.push(part);
+  }
+
+  /** All parts as one blob, keeping saved parts that have no holder registered. */
+  private encodeSession(): string {
+    const all = new Map<string, string>(this.savedSession);
+    for (const p of this.sessionParts) {
+      try { all.set(p.key, p.exportFn()); } catch { /* keep the saved text */ }
+    }
+    return Kv.encodeParts(all);
+  }
+
+  /** At most one export pass per 500 ms (a playing loop renders every tick, so a
+   *  restart-on-every-render debounce would never fire). */
+  private scheduleSessionSave(): void {
+    if (this.sessionSaveTimer !== null) return;
+    this.sessionSaveTimer = setTimeout(() => this.flushSession(), 500);
+  }
+
+  private flushSession(): void {
+    if (this.sessionSaveTimer !== null) { clearTimeout(this.sessionSaveTimer); this.sessionSaveTimer = null; }
+    if (this.sessionParts.length === 0) return;
+    this.state.setAppSession(this.encodeSession());
+  }
+
+  /** Settings → Data → "Reset saved state": every screen back to how a fresh launch
+   *  shows it. Statistics, drill lists, misses, saved beats and the older prefs stay. */
+  private resetSavedSession(): void {
+    if (this.sessionSaveTimer !== null) { clearTimeout(this.sessionSaveTimer); this.sessionSaveTimer = null; }
+    this.savedSession.clear();
+    for (const p of this.sessionParts) {
+      try { p.importFn(p.defaults); } catch { /* leave that part as it is */ }
+    }
+    this.state.clearSavedSession();
+    this.scheduleRender();
   }
 
   // ---------- render ----------
@@ -609,9 +680,9 @@ export class App {
     else document.documentElement.dataset.accent = this.state.accent;
     try {
       this.renderInner();
-      // Every settings change ends in a render, so this catches them all; it writes only
-      // when something actually changed.
-      this.state.setEarSettings(this.ear.exportSettings());
+      // Every settings change ends in a render, so this catches them all; the debounced
+      // save writes only when something actually changed.
+      this.scheduleSessionSave();
     } finally {
       this.rendering = false;
     }
@@ -1279,7 +1350,20 @@ export class App {
     const mistakes = Object.keys(s.progressionMistakes);
 
     sheet.appendChild(this.sectionLabel("Data"));
-    sheet.appendChild(el("div", { style: "margin-top:6px" },
+    sheet.appendChild(el("div", { style: "margin-top:6px" }, ["Saved state"]));
+    sheet.appendChild(el("div", { class: "et-muted", style: "font-size:12px" }, [
+      "The app reopens on the last screen with every choice you made. Reset puts every " +
+      "screen back to how a fresh install opens. Stats and drill lists are kept.",
+    ]));
+    const resetSessionBtn = btn("Reset saved state", () => {
+      if (!confirm("Reset saved state?\n\n" +
+        "Every screen's settings and the last-opened screen go back to the defaults. " +
+        "Challenge stats, drill lists and saved beats are not affected.")) return;
+      this.resetSavedSession();
+    }, "btn");
+    sheet.appendChild(el("div", { style: "margin-top:6px" }, [resetSessionBtn]));
+
+    sheet.appendChild(el("div", { style: "margin-top:12px" },
       [`Challenge stats — ${scores.length} recorded run${scores.length === 1 ? "" : "s"}`]));
     sheet.appendChild(el("div", { class: "et-muted", style: "font-size:12px" }, [
       "Every finished ear-training challenge. Deleting these does NOT change your Drill list.",

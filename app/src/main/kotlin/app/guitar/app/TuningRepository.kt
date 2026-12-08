@@ -407,6 +407,13 @@ class TuningRepository(private val context: Context) {
 
     private val keyEarSettings = stringPreferencesKey("ear_settings")
     /** The last ear-training settings, "key=value" lines; "" before anything was saved. */
+    private val keyAppSession = stringPreferencesKey("app_session")
+    /** Every saved session part (last screen + per-screen choices); "" when none. */
+    val appSession: Flow<String> = context.tuningDataStore.data.map { prefs -> prefs[keyAppSession] ?: "" }
+    suspend fun setAppSession(raw: String) {
+        context.tuningDataStore.edit { prefs -> prefs[keyAppSession] = raw }
+    }
+
     val earSettings: Flow<String> = context.tuningDataStore.data.map { prefs -> prefs[keyEarSettings] ?: "" }
     suspend fun setEarSettings(raw: String) {
         context.tuningDataStore.edit { prefs -> prefs[keyEarSettings] = raw }

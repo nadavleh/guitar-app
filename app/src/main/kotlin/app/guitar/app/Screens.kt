@@ -758,6 +758,23 @@ private fun DataSection(state: AppState) {
     SectionLabel("Data")
     Spacer(Modifier.height(8.dp))
 
+    Text("Saved state", style = MaterialTheme.typography.bodyMedium)
+    Text(
+        "The app reopens on the last screen with every choice you made. Reset puts every " +
+            "screen back to how a fresh install opens. Stats and drill lists are kept.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Spacer(Modifier.height(6.dp))
+    OutlinedButton(onClick = {
+        confirm = Triple(
+            "Reset saved state?",
+            "Every screen's settings and the last-opened screen go back to the defaults. " +
+                "Challenge stats, drill lists and saved beats are not affected.",
+        ) { state.resetSavedSession() }
+    }) { Text("Reset saved state") }
+    Spacer(Modifier.height(12.dp))
+
     Text("Challenge stats — ${scores.size} recorded run${if (scores.size == 1) "" else "s"}",
         style = MaterialTheme.typography.bodyMedium)
     Text(

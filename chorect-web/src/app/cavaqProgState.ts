@@ -16,6 +16,7 @@ import {
   CavaqForm, cavaqFormsFor, cavaqDropOpenStringCopies, QUALITIES, pcOf,
 } from "../theory";
 import { WebAudioEngine, Timbre } from "../audio";
+import { Kv } from "./session";
 
 const DISPLAY_FRETS = 14;
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -328,5 +329,35 @@ export class CavaqProgState {
       }
       if (token === this.formsToken) { this.formsRunning = false; this.formPlaying = -1; this.notify(); }
     })();
+  }
+
+  // ---- Saved session (see session.ts) ----
+  exportSession(): string {
+    return Kv.encode({
+      seq: this.sequenceId, key: `${this.key}`, transpose: `${this.transpose}`, bpm: `${this.bpm}`,
+      pos: `${this.positionIndex}`, formRoot: `${this.formRoot}`, formQ: this.formQuality,
+    });
+  }
+  importSession(raw: string): void {
+    const m = Kv.decode(raw);
+    if (this.isPlaying) this.stop();
+    this.stopForms();
+    const seq = m.get("seq");
+    if (seq !== undefined && cavaqSequenceById(seq)) this.sequenceId = seq;
+    const key = Kv.int(m.get("key"));
+    if (key !== null && key >= 0 && key <= 11) this.key = key as PitchClass;
+    const transpose = Kv.int(m.get("transpose"));
+    if (transpose !== null) this.transpose = transpose;
+    const bpm = Kv.int(m.get("bpm"));
+    if (bpm !== null) this.bpm = Math.min(Math.max(bpm, 30), 240);
+    const pos = Kv.int(m.get("pos"));
+    if (pos !== null) this.positionIndex = Math.min(Math.max(pos, 0), this.positionCount - 1);
+    const formRoot = Kv.int(m.get("formRoot"));
+    if (formRoot !== null && formRoot >= 0 && formRoot <= 11) this.formRoot = formRoot as PitchClass;
+    const formQ = m.get("formQ");
+    if (formQ !== undefined && (formQ === "" || QUALITIES.has(formQ))) this.formQuality = formQ;
+    this.formPick = new Map();
+    this.resetPreview();
+    this.notify();
   }
 }
