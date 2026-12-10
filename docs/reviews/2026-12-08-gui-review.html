@@ -1,0 +1,1060 @@
+<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Chorect GUI review</title><style>
+:root{--bg:#f7f6f2;--fg:#1d1d1f;--mut:#5b5b62;--acc:#0b6bcb;--line:#dedcd5;--card:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#141416;--fg:#ececef;--mut:#a3a3ad;--acc:#5aa9ff;--line:#2c2c31;--card:#1c1c20}}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:980px;margin:0 auto;padding:40px 28px 80px}
+h1{font-size:2rem;line-height:1.2;margin:.2em 0 .6em}
+h2{font-size:1.4rem;margin:2em 0 .5em;padding-top:.6em;border-top:1px solid var(--line)}
+h3{font-size:1.12rem;margin:1.6em 0 .4em;color:var(--acc)}
+p,li{max-width:75ch}
+code{font:0.88em ui-monospace,Consolas,monospace;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+pre{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;overflow:auto}
+pre code{border:0;padding:0}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.92rem;background:var(--card);border-radius:8px;overflow:hidden}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:color-mix(in srgb,var(--acc) 12%,var(--card));font-weight:600}
+tr:last-child td{border-bottom:0}
+strong{font-weight:650}
+.cost{background:var(--card);border:2px solid var(--acc);border-radius:12px;padding:6px 20px 12px;margin:1.2em 0 2em}
+.cost h2{border:0;margin-top:.6em}
+</style></head><body><main><h1 id="chorect-gui-review-and-refinement-proposal-2026-12-08">Chorect GUI review and refinement proposal — 2026-12-08</h1>
+<p>Scope: GUI only (information architecture, layout, gestures, feedback, consistency, discoverability, portrait + landscape, web port). App version reviewed: v2.104.1, both platforms.</p>
+<p>Method: static read of the Compose sources in <code>app/src/main/kotlin/app/guitar/app/</code>, the web twin in <code>chorect-web/src/app/</code> + <code>chorect-web/src/style.css</code>, <code>GUI_DESIGN.md</code>, the Signal spec (<code>docs/superpowers/specs/2026-07-10-signal-gui-redesign-design.md</code>) and <code>docs/SUGGESTIONS.md</code>. <strong>The app was not run and no screenshots were taken</strong> — every layout statement below is derived from code, so pixel-level claims (what wraps, what is clipped) should be confirmed on a device before they drive a decision. Line numbers refer to v2.104.1.</p>
+<p>Note: <code>docs/ARCHITECTURE.md</code>, which <code>CLAUDE.md</code> names as the place to start, does not exist in the repo.</p>
+<hr />
+<h2 id="1-executive-summary">1. Executive summary</h2>
+<p>The app has outgrown its shell. It started as "a fretboard with tools" and is now thirteen destinations, one of which (Ear training) holds eight sub-modes times three modes, and another (Drums) is a small DAW. The Signal redesign (v2.0.0) gave it a coherent palette and a 4+More tab bar, but everything added since has been fitted in locally — a fold here, an overflow menu there — and the cost now shows in six places.</p>
+<ol>
+<li>
+<p><strong>Navigation is flat and the important things are two taps deep.</strong> Thirteen destinations compete for four tab slots; the other eight or nine sit in an unsorted "More" list together with Settings and Challenge stats. Related tools are split (Drums / Rhythm units / Metronome are three destinations; Loop / Cavaquinho progressions / Decompose are three more).</p>
+</li>
+<li>
+<p><strong>Each screen draws its own header, and they disagree.</strong> Nine screens carry an ALL-CAPS title plus an outlined <code>Back</code> button that duplicates the tab bar. Some have a Tone icon, some a Stats icon, one a Rotate button, one a section dropdown. There is no shared app bar.</p>
+</li>
+<li>
+<p><strong>System Back is not handled at all on Android.</strong> There is no <code>BackHandler</code> anywhere in <code>app/src/main</code> — pressing Back on any screen leaves the app. The web has the same gap: <code>location.hash</code> is read once at load, never written, and there is no <code>popstate</code> listener, so the browser Back button leaves the site.</p>
+</li>
+<li>
+<p><strong>Controls are buried, and in different ways on every screen.</strong> The progression challenge hides about fifteen controls in a 300 dp <code>DropdownMenu</code> labelled "… More tools" (<code>ChallengeModeFold</code>, <code>EarTrainingScreen.kt:322</code>). Drums hides Save, Undo, loop length, time signature and the gesture help in a "⋯" menu, and puts Swing / Tap tempo / Metronome <em>below</em> the grid. Interval settings are an <code>AlertDialog</code>; progression settings are a bottom sheet; flavor settings are inline.</p>
+</li>
+<li>
+<p><strong>There is no component grammar.</strong> <code>FilterChip</code> (73 uses) plays five roles: navigation tab, single-choice, multi-choice, on/off toggle, and command button. Segmented controls come in two implementations (16 stock M3, 6 Signal <code>SegmentedRow</code>). On/off is a <code>Switch</code> in one place, a chip in another, and a filled-vs-outlined button reading "Metronome ✓" in a third. There are 159 <code>OutlinedButton</code>s. Direction arrows are typed as text in four glyph families (<code>◀ ▶</code>, <code>← →</code>, <code>‹ ›</code>, <code>▲ ▼</code>). Emoji survive in the transport dock and the drum menus although the Signal spec banned them.</p>
+</li>
+<li>
+<p><strong>The app gives no physical feedback.</strong> Zero haptics, zero animations (no <code>animate*</code>, <code>AnimatedVisibility</code>, <code>Crossfade</code>), no pager, no swipe navigation. Right/wrong answers, step toggles and tab switches all redraw instantly and silently.</p>
+</li>
+</ol>
+<p>Also: <code>GUI_DESIGN.md</code> calls itself the single source of truth but still describes the pre-Signal amber/NavRail design (its token table, §4.1 wireframe and §6 "single dark theme only" are all wrong today). It needs a rewrite as step zero, per its own rule.</p>
+<p><strong>The proposal in one paragraph.</strong> Group the thirteen destinations into four fixed <em>areas</em> — <strong>Neck, Ear, Rhythm, Harmony</strong> — plus a fifth <strong>Library</strong> slot (Songs, Theory, Tuner, Stats, Settings). Give every screen the same three-band frame: a 48 dp <strong>app bar</strong> (title, context chip, at most three actions, one overflow), a scrollable <strong>body</strong>, and one persistent <strong>transport dock</strong> that follows you between screens. Replace per-screen folds, dialogs and overflow menus with a single pattern: a <strong>"Setup" bottom sheet</strong> per screen, opened from the same app-bar icon everywhere, with the three or four most-used options promoted to an always-visible <strong>quick row</strong>. Move global preferences to a full-screen, searchable <strong>Settings</strong> page. Add a gesture layer (swipe between sub-modes and questions, long-press for secondary actions, drag-paint on the step grid, system Back), a small motion and haptics vocabulary, and a seven-component design system that each control must map to.</p>
+<hr />
+<h2 id="2-proposed-navigation-map">2. Proposed navigation map</h2>
+<h3 id="21-today-for-reference">2.1 Today (for reference)</h3>
+<pre><code>Tab bar (4 user-picked + More)          default: Fretboard · Ear · DrumLoop · Tuner · More
+  Fretboard   -&gt; home neck + FretboardSheet (Chord | Scale | Strum) as a modal sheet
+  Ear         -&gt; 8 sub-modes (4 chips + &quot;More&quot; dropdown) x Practice/Challenge (+ Car)
+  DrumLoop    -&gt; Beat | Blocks
+  Loop, Tuner, Decompose, Rhythm, Metronome, Theory, Songs, Practice (guitar), Progressions
+  More (modal sheet) -&gt; every untabbed destination, then Challenge stats, then Settings
+</code></pre>
+<p>Problems: tab labels collide in meaning ("DrumLoop" / "Loop" / "Rhythm" / "Progressions" / "Practice"); tapping the selected Fretboard tab opens a sheet rather than going home; Settings has no fixed place; Challenge stats is reachable from More and from the Ear header but not from the screens that produce other stats.</p>
+<h3 id="22-proposed-tree">2.2 Proposed tree</h3>
+<p>Five fixed areas. The bar still shows five items, but they are <em>areas</em>, not a user-picked subset of thirteen, so nothing is ever "in More". The user's customisation moves down one level: each area remembers its last-used tool and lets the user pin a default.</p>
+<pre><code>[Neck]  [Ear]  [Rhythm]  [Harmony]  [Library]
+
+Neck                                   (home; the instrument)
+ ├─ Explore            chord | scale | strum on the free neck      (was Fretboard + FretboardSheet)
+ ├─ Practice           CAGED scales + triads (guitar)              (was ScalesTriads)
+ │                     Shapes / forms (cavaquinho)                 (was CavaqProgressions &gt; Shapes)
+ └─ Decompose          shell + upper triad                          (was Decompose)
+
+Ear
+ ├─ Workout            the daily plan — landing page of the area    (was sub-mode chip)
+ ├─ Progressions       Practice | Challenge | Car
+ │    └─ generator: Diatonic / Advanced / Circle / iii-focus / Library / Drill list
+ ├─ Intervals          Challenge (+ Song refs)
+ ├─ Chords             Note→Chord | Flavor | Inversions | Aug/Dim   (four sub-modes become one page with a type selector)
+ └─ Review             Drill list + Interval misses + Challenge stats (was Drill chip, misses card, stats dialog)
+
+Rhythm
+ ├─ Drums              Pattern | Mixer | Blocks                     (was Beat | Blocks; Mixer was a per-track popup)
+ ├─ Rhythm reading     Units | Phrases                              (was RhythmUnits)
+ └─ Metronome          also available as a dock toggle everywhere
+
+Harmony
+ ├─ Looper             chord-progression looper                     (was Loop)
+ └─ Sequences          functional sequences on the neck             (was CavaqProgressions &gt; Sequences)
+
+Library
+ ├─ Songs              chord sheets
+ ├─ Theory             interval song references, reference sheets
+ ├─ Tuner              also reachable from the app-bar tuning chip on Neck
+ └─ Settings           full-screen, sectioned, searchable (see §3.9)
+</code></pre>
+<p>Rules that make the tree work:</p>
+<ul>
+<li><strong>Area switch = bottom bar (portrait) / left rail (landscape, web &gt;= 720 px).</strong> Five fixed items, same order everywhere. Tapping the already-selected area returns to that area's landing tool and scrolls it to top (standard double-duty).</li>
+<li><strong>Tool switch inside an area = a tab strip directly under the app bar</strong> (2–5 text tabs, underline indicator, horizontally swipeable — see §4.1). This replaces: the Ear sub-mode chip row + "More" dropdown, the Drums <code>Beat|Blocks</code> header pill, the Guitar-practice section dropdown, the Cavaq <code>Sequences|Shapes</code> chips and the Rhythm <code>Units|Phrases</code> chips. One mechanism instead of five.</li>
+<li><strong>Mode inside a tool = a segmented control in the body's first row</strong> (Practice | Challenge; Chord | Scale | Strum; Pattern | Mixer | Blocks). Never more than four segments.</li>
+<li><strong>The landing tool of each area is the last one used</strong>, persisted. Settings &gt; Navigation lets the user pin one instead.</li>
+<li><strong>Instrument gating stays</strong> (<code>TabDest.availableFor</code>): Neck &gt; Practice shows CAGED for guitar and Shapes for cavaquinho; nothing disappears from the bar.</li>
+<li><strong>Persisted <code>tab_order</code> pref</strong> is migrated, not dropped: its first entry decides which area opens at launch. The <code>TabDest</code> enum names stay (they are persisted).</li>
+<li><strong>Tuner</strong> is the one tool people need from anywhere. Besides Library &gt; Tuner, the tuning summary chip in the Neck app bar opens it, and long-press on the Neck area icon jumps to it.</li>
+</ul>
+<p>Depth check — taps from a cold start to the five most frequent tasks:</p>
+<table>
+<thead>
+<tr>
+<th>task</th>
+<th>today</th>
+<th>proposed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>start a progression challenge</td>
+<td>Ear tab, Challenge segment, Start = 3</td>
+<td>Ear, (Progressions is last-used), Start = 2</td>
+</tr>
+<tr>
+<td>daily workout</td>
+<td>Ear, Workout chip = 2</td>
+<td>Ear = 1 (landing page)</td>
+</tr>
+<tr>
+<td>load a saved beat and play</td>
+<td>DrumLoop, Load…, pick, Play = 4</td>
+<td>Rhythm, beat-name chip, pick, Play = 4 (no change, but Load is no longer in a toolbar that scrolls away)</td>
+</tr>
+<tr>
+<td>metronome</td>
+<td>More, Metronome = 2 (+ sheet dismiss animation)</td>
+<td>Rhythm, Metronome tab = 2, or long-press Play on any dock = 1</td>
+</tr>
+<tr>
+<td>settings</td>
+<td>More, Settings = 2, opens as a half-height modal</td>
+<td>Library, Settings = 2, full screen</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="3-per-screen-recommendations">3. Per-screen recommendations</h2>
+<h3 id="30-the-shared-frame-applies-to-every-screen">3.0 The shared frame (applies to every screen)</h3>
+<pre><code>portrait                                   landscape
+┌──────────────────────────────────────┐   ┌────┬────────────────────────────────────────────┐
+│ app bar 48dp                         │   │rail│ app bar 40dp   | tool tabs inline in the bar │
+│  Title  [context chip]     a1 a2 [⋮] │   │ 64 ├────────────────────────────────────────────┤
+├──────────────────────────────────────┤   │ dp │ body                                         │
+│ tool tabs 40dp  (if the area has &gt;1) │   │    │                                              │
+├──────────────────────────────────────┤   │    │                                              │
+│ body (scrolls)                       │   │    ├────────────────────────────────────────────┤
+│                                      │   │    │ dock 48dp (single tier)                      │
+├──────────────────────────────────────┤   └────┴────────────────────────────────────────────┘
+│ quick row 44dp (optional, pinned)    │
+│ transport dock 56dp (if tool sounds) │
+│ area bar 60dp                        │
+└──────────────────────────────────────┘
+</code></pre>
+<ul>
+<li><strong>App bar</strong> replaces all nine hand-built headers. Left: the tool title in sentence case, <code>titleMedium</code>, text colour (not act colour — the act colour should mean "press me"). Then an optional <strong>context chip</strong> that states the one piece of state the user always wants to see (Neck: tuning; Ear: <code>Q 3/10 · 2 right</code>; Drums: beat name; Looper: key). Right: at most three icon actions, then a <code>⋮</code> overflow. No <code>Back</code> button: the area bar is always visible, and system Back works (§4.6).</li>
+<li><strong>Fixed action slots</strong>, same icon, same position on every screen that has them: <code>Setup</code> (Tune icon — opens that screen's setup sheet), <code>Tone</code> moves into the dock (it already has a tone chip there; the duplicate header icon goes), <code>Help</code> lives in <code>⋮</code>.</li>
+<li><strong>Tool tabs</strong> as described in §2.2.</li>
+<li><strong>Quick row</strong> is the home of what is today hidden in folds: three to five small controls that are used <em>during</em> the activity. Pinned above the dock so they never scroll away. Each screen's quick row is listed below.</li>
+<li><strong>Transport dock</strong> is one component with one layout (§4.4).</li>
+<li>In landscape the tool tabs fold into the app bar (the title becomes the first tab) and the quick row merges into the dock's free middle, so the body keeps at least 60 % of the short axis. Today a landscape phone (about 360 dp tall) loses 8 dp padding + ~48 dp header + up to two chip rows + dock before content starts.</li>
+</ul>
+<h3 id="31-neck-explore-home-fretboard">3.1 Neck &gt; Explore (home fretboard)</h3>
+<p>Today (<code>MainActivity.kt:367–402</code>, <code>Screens.kt:98–326</code>): StatusBar (wordmark, tuning summary, <code>↑ LastTool</code>, Stop, AudioQuick, Tone) → neck → selected-position line → ContextBar. Chord/scale choice is a modal bottom sheet that covers the neck you are choosing for; closing it is the only way to see the result at full size.</p>
+<p>Proposed:</p>
+<pre><code>┌──────────────────────────────────────────────┐
+│ Chorect   [Standard · E A D G B e]   ⚙setup ⋮│  app bar; tuning chip -&gt; Tuner / tuning picker
+├──────────────────────────────────────────────┤
+│ [ Chord | Scale | Strum | Free ]             │  segmented, was hidden in the sheet
+├──────────────────────────────────────────────┤
+│                                              │
+│                 N E C K                      │
+│                                              │
+│  3   5   7   9   12            fret numbers  │  SUGGESTIONS.md #16
+├──────────────────────────────────────────────┤
+│ ‹  C  ›  [maj7 ▾]   Positions 2/6  ‹ ›   Aa  │  quick row: root stepper, quality, position, labels
+└──────────────────────────────────────────────┘
+</code></pre>
+<ul>
+<li><strong>Promote the mode selector out of the sheet</strong> onto the screen. <code>DisplayMode.None</code> gets a visible name ("Free").</li>
+<li><strong>Replace the modal sheet with a non-modal, two-detent bottom panel.</strong> Collapsed = the quick row above (root, quality, position stepper, label mode). Dragging it up (or tapping the quality chip) expands to the full root/quality grid at about 45 % height while the neck above shrinks but stays live, so every chip tap is visible on the neck immediately. Web: at &gt;= 960 px the same panel is a right-hand side column.</li>
+<li><strong>Root as a stepper + 12-chip row, quality as a grouped grid</strong> (Triads / 7ths / Extended / Sus-add) instead of one 16-chip FlowRow that reflows differently per width.</li>
+<li><strong>Selected-position line merges into the quick row</strong> as a transient replacement (tap a fret → row shows <code>string 3 · fret 5 · A · 3rd of C</code> for 3 s, then reverts). Saves a permanent 24 dp line.</li>
+<li><strong>Remove <code>↑ LastTool</code></strong> — the area bar with last-used tools makes it redundant. The loop <code>Stop</code> moves to the mini-dock (§4.4).</li>
+<li><strong>Strum mode</strong>: per-string mute chips sit on the nut end of each string (tap the string's open-note label on the canvas) instead of a separate chip row; the Strum / Arp / Clear buttons become the dock (Play = strum, long-press Play = arpeggio).</li>
+<li>Gestures: §4.2.</li>
+</ul>
+<h3 id="32-ear-progressions-the-most-used-screen">3.2 Ear &gt; Progressions (the most-used screen)</h3>
+<p>Today's header stack in portrait before any content (<code>EarTrainingScreen.kt:144–200</code>): title row with up to six controls (Restart, Quit, Stats, Tone, Back) → Practice/Challenge segmented → sub-mode chips that wrap to two rows (the code comment at <code>:264</code> says so). In a challenge this collapses to one chip, "Progressions · Challenge · More tools ▾", whose dropdown holds: mode switch, sub-mode chips, Car mode, Hear cadence, Re-roll, Songs, chords/notes toggle, Keys follow playhead, Show answer on miss, Restart all, Voicing (3), Drawn from, generator card, Transpose, Key &amp; mode reveal.</p>
+<p>That dropdown is the single worst discoverability problem in the app: the control that changes what the seven reference buttons <em>sound like</em> (<code>♪ chords</code> / <code>♪ notes</code>) is three levels from the buttons it affects, and its chip is always drawn <code>selected = true</code> so it does not read as a toggle at all.</p>
+<p>Proposed in-flight challenge (portrait):</p>
+<pre><code>┌──────────────────────────────────────────────┐
+│ Progressions  [Q 3/10 · 2✓]        ⚙  ⋮      │  ⋮ = Restart all, Quit, Car mode, Stats
+├──────────────────────────────────────────────┤
+│ ▸▸▸░░░░░░░   thin progress bar 3dp           │
+├──────────────────────────────────────────────┤
+│ ┌──────┐ ┌──────┐ ┌──────┐ ┌──────┐          │
+│ │  I   │ │  ?   │ │  ?   │ │  ?   │   4 bar squares, playhead border
+│ └──────┘ └──────┘ └──────┘ └──────┘          │
+│ (no-tonic banner, when relevant)             │
+│                                              │
+│ ANSWER PAD                                   │
+│ [Major|minor]                  Bar 2   Clear │
+│ [ I ][ ii ][iii ][ IV ]                      │
+│ [ V ][ vi ][vii°][ 7th▾ ]                    │
+│                                              │
+│ ‹ Prev      Mark wrong            Next ›     │
+├──────────────────────────────────────────────┤
+│ quick: [Ref: chords▾] [I–V–I] [Key ?] [↻] [♪]│  reference palette mode, cadence, key hint, re-roll, songs
+│ dock:  ▶  96 BPM            Nylon            │
+└──────────────────────────────────────────────┘
+</code></pre>
+<ul>
+<li><strong>The quick row holds the five things used during a question</strong>: reference mode (chords/notes, as a real two-state control), Hear cadence, Key &amp; mode hint (tap to reveal, shows the answer in place), Re-roll, Songs.</li>
+<li><strong>Everything that configures the <em>run</em></strong> (source/generator, voicing, chord type, key and modes, harmonic minor, follow playhead, show answer on miss, transpose, fretboard on/off) goes to one <strong>Setup sheet</strong> opened by the same Tune icon as on every other screen. The sheet has two labelled groups: "This question" (applies now) and "From the next question" — today the same information is carried by parenthesised suffixes such as "Mix (next Q)" and "(tap to change — applies to the next question)".</li>
+<li><strong>Restart / Quit leave the title row</strong> for the <code>⋮</code> menu and require a confirm when the run has answered questions. Today the two icons sit next to Stats and Tone with no confirmation; the Settings &gt; Data comment in <code>GUI_DESIGN.md</code> §3.5 records that exactly this kind of adjacency already cost a history once.</li>
+<li><strong>The seven degree-reference buttons</strong> currently share a row with Play (<code>:1650</code> area). Move them into the answer pad itself: <strong>long-press a degree key = hear it, tap = answer</strong> (with a one-time coach mark, and a Setup option to swap the two for users who prefer tap-to-hear). This removes a whole row and the duplicate Play button (the dock already has Play).</li>
+<li><strong>"Show chord on fretboard"</strong> becomes a bottom-edge peek panel (drag up or tap the handle) rather than a <code>Switch</code> + inline neck that pushes the nav row off screen. Landscape/web wide: neck is a permanent right column.</li>
+<li><strong>Config screen</strong> (before Start): one card "What you will be asked" (the existing <code>GeneratorSummaryCard</code>, expanded to show source, level, voicing, key policy as four tappable rows), a large Start button, and Car mode as a secondary button under it — as today, that placement is right.</li>
+<li><strong>Practice mode</strong> gets the same frame: bar cards, then <code>‹ Prev progression | Next progression ›</code> as the nav row, quick row = Hear cadence, Key hint, <code>→ Looper</code>, Songs. The red/green tints on Prev/Next (added because users mis-hit Next for Play) become unnecessary once Play exists only in the dock.</li>
+<li><strong>Advanced (non-diatonic) switch</strong> stops being a body-level <code>Switch</code>: it is a generator choice in Setup, alongside Circle and iii-focus, which is what it is in the state model already.</li>
+<li><strong>Done card</strong>: score ring animating up, per-bar breakdown, and three buttons with fixed order — <code>Review misses</code> (opens Ear &gt; Review filtered to this run), <code>Again</code>, <code>Done</code>.</li>
+</ul>
+<h3 id="33-ear-intervals-chords-workout-review-car">3.3 Ear &gt; Intervals, Chords, Workout, Review, Car</h3>
+<ul>
+<li><strong>Intervals.</strong> Settings are an <code>AlertDialog</code> with about fourteen controls and two footers ("Restart with these" / "Continue") — move to the standard Setup sheet with the same "now / next question" grouping. The in-question button strip (<code>Replay</code>, <code>♪ Tonic</code>, <code>♪ Note</code>, <code>♪ Together</code>, <code>I–V–I</code>, <code>♪ Songs</code>, <code>↶ Re-answer</code>) is seven text buttons; make Replay the dock's Play, and put Tonic / Note / Together in the quick row as three icon+label keys, <code>I–V–I</code> and Songs after them, Re-answer in the answer area next to the given answer. The 12 or 13 interval answer chips become a fixed 4-column grid with stable positions (a FlowRow reflows when chips are disabled, which moves targets between questions).</li>
+<li><strong>Chords (merged page).</strong> Note→Chord, Flavor, Inversions and Aug/Dim share one question shape: play a chord, pick from a palette. One page, a <code>Type</code> segmented control at the top (four segments), Practice | Challenge beneath it, identical layout below: Play (dock), reference row, answer grid, <code>‹ Prev | Next ›</code>. Their per-type options ("Allowed flavors", Major/Minor switches) move to Setup. This removes three sub-mode chips and the "More" dropdown entirely.</li>
+<li><strong>Workout.</strong> Becomes the Ear landing page: today's plan as a checklist card on top ("Day 12 · Month 2 — 25 min"), each item a row with a <code>Start</code> button that deep-links into the right tool with the right settings, and the month/curriculum text collapsed below it. Spoilers stay behind <code>Reveal answer</code> (a hard preference in the ear-training digest).</li>
+<li><strong>Review.</strong> One page with three tabs: <code>Drill list</code> (today's Drill view), <code>Interval misses</code> (today a card inside Intervals), <code>Stats</code> (today a dialog reachable from two unrelated places). Stats stays read-only; deletion stays in Settings &gt; Data only.</li>
+<li><strong>Car mode.</strong> Right as designed (no chrome, entry from the config screen). Two additions: the whole upper two-thirds of the screen is one tap target for Replay and the lower third for Next, so no aiming is needed; and system Back asks before exiting.</li>
+</ul>
+<h3 id="34-rhythm-drums">3.4 Rhythm &gt; Drums</h3>
+<p>Today (portrait, top to bottom; <code>SambaLooperScreen.kt:154–850</code>): header (<code>DRUMS</code>, <code>Beat|Blocks</code>, Rotate, Back) → toolbar (Erase, Accent, Dyn, Load…, + Add, ⋯) → beat name + tempo, + Opening → optional notes → optional legend → optional loop setup → grid → card with Tap tempo, Metronome, Reset zoom, Swing, Playhead lead, Swing model → palette bar (when a track is selected) → two-tier dock. The "⋯" menu holds Save, Undo, Clear all, Remove all tracks, Export WAV, Export beat, Import, and the toggles for Notes, Loop settings and Gesture help.</p>
+<p>Issues: Undo and Save are two taps away; loop length and time signature are invisible until you know to look in "⋯"; performance controls (Swing, Tap tempo, Metronome) are below the grid, so on a tall kit they are off screen while you play; three mutually exclusive tool toggles (Erase / Accent / Dyn) plus a fourth brush system in the palette bar (Cycle / voice / Erase) give two different "erase" modes; the Signal spec's <code>Pattern / Mixer / Kit</code> segments were never built, so mixing is a popup per track.</p>
+<p>Proposed (portrait):</p>
+<pre><code>┌──────────────────────────────────────────────┐
+│ Drums  [Samba partido alto ▾]   ↶  ⚙  ⋮      │  beat chip = Load/Save/Rename; Undo always visible
+├──────────────────────────────────────────────┤
+│ [ Pattern | Mixer | Blocks ]                 │
+├──────────────────────────────────────────────┤
+│ 2 bars · 2/4 · 16ths ▾        Swing 35% ▾    │  meter chip and swing chip, one line, each opens a small popover
+├──────────────────────────────────────────────┤
+│ Surdo    M S │■ · · ■│· · ■ ·║■ · · ■│· · ■ ·│
+│ Tamborim M S │■ · ■ ·│■ · · ■║· ■ · ■│· ■ · ·│   GRID (pinch = zoom, 2-finger drag = pan)
+│ Pandeiro M S │● ○ ✦ ○│● ○ ✦ ○║● ○ ✦ ○│● ○ ✦ ○│
+│ + track                                      │
+├──────────────────────────────────────────────┤
+│ tool: [Draw][Accent][Dynamics][Erase] | voices: ↻ ● ◐ ·   │  one tool row, replaces toolbar toggles + palette brushes
+│ dock:  ▶  100 BPM  −  +  [tap]  [click]  vol ▁▃▅  Nylon   │
+└──────────────────────────────────────────────┘
+</code></pre>
+<ul>
+<li><strong>One tool model.</strong> A single radio row: <code>Draw</code> (default; uses the selected voice or Cycle), <code>Accent</code>, <code>Dynamics</code>, <code>Erase</code>. The voice chips to its right appear when a track is selected. This removes the duplicate Erase and the three independent booleans that the code has to keep mutually exclusive by hand (<code>:433–435</code>).</li>
+<li><strong>Undo in the app bar</strong>, with Redo on long-press. Shake-to-undo is not worth it; a visible button is.</li>
+<li><strong>Meter chip + Swing chip</strong> on one line above the grid make the two most important hidden facts visible. Meter popover: bars stepper, time signature, division, Shift (translate) controls. Swing popover: amount slider, model selector.</li>
+<li><strong>Tap tempo and Metronome go into the dock</strong> (they are transport functions). Playhead lead is a per-device calibration → Settings &gt; Audio &amp; latency.</li>
+<li><strong>Mixer segment</strong>: one row per track — name, volume slider, pan if any, M, S, swing-model override, voice audition — instead of the per-track popup (<code>:1700–1740</code>) which shows one track at a time and covers the grid.</li>
+<li><strong>Track label column</strong>: tap = select (as today), long-press = track menu (Duplicate, Save as phrase, Remove, Move up/down). This empties the palette bar of <code>Mixer / ⧉ Dup / save / ✕</code> so it can be a pure tool row.</li>
+<li><strong><code>⋮</code> menu</strong> shrinks to file operations: Save as…, Export beat, Export audio, Import, Clear cells, Remove all tracks, Notes, Gesture help.</li>
+<li><strong>Opening</strong> (intro section): a <code>+ Opening</code> chip in the meter line when absent; when present, the grid shows it as a visually distinct leading block with its own bar count in its header — as today, but the add control stops living next to the beat name.</li>
+<li><strong>Rotate button</strong>: keep (this screen deliberately does not auto-rotate), but move it to <code>⋮</code> &gt; "Lock landscape" as a persistent toggle, and offer it once as a hint the first time the grid is wider than the screen.</li>
+<li><strong>Gesture legend</strong>: replace the dismissible card with first-run coach marks plus a permanent one-line hint under the grid that changes with the tool ("Draw: tap to cycle voices, drag to paint, long-press to clear").</li>
+<li><strong>Blocks</strong>: its toolbar is eleven buttons in a FlowRow (<code>:1026–1101</code>: Save block, Load…, Merge with…, Export, Import, Clear, Metronome, Count-in, Grid, + Track). Apply the same split: block-name chip (Load / Save / Rename) in the app bar, file operations in <code>⋮</code>, Metronome and Count-in in the dock, Grid as a view toggle icon.</li>
+<li><strong>Landscape</strong>: tool row becomes a vertical strip on the right edge; dock is one tier; meter/swing chips move into the app bar. The grid gets the whole remaining height.</li>
+</ul>
+<h3 id="35-rhythm-rhythm-reading-and-metronome">3.5 Rhythm &gt; Rhythm reading and Metronome</h3>
+<ul>
+<li><strong>Rhythm reading</strong>: <code>Units | Phrases</code> becomes the standard segmented control; both use the shared dock for tempo instead of an in-body slider each (<code>${ru.bpm} BPM</code> and <code>${rp.bpm} BPM</code> are separate sliders today). "Metronome ✓" filled-button toggle becomes the dock's click toggle.</li>
+<li><strong>Metronome</strong>: the screen is a title, a slider, ± buttons, Tap tempo and a FlowRow of time signatures. Make it worth a screen: a large BPM numeral (drag vertically on it to change, double-tap to type — the <code>NumericValueText</code> behaviour already exists), a beat-dot row that pulses, time signature as a segmented row of the common four plus <code>More</code>, Tap tempo as a big pad. And expose the same metronome as the <strong>dock click toggle</strong> on every screen with a tempo, so the standalone screen is rarely needed.</li>
+</ul>
+<h3 id="36-harmony-looper-and-sequences">3.6 Harmony &gt; Looper and Sequences</h3>
+<ul>
+<li><strong>Looper</strong> (<code>Screens.kt:856–1366</code>): keep the bar lane. Changes: <code>Slots/bar</code> and <code>Bars</code> move into a meter chip like Drums (same popover component); "Build by degree" stops being a collapsed panel and becomes the default <em>input mode</em> of the slot editor — a segmented <code>Degree | Name</code> at the top of the editor, where Degree shows the seven Roman keys in the current key and Name shows the text field. The slot editor is a bottom panel in portrait (it is a right-hand column today, which on a 412 dp phone leaves the bar lane very little) and a right column in landscape/web. Drag a bar card to reorder; long-press a bar = Duplicate / Clear / Delete; swipe a bar card up = delete with Undo snackbar.</li>
+<li><strong>"Watch on neck"</strong>: a peek panel showing the neck with the sounding chord, same component as the Ear fretboard peek (§3.2), instead of navigating away to home.</li>
+<li><strong>Sequences</strong> (cavaquinho functional sequences): <code>Sequence ▾</code> dropdown becomes a searchable bottom-sheet picker with the sequence family as section headers; <code>Key − + Reset to G</code> becomes the shared key stepper (§5.4); tempo goes to the dock; the <code>◀ ▶</code> position steppers become a swipe on the neck plus a page indicator.</li>
+</ul>
+<h3 id="37-neck-practice-caged-triads-cavaquinho-shapes-and-decompose">3.7 Neck &gt; Practice (CAGED / triads / cavaquinho shapes) and Decompose</h3>
+<ul>
+<li><strong>Practice</strong>: the section dropdown in the header becomes tool tabs (<code>Scales | Triads</code> — when a third section arrives it still fits; at five, the strip scrolls). <code>Guided run | Challenge | Explore</code> is the mode segmented control. The Key row (<code>− + Random</code>) is the shared key stepper with a dice icon (no emoji). Tempo goes to the dock. Step <code>◀ 3/12 ▶</code> becomes swipe-on-neck + a dot/number indicator + the two arrow buttons kept as the accessible fallback.</li>
+<li><strong>Decompose</strong>: the <code>Guide</code> button becomes the standard Help entry in <code>⋮</code>; <code>Shell → triad | Shell | Triad | Full chord</code> is an action row of four play buttons — make it one segmented "what you hear" selector plus the dock Play. <code>Send to Loop</code> goes in <code>⋮</code> or as a trailing icon on the chord title.</li>
+</ul>
+<h3 id="38-library-songs-theory-tuner">3.8 Library &gt; Songs, Theory, Tuner</h3>
+<ul>
+<li><strong>Songs</strong>: list → detail is already master-detail. Add: sticky search field, alphabetical fast-scroll, and on the detail page a quick row with transpose stepper, <code>Degrees</code> toggle, text size (pinch also changes it), and auto-scroll speed tied to the dock's tempo. <code>Refresh</code> and <code>Forget</code> (pack management) move to <code>⋮</code> — <code>Forget</code> is destructive and currently sits in the header.</li>
+<li><strong>Theory</strong>: the master-detail layout documented in <code>GUI_DESIGN.md</code> §4.2 is good. Swipe left/right on the detail = next/previous interval (the <code>‹ ›</code> buttons stay). On web &gt;= 960 px show the 12 intervals as a permanent left list.</li>
+<li><strong>Tuner</strong>: the A4 reference slider lives in Settings while the Tuner header shows <code>A4 = 440 Hz</code> as plain text — make that text a chip that opens a small stepper popover. Add haptic tick when crossing into ±5 cents and keep the screen awake while the tuner is open (only Car mode sets <code>keepScreenOn</code> today).</li>
+</ul>
+<h3 id="39-settings-was-the-options-sheet">3.9 Settings (was the Options sheet)</h3>
+<p>Today (<code>Screens.kt:496–850</code>): one scrolling modal sheet with a <code>Done</code> footer. Order: Personalize (only Left-handed), Instrument + Tuning + the string editor, Behavior (labels, touch-down, shell voicings), Sound level, Tuner (A4), Data, then "Look &amp; tabs" collapsed at the bottom. A separate Tone sheet holds Sound, EQ, Reverb, Strum spread, Ring sustain and "Boost root note" (which is stored on the ear-training state but shown for every screen). Per-device audio settings (playhead lead, latency panel) are on other screens.</p>
+<p>Proposed: a <strong>full-screen page</strong> under Library with a search field and seven sections, each a card list that drills in one level only where needed.</p>
+<pre><code>Settings                                   [search]
+ Instrument &amp; tuning
+   Instrument            Guitar | Cavaquinho
+   Tuning                Standard ›          -&gt; picker page: presets, My tunings, string editor
+   Left-handed           switch
+   Chord voicings        Standard | Shell
+ Neck display
+   Labels on dots        Notes | Intervals | Empty
+   Play on touch-down    switch (+ one-line explanation)
+   Fret numbers          switch
+ Sound
+   Instrument sound      Synth | Acoustic | Nylon | Electric
+   Volume, EQ, Reverb    ›                   -&gt; the Tone sheet's content, same component
+   Strum spread, Ring sustain
+ Audio &amp; latency
+   A4 reference          440 Hz stepper
+   Playhead lead         80 ms
+   Output latency        › (AudioLatencyPanel)
+ Ear training defaults
+   Boost root note, Show answer on miss, Keys follow playhead, Reference plays chords/notes
+ Appearance
+   Theme                 Dark | Light | Auto
+   Accent                5 swatches
+   Start screen          Neck | Ear | Rhythm | Harmony | last used
+   Haptics               switch      Reduce motion    switch
+ Data
+   Challenge stats — N runs      Delete single runs… / Delete all
+   Drill list — N tracked        Clear
+   Export / import all data      (beats, blocks, phrases, tunings, scores in one file)
+ About                   version, licences, gesture guide
+</code></pre>
+<ul>
+<li>The <strong>Tone sheet stays</strong> as the quick route from the dock, but it is the <em>same composable</em> as Settings &gt; Sound, so a slider cannot exist in one and not the other.</li>
+<li>"Look &amp; tabs" disappears as a concept: theme/accent go to Appearance; the tab editor is replaced by "Start screen" (the five areas are fixed).</li>
+<li>Every per-screen Setup sheet ends with a text link "More in Settings &gt; <section>" so the two levels are connected.</li>
+<li>Web: at &gt;= 960 px Settings is a two-pane page (section list left, content right).</li>
+</ul>
+<hr />
+<h2 id="4-gestures-and-interactions">4. Gestures and interactions</h2>
+<p>Nothing in this section exists today except pinch/pan on the neck and the drum grid, long-press-to-clear on a drum cell, strum-sweep on the neck, double-tap-to-type on numeric values, and keyboard shortcuts on web.</p>
+<h3 id="41-gesture-map">4.1 Gesture map</h3>
+<table>
+<thead>
+<tr>
+<th>gesture</th>
+<th>where</th>
+<th>effect</th>
+<th>accessible fallback</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>horizontal swipe on body</td>
+<td>any area with tool tabs</td>
+<td>previous / next tool tab (pager)</td>
+<td>tap the tab</td>
+</tr>
+<tr>
+<td>horizontal swipe on question card</td>
+<td>Ear challenges, Theory detail, Practice steps, Sequences</td>
+<td>previous / next question / interval / step</td>
+<td><code>‹ ›</code> buttons</td>
+</tr>
+<tr>
+<td>swipe down on a sheet handle</td>
+<td>all sheets</td>
+<td>dismiss (already M3 default; make the non-modal Neck panel and the peek panels behave the same)</td>
+<td>close icon in sheet header</td>
+</tr>
+<tr>
+<td>drag up on peek handle</td>
+<td>Ear, Looper</td>
+<td>reveal fretboard peek panel; two detents (peek 96 dp, half)</td>
+<td>handle tap</td>
+</tr>
+<tr>
+<td>long-press</td>
+<td>degree key (Ear)</td>
+<td>audition without answering</td>
+<td>Setup option to swap tap/long-press</td>
+</tr>
+<tr>
+<td>long-press</td>
+<td>Play in dock</td>
+<td>secondary transport: Neck = arpeggio, elsewhere = toggle metronome click</td>
+<td>dock click icon</td>
+</tr>
+<tr>
+<td>long-press</td>
+<td>area icon</td>
+<td>jump menu of that area's tools; on Neck: straight to Tuner</td>
+<td>tool tabs</td>
+</tr>
+<tr>
+<td>long-press</td>
+<td>drum track label, loop bar card, saved beat row, tuning chip</td>
+<td>context menu (duplicate / rename / delete / move)</td>
+<td><code>⋮</code> on the row</td>
+</tr>
+<tr>
+<td>long-press</td>
+<td>drum cell</td>
+<td>clear (as today)</td>
+<td>Erase tool</td>
+</tr>
+<tr>
+<td>drag across cells</td>
+<td>drum grid, Draw / Erase / Accent tool</td>
+<td>paint the tool across every cell touched; direction locks to the row after 8 dp</td>
+<td>tap each cell</td>
+</tr>
+<tr>
+<td>two-finger pinch / drag</td>
+<td>drum grid, neck</td>
+<td>zoom / pan (as today)</td>
+<td>zoom buttons in <code>⋮</code> &gt; View</td>
+</tr>
+<tr>
+<td>double-tap</td>
+<td>neck, drum grid</td>
+<td>toggle fit-all / last zoom</td>
+<td>"Reset zoom" in <code>⋮</code></td>
+</tr>
+<tr>
+<td>double-tap</td>
+<td>any numeric readout</td>
+<td>type a value (exists via <code>NumericValueText</code>; apply to every BPM, key, bars count)</td>
+<td>stepper buttons</td>
+</tr>
+<tr>
+<td>vertical drag on big numeral</td>
+<td>BPM in dock and Metronome</td>
+<td>scrub the value, 1 unit per 6 dp, with detent haptics</td>
+<td>slider / steppers</td>
+</tr>
+<tr>
+<td>drag</td>
+<td>loop bar cards, drum tracks, Blocks phrases</td>
+<td>reorder</td>
+<td>Move up / down in the context menu</td>
+</tr>
+<tr>
+<td>swipe left on list row</td>
+<td>saved beats, blocks, tunings, drill list</td>
+<td>reveal Delete (with Undo snackbar, never a confirm dialog for a single item)</td>
+<td>row <code>⋮</code></td>
+</tr>
+<tr>
+<td>drag on neck across strings</td>
+<td>Neck Strum mode</td>
+<td>strum (exists)</td>
+<td>Play in dock</td>
+</tr>
+<tr>
+<td>drag along one string</td>
+<td>Neck, Free/Chord/Scale</td>
+<td>slide: retrigger the note per fret crossed</td>
+<td>— (enhancement)</td>
+</tr>
+</tbody>
+</table>
+<p>Conflict rules (must be written into both platforms the same way):</p>
+<ul>
+<li>A horizontal pager swipe starts only from the body area outside any horizontally scrollable or zoomable child. The drum grid, the neck canvas, sliders and chip scrollers consume horizontal drags. On Drums and Neck &gt; Explore, therefore, the pager is effectively off and the tab strip is the way to switch — acceptable, since those screens have at most three tabs.</li>
+<li>A 24 dp inset on both vertical screen edges is left to the system back gesture; no swipe target starts there.</li>
+<li>Drag-paint on the drum grid applies only when zoom is 1x on that axis, or always for one finger when a paint tool other than the default Cycle is active; when zoomed, one finger pans (today's rule) unless a paint tool is armed. Make the armed state obvious (tool chip filled + hint line).</li>
+</ul>
+<h3 id="42-fretboard-specific">4.2 Fretboard-specific</h3>
+<ul>
+<li>Tap = select and sound (existing). Tap an already-selected dot = deselect.</li>
+<li>Long-press a fret = "What is this?" popover: note, interval in the current chord/scale, the same pitch's other positions highlighted for 2 s.</li>
+<li>Drag from a selected dot to another fret = show and name the interval between them (a natural bridge to the interval trainer).</li>
+<li>Double-tap = fit whole neck / return to last zoom. Pinch as today; add a small fret-range scrollbar under the neck that doubles as a position indicator when zoomed.</li>
+<li>Chord/scale Positions view: horizontal swipe on the quick row (not on the neck, which pans) steps position.</li>
+</ul>
+<h3 id="43-feedback-vocabulary-haptics">4.3 Feedback vocabulary: haptics</h3>
+<p>Android <code>HapticFeedbackConstants</code> / web <code>navigator.vibrate</code> (where supported; silently absent on iOS Safari and desktop). All behind Settings &gt; Appearance &gt; Haptics.</p>
+<table>
+<thead>
+<tr>
+<th>event</th>
+<th>haptic</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>step cell placed / cleared, chip toggled, segmented change</td>
+<td><code>CLOCK_TICK</code> (light)</td>
+</tr>
+<tr>
+<td>value scrub detent (BPM, key stepper wrap)</td>
+<td><code>CLOCK_TICK</code></td>
+</tr>
+<tr>
+<td>correct answer</td>
+<td><code>CONFIRM</code> (single crisp)</td>
+</tr>
+<tr>
+<td>wrong answer</td>
+<td><code>REJECT</code> (double)</td>
+</tr>
+<tr>
+<td>long-press recognised (context menu, audition)</td>
+<td><code>LONG_PRESS</code></td>
+</tr>
+<tr>
+<td>drag-reorder pickup / drop</td>
+<td><code>GESTURE_START</code> / <code>GESTURE_END</code></td>
+</tr>
+<tr>
+<td>tuner enters ±5 cents</td>
+<td><code>CONFIRM</code>, once per entry</td>
+</tr>
+<tr>
+<td>destructive action committed</td>
+<td><code>REJECT</code></td>
+</tr>
+</tbody>
+</table>
+<p>Never fire haptics on the audio beat while a loop is playing: the vibration motor is audible and its timing would fight the click.</p>
+<h3 id="44-transport-dock">4.4 Transport dock</h3>
+<p>One component, three sizes, same order of elements everywhere:</p>
+<pre><code>full   (portrait):   [▶]  96 BPM  [−][+]   ·····quick-slot·····   [click] [tone: Nylon]
+tall   (Drums only): full + second tier:  tempo slider ─────────  vol ▁▃▅ 80%
+mini   (when the sounding tool is not the visible one):  [■] Looper · Cmaj7 → Dm7   96 BPM   [open]
+</code></pre>
+<ul>
+<li><strong>Play is always the leftmost, 44 dp, act-filled circle.</strong> Nothing else on any screen is an act-filled circle. This is why Ear practice no longer needs tinted Prev/Next.</li>
+<li><strong>BPM</strong>: tap opens the slider popover (existing); vertical drag scrubs; double-tap types; <code>−</code>/<code>+</code> step by 1, long-press repeats and accelerates (today they step by 5 with no fine control except typing).</li>
+<li><strong>Click</strong> (metronome) toggle and <strong>Tap tempo</strong> are dock members wherever there is a tempo. Tap tempo appears in the BPM popover on the full dock and inline on the tall dock.</li>
+<li><strong>Tone chip</strong> as today; the duplicate Tone icon in screen headers is removed.</li>
+<li><strong>Mini dock = global "now playing".</strong> Today, leaving a screen stops its audio (<code>DisposableEffect</code> in Ear, explicit <code>stop()</code> in the Drums Back handler), except the chord Loop, which keeps playing and shows a <code>Stop</code> in the home StatusBar only. Proposed rule: loops that are <em>backing tracks</em> (Drums, Looper, Metronome) keep playing across navigation and show the mini dock above the area bar on every other screen; loops that are <em>questions</em> (Ear) stop on leave. This is the behaviour change with the largest practical payoff: play a drum beat and look at a chord shape on the neck.</li>
+<li>If two backing sources run (Drums + Looper), the mini dock shows both as two stop chips and one shared Stop-all.</li>
+<li>Web: Space = Play/Stop of the focused dock (exists); add <code>M</code> = click, <code>T</code> = tap tempo, <code>[</code>/<code>]</code> = BPM −/+.</li>
+</ul>
+<h3 id="45-motion">4.5 Motion</h3>
+<p>Small, fast, and all disabled by "Reduce motion" (and by the OS setting: <code>Settings.Global.ANIMATOR_DURATION_SCALE == 0</code>, CSS <code>prefers-reduced-motion</code>, which the stylesheet does not consult today).</p>
+<table>
+<thead>
+<tr>
+<th>element</th>
+<th>motion</th>
+<th>duration / easing</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>tool-tab change</td>
+<td>horizontal slide following the finger (pager)</td>
+<td>220 ms, decelerate</td>
+</tr>
+<tr>
+<td>area change</td>
+<td>cross-fade</td>
+<td>120 ms</td>
+</tr>
+<tr>
+<td>sheet / peek panel</td>
+<td>spring to detent</td>
+<td>M3 default</td>
+</tr>
+<tr>
+<td>answer correct</td>
+<td>square fills teal from centre, 1.04 scale pulse</td>
+<td>180 ms</td>
+</tr>
+<tr>
+<td>answer wrong</td>
+<td>3-cycle 4 dp horizontal shake, error outline</td>
+<td>240 ms</td>
+</tr>
+<tr>
+<td>reveal card</td>
+<td>vertical flip or fade-through</td>
+<td>160 ms</td>
+</tr>
+<tr>
+<td>drum cell place</td>
+<td>0.85 → 1.0 scale pop</td>
+<td>90 ms</td>
+</tr>
+<tr>
+<td>playhead column</td>
+<td>no tween (must stay sample-honest); current column highlight only</td>
+<td>—</td>
+</tr>
+<tr>
+<td>progress bar / score ring</td>
+<td>value tween</td>
+<td>300 ms</td>
+</tr>
+<tr>
+<td>fretboard marks change (new chord)</td>
+<td>old dots fade 80 ms, new dots fade in staggered low → high string, 20 ms apart</td>
+<td>&lt;= 200 ms</td>
+</tr>
+<tr>
+<td>chip / segmented selection</td>
+<td>background colour tween</td>
+<td>100 ms</td>
+</tr>
+</tbody>
+</table>
+<h3 id="46-back-history-and-state">4.6 Back, history and state</h3>
+<ul>
+<li><strong>Android</strong>: add one <code>BackHandler</code> in <code>App()</code> with this priority: open popover/dialog → open sheet or peek panel → in-flight challenge (confirm) → non-landing tool tab → landing tool of area → Neck → exit. Predictive-back preview for sheets.</li>
+<li><strong>Web</strong>: write <code>location.hash</code> on every area/tool change (<code>#ear/progressions</code>), listen for <code>popstate</code>, and use the same priority list for the browser Back button. <code>Escape</code> closes the top overlay.</li>
+<li><strong>Unsaved-work guard</strong>: leaving Drums with unsaved edits shows a dot on the beat-name chip rather than a blocking dialog; the edit buffer is kept (it already is, in <code>SambaLooperState</code>).</li>
+<li><strong>Rotation</strong> must not lose transient UI state: sheet open/closed, Setup scroll position, zoom. (<code>EarTrainingScreen.kt:103</code> notes that rotation disposes and recreates the composable; hoist the remaining <code>remember</code>ed flags — <code>toneSheetOpen</code>, <code>settingsOpen</code>, <code>legendShown</code>, <code>loopOpen</code>, <code>blocksMode</code> — into state holders or <code>rememberSaveable</code>.)</li>
+</ul>
+<h3 id="47-discoverability">4.7 Discoverability</h3>
+<ul>
+<li><strong>Coach marks</strong>, once per feature, dismissible, re-playable from Settings &gt; About &gt; Gesture guide: long-press to audition; drag to paint; swipe between questions; drag up for the neck.</li>
+<li><strong>Hint line</strong> under gesture-heavy canvases (drum grid, neck), one line, muted, changes with the active tool.</li>
+<li><strong>Empty states</strong> carry the next action as a button ("No saved beats yet — Save this one"), never only a sentence.</li>
+<li>Every icon-only button has a <code>contentDescription</code> / <code>aria-label</code> and, on web, a <code>title</code> tooltip with the shortcut.</li>
+</ul>
+<hr />
+<h2 id="5-visual-system">5. Visual system</h2>
+<p>The Signal tokens are sound; what is missing is rules for using them. First action: rewrite <code>GUI_DESIGN.md</code> §2–§4 to match the code (Signal palette, tab shell, three theme modes, five accents), then add the following.</p>
+<h3 id="51-colour-tokens-as-built-keep">5.1 Colour tokens (as built — keep)</h3>
+<table>
+<thead>
+<tr>
+<th>token</th>
+<th>dark</th>
+<th>light</th>
+<th>role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bg</code></td>
+<td><code>#10141E</code></td>
+<td><code>#F3EDDF</code></td>
+<td>screen ground</td>
+</tr>
+<tr>
+<td><code>surface</code></td>
+<td><code>#191F2E</code></td>
+<td><code>#FBF7EC</code></td>
+<td>cards, sheets, dock</td>
+</tr>
+<tr>
+<td><code>surface2</code></td>
+<td><code>#20283C</code></td>
+<td><code>#EAE1CD</code></td>
+<td>insets, selected rows, popovers</td>
+</tr>
+<tr>
+<td><code>line</code></td>
+<td><code>#273049</code></td>
+<td><code>#DCD1B8</code></td>
+<td>hairlines, outlines</td>
+</tr>
+<tr>
+<td><code>text</code></td>
+<td><code>#EAEEF7</code></td>
+<td><code>#2B241A</code></td>
+<td>primary text</td>
+</tr>
+<tr>
+<td><code>muted</code></td>
+<td><code>#7C86A2</code></td>
+<td><code>#7C7159</code></td>
+<td>secondary text, unselected icons</td>
+</tr>
+<tr>
+<td><code>act</code></td>
+<td><code>#FF5C57</code> (Coral; or Amber <code>#FFB454</code>, Teal <code>#3DDCC8</code>, Blue <code>#8AA3FF</code>, Purple <code>#C98ADF</code>)</td>
+<td><code>#E03E39</code> (etc.)</td>
+<td>the one primary action per view, selection</td>
+</tr>
+<tr>
+<td><code>feedback</code></td>
+<td><code>#3DDCC8</code> (Blue when act is Teal)</td>
+<td><code>#159C8B</code></td>
+<td>correct, in tune, current tone, accents</td>
+</tr>
+<tr>
+<td><code>error</code></td>
+<td>fixed red, not tied to <code>act</code></td>
+<td><code>#B3282E</code></td>
+<td>wrong, destructive</td>
+</tr>
+<tr>
+<td>scale tone</td>
+<td><code>#8AA3FF</code></td>
+<td><code>#3D5CC7</code></td>
+<td>fretboard scale dots</td>
+</tr>
+</tbody>
+</table>
+<p>Additions needed:</p>
+<ul>
+<li><code>warning</code> (amber <code>#FFB454</code> / <code>#B8720E</code>) for "unsaved edits", "applies from next question", no-tonic banner — these currently borrow <code>error</code> or plain text.</li>
+<li><code>actContainer</code> = act at 20 % (exists on web as <code>--primary-container</code>; add to <code>SignalPalette</code>) for selected chips and segmented thumbs, so selection does not use full-strength act and compete with Play.</li>
+<li><strong>Colour-role rule:</strong> full-strength <code>act</code> fill is reserved for (a) the Play button and (b) at most one primary button per screen (Start challenge, Generate, Save). Selection states use <code>actContainer</code> + act-coloured text. Screen titles use <code>text</code>. With coral as act, destructive actions must not also be coral-filled: destructive = <code>error</code> outline + text, never filled.</li>
+<li>When the accent is Coral, <code>act</code> and <code>error</code> are near neighbours (<code>#FF5C57</code> vs the error red). Wrong-answer states must therefore always pair colour with an icon (cross) and the shake, and correct with a tick — never colour alone.</li>
+<li>Remove the <code>GuitarColors</code> compatibility object once the last call sites are moved to <code>LocalSignal</code>; it pins the default dark/Coral values and silently ignores the user's theme and accent.</li>
+</ul>
+<h3 id="52-typography">5.2 Typography</h3>
+<p>System sans; the Material scale in <code>Theme.kt:193–206</code> is fine. Usage rules:</p>
+<table>
+<thead>
+<tr>
+<th>role</th>
+<th>style</th>
+<th>size</th>
+<th>notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>screen title (app bar)</td>
+<td>titleMedium</td>
+<td>16 sp semibold</td>
+<td>sentence case, <code>text</code> colour; drop ALL-CAPS titles</td>
+</tr>
+<tr>
+<td>section label</td>
+<td>labelMedium</td>
+<td>12 sp medium, <code>muted</code>, letter-spacing +0.5 sp, caps</td>
+<td>the only place caps are used (<code>SectionLabel</code> exists)</td>
+</tr>
+<tr>
+<td>control label</td>
+<td>bodyMedium</td>
+<td>14 sp</td>
+<td></td>
+</tr>
+<tr>
+<td>helper / caption</td>
+<td>bodySmall</td>
+<td>12 sp, <code>muted</code></td>
+<td>max two lines; longer explanations go behind an info icon</td>
+</tr>
+<tr>
+<td>answer keys, Roman numerals, chord symbols</td>
+<td>titleLarge</td>
+<td>18–22 sp semibold</td>
+<td>tabular figures; these are the content, they should be the largest text on screen</td>
+</tr>
+<tr>
+<td>big numerals (BPM, tuner note, car mode)</td>
+<td>displaySmall+</td>
+<td>22–64 sp bold</td>
+<td></td>
+</tr>
+<tr>
+<td>minimum anywhere</td>
+<td>—</td>
+<td>11 sp</td>
+<td>the 10 sp tab label goes to 11 sp</td>
+</tr>
+</tbody>
+</table>
+<p>Musical symbols: use real <code>♭ ♯ °</code> glyphs in one helper per platform, never ad-hoc <code>b</code>/<code>#</code>.</p>
+<h3 id="53-spacing-size-shape">5.3 Spacing, size, shape</h3>
+<ul>
+<li>Grid: <code>4 · 8 · 12 · 16 · 24 · 32</code>. Screen edge padding <strong>16 dp portrait, 12 dp landscape</strong> (screens use 8 dp today, which reads as cramped next to 16 dp sheets). Between groups 16; inside a group 8; label to its control 4.</li>
+<li><strong>Touch targets &gt;= 44 dp</strong> in both axes, including chips. Today: <code>SUBMODE_CHIP_H = 30.dp</code>, drum toolbar buttons at <code>STEP_MOD</code> height, 36 dp header pills, <code>M</code>/<code>S</code> tags. Visual height can stay 32 dp if the hit area is padded to 44.</li>
+<li>Heights: app bar 48 (40 landscape) · tool tabs 40 · quick row 44 · dock 56 (48 landscape) · area bar 60 · list row 56 · sheet header 48.</li>
+<li>Radii: chips and pills 999 · buttons 12 · cards and panels 16 · sheets 24 top · drum cells 6 · popovers 12.</li>
+<li>Elevation by colour, not shadow: <code>bg</code> &lt; <code>surface</code> &lt; <code>surface2</code>; hairline <code>line</code> border on anything floating.</li>
+<li>Icons: Material Outlined on Android / the <code>icons.ts</code> SVG set on web, 22 dp in bars, 18 dp in chips. <strong>No emoji and no text glyphs as icons</strong> — replace the speaker, dice, floppy, headphones emoji and the typed <code>◀ ▶ ← → ‹ › ▲ ▼ ✕ ⋯ ↶ ⟲ ↻</code> with icons (ChevronLeft/Right, ArrowUpward/Downward, Close, MoreVert, Undo, Refresh, Casino, VolumeUp, Save, Headphones).</li>
+</ul>
+<h3 id="54-component-rules-one-control-per-job">5.4 Component rules — one control per job</h3>
+<table>
+<thead>
+<tr>
+<th>job</th>
+<th>component</th>
+<th>not</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>switch tool within an area</td>
+<td><strong>Tab strip</strong> (text, underline, swipeable)</td>
+<td>chips, dropdown, header pill</td>
+</tr>
+<tr>
+<td>pick 1 of 2–4, always visible</td>
+<td><strong>Segmented</strong> — the Signal <code>SegmentedRow</code> only; migrate the 16 stock <code>SingleChoiceSegmentedButtonRow</code> uses</td>
+<td>two chips</td>
+</tr>
+<tr>
+<td>pick 1 of 5–12</td>
+<td><strong>Choice chips</strong> in a fixed grid (stable positions), single-select style: <code>actContainer</code> fill</td>
+<td>FlowRow that reflows</td>
+</tr>
+<tr>
+<td>pick 1 of many / long names</td>
+<td><strong>Picker row</strong> (<code>Label    Value ›</code>) opening a bottom-sheet list with search</td>
+<td><code>DropdownMenu</code> anchored to a button</td>
+</tr>
+<tr>
+<td>pick many</td>
+<td><strong>Filter chips</strong> with a leading check when on</td>
+<td>the same chip style as single-select</td>
+</tr>
+<tr>
+<td>on / off setting</td>
+<td><strong>Switch</strong> in a labelled row (label left, optional one-line helper, switch right)</td>
+<td>chip, or filled-vs-outlined button with a tick in its label</td>
+</tr>
+<tr>
+<td>on / off <em>tool</em> in a toolbar</td>
+<td><strong>Icon toggle</strong> (filled background when on)</td>
+<td>text button</td>
+</tr>
+<tr>
+<td>numeric value</td>
+<td><strong>Stepper</strong> <code>[−] value [+]</code> (tap value to type, long-press repeats); add a slider only when the range is &gt; 20 steps</td>
+<td>separate bespoke rows per screen</td>
+</tr>
+<tr>
+<td>key selection</td>
+<td><strong>Key stepper</strong>: <code>‹ G ›</code> with a 12-key grid popover and a dice icon for random — one component for Ear, Practice, Sequences, Looper</td>
+<td>four different key rows</td>
+</tr>
+<tr>
+<td>primary action</td>
+<td><strong>Filled button</strong>, one per screen</td>
+<td>several filled buttons</td>
+</tr>
+<tr>
+<td>secondary action</td>
+<td><strong>Tonal button</strong> (<code>surface2</code> fill)</td>
+<td>outlined (reserve outlined for destructive)</td>
+</tr>
+<tr>
+<td>tertiary / inline</td>
+<td><strong>Text button</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>destructive</td>
+<td><strong>Outlined, error-coloured</strong>, confirm only if not undoable; single-item deletes use Undo snackbar</td>
+<td>adjacent to a non-destructive action without a gap</td>
+</tr>
+<tr>
+<td>command with an icon in a bar</td>
+<td><strong>Icon button</strong> 44 dp</td>
+<td>text glyph</td>
+</tr>
+<tr>
+<td>reveal hidden answer</td>
+<td><strong>Reveal card</strong> (exists)</td>
+<td></td>
+</tr>
+<tr>
+<td>transient result</td>
+<td><strong>Snackbar</strong> above the dock, with Undo where relevant</td>
+<td>silent state change</td>
+</tr>
+<tr>
+<td>options for the current screen</td>
+<td><strong>Setup sheet</strong> (bottom sheet; right-hand panel on wide web)</td>
+<td>AlertDialog, DropdownMenu with a Column inside, inline collapsible</td>
+</tr>
+<tr>
+<td>confirm / name something</td>
+<td><strong>Dialog</strong> — only for destructive confirms and text entry</td>
+<td>settings</td>
+</tr>
+</tbody>
+</table>
+<p>Labels: <code>Prev</code> / <code>Next</code> everywhere (not "← Prev progression", "◀ Prev", "‹ Prev"); the icon carries the direction. Sentence case on all buttons. Trailing <code>…</code> only when a dialog follows; <code>▾</code> never typed — pickers show a chevron icon.</p>
+<h3 id="55-layout-breakpoints">5.5 Layout breakpoints</h3>
+<table>
+<thead>
+<tr>
+<th>class</th>
+<th>width</th>
+<th>shell</th>
+<th>body</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>compact portrait</td>
+<td>&lt; 600 dp</td>
+<td>bottom area bar</td>
+<td>single column; panels as bottom sheets</td>
+</tr>
+<tr>
+<td>compact landscape (phone)</td>
+<td>height &lt; 480 dp</td>
+<td>left rail 64 dp</td>
+<td>app bar 40, tabs inline, single-tier dock; neck/grid take full height; panels as right-side drawers 320 dp</td>
+</tr>
+<tr>
+<td>medium (tablet, small browser)</td>
+<td>600–959</td>
+<td>left rail with labels</td>
+<td>two columns where a neck or editor exists (content + 320 dp panel)</td>
+</tr>
+<tr>
+<td>expanded (desktop web)</td>
+<td>&gt;= 960</td>
+<td>left rail expanded (icon + label, 200 px), tool tabs become the rail's second level</td>
+<td>three zones: nav, content (max 960 px), persistent right panel (Setup / neck / slot editor)</td>
+</tr>
+</tbody>
+</table>
+<p>The web stylesheet has a single breakpoint at 720 px and one content cap (<code>max-width: 720px</code> at <code>style.css:538</code>); on a desktop monitor most screens are a phone column in a wide window. The expanded class is where the web port can be better than the phone: keep Setup permanently open on the right, show the neck beside the Ear challenge, show Mixer beside Pattern.</p>
+<h3 id="56-web-port-specifics">5.6 Web-port specifics</h3>
+<ul>
+<li>Hash routing + <code>popstate</code> (§4.6).</li>
+<li>Keyboard: extend the existing shortcut set and show it in a <code>?</code> overlay (exists) <em>and</em> as tooltips. Add <code>1–5</code> = areas, <code>g</code> then letter = tools, arrow keys on the drum grid with Enter to toggle, <code>Tab</code> order that follows visual order, visible <code>:focus-visible</code> rings (only one rule uses it today).</li>
+<li>Hover: rows and cells get a hover state; sliders already take the wheel (<code>dom.ts:85</code>) — add the same to steppers.</li>
+<li>Pointer: drum drag-paint with the mouse held down; right-click on a cell = clear, on a track label = context menu.</li>
+<li><code>prefers-reduced-motion</code> and <code>prefers-contrast</code> honoured.</li>
+<li>Installability: add a web manifest + icons so the phone browser can install it; screen wake lock is already there (<code>wakeLock.ts</code>) — apply it to Tuner and any playing dock, as on Android.</li>
+<li>Performance prerequisite for gestures and motion: the web UI rebuilds the tool DOM on each state change (<code>SUGGESTIONS.md</code> #19). Drag-paint, scrub and pager swipes need element-level patching on those paths first, or they will stutter.</li>
+</ul>
+<h3 id="57-accessibility-baseline">5.7 Accessibility baseline</h3>
+<ul>
+<li>Contrast: <code>muted</code> on <code>surface</code> in dark is about 4.5:1 (computed from the hex values) — acceptable for 12 sp+ secondary text, not for disabled-looking primary controls; unselected tab labels should use <code>text</code> at 70 % rather than <code>muted</code>.</li>
+<li>Every state has a non-colour cue (icon, weight, shape); the tab bar already does this.</li>
+<li>TalkBack / screen reader: drum cells announce "Surdo, beat 1, open, accented"; answer squares announce bar number and state; the neck exposes selected position as live region text.</li>
+<li>Font scale 1.3x must not clip: fixed-height rows (<code>ROW_HEIGHT_DP</code>, 30 dp chips, 36 dp pills) need <code>heightIn(min = …)</code> instead of <code>height(…)</code>.</li>
+</ul>
+<hr />
+<h2 id="6-mockup-brief-for-the-static-html-mockup">6. Mockup brief (for the static HTML mockup)</h2>
+<p>Build at 412 x 915 (portrait phone), 915 x 412 (landscape phone) and 1280 x 800 (desktop web), dark theme with Coral accent as default plus a theme/accent switcher. Screens to draw, in priority order:</p>
+<ol>
+<li>Shell: area bar / rail with the five areas, app bar, tool tabs, dock (full, tall, mini).</li>
+<li>Ear &gt; Progressions — config screen, in-flight challenge (wireframe in §3.2), Setup sheet open, done card.</li>
+<li>Rhythm &gt; Drums — Pattern (wireframe in §3.4), Mixer, meter popover, track context menu.</li>
+<li>Neck &gt; Explore — collapsed panel and expanded panel (§3.1).</li>
+<li>Settings page (§3.9), portrait and two-pane desktop.</li>
+<li>Ear landing (Workout checklist) and Ear &gt; Chords merged page.</li>
+<li>Harmony &gt; Looper with bottom slot editor.</li>
+<li>Component sheet: every row of the table in §5.4 in all states (default, selected, disabled, pressed, focus), with the tokens of §5.1–5.3.</li>
+<li>A before/after pair for the progression challenge header and the drum toolbar, to make the gain visible.</li>
+</ol>
+<p>Use the exact hex values in §5.1 and the heights in §5.3. Sample content: key G major, progression <code>I – vi – IV – V</code>, beat "Samba partido alto", 2 bars of 2/4 in sixteenths, tracks Surdo / Tamborim / Pandeiro / Agogô, 100 BPM, tone "Nylon".</p>
+<hr />
+<h2 id="7-implementation-notes-both-platforms-lockstep">7. Implementation notes (both platforms, lockstep)</h2>
+<ul>
+<li>Build the shared pieces first, as new files, and migrate screens onto them one at a time: <code>AppBar</code>, <code>ToolTabs</code>, <code>QuickRow</code>, <code>TransportDock</code> (extend the existing one), <code>SetupSheet</code>, <code>PickerRow</code>, <code>Stepper</code>, <code>KeyStepper</code>, <code>ChoiceGrid</code>, <code>IconToggle</code>, haptics helper, motion helper. Android: a new <code>Components.kt</code> beside <code>Transport.kt</code>. Web: extend <code>dom.ts</code> and <code>icons.ts</code>, tokens in <code>style.css</code>.</li>
+<li>Navigation: add an <code>Area</code> enum and an area → tools map on top of the existing <code>Sheet</code> enum; keep <code>Sheet</code> and <code>TabDest</code> names (persisted). <code>openSheet</code> stays the single entry point; areas are a view over it, as <code>TabDest</code> already is.</li>
+<li>No state-model changes are needed for most of §3 — the controls move, the <code>EarTrainingState</code> / <code>SambaLooperState</code> members they bind to stay. Exceptions: merged Ear &gt; Chords page (a type selector over four existing sub-modes — still no model change), cross-screen backing playback (needs the stop-on-leave calls removed for Drums and a global "what is sounding" query for the mini dock), and the single drum tool enum replacing three booleans plus <code>Brush</code>.</li>
+<li><code>app/</code> has no test source set, so each migrated screen is verified by build + install + screenshot in both orientations; the web side by CI (<code>tsc</code>, <code>npm run verify</code>) plus a manual pass, since there is no Node locally.</li>
+<li>Each migrated screen is a user-visible change → version-bump ritual, and <code>GUI_DESIGN.md</code> updated first.</li>
+</ul>
+<hr />
+<h2 id="8-prioritised-top-15">8. Prioritised top 15</h2>
+<p>Effort: S = under a day for one agent on both platforms, M = one to three days, L = more, or needs sequencing.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>change</th>
+<th>why first</th>
+<th>effort</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>Handle Back</strong>: <code>BackHandler</code> on Android with the priority chain; hash routing + <code>popstate</code> on web (§4.6)</td>
+<td>today Back exits the app / site from every screen</td>
+<td>S</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>Rewrite <code>GUI_DESIGN.md</code></strong> to the as-built Signal system and add the component rules of §5.4</td>
+<td>the source of truth is two redesigns stale; everything else depends on it</td>
+<td>S</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>Shared app bar + remove per-screen <code>Back</code> buttons and ALL-CAPS titles</strong> (§3.0)</td>
+<td>nine divergent headers; frees a row on every screen</td>
+<td>M</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>Dissolve the "More tools" fold in the progression challenge</strong>: quick row + Setup sheet + <code>⋮</code> for Restart/Quit with confirm (§3.2)</td>
+<td>worst discoverability problem on the most-used screen</td>
+<td>M</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>Drums toolbar rework</strong>: Undo and beat chip in the app bar, meter + swing chips above the grid, single tool row, Tap tempo and click in the dock (§3.4)</td>
+<td>hidden Undo/Save/meter; performance controls below the grid</td>
+<td>M</td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong>Component consolidation pass</strong>: one segmented, switch-for-on/off, choice-grid vs filter-chip, icons for every typed glyph and emoji, <code>Prev</code>/<code>Next</code> wording (§5.4)</td>
+<td>mechanical, high visible payoff, unblocks the mockup-to-code step</td>
+<td>M</td>
+</tr>
+<tr>
+<td>7</td>
+<td><strong>Haptics + answer/toggle micro-animations</strong> with the Settings switches (§4.3, §4.5)</td>
+<td>the app currently gives no physical feedback at all</td>
+<td>S</td>
+</tr>
+<tr>
+<td>8</td>
+<td><strong>Five-area navigation</strong> with tool tabs and last-used memory; retire the More sheet and the tab editor (§2.2)</td>
+<td>fixes the flat 13-item IA; larger because every screen moves</td>
+<td>L</td>
+</tr>
+<tr>
+<td>9</td>
+<td><strong>Unified transport dock</strong> incl. mini "now playing" dock and backing loops that survive navigation (§4.4)</td>
+<td>lets a drum beat or loop play under the neck and the ear trainer</td>
+<td>L</td>
+</tr>
+<tr>
+<td>10</td>
+<td><strong>Full-screen Settings</strong> with the seven sections and search; Tone sheet shares its Sound section (§3.9)</td>
+<td>settings are split across Options, Tone, and per-screen cards</td>
+<td>M</td>
+</tr>
+<tr>
+<td>11</td>
+<td><strong>Neck &gt; Explore</strong>: mode selector on screen, non-modal two-detent panel, fret numbers, long-press inspect (§3.1, §4.2)</td>
+<td>choosing a chord currently hides the neck it changes</td>
+<td>M</td>
+</tr>
+<tr>
+<td>12</td>
+<td><strong>Swipe layer</strong>: pager between tool tabs, swipe between questions / intervals / steps, swipe-to-delete with Undo (§4.1)</td>
+<td>expected phone behaviour; needs #3 and #8's tab strip</td>
+<td>M</td>
+</tr>
+<tr>
+<td>13</td>
+<td><strong>Drum grid drag-paint + track long-press menu + Mixer segment</strong> (§3.4, §4.1)</td>
+<td>biggest speed-up for beat entry</td>
+<td>M</td>
+</tr>
+<tr>
+<td>14</td>
+<td><strong>Ear restructure</strong>: Workout as landing page, merged Chords page, Review (Drill + misses + stats) (§3.3)</td>
+<td>eight sub-modes down to five tabs; consult <code>docs/ear-training-conversation-digest.md</code> before touching Workout</td>
+<td>L</td>
+</tr>
+<tr>
+<td>15</td>
+<td><strong>Responsive web</strong>: 600 / 960 breakpoints, persistent right panel, expanded rail, focus rings, reduced-motion, manifest (§5.5, §5.6)</td>
+<td>desktop web is a phone column today; depends on element-level DOM patching for the gesture work</td>
+<td>L</td>
+</tr>
+</tbody>
+</table>
+<p>Suggested order: 1, 2, then the component files for 3 and 6, then 4 and 5 (the two screens that hurt most), 7, then the structural trio 8–9–10, then the rest. Items 1–7 are independently shippable and do not depend on agreeing the new navigation; 8 onward should wait for the HTML mockup to be approved.</p>
+<h3 id="owner-decisions-2026-12-08">Owner decisions (2026-12-08)</h3>
+<ul>
+<li><strong>Tabs: KEEP user-picked tabs.</strong> Do not build five fixed areas. Use the fallback: 4 picked tabs + More, More sorted into the Neck/Ear/Rhythm/Harmony/Library groups with headers, Settings as a gear in the app bar.</li>
+<li><strong>Long-press-to-audition: YES.</strong> Tap answers, long-press plays the chord.</li>
+<li><strong>Loops keep playing across screens: YES.</strong> Build the cross-screen mini dock.</li>
+</ul>
+<h3 id="open-questions-for-the-owner-answered-above">Open questions for the owner (answered above)</h3>
+<ul>
+<li>Five fixed areas removes the "pick your own 4 tabs" feature. If that freedom matters more than tidiness, the fallback is: keep 4+More, but sort More into the same four groups with headers and move Settings to a gear in the app bar.</li>
+<li>Long-press-to-audition on answer keys changes a core habit in the progression challenge; it is specified with a swap option, but it is the one proposal here that could be unwelcome.</li>
+<li>Backing loops that keep playing across screens (item 9) is a behaviour change, not only chrome — it should be confirmed before the mockup assumes a mini dock.</li>
+</ul></main></body></html>
