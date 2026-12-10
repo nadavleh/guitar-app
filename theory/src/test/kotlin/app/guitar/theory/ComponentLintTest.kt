@@ -114,6 +114,21 @@ class ComponentLintTest {
         assertTrue(all.isEmpty(), "Use an icon (icons.ts + iconTextButton & co), not a typed glyph:\n" + all.joinToString("\n"))
     }
 
+    /** A picker marker typed into ANY string (not only a Button's label) — the app bar's
+     *  chip once slipped through the label scanners as `"$chip ▾"`. Comments are ignored. */
+    @Test fun `no typed dropdown marker in any string on either platform`() {
+        val files = (androidDir.listFiles { x -> x.extension == "kt" }!! + webDir.listFiles { x -> x.extension == "ts" }!!)
+            .filter { it.name !in allowList }
+        val hits = files.flatMap { f ->
+            f.readLines().mapIndexedNotNull { i, line ->
+                val code = line.trimStart()
+                if (code.startsWith("//") || code.startsWith("*") || code.startsWith("/*")) null
+                else if (Regex("""["'`][^"'`]*▾[^"'`]*["'`]""").containsMatchIn(line)) "${f.name}:${i + 1}: ${line.trim()}" else null
+            }
+        }
+        assertTrue(hits.isEmpty(), "Use a chevron icon, not a typed marker:\n" + hits.joinToString("\n"))
+    }
+
     @Test fun `the scanners catch what they are meant to catch`() {
         // Guards against a scanner that silently matches nothing.
         val kt = """

@@ -431,7 +431,7 @@ export function appBar(o: AppBarOptions): HTMLElement {
   const bar = el("div", { class: "app-bar" }, [el("h1", { class: "app-bar-title" }, [o.title])]);
   const chipMenu = o.chipMenu ?? [];
   if (o.chip && chipMenu.length > 0) {
-    const chip = el("button", { class: "app-bar-chip app-bar-chip-btn", title: o.chip }, [`${o.chip} ▾`]);
+    const chip = el("button", { class: "app-bar-chip app-bar-chip-btn", title: o.chip }, [o.chip, icon("chevronDown", 16)]);
     chip.addEventListener("click", () => openMenuAt(chip, chipMenu, true));
     bar.appendChild(chip);
   } else if (o.chip) {

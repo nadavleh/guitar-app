@@ -149,13 +149,21 @@ fun AppBar(
                         .then(if (chipMenu.isNotEmpty()) Modifier.clickable { chipOpen = true } else Modifier)
                         .padding(horizontal = 10.dp, vertical = 4.dp),
                 ) {
-                    Text(
-                        if (chipMenu.isNotEmpty()) "$chip ▾" else chip,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            chip,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        if (chipMenu.isNotEmpty()) Icon(
+                            UiIcons.Down, contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
                 }
                 if (chipMenu.isNotEmpty()) {
                     DropdownMenu(expanded = chipOpen, onDismissRequest = { chipOpen = false }) {
