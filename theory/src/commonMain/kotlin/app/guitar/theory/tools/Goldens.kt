@@ -62,6 +62,12 @@ object Goldens {
         "grooves.json" to Json.render(grooves()),
         "caged.json" to Json.render(caged()),
         "ear_workout.json" to Json.render(earWorkout()),
+        // Logic lifted out of the app's state classes (review G1): GoldensQuiz.
+        "ear_quiz.json" to Json.render(GoldensQuiz.earQuiz()),
+        "ear_settings.json" to Json.render(GoldensQuiz.earSettings()),
+        "sessions.json" to Json.render(GoldensQuiz.sessions()),
+        "drum_playback.json" to Json.render(GoldensQuiz.drumPlayback()),
+        "cavaq_forms.json" to Json.render(GoldensQuiz.cavaqForms()),
     )
 
     // ---- Shared ------------------------------------------------------------------
@@ -421,8 +427,13 @@ internal object Json {
     private fun compact(v: Any?): String = when (v) {
         null -> "null"
         is Boolean -> v.toString()
-        is Int, is Long -> v.toString()
+        // Double FIRST: on Kotlin/JS every number passes `is Int` (typeof number), so a
+        // Double tested after it printed via JS toString — exponent form for tiny values
+        // (-1.13e-13), unlike the JVM's plain text. double() prints integral values as
+        // integers, so an Int that lands here on JS renders the same. (drum_playback.json
+        // holds such a value; CI's kotlin-js parity job pins this.)
         is Double -> double(v)
+        is Int, is Long -> v.toString()
         is String -> str(v)
         is Map<*, *> -> v.entries.joinToString(", ", "{", "}") { (k, value) -> str(k as String) + ": " + compact(value) }
         is List<*> -> v.joinToString(",", "[", "]") { compact(it) }

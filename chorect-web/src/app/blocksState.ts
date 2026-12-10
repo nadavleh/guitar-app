@@ -10,16 +10,17 @@
 // drifts, and a swung phrase followed by a straight one snaps back naturally.
 
 import {
-  DrumBlock, materializedTemplate, PresetTrack, presetByLabel, basePercussionId,
+  DrumBlock, PresetTrack, presetByLabel, basePercussionId,
   encodePresetTrack, decodePresetTrack, mergedPresets,
   encodeBlockFile, decodeBlockFile, BUILTIN_BLOCKS,
-  PercussionInstrument, PercussionCatalog, slotMsExact, swungOnsetMsExact, PercussionMeter,
-  PERCUSSION_ACCENT, PERCUSSION_DYN, PERCUSSION_DYN_FACTORS, voiceCount,
+  PercussionInstrument, PercussionCatalog, slotMsExact, PercussionMeter,
+  voiceCount,
   StepSink, StepSource, BlockTrack,
+  blockPhraseAt, blockLaneTemplate, blockHitOffsetMs, drumCellVoice, drumCellGain,
+  encodeBlocksSession, decodeBlocksSession,
 } from "../theory";
 import { WebAudioEngine, PercussionSynth } from "../audio";
 import { clickAt, ACCENT_CLICK_HZ, BEAT_CLICK_HZ } from "./woodClick";
-import { Kv } from "./session";
 import { runSequencer, SeqHit } from "./sequencerDriver";
 
 /** Playhead cue: column, 16th inside it, and whether this is the opening pass. */
@@ -337,26 +338,19 @@ export class BlocksState {
           // What a track plays at absolute column ci: its OPENING at ci 0 (if set), its
           // cells afterwards — so `prev` (the return rule's input) tracks what actually
           // sounded, and no return rule fires before anything played.
-          column = snapshot.tracks.map((t) => {
-            const playedAt = (ci: number): PresetTrack | null => {
-              if (ci < 0) return null;
-              if (ci === 0 && t.opening) return t.opening;
-              return t.cells[ci % cols];
-            };
-            const phrase = playedAt(colIndex);
-            return { track: t, template: phrase ? materializedTemplate(phrase, playedAt(colIndex - 1)) : null, swing: phrase?.swing ?? 0 };
-          });
+          column = snapshot.tracks.map((t) => ({
+            track: t,
+            template: blockLaneTemplate(t, colIndex, cols),
+            swing: blockPhraseAt(t, colIndex, cols)?.swing ?? 0,
+          }));
         }
         for (const [ti, lane] of column.entries()) {
           const raw = lane.template ? lane.template[sl] : null;
           if (raw === null || raw === undefined) continue;
-          const voice = raw % PERCUSSION_ACCENT;
-          const accented = Math.floor(raw / PERCUSSION_ACCENT) % 10 === 1;
-          const dyn = Math.floor(raw / PERCUSSION_DYN);
-          const gain = vol * (accented ? 1.4 : 1) * PERCUSSION_DYN_FACTORS[dyn];
+          const voice = drumCellVoice(raw);
+          const gain = drumCellGain(raw, vol);
           // This phrase's own swung onset (from the column start) minus the straight slot's.
-          const offMs = swungOnsetMsExact(sl, this.bpm, lane.swing, m) - swungOnsetMsExact(0, this.bpm, lane.swing, m) -
-            sl * slotMsExact(this.bpm, m.division);
+          const offMs = blockHitOffsetMs(sl, this.bpm, lane.swing, m);
           // Self-choke per TRACK (blocks may repeat an instrument — two pandeiro
           // players don't damp each other).
           const inst = lane.track.instrument;
@@ -393,16 +387,13 @@ export class BlocksState {
 
   // ---- Saved session (see session.ts) ----
   exportSession(): string {
-    return Kv.encode({ bpm: `${this.bpm}`, metro: Kv.b(this.metronomeOn), countIn: Kv.b(this.countIn) });
+    return encodeBlocksSession({ bpm: this.bpm, metronome: this.metronomeOn, countIn: this.countIn });
   }
   importSession(raw: string): void {
-    const m = Kv.decode(raw);
-    const bpm = Kv.int(m.get("bpm"));
-    if (bpm !== null) this.bpm = Math.min(Math.max(bpm, 10), 300);
-    const metro = Kv.bool(m.get("metro"));
-    if (metro !== null) this.metronomeOn = metro;
-    const countIn = Kv.bool(m.get("countIn"));
-    if (countIn !== null) this.countIn = countIn;
+    const p = decodeBlocksSession(raw);
+    if (p.bpm !== null) this.bpm = p.bpm;
+    if (p.metronome !== null) this.metronomeOn = p.metronome;
+    if (p.countIn !== null) this.countIn = p.countIn;
     this.notify();
   }
 }

@@ -17,8 +17,10 @@ import app.guitar.theory.ScriptStep
 import app.guitar.theory.ChordLibrary
 import app.guitar.theory.ChordShapeGenerator
 import app.guitar.theory.ChordTypeLevel
-import app.guitar.theory.DegreeInfo
 import app.guitar.theory.EarTraining
+import app.guitar.theory.EarQuiz
+import app.guitar.theory.EarSettings
+import app.guitar.theory.EarSettingsCodec
 import app.guitar.theory.IntervalChoice
 import app.guitar.theory.IntervalDirection
 import app.guitar.theory.IntervalMiss
@@ -342,14 +344,10 @@ class EarTrainingState(
             }
         }
         // Pick a mode honoring the include flags
-        val candidates = buildList {
-            if (includeMajor) add(TrainingMode.Major)
-            if (includeMinor) add(TrainingMode.Minor)
-        }.ifEmpty { listOf(TrainingMode.Major) }
         // The I→iii drill is major-only; otherwise honor the Major/Minor include flags
         // (the 3rd-vs-6th drill has both major and minor entries, so it honors them too).
-        val mode = if (iiiFocusMode) TrainingMode.Major else candidates[rng.nextInt(candidates.size)]
-        val key = fixedKey ?: PitchClass(rng.nextInt(12))
+        val mode = EarQuiz.freshQuestionMode(includeMajor, includeMinor, iiiFocusMode, rng)
+        val key = EarQuiz.questionKey(fixedKey, rng)
         val prog = EarTraining.randomProgression(mode, rng, focus = progFocus, includeHarmonicMinor = earHarmonicMinor)
         progKey = key
         progMode = mode
@@ -676,11 +674,8 @@ class EarTrainingState(
      *  (press Next), if any bar was wrong — once per question. Accumulates through
      *  the challenge instead of all-at-the-end (early exits still count answered). */
     private fun recordCurrentMistakeIfWrong() {
-        if (specialProgMode) return
-        val i = challengeIndex
-        if (i < 0 || i >= challengeTotal) return
-        if (i in challengeMistakesRecorded) return
-        if (challengeAnswers.getOrNull(i) == false) recordCurrentMistake()
+        if (EarQuiz.shouldRecordMiss(specialProgMode, challengeIndex, challengeTotal, challengeMistakesRecorded, challengeAnswers))
+            recordCurrentMistake()
     }
 
     /** Bumped whenever [challengeMistakesRecorded] changes (a plain set isn't observable). */
@@ -694,9 +689,7 @@ class EarTrainingState(
      *  ends up correct — for when it took several tries to get there. It also costs the
      *  question its point in [challengeScore]. Diatonic only, like misses. */
     fun markCurrentChallengeWrong() {
-        if (specialProgMode || !challengeActive) return
-        val i = challengeIndex
-        if (i < 0 || i >= challengeTotal || i in challengeMistakesRecorded) return
+        if (!EarQuiz.canMarkWrong(specialProgMode, challengeActive, challengeIndex, challengeTotal, challengeMistakesRecorded)) return
         recordCurrentMistake()
     }
 
@@ -720,16 +713,8 @@ class EarTrainingState(
     private fun currentTake(q: QState): EarTraining.MissedTake? {
         if (progResolved.size != q.resolved.size) return null
         ensureProgShapes()
-        val bars = progResolved.mapIndexed { i, rc ->
-            val shape = progShapes.getOrNull(i)
-            val midis = if (shape != null) earMidis(shape) else {
-                val parsed = ChordLibrary.parse(rc.symbol) ?: return null
-                val rootMidi = 52 + parsed.first.value
-                parsed.second.intervals.map { rootMidi + it.semitones }
-            }
-            EarTraining.MissedBar(rc.symbol, midis)
-        }
-        return EarTraining.MissedTake(q.key.value, bars)
+        return EarQuiz.missedTake(q.key.value, progResolved.map { it.symbol },
+            progResolved.indices.map { i -> progShapes.getOrNull(i)?.let { earMidis(it) } })
     }
 
     /** Start (or restart) looping the missed progression identified by [progKey].
@@ -743,27 +728,15 @@ class EarTrainingState(
         val prog = EarTraining.progressionFromKey(progKey) ?: return
         stopLoop()
         stopDrill()
-        val take = progressionMistakeTakeProvider(progKey)
-            ?.let { EarTraining.MissedTake.decode(it) }
-            ?.takeIf { it.bars.size == prog.degrees.size }
-        val tonic = take?.let { PitchClass.of(it.keyPc) }
-            ?: if (prog.mode == TrainingMode.Major) PitchClass.of(0) else PitchClass.of(9)
+        val take = EarQuiz.drillTake(progressionMistakeTakeProvider(progKey), prog)
+        val tonic = EarQuiz.drillTonic(prog, take)
         drillKey = progKey
         drillProg = prog
         drillTake = take
         // The SYMBOLS come from the take, so an extension the quiz rolled (Imaj7 vs I) is
         // drilled as heard — and the Roman labels are derived from those symbols, not from
         // today's chord-type level.
-        drillResolved = EarTraining.resolveProgression(prog, tonic, chordTypeLevel, rng).let { fresh ->
-            if (take == null) fresh
-            else fresh.mapIndexed { i, rc ->
-                val sym = take.bars[i].symbol
-                ChordLibrary.parse(sym)?.let { (root, q) ->
-                    rc.copy(symbol = sym, root = root,
-                        romanLabel = EarTraining.romanLabelForQuality(prog, i, q.symbol) ?: rc.romanLabel)
-                } ?: rc
-            }
-        }
+        drillResolved = EarQuiz.drillResolve(EarTraining.resolveProgression(prog, tonic, chordTypeLevel, rng), prog, take)
         drillInversions = drillResolved.map { null }
         rebuildDrillVoicing()
         drillBar = 0
@@ -794,24 +767,20 @@ class EarTrainingState(
     /** Number of inversions of bar [i]'s chord (root..n-1); 0 if unresolvable. */
     fun drillInversionCount(i: Int): Int {
         val rc = drillResolved.getOrNull(i) ?: return 0
-        return ChordLibrary.parse(rc.symbol)?.let { app.guitar.theory.Inversions.count(it.second) } ?: 0
+        return EarQuiz.inversionCountOf(rc.symbol)
     }
 
     /** Cycle bar [i]'s override: auto → root → 1st → … → last → auto. */
     fun cycleDrillInversion(i: Int) {
         if (i !in drillInversions.indices) return
-        val n = drillInversionCount(i)
-        val cur = drillInversions[i]
-        val next = if (cur == null) 0 else if (cur + 1 >= n) null else cur + 1
+        val next = EarQuiz.nextDrillInversion(drillInversions[i], drillInversionCount(i))
         drillInversions = drillInversions.toMutableList().also { it[i] = next }
         rebuildDrillVoicing()
     }
 
     /** Force every bar to the same inversion (2 = 5th in bass), or null = auto. */
     fun setAllDrillInversions(inv: Int?) {
-        drillInversions = drillInversions.indices.map { i ->
-            if (inv == null) null else minOf(inv, maxOf(drillInversionCount(i) - 1, 0))
-        }
+        drillInversions = drillInversions.indices.map { i -> EarQuiz.clampDrillInversion(inv, drillInversionCount(i)) }
         rebuildDrillVoicing()
     }
 
@@ -819,16 +788,9 @@ class EarTrainingState(
         // The auto shapes are voice-led over the whole loop at once (Viterbi), regardless
         // of the overrides, so a bar the user forces back to auto still flows from its
         // neighbours.
+        // "auto" means AS HEARD when a take exists (EarQuiz.drillBarMidis).
         val shapes = voiceLeadLoop(drillResolved.map { it.symbol })
-        drillMidis = drillResolved.mapIndexed { i, rc ->
-            val parsed = ChordLibrary.parse(rc.symbol) ?: return@mapIndexed emptyList()
-            val (root, q) = parsed
-            val inv = drillInversions.getOrNull(i)
-            if (inv != null) return@mapIndexed app.guitar.theory.Inversions.midis(48 + root.value, q, inv)
-            val shape = shapes[i] ?: run { val rm = 52 + root.value; return@mapIndexed q.intervals.map { rm + it.semitones } }
-            // "auto" means AS HEARD when a take exists.
-            drillTake?.bars?.getOrNull(i)?.midis?.takeIf { it.isNotEmpty() } ?: earMidis(shape)
-        }
+        drillMidis = EarQuiz.drillBarMidis(drillResolved, drillInversions, shapes, drillTake) { earMidis(it) }
     }
 
     // ---------- Note2Chord trainer ----------
@@ -851,12 +813,7 @@ class EarTrainingState(
         val c = app.guitar.theory.N2cChallenge.random(rng)
         n2cChallenge = c
         n2cRevealed = false
-        if (n2cHistIndex < n2cHistory.lastIndex) {
-            while (n2cHistory.lastIndex > n2cHistIndex) n2cHistory.removeAt(n2cHistory.lastIndex)
-        }
-        n2cHistory.add(c)
-        if (n2cHistory.size > 32) n2cHistory.removeAt(0)
-        n2cHistIndex = n2cHistory.lastIndex
+        n2cHistIndex = EarQuiz.pushHistory(n2cHistory, n2cHistIndex, c)
     }
 
     fun n2cPrev() {
@@ -933,17 +890,8 @@ class EarTrainingState(
 
     /** Pick a MIDI note for the given pitch class that sits above the chord cluster
      *  (so the test note rings clearly on top). */
-    private fun nearestMidiAboveChord(testPc: PitchClass, chordMidis: List<Int>): Int {
-        val target = (chordMidis.maxOrNull() ?: 60) + 4    // a few semitones above the highest chord note
-        // Find the MIDI within [target-6, target+6] whose pitchClass matches testPc.
-        for (delta in 0..12) {
-            for (sign in intArrayOf(+1, -1)) {
-                val candidate = target + sign * delta
-                if (candidate in 0..127 && ((candidate % 12) + 12) % 12 == testPc.value) return candidate
-            }
-        }
-        return 60 + testPc.value   // last-resort C4-relative
-    }
+    private fun nearestMidiAboveChord(testPc: PitchClass, chordMidis: List<Int>): Int =
+        EarQuiz.nearestMidiAboveChord(testPc.value, chordMidis)
 
     // ---------- Note2Chord Challenge (scored rounds) ----------
 
@@ -958,9 +906,7 @@ class EarTrainingState(
         private set
 
     /** Distinct answer-label options across major + minor diatonic test notes. */
-    fun n2cAnswerOptions(): List<String> =
-        (app.guitar.theory.N2cChallenge.MAJOR_TEST_OFFSETS + app.guitar.theory.N2cChallenge.MINOR_TEST_OFFSETS)
-            .distinct().sorted().map { app.guitar.theory.N2cChallenge.label(it) }
+    fun n2cAnswerOptions(): List<String> = EarQuiz.n2cAnswerOptions()
 
     fun startN2cChallenge() {
         n2cChActive = true; n2cChIndex = 0; n2cChScore = 0; n2cChGuess = null
@@ -1039,9 +985,7 @@ class EarTrainingState(
     private fun finalizeCurrentQuestion() {
         if (!challengeActive || challengeIndex >= challengeTotal) return
         val degrees = progProgression?.degrees ?: return
-        val correctCount = degrees.indices.count { i ->
-            challengeBarCorrect(i) == true || challengeGuessDegree.getOrNull(i) == null
-        }
+        val correctCount = challengeGrader().skipCreditCount() ?: return
         if (challengeIndex < challengeBarsCorrect.size) {
             challengeBarsCorrect = challengeBarsCorrect.toMutableList().also { it[challengeIndex] = correctCount }
         }
@@ -1090,7 +1034,7 @@ class EarTrainingState(
     val challengeScore: Int
         get() {
             challengeMarkTick
-            return challengeAnswers.indices.count { challengeAnswers[it] == true && it !in challengeMistakesRecorded }
+            return EarQuiz.score(challengeAnswers, challengeMistakesRecorded)
         }
 
     // ---- #8/#9: gamified per-bar answering ----
@@ -1184,20 +1128,10 @@ class EarTrainingState(
      *  likely as one missed once. Avoids the same progression twice in a row when the pool
      *  allows. Returns null when nothing is tracked (caller falls back to the generator). */
     private fun drillSourceQuestion(): QState? {
-        data class Entry(val k: String, val count: Int, val prog: Progression)
-        val pool = progressionMistakesProvider().mapNotNull { (k, count) ->
-            val prog = EarTraining.progressionFromKey(k)
-            if (prog != null && count > 0) Entry(k, count, prog) else null
-        }
-        if (pool.isEmpty()) return null
         val lastKey = challengeLog.lastOrNull()?.let { EarTraining.progressionKey(it.prog) }
-        val usable = if (pool.size >= 2) pool.filter { it.k != lastKey } else pool
-        val total = usable.sumOf { it.count }
-        var r = rng.nextInt(total)
-        var picked = usable.last()
-        for (e in usable) { if (r < e.count) { picked = e; break }; r -= e.count }
-        val key = fixedKey ?: PitchClass(rng.nextInt(12))
-        return QState(key, picked.prog.mode, picked.prog, resolveCurrent(picked.prog, key),
+        val (_, prog) = EarQuiz.pickDrillProgression(progressionMistakesProvider().toList(), lastKey, rng) ?: return null
+        val key = EarQuiz.questionKey(fixedKey, rng)
+        return QState(key, prog.mode, prog, resolveCurrent(prog, key),
             List(4) { null }, List(4) { null }, List(4) { null }, List(4) { false })
     }
 
@@ -1205,14 +1139,10 @@ class EarTrainingState(
         if (challengeSource == ChallengeSource.DrillList) {
             drillSourceQuestion()?.let { return it }
         }
-        val candidates = buildList {
-            if (includeMajor) add(TrainingMode.Major)
-            if (includeMinor) add(TrainingMode.Minor)
-        }.ifEmpty { listOf(TrainingMode.Major) }
         // The I→iii drill is major-only; otherwise honor the Major/Minor include flags
         // (the 3rd-vs-6th drill has both major and minor entries, so it honors them too).
-        val mode = if (iiiFocusMode) TrainingMode.Major else candidates[rng.nextInt(candidates.size)]
-        val key = fixedKey ?: PitchClass(rng.nextInt(12))
+        val mode = EarQuiz.freshQuestionMode(includeMajor, includeMinor, iiiFocusMode, rng)
+        val key = EarQuiz.questionKey(fixedKey, rng)
         val prog = EarTraining.randomProgression(mode, rng, focus = progFocus, includeHarmonicMinor = earHarmonicMinor)
         return QState(key, mode, prog, resolveCurrent(prog, key),
             List(4) { null }, List(4) { null }, List(4) { null }, List(4) { false })
@@ -1265,86 +1195,39 @@ class EarTrainingState(
 
     /** Whether the challenge should ask for an extension (mix mode always does, since
      *  bars can be 7ths/extended; triad bars are answered with the "none" option). */
-    val challengeNeedsExt: Boolean get() = earMixAll || chordTypeLevel != ChordTypeLevel.Triads
+    val challengeNeedsExt: Boolean get() = EarQuiz.needsExt(earMixAll, chordTypeLevel)
 
-    private fun degreesMap() =
-        if (progMode == TrainingMode.Major) EarTraining.MAJOR_DEGREES else EarTraining.MINOR_DEGREES
+    private fun degreesMap() = EarQuiz.degreesFor(progMode)
 
-    /** Distinct extension-label options for the current mode + level. In mix mode the
-     *  union spans triad ("") + 7th + extended suffixes so every possible bar is answerable. */
     /** The harmonic-minor dominant can be a bar: its suffixes (Extended "7b9") join the options. */
-    private val dominantInPlay: Boolean get() =
-        progMode == TrainingMode.Minor && (earHarmonicMinor || progProgression?.dominantBars?.isNotEmpty() == true)
+    private val dominantInPlay: Boolean get() = EarQuiz.dominantInPlay(progMode, earHarmonicMinor, progProgression)
 
-    /** Degree rows whose suffixes the extension row must cover (+ the harmonic dominant). */
-    private fun extDegreeInfos(): List<DegreeInfo> =
-        degreesMap().values.toList() + (if (dominantInPlay) listOf(EarTraining.MINOR_DOMINANT) else emptyList())
+    /** Distinct extension-label options for the current mode + level (see [EarQuiz.extOptions]). */
+    fun challengeExtOptions(): List<String> =
+        EarQuiz.extOptions(progMode, chordTypeLevel, earMixAll, dominantInPlay)
 
-    /** The extension suffix [info]'s degree takes with [quality] ("7", "maj9", "ø7"…). */
-    private fun extSuffix(info: DegreeInfo, quality: String): String =
-        EarTraining.romanSuffix(info.roman, EarTraining.romanLabel(info.roman, quality)) ?: ""
-
-    fun challengeExtOptions(): List<String> {
-        if (!challengeNeedsExt) return emptyList()
-        val infos = extDegreeInfos()
-        if (earMixAll) {
-            val labels = linkedSetOf("")   // "" = triad / no extension
-            for (info in infos) {
-                labels.add(extSuffix(info, info.seventhQuality))
-                if (info.extendedOptions.isNotEmpty()) info.extendedOptions.forEach { labels.add(it.second) }
-                else labels.add(extSuffix(info, info.extendedQuality))
-            }
-            return labels.sorted()
-        }
-        return infos.flatMap { info ->
-            when (chordTypeLevel) {
-                ChordTypeLevel.Sevenths ->
-                    listOf(extSuffix(info, info.seventhQuality))
-                ChordTypeLevel.Extended ->
-                    if (info.extendedOptions.isNotEmpty()) info.extendedOptions.map { it.second }
-                    else listOf(extSuffix(info, info.extendedQuality))
-                else -> emptyList()
-            }
-        }.filter { it.isNotEmpty() }.distinct().sorted()
-    }
+    /** The pure grader of the live question and its guesses. */
+    private fun challengeGrader() = EarQuiz.BarGrader(
+        progProgression, progMode, progResolved, challengeNeedsExt,
+        challengeGuessDegree, challengeGuessExt, challengeGuessDominant,
+    )
 
     /** Correct extension label for bar [i] (suffix of its Roman label), or "" if none.
      *  A harmonic-minor dominant bar strips the "V" prefix ("" / "7" / "7b9"). */
-    fun correctExtLabel(i: Int): String {
-        val deg = progProgression?.degrees?.getOrNull(i) ?: return ""
-        val dominant = progMode == TrainingMode.Minor && progProgression?.dominantBars?.contains(i) == true
-        val info = if (dominant) EarTraining.MINOR_DOMINANT else degreesMap()[deg] ?: return ""
-        return progResolved.getOrNull(i)?.romanLabel?.let { EarTraining.romanSuffix(info.roman, it) } ?: ""
-    }
+    fun correctExtLabel(i: Int): String = EarQuiz.correctExtLabel(progProgression, progMode, progResolved, i)
 
     /** null = bar not fully answered yet; true/false = correct/incorrect. */
-    fun challengeBarCorrect(i: Int): Boolean? {
-        val deg = progProgression?.degrees?.getOrNull(i) ?: return null
-        val g = challengeGuessDegree.getOrNull(i) ?: return null
-        if (challengeNeedsExt && challengeGuessExt.getOrNull(i) == null) return null
-        // Degree must match AND the major-V/natural-v choice must match the bar: a
-        // harmonic-dominant bar is only correct when answered with the "V7" key, and a
-        // natural degree-5 bar only when answered with the plain "v" key.
-        val barDominant = progMode == TrainingMode.Minor && progProgression?.dominantBars?.contains(i) == true
-        val guessDominant = challengeGuessDominant.getOrNull(i) == true
-        val degOk = g == deg && guessDominant == barDominant
-        val extOk = !challengeNeedsExt || challengeGuessExt.getOrNull(i) == correctExtLabel(i)
-        return degOk && extOk
-    }
+    fun challengeBarCorrect(i: Int): Boolean? = challengeGrader().barCorrect(i)
 
     /** True once EVERY bar of the current question carries a verdict — i.e. the user has
      *  committed an answer everywhere, so naming the progression outright can no longer
      *  spoil it. Gates the relative-minor reading in the tonic banner. */
     val challengeAllBarsAnswered: Boolean
-        get() {
-            val n = progProgression?.degrees?.size ?: return false
-            return (0 until n).all { challengeBarCorrect(it) != null }
-        }
+        get() = challengeGrader().allAnswered()
 
     /** True when bar [i] of the current progression sounds the harmonic-minor dominant
      *  (a major V / V7 in a minor key) rather than a natural diatonic degree. */
-    fun challengeBarIsDominant(i: Int): Boolean =
-        progMode == TrainingMode.Minor && progProgression?.dominantBars?.contains(i) == true
+    fun challengeBarIsDominant(i: Int): Boolean = EarQuiz.barIsDominant(progProgression, progMode, i)
 
     /** Bar [i]'s Roman as the ANSWER should read it: named from the relative tonic when
      *  the progression opens on it (a major vi7 opener is heard as i7, so its I chord is
@@ -1401,7 +1284,7 @@ class EarTrainingState(
      * separate degree+extension pickers.)
      */
     val challengeCombinedMode: Boolean
-        get() = !earMixAll && chordTypeLevel == ChordTypeLevel.Sevenths
+        get() = EarQuiz.combinedMode(earMixAll, chordTypeLevel)
 
     /** #3: labels for the dedicated "hear the degrees" reference palette — PLAIN
      *  Arabic numbers 1..7, never Roman numerals / qualities, so hearing a degree
@@ -1438,19 +1321,7 @@ class EarTrainingState(
      *  with the relative-major degree (1..7) each key represents. The minor row's
      *  keys map to the SAME shared chords as the major row (see
      *  [EarTraining.majorRelativeDegree]); both are accepted as equivalent. */
-    fun keyboardKeys(): List<Pair<Int, String>> {
-        val map = if (keyboardMinor) EarTraining.MINOR_DEGREES else EarTraining.MAJOR_DEGREES
-        val mode = if (keyboardMinor) TrainingMode.Minor else TrainingMode.Major
-        return (1..7).map { pos ->
-            val info = map[pos]
-            val roman = info?.roman ?: pos.toString()
-            // In fixed-7ths mode the key IS the whole answer, so show the 7th on it
-            // (ii7, V7, Imaj7, viiø7…). Extended/triad/mix keep the plain numeral.
-            val label = if (challengeCombinedMode && info != null)
-                EarTraining.romanLabel(info.roman, info.seventhQuality) else roman
-            EarTraining.majorRelativeDegree(pos, mode) to label
-        }
-    }
+    fun keyboardKeys(): List<Pair<Int, String>> = EarQuiz.keyboardKeys(keyboardMinor, challengeCombinedMode)
 
     /**
      * Diatonic extension suffixes to offer for a keyboard key ([majorRelativeDegree])
@@ -1458,17 +1329,8 @@ class EarTrainingState(
      * extension row shows only what's valid on THAT chord (e.g. IV→9/♯11/13,
      * ii→9/11, V→9/11/13). Mix mode keeps the full union (level varies per bar).
      */
-    fun challengeExtOptionsForDegree(majorRelativeDegree: Int): List<String> {
-        if (earMixAll || chordTypeLevel != ChordTypeLevel.Extended) return challengeExtOptions()
-        val deg = EarTraining.degreeFromMajorRelative(majorRelativeDegree, progMode)
-        val info = degreesMap()[deg] ?: return emptyList()
-        val own = if (info.extendedOptions.isNotEmpty()) info.extendedOptions.map { it.second }.distinct()
-            else listOf(extSuffix(info, info.extendedQuality))
-        // Degree 5 in minor may be the harmonic dominant (V7b9): offer its suffix too.
-        if (deg != 5 || !dominantInPlay) return own
-        val dom = EarTraining.MINOR_DOMINANT
-        return (own + extSuffix(dom, dom.extendedQuality)).distinct()
-    }
+    fun challengeExtOptionsForDegree(majorRelativeDegree: Int): List<String> =
+        EarQuiz.extOptionsForDegree(majorRelativeDegree, progMode, chordTypeLevel, earMixAll, dominantInPlay)
 
     fun toggleKeyboardShift() { keyboardMinor = !keyboardMinor }
 
@@ -1492,28 +1354,14 @@ class EarTrainingState(
      */
     fun guessChallengeKeyboard(bar: Int, majorRelativeDegree: Int, roman: String, ext: String?, dominant: Boolean = false) {
         if (!challengeActive || bar !in 0..3) return
-        val deg = EarTraining.degreeFromMajorRelative(majorRelativeDegree, progMode)
-        challengeGuessDegree = challengeGuessDegree.toMutableList().also { it[bar] = deg }
-        challengeGuessDominant = challengeGuessDominant.toMutableList().also { it[bar] = dominant }
         // The harmonic dominant answers with MINOR_DOMINANT (major V) rather than the
-        // natural `v`.
-        val info = if (dominant) EarTraining.MINOR_DOMINANT else degreesMap()[deg]
-        // label = what shows in the square; roman already carries the 7th in combined
-        // mode (from keyboardKeys), so don't append the suffix again there.
-        val label: String = when {
-            challengeCombinedMode -> {
-                val e = if (info != null)
-                    extSuffix(info, info.seventhQuality) else ""
-                challengeGuessExt = challengeGuessExt.toMutableList().also { it[bar] = e }
-                roman
-            }
-            challengeNeedsExt -> {
-                challengeGuessExt = challengeGuessExt.toMutableList().also { it[bar] = ext ?: "" }
-                EarTraining.joinRoman(roman, ext ?: "")
-            }
-            else -> roman
-        }
-        challengeGuessLabel = challengeGuessLabel.toMutableList().also { it[bar] = label }
+        // natural `v`; the label is what shows in the square (EarQuiz.keyboardAnswer).
+        val a = EarQuiz.keyboardAnswer(majorRelativeDegree, roman, ext, dominant, progMode,
+            challengeCombinedMode, challengeNeedsExt)
+        challengeGuessDegree = challengeGuessDegree.toMutableList().also { it[bar] = a.degree }
+        challengeGuessDominant = challengeGuessDominant.toMutableList().also { it[bar] = dominant }
+        a.ext?.let { e -> challengeGuessExt = challengeGuessExt.toMutableList().also { it[bar] = e } }
+        challengeGuessLabel = challengeGuessLabel.toMutableList().also { it[bar] = a.label }
         maybeAutoMarkChallenge()
     }
 
@@ -1531,8 +1379,7 @@ class EarTrainingState(
         if (!challengeActive || challengeIndex >= challengeTotal) return
         if (challengeAnswers.getOrNull(challengeIndex) != null) return
         val degrees = progProgression?.degrees ?: return
-        for (i in degrees.indices) if (challengeBarCorrect(i) == null) return
-        val correctCount = degrees.indices.count { challengeBarCorrect(it) == true }
+        val correctCount = challengeGrader().autoMarkCount() ?: return
         if (challengeIndex < challengeBarsCorrect.size) {
             challengeBarsCorrect = challengeBarsCorrect.toMutableList().also { it[challengeIndex] = correctCount }
         }
@@ -1586,8 +1433,7 @@ class EarTrainingState(
 
     private fun flavorRootPc(): PitchClass = EarTraining.degreeRoot(flavorKey, flavorDegree, flavorMode)
     fun flavorChordSymbol(): String = NoteSpeller.spell(flavorRootPc()) + flavorQuality
-    private fun flavorDegreesMap() =
-        if (flavorMode == TrainingMode.Major) EarTraining.MAJOR_DEGREES else EarTraining.MINOR_DEGREES
+    private fun flavorDegreesMap() = EarQuiz.degreesFor(flavorMode)
 
     /** Roman base for the drawn degree (e.g. "IV"/"iv"), for the reveal. */
     fun flavorDegreeRoman(): String = flavorDegreesMap()[flavorDegree]?.roman ?: "$flavorDegree"
@@ -1596,57 +1442,23 @@ class EarTrainingState(
     fun flavorCadenceLabel(): String = if (flavorMode == TrainingMode.Major) "I–V–I" else "i–V–i"
 
     /**
-     * Diatonic (degree, quality) candidates for [mode]: for every degree, the
-     * triad / 7th / extended qualities the diatonic scale actually produces.
-     * When [allowed] is non-null, only candidates whose quality the user enabled
-     * are kept — so we never play a non-diatonic flavor (e.g. v-m7 instead of V7).
-     */
-    private fun diatonicFlavorCandidates(
-        mode: TrainingMode,
-        allowed: Set<String>?,
-    ): List<Pair<Int, String>> {
-        val map = if (mode == TrainingMode.Major) EarTraining.MAJOR_DEGREES else EarTraining.MINOR_DEGREES
-        val out = ArrayList<Pair<Int, String>>()
-        for ((deg, info) in map) {
-            val quals = linkedSetOf(info.triadQuality, info.seventhQuality)
-            if (info.extendedOptions.isNotEmpty()) info.extendedOptions.forEach { quals.add(it.first) }
-            else quals.add(info.extendedQuality)
-            for (q in quals) if (allowed == null || q in allowed) out.add(deg to q)
-        }
-        return out
-    }
-
-    /**
      * Qualities to present as guess/audition options (#4): only flavors that are
      * diatonic in the current key/mode and enabled — never a flavor that doesn't fit
-     * the key. If a degree is being guessed, narrow to the qualities diatonic for
-     * THAT degree; otherwise show the union across the key. Preserves [flavorPalette]
-     * order. Falls back to the full enabled set only if the diatonic set is empty.
+     * the key ([EarQuiz.flavorQualityOptions]).
      */
-    fun flavorQualityOptions(forDegree: Int? = null): List<String> {
-        val candidates = diatonicFlavorCandidates(flavorMode, flavorAllowed)
-        val diatonic = (if (forDegree != null) candidates.filter { it.first == forDegree } else candidates)
-            .map { it.second }.toSet()
-        val ordered = flavorPalette.filter { it in diatonic }
-        return ordered.ifEmpty { flavorPalette.filter { it in flavorAllowed } }
-    }
+    fun flavorQualityOptions(forDegree: Int? = null): List<String> =
+        EarQuiz.flavorQualityOptions(flavorPalette, flavorMode, flavorAllowed, forDegree)
 
     /** Draw a fresh challenge (new random key + mode, then a DIATONIC chord whose
      *  flavor the user enabled), play the cadence, then sound the chord. */
     fun newFlavorChallenge() {
-        flavorKey = fixedKey ?: PitchClass(rng.nextInt(12))
-        val modes = buildList {
-            if (flavorIncludeMajor) add(TrainingMode.Major)
-            if (flavorIncludeMinor) add(TrainingMode.Minor)
-        }.ifEmpty { listOf(TrainingMode.Major) }
-        flavorMode = modes[rng.nextInt(modes.size)]
         // Only diatonic chords: pick a (degree, diatonic-quality) the user allowed;
         // if their palette excludes every diatonic chord, fall back to all diatonic.
-        val candidates = diatonicFlavorCandidates(flavorMode, flavorAllowed)
-            .ifEmpty { diatonicFlavorCandidates(flavorMode, null) }
-        val (deg, qual) = candidates[rng.nextInt(candidates.size)]
-        flavorDegree = deg
-        flavorQuality = qual
+        val d = EarQuiz.drawFlavor(fixedKey, flavorIncludeMajor, flavorIncludeMinor, flavorAllowed, rng)
+        flavorKey = d.key
+        flavorMode = d.mode
+        flavorDegree = d.degree
+        flavorQuality = d.quality
         flavorRevealed = false
         flavorGuessDegree = null
         flavorGuessQuality = null
@@ -1769,7 +1581,7 @@ class EarTrainingState(
         if (flavorGuessDegree == null || flavorGuessQuality == null) return
         flavorChAnswered = true
         flavorRevealed = true
-        if (flavorGuessDegree == flavorDegree && flavorGuessQuality == flavorQuality) flavorChScore++
+        if (EarQuiz.flavorGuessCorrect(flavorGuessDegree, flavorGuessQuality, flavorDegree, flavorQuality)) flavorChScore++
     }
     fun advanceFlavorChallenge() {
         if (!flavorChActive) return
@@ -2328,10 +2140,7 @@ class EarTrainingState(
     }
 
     /** Number of inversions the current chord quality has (3 for triads, 4 for 7ths). */
-    fun invCount(): Int {
-        val q = ChordLibrary.qualities[invQuality] ?: return 3
-        return app.guitar.theory.Inversions.count(q)
-    }
+    fun invCount(): Int = EarQuiz.invCount(invQuality)
 
     private fun invMidis(inversion: Int): List<Int> {
         val q = ChordLibrary.qualities[invQuality] ?: return emptyList()
@@ -2341,19 +2150,14 @@ class EarTrainingState(
 
     /** Draw a new chord (random allowed quality, root, and inversion) and play it. */
     fun newInversion() {
-        val pool = invAllowed.ifEmpty { setOf("") }.toList()
-        invQuality = pool[rng.nextInt(pool.size)]
-        invRoot = PitchClass(rng.nextInt(12))
-        invInversion = rng.nextInt(invCount())
+        val d = EarQuiz.drawInversion(invAllowed, rng)
+        invQuality = d.quality
+        invRoot = d.root
+        invInversion = d.inversion
         invRevealed = false
         invGuess = null
         invStarted = true
-        if (invHistIndex < invHistory.lastIndex) {
-            while (invHistory.lastIndex > invHistIndex) invHistory.removeAt(invHistory.lastIndex)
-        }
-        invHistory.add(Triple(invRoot, invQuality, invInversion))
-        if (invHistory.size > 32) invHistory.removeAt(0)
-        invHistIndex = invHistory.lastIndex
+        invHistIndex = EarQuiz.pushHistory(invHistory, invHistIndex, Triple(invRoot, invQuality, invInversion))
         playInversion()
     }
 
@@ -2399,11 +2203,7 @@ class EarTrainingState(
 
     /** The current guess is right: exact, or any inversion of a symmetric chord (aug,
      *  dim7 — every inversion sounds the same). False with no guess. */
-    val invGuessCorrect: Boolean get() {
-        val g = invGuess ?: return false
-        val q = ChordLibrary.qualities[invQuality] ?: return g == invInversion
-        return app.guitar.theory.Inversions.isCorrectGuess(q, g, invInversion)
-    }
+    val invGuessCorrect: Boolean get() = EarQuiz.inversionGuessCorrect(invGuess, invQuality, invInversion)
 
     // Inversions challenge (scored).
     val invChallengeTotal: Int = 10
@@ -2467,27 +2267,17 @@ class EarTrainingState(
     }
 
     /** True family ("Augmented" / "Diminished") of a quality symbol, for grouping/feedback. */
-    fun augDimFamily(sym: String): String =
-        if (sym.startsWith("aug") || sym == "7#5" || sym == "maj7#5") "Augmented" else "Diminished"
+    fun augDimFamily(sym: String): String = EarQuiz.augDimFamily(sym)
 
-    private fun adMidis(quality: String): List<Int> {
-        val q = ChordLibrary.qualities[quality] ?: return emptyList()
-        val rootMidi = 52 + adRoot.value
-        return q.intervals.map { rootMidi + it.semitones }
-    }
+    private fun adMidis(quality: String): List<Int> = EarQuiz.qualityMidis(adRoot.value, quality)
 
     fun newAugDim() {
-        val pool = augDimAllowed.ifEmpty { setOf("aug", "dim") }.toList()
-        adQuality = pool[rng.nextInt(pool.size)]
-        adRoot = PitchClass(rng.nextInt(12))
+        val (root, quality) = EarQuiz.drawAugDim(augDimAllowed, rng)
+        adQuality = quality
+        adRoot = root
         adRevealed = false; adGuess = null; adStarted = true
         // Append to history (dropping any forward entries if we'd branched off).
-        if (adHistIndex < adHistory.lastIndex) {
-            while (adHistory.lastIndex > adHistIndex) adHistory.removeAt(adHistory.lastIndex)
-        }
-        adHistory.add(adRoot to adQuality)
-        if (adHistory.size > 32) adHistory.removeAt(0)
-        adHistIndex = adHistory.lastIndex
+        adHistIndex = EarQuiz.pushHistory(adHistory, adHistIndex, adRoot to adQuality)
         playAugDim()
     }
 
@@ -2589,8 +2379,7 @@ class EarTrainingState(
         get() = IntervalTrainer.boxSteps(intervalMode, intervalBoth)
     /** The selected steps that actually apply to the current scale choice. */
     private val intervalActiveSteps: Set<Int>
-        get() = intervalSteps.intersect(intervalBoxSteps.toSet())
-            .ifEmpty { IntervalTrainer.DEFAULT_STEPS.intersect(intervalBoxSteps.toSet()) }
+        get() = EarQuiz.intervalActiveSteps(intervalSteps, intervalBoxSteps)
     /** In Both, the scale the current question's cadence is played in. */
     private var intervalQuestionMode by mutableStateOf(TrainingMode.Major)
     /** Show a fretboard under the question with every tonic marked, to try it by hand. */
@@ -2654,7 +2443,7 @@ class EarTrainingState(
 
     /** Tonic MIDI for the current key, anchored near C4 so intervals stay audible
      *  in both directions. */
-    fun intervalTonicMidi(): Int = 60 + ((intervalKey.value + 6) % 12 - 6)
+    fun intervalTonicMidi(): Int = EarQuiz.intervalTonicMidi(intervalKey.value)
 
     fun intervalTranspose(n: Int) {
         intervalKey = PitchClass(((intervalKey.value + n) % 12 + 12) % 12)
@@ -2804,8 +2593,6 @@ class EarTrainingState(
     /** Semitones of the question before this one, so the next draw can avoid it. */
     private var lastIntervalSemitones: Int? = null
 
-    private data class IntervalDraw(val ascending: Boolean, val semitones: Int, val step: Int?)
-
     /** Draw the next question. Returns true when the key changed (the cadence should
      *  re-anchor it before the question sounds). */
     private fun drawIntervalQuestion(): Boolean {
@@ -2813,27 +2600,8 @@ class EarTrainingState(
         val oldMode = intervalKeyMode
         if (intervalRandomKey) intervalKey = IntervalTrainer.randomOtherKey(intervalKey, rng)
         val missStats = if (intervalFromMisses) IntervalMisses.stats(intervalMissesProvider()) else emptyList()
-        val d = IntervalTrainer.drawAvoiding(lastIntervalSemitones, { it.semitones }) {
-            IntervalMisses.weightedPick(missStats, rng.nextDouble())?.let { m ->
-                // Diatonic keeps the key's scale step (so Both still picks major/minor);
-                // stepSemitones is its own inverse.
-                val step = if (intervalSource == IntervalSource.Diatonic) IntervalTrainer.stepSemitones(m.asked, m.ascending) else null
-                return@drawAvoiding IntervalDraw(m.ascending, m.asked, step)
-            }
-            val up = when (intervalDirection) {
-                IntervalDirection.Ascending -> true
-                IntervalDirection.Descending -> false
-                IntervalDirection.Mixed -> rng.nextBoolean()
-            }
-            if (intervalSource == IntervalSource.Diatonic) {
-                val pool = intervalActiveSteps.sorted()
-                val step = pool[rng.nextInt(pool.size)]
-                IntervalDraw(up, IntervalTrainer.stepSemitones(step, up), step)
-            } else {
-                val lo = if (intervalIncludeUnison) 0 else 1
-                IntervalDraw(up, lo + rng.nextInt(IntervalTrainer.INTERVALS.size - lo), null)   // lo..12
-            }
-        }
+        val d = EarQuiz.drawInterval(intervalSource, intervalDirection, intervalActiveSteps, intervalIncludeUnison,
+            missStats, lastIntervalSemitones, rng)
         intervalAscending = d.ascending
         intervalSemitones = d.semitones
         intervalStep = d.step
@@ -2846,24 +2614,19 @@ class EarTrainingState(
         return intervalKey != oldKey || intervalKeyMode != oldMode
     }
 
-    /** One asked interval question as it stands — kept so ‹ Prev can revisit it. */
-    private data class IntervalQ(
-        val key: PitchClass, val questionMode: TrainingMode, val semitones: Int, val ascending: Boolean,
-        val step: Int?, val guess: Int?, val answered: Boolean, val missRecorded: Boolean = false,
-    )
     /** Every question of this challenge so far, index = [intervalChIndex]. */
-    private val intervalLog = mutableListOf<IntervalQ>()
+    private val intervalLog = mutableListOf<EarQuiz.IntervalQuestion>()
 
     /** Write the live question back into the log (keeping whether its miss was saved). */
     private fun saveIntervalQuestion() {
-        val q = IntervalQ(intervalKey, intervalQuestionMode, intervalSemitones, intervalAscending,
+        val q = EarQuiz.IntervalQuestion(intervalKey, intervalQuestionMode, intervalSemitones, intervalAscending,
             intervalStep, intervalGuess, intervalChAnswered,
             intervalLog.getOrNull(intervalChIndex)?.missRecorded ?: false)
         if (intervalChIndex < intervalLog.size) intervalLog[intervalChIndex] = q else intervalLog.add(q)
-        intervalChScore = intervalLog.count { it.answered && it.guess == it.semitones }
+        intervalChScore = EarQuiz.intervalScore(intervalLog)
     }
 
-    private fun applyIntervalQuestion(q: IntervalQ) {
+    private fun applyIntervalQuestion(q: EarQuiz.IntervalQuestion) {
         intervalKey = q.key; intervalQuestionMode = q.questionMode
         intervalSemitones = q.semitones; intervalAscending = q.ascending; intervalStep = q.step
         intervalGuess = q.guess; intervalChAnswered = q.answered
@@ -2872,9 +2635,8 @@ class EarTrainingState(
     /** Save the current question's miss on the device, once, if it was answered wrong. */
     private fun recordIntervalMissIfWrong() {
         val q = intervalLog.getOrNull(intervalChIndex) ?: return
-        val g = q.guess
-        if (!q.answered || g == null || g == q.semitones || q.missRecorded) return
-        onIntervalMiss(IntervalMiss(q.semitones, q.ascending, g, intervalTonicMidi(), System.currentTimeMillis()))
+        if (!EarQuiz.intervalMissToRecord(q)) return
+        onIntervalMiss(IntervalMiss(q.semitones, q.ascending, q.guess!!, intervalTonicMidi(), System.currentTimeMillis()))
         intervalLog[intervalChIndex] = q.copy(missRecorded = true)
     }
 
@@ -2998,74 +2760,74 @@ class EarTrainingState(
      * any change observable, so AppState saves on change. Questions, scores and other
      * per-run state are deliberately NOT here. Mirror of web EarTrainingState.exportSettings.
      */
-    fun exportSettings(): String {
-        fun strSet(v: Set<String>) = v.joinToString("|") { "~$it" }
-        val m = linkedMapOf(
-            "shell" to earShellVoicing, "mix" to earMixAll, "harmMinor" to earHarmonicMinor,
-            "incMajor" to includeMajor, "incMinor" to includeMinor, "fret" to showFretboard,
-            "boostTonic" to earBoostTonic, "follow" to challengeFollowPlayhead,
-            "showAnsMiss" to challengeShowAnswerOnMiss, "kbMinor" to keyboardMinor,
-            "flMajor" to flavorIncludeMajor, "flMinor" to flavorIncludeMinor, "flFret" to flavorShowFretboard,
-            "refChords" to degreeRefChords, "carAuto" to carAutoAdvance, "carSpeak" to carSpeakChords,
-            "tapAudition" to degreeKeyTapAuditions, "lpCoach" to auditionCoachSeen,
-            "invFret" to invShowFretboard, "adFret" to adShowFretboard,
-            "ivCadence" to intervalCadence, "ivUnison" to intervalIncludeUnison, "ivBoth" to intervalBoth,
-            "ivFret" to intervalShowFretboard, "ivMisses" to intervalFromMisses, "ivHarm" to intervalHarmonic,
-            "ivRandKey" to intervalRandomKey, "adv" to advancedMode, "circle" to circleMode,
-            "iii" to iiiFocusMode, "t6" to third6FocusMode,
-        ).mapValues { if (it.value) "1" else "0" }.toMutableMap()
-        m["bpm"] = progBpm.toString()
-        m["carVol"] = carSpeechVolume.toString()
-        m["level"] = chordTypeLevel.name
-        m["tab"] = progSubMode.name
-        m["source"] = challengeSource.name
-        m["ivDir"] = intervalDirection.name
-        m["ivSource"] = intervalSource.name
-        m["ivMode"] = intervalMode.name
-        m["advCat"] = advCategory
-        m["fixedKey"] = fixedKey?.value?.toString() ?: ""
-        m["flAllowed"] = strSet(flavorAllowed)
-        m["invAllowed"] = strSet(invAllowed)
-        m["adAllowed"] = strSet(augDimAllowed)
-        m["ivSteps"] = intervalSteps.sorted().joinToString(",")
-        return m.entries.joinToString("\n") { "${it.key}=${it.value}" }
-    }
+    fun exportSettings(): String = EarSettingsCodec.encode(EarSettings(
+        bools = settingBools.associate { it.key to it.get() },
+        bpm = progBpm, carVolume = carSpeechVolume, level = chordTypeLevel,
+        tab = progSubMode.name, source = challengeSource.name,
+        intervalDirection = intervalDirection, intervalSource = intervalSource, intervalMode = intervalMode,
+        advCategory = advCategory, fixedKey = fixedKey?.value,
+        flavorAllowed = flavorAllowed, invAllowed = invAllowed, augDimAllowed = augDimAllowed,
+        intervalSteps = intervalSteps,
+    ))
+
+    /** The on/off settings: saved key, getter, setter — in [EarSettingsCodec.BOOL_KEYS]
+     *  order (restore applies them in that order). Checked against it at construction. */
+    private class BoolSetting(val key: String, val get: () -> Boolean, val set: (Boolean) -> Unit)
+    private val settingBools: List<BoolSetting> = listOf(
+        BoolSetting("shell", { earShellVoicing }, { v -> earShellVoicing = v }),
+        BoolSetting("mix", { earMixAll }, { v -> earMixAll = v }),
+        BoolSetting("harmMinor", { earHarmonicMinor }, { v -> earHarmonicMinor = v }),
+        BoolSetting("incMajor", { includeMajor }, { v -> includeMajor = v }),
+        BoolSetting("incMinor", { includeMinor }, { v -> includeMinor = v }),
+        BoolSetting("fret", { showFretboard }, { v -> showFretboard = v }),
+        BoolSetting("boostTonic", { earBoostTonic }, { v -> earBoostTonic = v }),
+        BoolSetting("follow", { challengeFollowPlayhead }, { v -> challengeFollowPlayhead = v }),
+        BoolSetting("showAnsMiss", { challengeShowAnswerOnMiss }, { v -> challengeShowAnswerOnMiss = v }),
+        BoolSetting("kbMinor", { keyboardMinor }, { v -> keyboardMinor = v }),
+        BoolSetting("flMajor", { flavorIncludeMajor }, { v -> flavorIncludeMajor = v }),
+        BoolSetting("flMinor", { flavorIncludeMinor }, { v -> flavorIncludeMinor = v }),
+        BoolSetting("flFret", { flavorShowFretboard }, { v -> flavorShowFretboard = v }),
+        BoolSetting("refChords", { degreeRefChords }, { v -> degreeRefChords = v }),
+        BoolSetting("carAuto", { carAutoAdvance }, { v -> carAutoAdvance = v }),
+        BoolSetting("carSpeak", { carSpeakChords }, { v -> carSpeakChords = v }),
+        BoolSetting("tapAudition", { degreeKeyTapAuditions }, { v -> degreeKeyTapAuditions = v }),
+        BoolSetting("lpCoach", { auditionCoachSeen }, { v -> auditionCoachSeen = v }),
+        BoolSetting("invFret", { invShowFretboard }, { v -> invShowFretboard = v }),
+        BoolSetting("adFret", { adShowFretboard }, { v -> adShowFretboard = v }),
+        BoolSetting("ivCadence", { intervalCadence }, { v -> intervalCadence = v }),
+        BoolSetting("ivUnison", { intervalIncludeUnison }, { v -> intervalIncludeUnison = v }),
+        BoolSetting("ivBoth", { intervalBoth }, { v -> intervalBoth = v }),
+        BoolSetting("ivFret", { intervalShowFretboard }, { v -> intervalShowFretboard = v }),
+        BoolSetting("ivMisses", { intervalFromMisses }, { v -> intervalFromMisses = v }),
+        BoolSetting("ivHarm", { intervalHarmonic }, { v -> intervalHarmonic = v }),
+        BoolSetting("ivRandKey", { intervalRandomKey }, { v -> intervalRandomKey = v }),
+        BoolSetting("adv", { advancedMode }, { v -> advancedMode = v }),
+        BoolSetting("circle", { circleMode }, { v -> circleMode = v }),
+        BoolSetting("iii", { iiiFocusMode }, { v -> iiiFocusMode = v }),
+        BoolSetting("t6", { third6FocusMode }, { v -> third6FocusMode = v }),
+    ).also { t -> check(t.map { it.key } == EarSettingsCodec.BOOL_KEYS) { "ear setting keys out of sync" } }
 
     private fun <E : Enum<E>> enumNamed(name: String?, values: Array<E>): E? = values.firstOrNull { it.name == name }
 
     /** Restore [exportSettings] output. Unknown keys and bad values are ignored (each
      *  field keeps its default), so an older or newer saved string never breaks launch. */
     fun importSettings(raw: String) {
-        val m = raw.split("\n").mapNotNull { l -> l.indexOf('=').takeIf { it > 0 }?.let { l.substring(0, it) to l.substring(it + 1) } }.toMap()
-        fun bool(k: String, apply: (Boolean) -> Unit) { when (m[k]) { "1" -> apply(true); "0" -> apply(false) } }
-        fun strSet(k: String): Set<String>? = m[k]?.takeIf { it.isNotEmpty() }?.split("|")?.map { it.removePrefix("~") }?.toSet()
-        bool("shell") { earShellVoicing = it }; bool("mix") { earMixAll = it }; bool("harmMinor") { earHarmonicMinor = it }
-        bool("incMajor") { includeMajor = it }; bool("incMinor") { includeMinor = it }; bool("fret") { showFretboard = it }
-        bool("boostTonic") { earBoostTonic = it }; bool("follow") { challengeFollowPlayhead = it }
-        bool("showAnsMiss") { challengeShowAnswerOnMiss = it }; bool("kbMinor") { keyboardMinor = it }
-        bool("flMajor") { flavorIncludeMajor = it }; bool("flMinor") { flavorIncludeMinor = it }; bool("flFret") { flavorShowFretboard = it }
-        bool("refChords") { degreeRefChords = it }; bool("carAuto") { carAutoAdvance = it }; bool("carSpeak") { carSpeakChords = it }
-        bool("tapAudition") { degreeKeyTapAuditions = it }; bool("lpCoach") { auditionCoachSeen = it }
-        bool("invFret") { invShowFretboard = it }; bool("adFret") { adShowFretboard = it }
-        bool("ivCadence") { intervalCadence = it }; bool("ivUnison") { intervalIncludeUnison = it }; bool("ivBoth") { intervalBoth = it }
-        bool("ivFret") { intervalShowFretboard = it }; bool("ivMisses") { intervalFromMisses = it }; bool("ivHarm") { intervalHarmonic = it }
-        bool("ivRandKey") { intervalRandomKey = it }; bool("adv") { advancedMode = it }; bool("circle") { circleMode = it }
-        bool("iii") { iiiFocusMode = it }; bool("t6") { third6FocusMode = it }
-        m["bpm"]?.toIntOrNull()?.takeIf { it in 40..220 }?.let { progBpm = it }
-        m["carVol"]?.toFloatOrNull()?.takeIf { it in 0f..1f }?.let { carSpeechVolume = it }
-        enumNamed(m["level"], ChordTypeLevel.entries.toTypedArray())?.let { chordTypeLevel = it }
-        enumNamed(m["tab"], EarSubMode.entries.toTypedArray())?.let { switchTab(it) }
-        enumNamed(m["source"], ChallengeSource.entries.toTypedArray())?.let { challengeSource = it }
-        enumNamed(m["ivDir"], IntervalDirection.entries.toTypedArray())?.let { intervalDirection = it }
-        enumNamed(m["ivSource"], IntervalSource.entries.toTypedArray())?.let { intervalSource = it }
-        enumNamed(m["ivMode"], TrainingMode.entries.toTypedArray())?.let { intervalMode = it }
-        m["advCat"]?.takeIf { it in setOf("advanced", "sus", "advanced2") }?.let { advCategory = it }
-        m["fixedKey"]?.let { fixedKey = it.toIntOrNull()?.takeIf { v -> v in 0..11 }?.let { v -> PitchClass(v) } }
-        strSet("flAllowed")?.let { flavorAllowed = it }
-        strSet("invAllowed")?.let { invAllowed = it }
-        strSet("adAllowed")?.let { augDimAllowed = it }
-        m["ivSteps"]?.split(",")?.mapNotNull { it.toIntOrNull()?.takeIf { v -> v in 0..12 } }?.toSet()
-            ?.takeIf { it.isNotEmpty() }?.let { intervalSteps = it }
+        val p = EarSettingsCodec.decode(raw)
+        for (b in settingBools) p.bools[b.key]?.let { b.set(it) }
+        p.bpm?.let { progBpm = it }
+        p.carVolume?.let { carSpeechVolume = it }
+        p.level?.let { chordTypeLevel = it }
+        enumNamed(p.tab, EarSubMode.entries.toTypedArray())?.let { switchTab(it) }
+        enumNamed(p.source, ChallengeSource.entries.toTypedArray())?.let { challengeSource = it }
+        p.intervalDirection?.let { intervalDirection = it }
+        p.intervalSource?.let { intervalSource = it }
+        p.intervalMode?.let { intervalMode = it }
+        p.advCategory?.let { advCategory = it }
+        if (p.fixedKeyPresent) fixedKey = p.fixedKey?.let { PitchClass(it) }
+        p.flavorAllowed?.let { flavorAllowed = it }
+        p.invAllowed?.let { invAllowed = it }
+        p.augDimAllowed?.let { augDimAllowed = it }
+        p.intervalSteps?.let { intervalSteps = it }
     }
 
     /** Stop every looping sound this screen owns (practice loop / car mode, drill, library

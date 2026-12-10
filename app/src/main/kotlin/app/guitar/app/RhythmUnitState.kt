@@ -1,5 +1,6 @@
 package app.guitar.app
 
+import app.guitar.theory.Kv
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue

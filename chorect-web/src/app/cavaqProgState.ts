@@ -10,14 +10,11 @@
 // earTrainingState's looper.
 
 import {
-  Tuning, PitchClass, ChordShape, ChordShapeGenerator, ChordQuality,
-  ResolvedChord, resolveNamed, parseChord, spellPc, stringCount, cavaquinhoVoicingPool,
-  CavaqSequence, CAVAQ_SEQUENCES, cavaqSequenceById, bestPath,
-  CavaqForm, cavaqFormsFor, cavaqDropOpenStringCopies, QUALITIES, pcOf,
+  Tuning, PitchClass, ChordShape, ResolvedChord, resolveNamed, spellPc, CavaqSequence, CAVAQ_SEQUENCES, cavaqSequenceById, CavaqForm, cavaqFormsFor, QUALITIES, pcOf,
   ChordTiming, ScriptSource,
+  cavaqProgPositionCount, cavaqProgShapes, encodeCavaqProgSession, decodeCavaqProgSession, cavaqProgClampPosition,
 } from "../theory";
 import { WebAudioEngine, Timbre } from "../audio";
-import { Kv } from "./session";
 import { runActionSequencer, SeqAction } from "./sequencerDriver";
 
 const DISPLAY_FRETS = 14;
@@ -46,7 +43,6 @@ export class CavaqProgState {
   currentShape: ChordShape | null = null;
 
   private loopToken = 0;
-  private gen = new ChordShapeGenerator();
 
   constructor(private deps: CavaqProgDeps) {
     this.resetPreview();
@@ -70,57 +66,18 @@ export class CavaqProgState {
     return resolveNamed(this.sequence.prog, this.key);
   }
 
-  private minFret(sh: ChordShape): number {
-    const fs = sh.frets.filter((f): f is number => f !== null);
-    return fs.length ? Math.min(...fs) : 0;
-  }
-
-  /** All candidate voicings for a chord. On the 4-string cavaquinho this is the
-   *  comprehensive pool (complete + rootless + no-5th shell) so the voice-leader
-   *  can pick smooth rootless/shell grips; other tunings use the CAGED generator. */
-  private voicings(root: PitchClass, q: ChordQuality, tuning: Tuning): ChordShape[] {
-    return stringCount(tuning) === 4
-      ? cavaquinhoVoicingPool(root, q, tuning, DISPLAY_FRETS)
-      : this.gen.shapesFor(root, q, tuning, DISPLAY_FRETS);
-  }
-
-  /** Candidate starting voicings for the first chord, sorted low → high. */
-  private firstShapes(): ChordShape[] {
-    const first = this.resolved[0];
-    if (!first) return [];
-    const parsed = parseChord(first.symbol);
-    if (!parsed) return [];
-    const [root, q] = parsed;
-    // An open-string copy of another grip (Dm 0 2 3 3 vs 3 2 3 3) is not a new position.
-    return cavaqDropOpenStringCopies(this.voicings(root, q, this.deps.tuningProvider())
-      .slice()
-      .sort((a, b) => this.minFret(a) - this.minFret(b)));
-  }
-
   /** How many neck-region positions the current sequence offers (>= 1 when playable). */
   get positionCount(): number {
-    return Math.max(this.firstShapes().length, 1);
+    return cavaqProgPositionCount(this.resolved, this.deps.tuningProvider(), DISPLAY_FRETS);
   }
 
   /** Voice-led shapes for the whole sequence, from the chosen positionIndex. Entries
    *  are null for any (rare) chord with no playable cavaquinho voicing. The whole loop is
    *  solved at once (bestPath, Viterbi): bar 0 is the chosen position, the wrap-around
    *  back to it is charged, and a chord that comes back keeps its first grip unless voice
-   *  leading clearly wants another. Mirror of Kotlin. */
+   *  leading clearly wants another. Pure logic: cavaqProgShapes (theory). Mirror of Kotlin. */
   shapes(): (ChordShape | null)[] {
-    const tuning = this.deps.tuningProvider();
-    const starts = this.firstShapes();
-    const cands: ChordShape[][] = this.resolved.map((rc, i) => {
-      const parsed = parseChord(rc.symbol);
-      if (!parsed) return [];
-      // Bar 0 is the user's chosen position; a later bar uses the full pool.
-      return i === 0 ? starts : this.voicings(parsed[0], parsed[1], tuning);
-    });
-    const fixed = starts.length > 0 && cands.length > 0 && cands[0].length > 0
-      ? Math.min(Math.max(this.positionIndex, 0), starts.length - 1)
-      : null;
-    const pick = bestPath(cands, true, fixed, this.resolved.map((rc) => rc.symbol));
-    return pick.map((k, i) => (k === null ? null : cands[i][k]));
+    return cavaqProgShapes(this.resolved, this.deps.tuningProvider(), this.positionIndex, DISPLAY_FRETS);
   }
 
   /** Scroll to the previous/next sequence in the list (wraps around). */
@@ -336,29 +293,23 @@ export class CavaqProgState {
 
   // ---- Saved session (see session.ts) ----
   exportSession(): string {
-    return Kv.encode({
-      seq: this.sequenceId, key: `${this.key}`, transpose: `${this.transpose}`, bpm: `${this.bpm}`,
-      pos: `${this.positionIndex}`, formRoot: `${this.formRoot}`, formQ: this.formQuality,
+    return encodeCavaqProgSession({
+      sequenceId: this.sequenceId, key: this.key, transpose: this.transpose, bpm: this.bpm,
+      position: this.positionIndex, formRoot: this.formRoot, formQuality: this.formQuality,
     });
   }
+  /** Restore exportSession() output (validation/clamping: decodeCavaqProgSession). */
   importSession(raw: string): void {
-    const m = Kv.decode(raw);
+    const p = decodeCavaqProgSession(raw);
     if (this.isPlaying) this.stop();
     this.stopForms();
-    const seq = m.get("seq");
-    if (seq !== undefined && cavaqSequenceById(seq)) this.sequenceId = seq;
-    const key = Kv.int(m.get("key"));
-    if (key !== null && key >= 0 && key <= 11) this.key = key as PitchClass;
-    const transpose = Kv.int(m.get("transpose"));
-    if (transpose !== null) this.transpose = transpose;
-    const bpm = Kv.int(m.get("bpm"));
-    if (bpm !== null) this.bpm = Math.min(Math.max(bpm, 30), 240);
-    const pos = Kv.int(m.get("pos"));
-    if (pos !== null) this.positionIndex = Math.min(Math.max(pos, 0), this.positionCount - 1);
-    const formRoot = Kv.int(m.get("formRoot"));
-    if (formRoot !== null && formRoot >= 0 && formRoot <= 11) this.formRoot = formRoot as PitchClass;
-    const formQ = m.get("formQ");
-    if (formQ !== undefined && (formQ === "" || QUALITIES.has(formQ))) this.formQuality = formQ;
+    if (p.sequenceId !== null) this.sequenceId = p.sequenceId;
+    if (p.key !== null) this.key = p.key as PitchClass;
+    if (p.transpose !== null) this.transpose = p.transpose;
+    if (p.bpm !== null) this.bpm = p.bpm;
+    if (p.position !== null) this.positionIndex = cavaqProgClampPosition(p.position, this.positionCount);
+    if (p.formRoot !== null) this.formRoot = p.formRoot as PitchClass;
+    if (p.formQuality !== null) this.formQuality = p.formQuality;
     this.formPick = new Map();
     this.resetPreview();
     this.notify();

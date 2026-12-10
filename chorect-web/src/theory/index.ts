@@ -27,3 +27,7 @@ export * from "./cavaqForms";
 export * from "./audioSessionPolicy";
 export * from "./stepSequencer";
 export * from "./chordLoop";
+export * from "./earQuiz";
+export * from "./earSettings";
+export * from "./sessionCodecs";
+export * from "./drumPlayback";

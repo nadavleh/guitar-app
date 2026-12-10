@@ -22,25 +22,5 @@ class SessionPart(
     val defaults: String = export()
 }
 
-/** "key=value" lines. Values must not contain a newline (callers escape or avoid them). */
-object Kv {
-    fun encode(m: Map<String, String>): String = m.entries.joinToString("\n") { "${it.key}=${it.value}" }
-
-    fun decode(raw: String): Map<String, String> = raw.split("\n").mapNotNull { l ->
-        val i = l.indexOf('=')
-        if (i <= 0) null else l.substring(0, i) to l.substring(i + 1)
-    }.toMap()
-
-    /** All parts in one string: part key + U+001F + part text, parts joined by U+001E. */
-    fun encodeParts(parts: Map<String, String>): String =
-        parts.entries.joinToString("\u001E") { "${it.key}\u001F${it.value}" }
-
-    fun decodeParts(raw: String): Map<String, String> = raw.split("\u001E").mapNotNull { p ->
-        val i = p.indexOf('\u001F')
-        if (i <= 0) null else p.substring(0, i) to p.substring(i + 1)
-    }.toMap()
-
-    fun bool(v: String?): Boolean? = when (v) { "1" -> true; "0" -> false; else -> null }
-    fun b(v: Boolean) = if (v) "1" else "0"
-    fun <E : Enum<E>> enumOf(v: String?, values: Array<E>): E? = values.firstOrNull { it.name == v }
-}
+// The "key=value" line codec (Kv) lives in the theory module (SessionCodecs.kt), with the
+// pure session codecs it serves.
