@@ -7,7 +7,7 @@ import { AppState } from "./appState";
 import { CagedTrainerState, TrainerSection, TrainerTab, ExploreScale } from "./cagedTrainerState";
 import { FretboardCanvas } from "./fretboardCanvas";
 import { FretMark, MarkKind, intervalName } from "./marks";
-import { el, btn, valueSlider, labelSm } from "./dom";
+import { el, btn, valueSlider, labelSm, appBar } from "./dom";
 import {
   spellPc, noteAt, fpKey, fpFromKey, midiPitchClass,
   CagedBox, CAGED_BOXES, CAGED_SHAPE_LETTER, boxNumber, CagedMode, ScaleSubset,
@@ -45,7 +45,11 @@ export class CagedTrainerUI {
       sectionSel.appendChild(o);
     }
     sectionSel.addEventListener("change", () => t.setSection(sectionSel.value as TrainerSection));
-    screen.appendChild(el("div", { class: "tool-topbar" }, [el("h2", {}, ["Guitar practice"]), sectionSel]));
+    // Shared app bar; the section dropdown sits in the bar's middle slot, right-aligned.
+    screen.appendChild(appBar({
+      title: "Guitar practice",
+      middle: el("div", { style: "display:flex;justify-content:flex-end;flex:1 1 auto" }, [sectionSel]),
+    }));
 
     if (t.section === "scales") {
       const tabs = el("div", { class: "row", style: "gap:6px;margin-top:6px" });

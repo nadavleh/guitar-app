@@ -37,7 +37,9 @@ export type IconName =
   | "mic"
   | "sun"
   | "moon"
-  | "car";
+  | "car"
+  | "moreVert"
+  | "eye";
 
 const PATH: Record<IconName, string> = {
   // Fretboard board — mirrors Android ShellIcons.Fretboard (board outline +
@@ -96,6 +98,9 @@ const PATH: Record<IconName, string> = {
   // Icons.Outlined.LightMode/DarkMode quick toggle in MainActivity.
   sun: '<circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="2" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>',
   moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
+  // Shared app bar (GUI_DESIGN.md §3.2): the ⋮ overflow and Loop's "Watch on neck".
+  moreVert: '<circle cx="12" cy="5" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.7" fill="currentColor" stroke="none"/>',
+  eye: '<path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/>',
 };
 
 /**

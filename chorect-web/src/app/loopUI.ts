@@ -4,7 +4,7 @@
 import { LoopState, StrumPattern, StrumGlyph, StrumName } from "./loopState";
 import { AppState } from "./appState";
 import { EarTrainingState } from "./earTrainingState";
-import { el, btn, segmented, labelSm } from "./dom";
+import { el, btn, segmented, labelSm, appBar } from "./dom";
 import { icon } from "./icons";
 import { transportDock, toneSheet } from "./transport";
 import {
@@ -29,14 +29,19 @@ export class LoopUI {
     L.ensureNormalized();
     const screen = el("div", { class: "tool-screen" });
 
-    // header — Play/Stop and tempo now live in the transport dock below.
-    screen.appendChild(el("div", { class: "tool-topbar" }, [
-      el("div", { class: "tool-title" }, ["LOOP"]),
-      btn(L.isLooping || L.hasAnyChord() ? "Watch on neck" : "Back", () => {
-        if (!L.isLooping && L.hasAnyChord()) L.startLoop();
-        this.onBack();
-      }),
-    ]));
+    // Shared app bar — Play/Stop and tempo live in the transport dock below. "Watch on
+    // neck" (only once there is something to watch) starts the loop if needed and jumps
+    // to the neck; plain leaving is browser Back / the tab bar (no Back button).
+    screen.appendChild(appBar({
+      title: "Loop",
+      actions: L.isLooping || L.hasAnyChord() ? [{
+        icon: "eye", label: "Watch on neck",
+        onClick: () => {
+          if (!L.isLooping && L.hasAnyChord()) L.startLoop();
+          this.onBack();
+        },
+      }] : [],
+    }));
 
     const body = el("div", { class: "et-scroll" });
     screen.appendChild(body);

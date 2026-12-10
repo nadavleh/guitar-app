@@ -1,5 +1,6 @@
 package app.guitar.app
 
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -36,23 +37,20 @@ import androidx.compose.ui.unit.dp
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun MetronomeScreen(state: AppState, onBack: () -> Unit) {
+fun MetronomeScreen(state: AppState) {
     val m = state.metronome
     // Stop when navigating away, survive rotation (same guard as other loop screens).
     DisposableEffect(Unit) { onDispose { if (state.currentSheet != Sheet.Metronome) m.stop() } }
 
     val teal = LocalSignal.current.feedback
 
+    Column(modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
+    // Shared app bar; leaving (system Back / tab bar) stops the click via the DisposableEffect.
+    AppBar(title = "Metronome")
     Column(
-        modifier = Modifier.fillMaxWidth().padding(12.dp).verticalScroll(rememberScrollState()),
+        modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 12.dp),
     ) {
-        // Header
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Text("METRONOME", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
-                modifier = Modifier.weight(1f))
-            OutlinedButton(onClick = { m.stop(); onBack() }) { Text("Back") }
-        }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(4.dp))
 
         // Beat dots
         Row(
@@ -114,5 +112,6 @@ fun MetronomeScreen(state: AppState, onBack: () -> Unit) {
         Text("Two wood clicks — the higher one marks beat 1 of each bar.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(12.dp))
+    }
     }
 }

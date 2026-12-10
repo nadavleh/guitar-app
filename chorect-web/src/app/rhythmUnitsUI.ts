@@ -4,7 +4,7 @@
 
 import { RhythmUnitState } from "./rhythmUnitState";
 import { RhythmPhraseState } from "./rhythmPhraseState";
-import { el, btn, valueSlider, segmented } from "./dom";
+import { el, btn, valueSlider, segmented, appBar } from "./dom";
 import {
   RHYTHM_UNITS, RHYTHM_UNITS_RESTS, RhythmUnit, RhythmNoteType, starts,
   RhythmPhrase, phraseOnsets, phraseTotalSlots, PHRASE_TIME_SIGNATURES,
@@ -92,7 +92,6 @@ export class RhythmUnitsUI {
   constructor(
     private ru: RhythmUnitState,
     private rp: RhythmPhraseState,
-    private onBack: () => void,
     private rerender: () => void = () => {},
   ) {}
 
@@ -100,10 +99,8 @@ export class RhythmUnitsUI {
     const screen = el("div", { class: "tool-screen" });
 
     // Header (fixed)
-    const topbar = el("div", { class: "tool-topbar" }, [el("h2", {}, ["Rhythm"])]);
-    topbar.appendChild(el("span", { style: "flex:1" }));
-    topbar.appendChild(btn("Back", () => { this.ru.stop(); this.rp.stop(); this.onBack(); }));
-    screen.appendChild(topbar);
+    // Shared app bar; leaving (browser Back / tab bar) stops both loops in App.renderInner.
+    screen.appendChild(appBar({ title: "Rhythm" }));
 
     // Sub-mode toggle (fixed)
     screen.appendChild(el("div", { style: "margin-top:8px" }, [

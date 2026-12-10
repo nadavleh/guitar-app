@@ -1,4 +1,4 @@
-import { el, btn, externalSongRow } from "./dom";
+import { el, btn, externalSongRow, appBar } from "./dom";
 import { EarTrainingState } from "./earTrainingState";
 import {
   IntervalSongRef, intervalRefFor,
@@ -144,16 +144,13 @@ export class TheoryUI {
 
   constructor(
     private ear: EarTrainingState,
-    private onBack: () => void,
     private rerender: () => void,
   ) {}
 
   render(container: HTMLElement): void {
     const screen = el("div", { class: "tool-screen" });
-    screen.appendChild(el("div", { class: "tool-topbar" }, [
-      el("div", { class: "tool-title" }, ["THEORY"]),
-      btn("Back", () => { this.ear.stopIntervalPreview(); this.onBack(); }),
-    ]));
+    // Shared app bar; leaving stops the interval preview in App.renderInner.
+    screen.appendChild(appBar({ title: "Theory" }));
     const body = el("div", { class: "et-scroll" });
     screen.appendChild(body);
 

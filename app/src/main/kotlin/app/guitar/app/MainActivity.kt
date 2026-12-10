@@ -321,28 +321,28 @@ fun App(audio: AudioEngine) {
     // FretboardView Box) keeps resolving against whichever Column hosts it.
     val content: @Composable ColumnScope.() -> Unit = {
         if (state.currentSheet == Sheet.Loop) {
-            // Loop takes over the content area — it has its own controls and Back button.
+            // Loop takes over the content area — it has its own controls (no Back button; system Back / tab bar).
             LoopScreen(state)
         } else if (state.currentSheet == Sheet.Tuner) {
-            TunerScreen(state, onBack = { state.closeSheet() })
+            TunerScreen(state)
         } else if (state.currentSheet == Sheet.EarTraining) {
-            EarTrainingScreen(state, onBack = { state.closeSheet() })
+            EarTrainingScreen(state)
         } else if (state.currentSheet == Sheet.SambaLooper) {
-            SambaLooperScreen(state, onBack = { state.closeSheet() })
+            SambaLooperScreen(state)
         } else if (state.currentSheet == Sheet.Decompose) {
-            DecomposeScreen(state, onBack = { state.closeSheet() })
+            DecomposeScreen(state)
         } else if (state.currentSheet == Sheet.CavaqProgressions) {
-            CavaqProgressionsScreen(state, onBack = { state.closeSheet() })
+            CavaqProgressionsScreen(state)
         } else if (state.currentSheet == Sheet.ScalesTriads) {
-            ScalesTriadsScreen(state, onBack = { state.closeSheet() })
+            ScalesTriadsScreen(state)
         } else if (state.currentSheet == Sheet.RhythmUnits) {
-            RhythmUnitsScreen(state, onBack = { state.closeSheet() })
+            RhythmUnitsScreen(state)
         } else if (state.currentSheet == Sheet.Metronome) {
-            MetronomeScreen(state, onBack = { state.closeSheet() })
+            MetronomeScreen(state)
         } else if (state.currentSheet == Sheet.Songs) {
-            SongsScreen(onBack = { state.closeSheet() })
+            SongsScreen()
         } else if (state.currentSheet == Sheet.Theory) {
-            TheoryScreen(state, onBack = { state.closeSheet() })
+            TheoryScreen(state)
         } else {
             StatusBar(state)
             HorizontalDivider(color = MaterialTheme.colorScheme.outline)

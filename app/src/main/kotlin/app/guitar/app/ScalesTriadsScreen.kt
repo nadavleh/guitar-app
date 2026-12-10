@@ -53,7 +53,7 @@ private fun sectionLabel(s: TrainerSection) = when (s) {
 }
 
 @Composable
-fun ScalesTriadsScreen(state: AppState, onBack: () -> Unit) {
+fun ScalesTriadsScreen(state: AppState) {
     val t = state.cagedTrainer
     DisposableEffect(Unit) { onDispose { if (state.currentSheet != Sheet.ScalesTriads) t.stop() } }
 
@@ -61,16 +61,17 @@ fun ScalesTriadsScreen(state: AppState, onBack: () -> Unit) {
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .padding(12.dp)
-            .verticalScroll(rememberScrollState()),
+            .padding(horizontal = 12.dp),
     ) {
-        // Title + section dropdown. The dropdown is the top-level split; each
-        // section brings its own tab row (or none).
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Guitar practice", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.weight(1f))
-            SectionDropdown(t)
-        }
+    // Shared app bar; the section dropdown (the top-level split — each section brings its
+    // own tab row, or none) sits in the bar's middle slot, right-aligned.
+    AppBar(
+        title = "Guitar practice",
+        middle = { Spacer(Modifier.weight(1f)); SectionDropdown(t) },
+    )
+    Column(
+        modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 12.dp),
+    ) {
 
         // Tabs (Scales only — the Triads drill is a single view)
         if (t.section == TrainerSection.Scales) {
@@ -113,6 +114,7 @@ fun ScalesTriadsScreen(state: AppState, onBack: () -> Unit) {
             )
         }
         Spacer(Modifier.height(16.dp))
+    }
     }
 }
 

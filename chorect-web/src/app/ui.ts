@@ -7,6 +7,7 @@ import {
   ThemeMode, ALL_THEME_MODES, AccentName, ALL_ACCENTS,
 } from "./appState";
 import { icon, IconName } from "./icons";
+import { appBar } from "./dom";
 import { renderChallengeStatsOverlay } from "./statsOverlay";
 import { speak } from "./speech";
 import { FretboardCanvas, FretboardData } from "./fretboardCanvas";
@@ -228,7 +229,7 @@ export class App {
       onChange: () => this.scheduleRender(),
     });
     this.loopUI = new LoopUI(this.loop, state, this.ear, () => state.closeSheet());
-    this.earUI = new EarTrainingUI(this.ear, state, () => state.closeSheet(), (symbols) => {
+    this.earUI = new EarTrainingUI(this.ear, state, (symbols) => {
       this.loop.loadProgressionIntoLoop(symbols);
       state.openSheet(Sheet.Loop);
     });
@@ -258,7 +259,7 @@ export class App {
       // Blocks is the same screen as the step editor: one master fader for both.
       masterVolume: () => this.samba.masterVolume,
     });
-    this.sambaUI = new SambaLooperUI(this.samba, this.drumBlocks, state, this.ear, () => state.closeSheet());
+    this.sambaUI = new SambaLooperUI(this.samba, this.drumBlocks, state, this.ear);
     this.cavaq = new CavaqProgState({
       audio: state.audio,
       // Progressions is a CAVAQUINHO screen: its voicing pool, neck and voice
@@ -277,9 +278,9 @@ export class App {
     this.cagedUI = new CagedTrainerUI(state, this.caged);
     this.rhythmUnits = new RhythmUnitState({ audio: state.audio, onChange: () => this.scheduleRender() });
     this.rhythmPhrase = new RhythmPhraseState({ audio: state.audio, onChange: () => this.scheduleRender() });
-    this.rhythmUnitsUI = new RhythmUnitsUI(this.rhythmUnits, this.rhythmPhrase, () => state.closeSheet(), () => this.scheduleRender());
+    this.rhythmUnitsUI = new RhythmUnitsUI(this.rhythmUnits, this.rhythmPhrase, () => this.scheduleRender());
     this.metronome = new MetronomeState({ audio: state.audio, onChange: () => this.scheduleRender() });
-    this.metronomeUI = new MetronomeUI(this.metronome, () => state.closeSheet(), () => this.scheduleRender());
+    this.metronomeUI = new MetronomeUI(this.metronome, () => this.scheduleRender());
     // Every screen's choices + the last screen, restored now (before the first render,
     // so the app opens where it was left) and saved after renders from here on.
     this.registerSession("app", () => state.exportAppSession(this.loop), (raw) => state.importAppSession(raw, this.loop));
@@ -295,9 +296,9 @@ export class App {
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "hidden") this.flushSession();
     });
-    this.theoryUI = new TheoryUI(this.ear, () => state.closeSheet(), () => this.scheduleRender());
+    this.theoryUI = new TheoryUI(this.ear, () => this.scheduleRender());
     this.songsUI = new SongsUI();
-    this.decomposeUI = new DecomposeUI(state, this.ear, () => state.closeSheet(), (symbols) => {
+    this.decomposeUI = new DecomposeUI(state, this.ear, (symbols) => {
       this.loop.loadProgressionIntoLoop(symbols);
       state.openSheet(Sheet.Loop);
     });
@@ -841,6 +842,9 @@ export class App {
     }
   }
 
+  /** The route the last renderInner() drew (for leave-a-screen side effects). */
+  private renderedRoute: Sheet | null = null;
+
   private renderInner(): void {
     const route = this.state.currentSheet;
     const isTuner = route === Sheet.Tuner;
@@ -864,6 +868,12 @@ export class App {
     if (route !== Sheet.RhythmUnits && this.rhythmPhrase.isPlaying) this.rhythmPhrase.stop();
     if (route !== Sheet.Metronome && this.metronome.isPlaying) this.metronome.stop();
     if (route !== Sheet.ScalesTriads && this.caged.isPlaying) this.caged.stop();
+    // Leaving Theory stops its interval preview (its Back button used to; Android:
+    // TheoryScreen's DisposableEffect). Only on the transition, so Ear's own previews live.
+    if (this.renderedRoute === Sheet.Theory && route !== Sheet.Theory && this.ear.intervalPreviewId !== null) {
+      this.ear.stopIntervalPreview();
+    }
+    this.renderedRoute = route;
 
     this.renderNav();
     // Preserve the scroll position of any long scrollable pane across full rebuilds.
@@ -1759,13 +1769,13 @@ export class App {
     const s = this.state;
     const screen = el("div", { class: "tool-screen" });
 
-    // top bar
-    screen.appendChild(el("div", { class: "tool-topbar" }, [
-      el("div", { class: "tool-title" }, ["TUNER"]),
-      el("div", { style: `font-size:12px;color:var(--muted)` }, [`A4 = ${s.a4Hz} Hz`]),
-      this.tuneButton(),
-      btn("Back", () => s.closeSheet()),
-    ]));
+    // Shared app bar: A4 reference as the context chip; no dock here, so Tone stays a
+    // bar action. Leaving stops the mic at the top of renderInner().
+    screen.appendChild(appBar({
+      title: "Tuner",
+      chip: `A4 = ${s.a4Hz} Hz`,
+      actions: [{ icon: "tune", label: "Tone", onClick: () => { this.toneSheetOpen = true; this.render(); } }],
+    }));
 
     // on-the-fly tuning chips
     const presets = [...Tunings.presetsFor(s.instrument).entries()];

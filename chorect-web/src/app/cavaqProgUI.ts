@@ -5,7 +5,7 @@ import { AppState } from "./appState";
 import { CavaqProgState } from "./cavaqProgState";
 import { FretboardCanvas } from "./fretboardCanvas";
 import { shapeMarks } from "./marks";
-import { el, btn, valueSlider, labelSm, songLinkRow } from "./dom";
+import { el, btn, valueSlider, labelSm, songLinkRow, appBar } from "./dom";
 import { CAVAQ_SEQUENCES, noteAt, cavaqSongsForSequence, CAVAQ_FORM_QUALITIES, cavaqBassLabel, spellPc, ChordShape } from "../theory";
 
 const DISPLAY_FRETS = 14;
@@ -28,11 +28,11 @@ export class CavaqProgUI {
     const screen = el("div", { class: "tool-screen" });
 
     // ---- Header ----
-    const songsBtn = btn("Songs ♪", () => this.showSongsPopup());
-    const topbar = el("div", { class: "tool-topbar" }, [el("h2", {}, ["Progressions"])]);
-    topbar.appendChild(el("span", { style: "flex:1" }));
-    topbar.appendChild(songsBtn);
-    screen.appendChild(topbar);
+    // Shared app bar; leaving (browser Back / tab bar) stops the loop in App.renderInner.
+    screen.appendChild(appBar({
+      title: "Progressions",
+      actions: [{ icon: "note", label: "Songs with this progression", onClick: () => this.showSongsPopup() }],
+    }));
 
     // ---- Tabs: the sequence looper, or the chord-forms ("cavaquinho CAGED") view ----
     const tab = (label: string, on: boolean, f: () => void) => btn(label, f, on ? "btn primary" : "btn");

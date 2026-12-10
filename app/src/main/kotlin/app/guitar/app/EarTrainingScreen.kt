@@ -94,7 +94,7 @@ import app.guitar.theory.eShapeOrFirst
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun EarTrainingScreen(state: AppState, onBack: () -> Unit) {
+fun EarTrainingScreen(state: AppState) {
     // #7: use the app-lifetime instance so leaving and returning preserves state.
     val ear = state.earTraining
     // Stop audio/looping when NAVIGATING AWAY from the screen, but keep all state
@@ -140,38 +140,34 @@ fun EarTrainingScreen(state: AppState, onBack: () -> Unit) {
             ear.earMode == EarMode.Challenge &&
             if (ear.specialProgMode) ear.advChActive && ear.advChIndex < ear.advChallengeTotal
             else ear.challengeActive && ear.challengeIndex < ear.challengeTotal
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Text(
-                "EAR TRAINING",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.weight(1f),
-                maxLines = 1,
-            )
+        // Shared app bar (GUI_DESIGN.md §3.2). No Back button: system Back runs the
+        // shared chain (car mode / in-flight challenge confirm, then ear.release() + home).
+        // Tone sits in the Progression dock's tone chip; the other sub-modes have no dock,
+        // so there it stays a bar action. While a challenge runs the chip shows progress.
+        var statsOpen by remember { mutableStateOf(false) }
+        if (statsOpen) EarStatsDialog(state, onDismiss = { statsOpen = false })
+        val barActions = buildList {
             if (progChallengeInFlight) {
                 // Restarts THIS progression only; the full restart is in the fold.
-                IconButton(onClick = {
+                add(AppBarAction(Icons.Rounded.RestartAlt, "Restart this progression") {
                     if (ear.specialProgMode) ear.restartAdvQuestion() else ear.restartChallengeQuestion()
-                }) {
-                    Icon(Icons.Rounded.RestartAlt, contentDescription = "Restart this progression")
-                }
-                IconButton(onClick = {
+                })
+                add(AppBarAction(Icons.Rounded.Close, "Quit challenge") {
                     if (ear.specialProgMode) ear.exitAdvChallenge() else ear.exitChallenge()
-                }) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Quit challenge")
-                }
+                })
             }
-            var statsOpen by remember { mutableStateOf(false) }
-            IconButton(onClick = { statsOpen = true }) {
-                Icon(Icons.Outlined.BarChart, contentDescription = "Stats")
+            add(AppBarAction(Icons.Outlined.BarChart, "Stats") { statsOpen = true })
+            if (ear.progSubMode != EarSubMode.Progression) {
+                add(AppBarAction(Icons.Outlined.Tune, "Tone") { toneSheetOpen = true })
             }
-            if (statsOpen) EarStatsDialog(state, onDismiss = { statsOpen = false })
-            IconButton(onClick = { toneSheetOpen = true }) {
-                Icon(Icons.Outlined.Tune, contentDescription = "Tone")
-            }
-            Spacer(Modifier.width(4.dp))
-            OutlinedButton(onClick = { ear.release(); onBack() }) { Text("Back") }
         }
+        AppBar(
+            title = "Ear training",
+            chip = if (!progChallengeInFlight) null
+                else if (ear.specialProgMode) "Q ${ear.advChIndex + 1}/${ear.advChallengeTotal} · ${ear.advChScore} right"
+                else "Q ${ear.challengeIndex + 1}/${ear.challengeTotal} · ${ear.challengeScore} right",
+            actions = barActions,
+        )
 
         Spacer(Modifier.height(8.dp))
         // Practice/Challenge as a full-width segmented row (Signal move — replaces

@@ -12,7 +12,7 @@ import { SambaLooperState, PLAYHEAD_LEAD_MAX_MS } from "./sambaLooperState";
 import { BlocksState } from "./blocksState";
 import { EarTrainingState } from "./earTrainingState";
 import { Colors } from "./theme";
-import { el, btn, valueSlider, segmented, switchRow, labelSm } from "./dom";
+import { el, btn, valueSlider, segmented, switchRow, labelSm, appBar } from "./dom";
 import { icon } from "./icons";
 import { transportDock, toneSheet } from "./transport";
 import { AppState } from "./appState";
@@ -278,24 +278,19 @@ export class SambaLooperUI {
     private blocks: BlocksState,
     private state: AppState,
     private ear: EarTrainingState,
-    private onBack: () => void,
   ) {}
 
   render(container: HTMLElement): void {
     const s = this.samba;
     const screen = el("div", { class: "tool-screen" });
 
-    // header
-    screen.appendChild(el("div", { class: "tool-topbar" }, [
-      el("div", { class: "tool-title" }, ["DRUMS"]),
-      btn("Back", () => { s.stop(); this.blocks.stop(); this.onBack(); }),
-    ]));
-
-    screen.appendChild(el("div", { class: "v-gap-8" }));
-
-    // [Beat | Blocks] — the step-grid editor vs. the phrase sequencer.
-    screen.appendChild(el("div", { style: "margin-bottom:6px" }, [
-      segmented<"beat" | "blocks">(
+    // Shared app bar with [Beat | Blocks] (the step-grid editor vs. the phrase
+    // sequencer) in its middle slot, so the pill costs no row of its own — same as
+    // Android. No Back button: leaving (browser Back / tab bar) stops both loops in
+    // App.renderInner.
+    screen.appendChild(appBar({
+      title: "Drums",
+      middle: segmented<"beat" | "blocks">(
         [{ value: "beat", label: "Beat" }, { value: "blocks", label: "Blocks" }],
         this.viewMode,
         (v) => {
@@ -304,7 +299,7 @@ export class SambaLooperUI {
           this.rerender();
         },
       ),
-    ]));
+    }));
 
     if (this.viewMode === "blocks") {
       const body = el("div", { class: "et-scroll" });

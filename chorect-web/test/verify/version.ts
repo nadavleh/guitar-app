@@ -18,4 +18,22 @@ export function run(): void {
     const appVersion = /APP_VERSION\s*=\s*"([^"]+)"/.exec(read("../src/app/appState.ts"))?.[1];
     check(`package.json ${pkgVersion} === APP_VERSION ${appVersion}`, !!appVersion && pkgVersion === appVersion);
   }
+
+  // --- Shared app bar (GUI_DESIGN.md §3.2): no hand-built headers, no per-screen Back ---
+  // Every tool screen draws its header with dom.ts appBar(); browser Back / Escape and the
+  // tab bar own navigation. Kotlin twin: theory/src/test/.../AppBarLintTest.kt.
+  {
+    const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), "utf8");
+    const screens = [
+      "cavaqProgUI.ts", "decomposeUI.ts", "earTrainingUI.ts", "metronomeUI.ts", "rhythmUnitsUI.ts",
+      "sambaLooperUI.ts", "cagedTrainerUI.ts", "songsUI.ts", "theoryUI.ts", "loopUI.ts", "ui.ts",
+    ];
+    for (const f of screens) {
+      const src = read(`../src/app/${f}`);
+      check(`${f}: uses appBar()`, src.includes("appBar({"));
+      check(`${f}: no per-screen Back button`, !src.includes('btn("Back"'));
+      check(`${f}: no hand-built tool-title/tool-topbar header`,
+        !src.includes('class: "tool-title"') && !src.includes('class: "tool-topbar"'));
+    }
+  }
 }
