@@ -5,7 +5,6 @@ import android.media.AudioFormat
 import android.media.AudioTrack
 import android.os.Process
 import android.util.Log
-import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -17,12 +16,13 @@ import java.util.concurrent.atomic.AtomicBoolean
  *   - One dedicated high-priority **output thread** that ALWAYS writes — either
  *     mixed voices or silence. The track never stops, never flushes, never
  *     re-creates. The audio system sees a single continuous stream.
- *   - One **synthesis worker** (single-thread executor) that turns playNote /
- *     playChord requests into FloatArray voices and pushes them into the mixer.
- *     Decouples synthesis cost from UI taps.
+ *   - **No synthesis thread** (A4): playNote / playChord build streaming
+ *     [KarplusStrongSource] voices (setup = one period of excitation) and enqueue them on
+ *     the mixer at once; the output thread renders them block by block. A chord is one
+ *     mixer command, so its strum onsets are sample-accurate.
  *   - **Voice storage and mixing** are managed by [VoiceMixer]. The output thread
  *     pulls fixed-size blocks (~128 frames per iteration) via [mixer.mixBlock],
- *     which sums active [VoiceSource]s (e.g. [BufferSource]) and removes exhausted voices.
+ *     which sums active [VoiceSource]s and removes exhausted voices.
  *   - **Polyphonic**: tapping a new note doesn't cut the previous — they ring
  *     together. Polyphony and [MAX_VOICES] cap are enforced by the mixer.
  *
@@ -37,7 +37,7 @@ class AudioTrackEngine(
     private val framesPerBuffer: Int = AudioRates.FALLBACK_FRAMES_PER_BUFFER,
 ) : AudioEngine {
 
-    private val synth = PluckedSynth(sampleRate)
+    private val voices = PitchedVoices(sampleRate)
     private val running = AtomicBoolean(true)
 
     private val systemMinBufferBytes: Int = AudioTrack.getMinBufferSize(
@@ -123,10 +123,6 @@ class AudioTrackEngine(
      *  bank instead of Karplus-Strong synthesis (M3). Drums ([playSamples]/[playSamplesAt])
      *  are unaffected. Null = existing synth behavior (default). */
     @Volatile var voiceInstrument: SampleInstrument? = null
-
-    private val synthesizer = Executors.newSingleThreadExecutor { r ->
-        Thread(r, "GuitarAudio-synth").apply { isDaemon = true }
-    }
 
     private val outputThread = Thread({
         runOutputLoop()
@@ -234,124 +230,52 @@ class AudioTrackEngine(
         }
     }
 
+    // A4: no whole-note synthesis anywhere on the way in. A synth voice is a streaming
+    // KarplusStrongSource (setup = one period of excitation, microseconds), rendered block by
+    // block by the output thread inside mixBlock — so a note is queued on the caller's thread
+    // at once, nothing waits on a synth thread, and no per-note buffer is allocated.
     override fun playNote(midiNote: Int, durationMillis: Int, timbre: Timbre) {
         if (midiNote !in 0..127 || durationMillis <= 0) return
         if (!running.get()) return
-        val tCall = System.nanoTime()
-        synthesizer.execute {
-            val inst = voiceInstrument
-            if (inst != null) {
-                addVoiceSource(
-                    SampleSource(inst, midiNote),
-                    // Samples ignore the synth's amplitude param, so map it to voice
-                    // gain (0.6 = the Timbre default = unity) — keeps per-timbre level
-                    // differences (e.g. the ear-training root boost) audible on samples.
-                    gain = (timbre.amplitude / 0.6).toFloat() * voiceLevel,
-                    pan = Panner.forMidi(midiNote),
-                    reverbSend = sendFor(timbre),
-                    releaseMs = timbre.releaseMs,
-                    group = AudioEngine.PITCHED_GROUP,
-                    releaseAfterFrames = gateFrames(timbre, durationMillis),
-                )
-                return@execute
-            }
-            val tStart = System.nanoTime()
-            val samples = synth.synthesize(
-                midiNote = midiNote,
-                durationSec = durationMillis / 1000.0,
-                seed = System.nanoTime(),
-                damping = timbre.damping,
-                amplitude = timbre.amplitude,
-                brightnessDecay = brightnessFor(timbre),
-            )
-            val tEnd = System.nanoTime()
-            addVoice(
-                samples,
-                gain = voiceLevel,
-                pan = Panner.forMidi(midiNote),
-                reverbSend = sendFor(timbre),
-                releaseMs = timbre.releaseMs,
-                group = AudioEngine.PITCHED_GROUP,
-            )
-            val tAdded = System.nanoTime()
-            lastQueueMs = (tStart - tCall) / 1_000_000
-            lastSynthMs = (tEnd - tStart) / 1_000_000
-            // Per-note trace, off by default (it builds a string and queries the track on
-            // the synth thread for every note). Enable: adb shell setprop log.tag.GuitarAudio DEBUG
-            if (Log.isLoggable(TAG, Log.DEBUG)) Log.d(
-                TAG,
-                "midi=$midiNote " +
-                    "queue=${(tStart - tCall) / 1_000_000} ms " +
-                    "synth=${(tEnd - tStart) / 1_000_000} ms " +
-                    "add=${(tAdded - tEnd) / 1_000_000} ms " +
-                    "warm=$outputWarm " +
-                    "bufFrames=${track.bufferSizeInFrames} " +
-                    "head=${track.playbackHeadPosition}"
-            )
-        }
+        val tStart = System.nanoTime()
+        val voice = voices.note(midiNote, durationMillis, timbre, voiceInstrument, voiceLevel, sendFor(timbre), tStart)
+        mixer.addAndCap(voice, MAX_VOICES)
+        traceNote(midiNote, tStart)
     }
 
     override fun playFrequency(freqHz: Float, durationMillis: Int, timbre: Timbre) {
         if (freqHz <= 0f || durationMillis <= 0) return
         if (!running.get()) return
-        synthesizer.execute {
-            val inst = voiceInstrument
-            if (inst != null) {
-                // Exact pitch, not the nearest MIDI note: the tuner's reference tone must
-                // honour the A4 setting (432 / 445 Hz ...) on a sampled sound too.
-                addVoiceSource(SampleSource.forFrequency(inst, freqHz.toDouble()), gain = (timbre.amplitude / 0.6).toFloat() * voiceLevel,
-                    reverbSend = voiceReverbSend, releaseMs = timbre.releaseMs,
-                    group = AudioEngine.PITCHED_GROUP)
-                return@execute
-            }
-            val samples = synth.synthesizeFrequency(
-                freqHz = freqHz.toDouble(),
-                durationSec = durationMillis / 1000.0,
-                seed = System.nanoTime(),
-                damping = timbre.damping,
-                amplitude = timbre.amplitude,
-                brightnessDecay = GUITAR_BRIGHTNESS_DECAY,
-            )
-            addVoice(samples, gain = voiceLevel, reverbSend = voiceReverbSend, releaseMs = timbre.releaseMs,
-                group = AudioEngine.PITCHED_GROUP)
-        }
+        // Exact pitch, not the nearest MIDI note: the tuner's reference tone must honour the
+        // A4 setting (432 / 445 Hz ...) on a sampled sound too.
+        mixer.addAndCap(
+            voices.frequency(freqHz.toDouble(), durationMillis, timbre, voiceInstrument, voiceLevel, voiceReverbSend, System.nanoTime()),
+            MAX_VOICES,
+        )
     }
 
     override fun playChord(midiNotes: List<Int>, strumDelayMillis: Int, sustainMillis: Int, timbre: Timbre, bassBoost: Float) {
         if (midiNotes.isEmpty() || sustainMillis <= 0 || !running.get()) return
-        val notes = midiNotes.filter { it in 0..127 }
-        if (notes.isEmpty()) return
-        val strumFrames = (sampleRate * strumDelayMillis / 1000).coerceAtLeast(0)
-        val gain = (1.0 / kotlin.math.sqrt(notes.size.toDouble())).toFloat()
-        // Bass emphasis: lowest note ×(1+bassBoost), tapering to ×1 at the top note.
-        val minMidi = notes.min(); val maxMidi = notes.max()
-        val span = (maxMidi - minMidi).coerceAtLeast(1)
-        synthesizer.execute {
-            val inst = voiceInstrument
-            // Samples ignore the synth's amplitude param, so fold it into the voice
-            // gain (0.6 = the Timbre default = unity); synth buffers already bake it in.
-            val voiceGain = (if (inst != null) (gain * timbre.amplitude / 0.6).toFloat() else gain) * voiceLevel
-            notes.forEachIndexed { i, midi ->
-                val boost = 1f + bassBoost * ((maxMidi - midi).toFloat() / span)
-                val source: VoiceSource = if (inst != null) SampleSource(inst, midi)
-                    else BufferSource(synth.synthesize(
-                        midi, sustainMillis / 1000.0, System.nanoTime() + i,
-                        timbre.damping, timbre.amplitude,
-                        brightnessDecay = brightnessFor(timbre),
-                    ))
-                val gate = gateFrames(timbre, sustainMillis)
-                addVoiceSource(
-                    source,
-                    gain = voiceGain * boost,
-                    delayFrames = strumFrames * i,
-                    pan = Panner.forMidi(midi),
-                    reverbSend = sendFor(timbre),
-                    releaseMs = timbre.releaseMs,
-                    group = AudioEngine.PITCHED_GROUP,
-                    releaseAfterFrames = if (gate >= 0) gate + strumFrames * i else -1,
-                )
-            }
-        }
+        val tStart = System.nanoTime()
+        val chord = voices.chord(midiNotes, strumDelayMillis, sustainMillis, timbre, bassBoost,
+            voiceInstrument, voiceLevel, sendFor(timbre), seedBase = tStart)
+        // ONE mixer command: every string is inserted before the same block, so string i
+        // sounds exactly strumFrames * i frames after string 0 (sample-accurate strum).
+        mixer.addAllAndCap(chord, MAX_VOICES)
+        if (chord.isNotEmpty()) traceNote(midiNotes.first(), tStart)
+    }
+
+    /** Records the voice-setup time for [latencyReport]; per-note trace off by default.
+     *  Enable: adb shell setprop log.tag.GuitarAudio DEBUG */
+    private fun traceNote(midi: Int, tStart: Long) {
+        val tAdded = System.nanoTime()
+        lastQueueMs = 0L                               // no synth queue any more (A4)
+        lastSynthMs = (tAdded - tStart) / 1_000_000   // voice setup only
+        if (Log.isLoggable(TAG, Log.DEBUG)) Log.d(
+            TAG,
+            "midi=$midi setup=${(tAdded - tStart) / 1000} us warm=$outputWarm " +
+                "bufFrames=${track.bufferSizeInFrames} head=${track.playbackHeadPosition}"
+        )
     }
 
     override fun playSamples(samples: FloatArray, gain: Float) {
@@ -364,50 +288,16 @@ class AudioTrackEngine(
         addVoice(samples, gain, delayFrames.coerceAtLeast(0), chokeKey = chokeKey)
     }
 
-    /** Add any VoiceSource as a modern voice (envelope + pan + reverb send). */
-    private fun addVoiceSource(
-        source: VoiceSource,
-        gain: Float = 1f,
-        delayFrames: Int = 0,
-        pan: Double = 0.0,
-        reverbSend: Float = 0f,
-        releaseMs: Int = 20,
-        group: String? = null,
-        releaseAfterFrames: Int = -1,
-        chokeKey: String? = null,
-    ) {
-        mixer.addAndCap(
-            MixVoice(source, gain, delayFrames, AmpEnvelope(sampleRate, 3.0, releaseMs.toDouble()),
-                pan, reverbSend, chokeKey, group).also {
-                if (releaseAfterFrames >= 0) it.releaseIn = releaseAfterFrames
-            },
-            MAX_VOICES,
-        )
-    }
-
     /** A [Timbre.gated] voice is dry; every other voice takes the Sound's reverb send. */
     private fun sendFor(timbre: Timbre): Float = if (timbre.gated) 0f else voiceReverbSend
 
-    /** Frames after which a [Timbre.gated] voice is released (-1 = let it ring). */
-    private fun gateFrames(timbre: Timbre, durationMillis: Int): Int =
-        if (timbre.gated) (sampleRate.toLong() * durationMillis / 1000).toInt() else -1
-
-    /** Gated voices lose their high harmonics faster — a rounder, softer tone. */
-    private fun brightnessFor(timbre: Timbre): Double =
-        if (timbre.gated) SOFT_BRIGHTNESS_DECAY else GUITAR_BRIGHTNESS_DECAY
-
-    private fun addVoice(
-        samples: FloatArray,
-        gain: Float = 1f,
-        delayFrames: Int = 0,
-        releaseMs: Int = 20,
-        pan: Double = 0.0,
-        reverbSend: Float = 0f,
-        chokeKey: String? = null,
-        group: String? = null,
-    ) {
+    /** A drum / one-shot buffer voice (no group, no pan, dry, 20 ms release). */
+    private fun addVoice(samples: FloatArray, gain: Float = 1f, delayFrames: Int = 0, chokeKey: String? = null) {
         if (samples.isEmpty()) return
-        addVoiceSource(BufferSource(samples), gain, delayFrames, pan, reverbSend, releaseMs, group, chokeKey = chokeKey)
+        mixer.addAndCap(
+            MixVoice(BufferSource(samples), gain, delayFrames, AmpEnvelope(sampleRate, 3.0, 20.0), chokeKey = chokeKey),
+            MAX_VOICES,
+        )
     }
 
     // Fade out rather than hard-cut: releaseAll() ramps every voice's envelope to
@@ -419,11 +309,11 @@ class AudioTrackEngine(
     override fun cutReverb() { mixer.clearReverb() }
 
     // Damp the pitched bus only: drums, the metronome and cue beeps carry no group tag
-    // and keep ringing. Queued on the synthesizer thread so it cannot overtake a chord
-    // that was handed to `synthesizer.execute` a moment earlier and choke IT instead.
+    // and keep ringing. Voices now enter the mixer's FIFO command queue directly (A4), so a
+    // choke can never overtake a chord queued a moment earlier and choke IT instead.
     override fun chokeChords() {
         if (!running.get()) return
-        synthesizer.execute { mixer.releaseGroup(AudioEngine.PITCHED_GROUP) }
+        mixer.releaseGroup(AudioEngine.PITCHED_GROUP)
     }
 
     /** Set the modern-bus tone EQ gains (dB). */
@@ -453,7 +343,6 @@ class AudioTrackEngine(
 
     override fun close() {
         running.set(false)
-        synthesizer.shutdownNow()
         outputThread.interrupt()
         try { outputThread.join(500) } catch (_: InterruptedException) {}
         try {
@@ -468,10 +357,5 @@ class AudioTrackEngine(
         private const val TAG = "GuitarAudio"
         // Audible-voice cap (delayed and releasing voices don't count — see VoiceMixer).
         private const val MAX_VOICES = VoiceMixer.DEFAULT_MAX_VOICES
-        // Dual-rate KS damping (M6): < 1.0 makes high harmonics decay faster than the
-        // fundamental over the note — bright attack, warmer tail. 1.0 = uniform decay
-        // (PluckedSynth's own default, used by tests that need reproducible behavior).
-        private const val GUITAR_BRIGHTNESS_DECAY = 0.6
-        private const val SOFT_BRIGHTNESS_DECAY = 0.25
     }
 }

@@ -1,13 +1,10 @@
 package app.guitar.audio
 
 import kotlin.math.PI
-import kotlin.math.abs
-import kotlin.math.exp
 import kotlin.math.floor
 import kotlin.math.log10
 import kotlin.math.pow
 import kotlin.math.sin
-import kotlin.random.Random
 
 /**
  * Karplus-Strong plucked-string synthesis.
@@ -49,99 +46,41 @@ class PluckedSynth(val sampleRate: Int = 48000) {
         brightnessDecay: Double = 1.0,
         brightnessTauSec: Double = DEFAULT_BRIGHTNESS_TAU_SEC,
     ): FloatArray {
-        require(freqHz > 0.0) { "freq must be > 0, got $freqHz" }
-        require(durationSec > 0.0) { "duration must be positive, got $durationSec" }
-        require(damping in 0.0..1.0) { "damping must be in 0..1, got $damping" }
-
-        // Fractional-delay tuning (A1). The loop writes 0.5·(x[k−n] + x[k−n+1]), whose delay
-        // is n − 0.5 samples at every frequency (linear phase); a first-order allpass in the
-        // loop supplies the remaining fraction δ so the total loop delay is exactly
-        // D = sampleRate / freq. The old integer-rounded n (and the uncompensated half-sample
-        // of the averager) left notes sharp by up to ~20 cents, different per note.
-        val tuning = loopTuning(sampleRate, freqHz)
-        val n = tuning.n
-        val apC = tuning.allpassCoef
-        // Decay as a T60 (A2): `damping` is read as the per-period loop gain at the
-        // reference pitch (E2), which keeps the low-string ring unchanged; every other pitch
-        // gets the per-period gain that gives the same T60 with a mild f^−0.3 tilt, instead
-        // of the same per-period gain (which made D6 die ~14× faster than E2).
-        val loopGain = loopGainFor(freqHz, damping)
-        // --- Excitation: shaped noise for more realistic plucked harmonics ---
-        val rng = Random(seed)
-        val raw = DoubleArray(n) { rng.nextDouble() * 2.0 - 1.0 }
-        // Pluck-position comb: a string plucked ~1/4 along its length has the 4th harmonic
-        // (and its multiples) suppressed. Subtracting a delayed copy carves those notches,
-        // giving a more natural harmonic balance than raw white noise.
-        val pluck = (n / 4).coerceAtLeast(1)
-        val buf = DoubleArray(n)
-        var warm = 0.0
-        val warmCoef = 0.55   // one-pole lowpass on the excitation → warmer, less fizzy attack
-        var maxAbs = 1e-9
-        for (i in 0 until n) {
-            val combed = raw[i] - 0.9 * raw[(i - pluck + n) % n]
-            warm = warmCoef * combed + (1.0 - warmCoef) * warm
-            buf[i] = warm
-            val a = abs(warm)
-            if (a > maxAbs) maxAbs = a
-        }
-        // Normalize excitation to unit peak so output respects the ±amplitude bound exactly.
-        val norm = 1.0 / maxAbs
-        for (i in 0 until n) buf[i] *= norm
-
-        // --- Karplus-Strong delay loop ---
-        // Extra one-pole lowpass on top of the classic KS output: its smoothing coefficient
-        // (`extra`) falls from 1 toward brightnessDecay with time constant brightnessTauSec
-        // when brightnessDecay < 1.0, so high harmonics die faster than the fundamental
-        // (bright attack, warmer tail). At brightnessDecay = 1.0, `extra` is always 1.0,
-        // so `lp = cur` (no extra smoothing).
-        //
-        // Body: blend in a low-passed copy for more bottom end. A convex mix of two
-        // signals each within [-1, 1] stays within [-1, 1], so the amplitude bound and
-        // amplitude-linearity both hold (the shape is independent of `amplitude`).
-        val numSamples = (sampleRate * durationSec).toInt().coerceAtLeast(1)
-        val output = FloatArray(numSamples)
-        var idx = 0
-        var lp = 0.0
-        var body = 0.0
-        val bodyCoef = 0.12   // one-pole lowpass cutoff for the body component (lower = deeper)
-        val bodyMix = 0.32    // how much low-passed body to blend in
-        val bright = brightnessDecay.coerceIn(0.0, 1.0)
-        // Brightness envelope driven by elapsed time (A3), not by fraction of the note, so
-        // the same pluck darkens the same way whatever its length or the looper tempo.
-        val brightDecayPerSample = exp(-1.0 / (sampleRate * brightnessTauSec.coerceAtLeast(1e-3)))
-        var brightEnv = 1.0   // exp(−t/τ), advanced by one multiply per sample
-        var apIn = 0.0
-        var apOut = 0.0
-        for (i in 0 until numSamples) {
-            val nextIdx = if (idx + 1 == n) 0 else idx + 1
-            val cur = buf[idx]
-            val nxt = buf[nextIdx]
-            // extra = bright + (1 − bright)·exp(−t/τ): starts at 1 (no smoothing), settles at `bright`.
-            val extra = bright + (1.0 - bright) * brightEnv
-            brightEnv *= brightDecayPerSample
-            lp = extra * cur + (1.0 - extra) * lp
-            val avg = 0.5 * (cur + nxt)
-            val ap = apC * avg + apIn - apC * apOut   // first-order allpass: fractional delay δ
-            apIn = avg
-            apOut = ap
-            buf[idx] = loopGain * ap
-            idx = nextIdx
-            body = bodyCoef * lp + (1.0 - bodyCoef) * body
-            output[i] = (amplitude * ((1.0 - bodyMix) * lp + bodyMix * body)).toFloat()
-        }
-
-        // Release fade-out so the note ends silently. A long (up to 350 ms, or 30% of
-        // the note if shorter) SMOOTHSTEP ramp — the old 50 ms linear fade cut the
-        // still-ringing string audibly short; this tapers it like a natural decay.
-        // For loop index i: 0 maps to the very last sample (mult = 0), fadeSamples-1
-        // maps to the first sample of the fade region (mult ≈ 1).
-        val fadeSamples = minOf((sampleRate * 0.35).toInt(), (numSamples * 3) / 10).coerceAtLeast(1)
-        for (i in 0 until fadeSamples) {
-            val t = i.toFloat() / fadeSamples
-            output[numSamples - 1 - i] *= t * t * (3f - 2f * t)   // smoothstep: no corner at either end
-        }
+        // The whole-buffer render drains the streaming voice (A4), so the two can never
+        // diverge: the mixer plays the very same samples block by block.
+        val src = source(freqHz, durationSec, seed, damping, amplitude, brightnessDecay, brightnessTauSec)
+        val output = FloatArray(src.numSamples)
+        src.render(output, output.size)
         return output
     }
+
+    /** A streaming voice for [midiNote] that the mixer renders block by block (A4): no
+     *  whole-note buffer, so it can be queued at once. Same samples as [synthesize]. */
+    fun noteSource(
+        midiNote: Int,
+        durationSec: Double,
+        seed: Long = 1L,
+        damping: Double = 0.997,
+        amplitude: Double = 0.6,
+        brightnessDecay: Double = 1.0,
+        brightnessTauSec: Double = DEFAULT_BRIGHTNESS_TAU_SEC,
+    ): KarplusStrongSource {
+        require(midiNote in 0..127) { "MIDI note must be 0..127, got $midiNote" }
+        return source(midiToFreq(midiNote), durationSec, seed, damping, amplitude, brightnessDecay, brightnessTauSec)
+    }
+
+    /** A streaming voice at an arbitrary frequency. Same samples as [synthesizeFrequency]. */
+    fun source(
+        freqHz: Double,
+        durationSec: Double,
+        seed: Long = 1L,
+        damping: Double = 0.997,
+        amplitude: Double = 0.6,
+        brightnessDecay: Double = 1.0,
+        brightnessTauSec: Double = DEFAULT_BRIGHTNESS_TAU_SEC,
+    ): KarplusStrongSource = KarplusStrongSource(
+        sampleRate, freqHz, durationSec, seed, damping, amplitude, brightnessDecay, brightnessTauSec,
+    )
 
     /** Integer part [n] of the delay line and the loop allpass coefficient. */
     data class LoopTuning(val n: Int, val delta: Double, val allpassCoef: Double)
