@@ -164,10 +164,10 @@ object ChordLibrary {
         ("5" to Interval.maj7) to "maj7",
         ("5" to Interval.maj3) to "",
         ("5" to Interval.min3) to "m",
-        ("7" to Interval.maj9) to "9",
-        ("m7" to Interval.maj9) to "m9",
-        ("maj7" to Interval.maj9) to "maj9",
-        ("6" to Interval.maj9) to "6add9",
+        ("7" to Interval.maj2) to "9",
+        ("m7" to Interval.maj2) to "m9",
+        ("maj7" to Interval.maj2) to "maj9",
+        ("6" to Interval.maj2) to "6add9",
     )
 
     /** Root + quality, ignoring any slash bass. Kept at this signature because the

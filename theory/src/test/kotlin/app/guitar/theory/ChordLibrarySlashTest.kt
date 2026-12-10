@@ -161,4 +161,13 @@ class ChordLibrarySlashTest {
                 "$s: bass is not a tone of ${c.effectiveQuality.symbol}")
         }
     }
+    @Test fun `a 9th in the bass of a 7th chord names the 9 chord`() {
+        // The bass interval is always 0..11, so the table must key the 9th as 2, not 14.
+        for ((sym, want) in listOf("C7/D" to "9", "Cm7/D" to "m9", "Cmaj7/D" to "maj9", "C6/D" to "6add9")) {
+            val c = ChordLibrary.parseFull(sym)!!
+            assertEquals(want, c.effectiveQuality.symbol, sym)
+            assertTrue(c.impliesTone, sym)
+            assertEquals(c.effectiveQuality.intervals.size - 1, c.inversion, sym)
+        }
+    }
 }
