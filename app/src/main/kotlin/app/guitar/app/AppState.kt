@@ -953,46 +953,33 @@ class AppState(
 
     /**
      * Pick a voicing for every slot in the progression so the sequence flows
-     * smoothly: first chord prefers the E-shape (most common movable barre);
-     * every subsequent chord is picked to minimize finger movement from the
-     * previously-chosen voicing (the way a human player chooses voicings).
+     * smoothly: first chord prefers the E-shape (most common movable barre); the
+     * rest are chosen together for the least total finger movement around the loop
+     * ([app.guitar.theory.VoiceLeading.bestPath], Viterbi, wrap-around included).
      *
      * Idempotent: re-running is safe — the chosen voicings only depend on the
      * chord-symbol sequence, the current tuning, and the current voicing style.
      */
     fun normalizeLoopVoicings() {
-        val newBars = ArrayList<List<LoopSlot>>(loopProgression.size)
-        var prevShape: app.guitar.theory.ChordShape? = null
-        for (bar in loopProgression) {
-            val newBar = ArrayList<LoopSlot>(bar.size)
-            for (slot in bar) {
-                val sym = slot.chordSymbol
-                if (sym == null) {
-                    // Sustain / empty — prevShape carries through.
-                    newBar.add(slot)
-                    continue
-                }
-                val parsed = ChordLibrary.parse(sym)
-                if (parsed == null) {
-                    newBar.add(slot)
-                    continue
-                }
-                val (root, q) = parsed
+        // Flatten the chord slots, solve the whole loop, then write the picks back.
+        val where = ArrayList<Pair<Int, Int>>()
+        val syms = ArrayList<String>()
+        val cands = ArrayList<List<app.guitar.theory.ChordShape>>()
+        loopProgression.forEachIndexed { b, bar ->
+            bar.forEachIndexed { s, slot ->
+                val sym = slot.chordSymbol ?: return@forEachIndexed // sustain / empty
+                val (root, q) = ChordLibrary.parse(sym) ?: return@forEachIndexed
                 val shapes = loopShapeGen.shapesFor(root, q, liveTuning, frets = DISPLAY_FRETS)
-                if (shapes.isEmpty()) {
-                    newBar.add(slot)
-                    continue
-                }
-                val pickedIdx = if (prevShape == null) {
-                    val eIdx = shapes.indexOfFirst { it.cagedShape == CagedShape.E }
-                    if (eIdx >= 0) eIdx else 0
-                } else {
-                    app.guitar.theory.VoiceLeading.pickMinMovement(prevShape!!, shapes)
-                }
-                newBar.add(slot.copy(voicingIndex = pickedIdx))
-                prevShape = shapes[pickedIdx]
+                if (shapes.isEmpty()) return@forEachIndexed
+                where.add(b to s); syms.add(sym); cands.add(shapes)
             }
-            newBars.add(newBar)
+        }
+        val first = cands.firstOrNull()
+        val eIdx = first?.indexOfFirst { it.cagedShape == CagedShape.E }?.takeIf { it >= 0 } ?: 0
+        val pick = app.guitar.theory.VoiceLeading.bestPath(cands, loop = true, fixedFirst = eIdx, keys = syms)
+        val newBars = loopProgression.map { it.toMutableList() }
+        where.forEachIndexed { k, (b, s) ->
+            newBars[b][s] = newBars[b][s].copy(voicingIndex = pick[k] ?: 0)
         }
         loopProgression = newBars
         loopNormalized = true

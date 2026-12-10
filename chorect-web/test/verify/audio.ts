@@ -46,6 +46,24 @@ export function run(): void {
   const detected = new PitchDetector(sr).detect(sine);
   check("YIN detects 220 Hz sine within 2 Hz", detected !== null && Math.abs(detected - 220) < 2);
 
+  // --- F4: FFT difference function keeps the accuracy: E2..E6 within ±1 cent (mirror of
+  // Kotlin PitchDetectorAccuracyTest) ---
+  let yinOk = true;
+  for (const rate of [44100, 48000]) {
+    const pd = new PitchDetector(rate);
+    for (let midi = 40; midi <= 88; midi++) {
+      const f = 440 * Math.pow(2, (midi - 69) / 12);
+      const buf = new Float32Array(4096);
+      for (let i = 0; i < buf.length; i++) buf[i] = 0.5 * Math.sin((2 * Math.PI * f * i) / rate + 0.3);
+      const got = pd.detect(buf);
+      if (got === null || Math.abs(1200 * Math.log2(got / f)) > 1) {
+        yinOk = false;
+        console.error(`    midi ${midi} @ ${rate}: ${got}`);
+      }
+    }
+  }
+  check("YIN finds E2..E6 within 1 cent at 44.1/48 kHz", yinOk);
+
   // --- Percussion synth: every catalog voice renders bounded, finite audio ---
   const psynth = new PercussionSynth(44100);
   let psOk = true;

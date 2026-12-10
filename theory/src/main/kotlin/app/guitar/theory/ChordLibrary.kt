@@ -68,6 +68,9 @@ object ChordLibrary {
         "minmaj7" to "mMaj7",
         "sus" to "sus4",
         "7sus" to "7sus4",
+        // "6/9" is a QUALITY written with a slash, not a slash chord (C6/9 = C6add9).
+        "6/9" to "6add9",
+        "69" to "6add9",
         "4add9" to "sus4",
         "M" to "",
         "+" to "aug",
@@ -180,16 +183,28 @@ object ChordLibrary {
         var bass: PitchClass? = null
         val slash = trimmed.indexOf('/')
         if (slash > 0) {
-            // A slash with an unreadable bass makes the whole symbol invalid rather
-            // than silently degrading to the base chord — that would hide bad data.
-            bass = try {
-                NoteSpeller.parsePitchClass(trimmed.substring(slash + 1))
-            } catch (_: Exception) { return null }
-            core = trimmed.substring(0, slash).trim()
+            val afterFirst = parseBass(trimmed.substring(slash + 1))
+            if (afterFirst != null) {
+                bass = afterFirst
+                core = trimmed.substring(0, slash).trim()
+            } else {
+                // The text after the slash is not a note, so the slash belongs to the
+                // QUALITY ("C6/9"). Try the whole string, then "C6/9/E" (last slash = bass).
+                parseCore(trimmed)?.let { return ParsedChord(it.first, it.second, null) }
+                val last = trimmed.lastIndexOf('/')
+                // A slash with an unreadable bass makes the whole symbol invalid rather
+                // than silently degrading to the base chord — that would hide bad data.
+                if (last == slash) return null
+                bass = parseBass(trimmed.substring(last + 1)) ?: return null
+                core = trimmed.substring(0, last).trim()
+            }
         }
         val base = parseCore(core) ?: return null
         return ParsedChord(base.first, base.second, bass)
     }
+
+    private fun parseBass(text: String): PitchClass? =
+        try { NoteSpeller.parsePitchClass(text) } catch (_: Exception) { null }
 
     private fun parseCore(text: String): Pair<PitchClass, ChordQuality>? {
         if (text.isEmpty()) return null

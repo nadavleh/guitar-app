@@ -58,46 +58,74 @@ class ChordShapeGenerator(
         val results = ArrayList<ChordShape>()
         val chordName = "${NoteSpeller.spell(root)}${quality.symbol}"
 
+        // Pitch-class sets as 12-bit masks: the DFS tracks the played set in an Int.
+        val chordMask = maskOf(chordPcs)
+        val essentialMask = maskOf(essentialPcs)
+        val needMask = if (style == VoicingStyle.Standard && requireAllChordTones) {
+            val fifth = PitchClass((root.value + 7) % 12)
+            maskOf(if (chordPcs.size >= 4 && fifth in chordPcs) chordPcs - fifth else chordPcs)
+        } else 0
+        val requiredMask = needMask or essentialMask
+        val n = tuning.stringCount
+        val minStrings = if (style == VoicingStyle.Shell) 2 else minStringsPlayed
+        val hardCap = if (n == 4) 4 else 5
+        val spanCap = minOf(maxFretSpan, hardCap)
+        val openMidi = IntArray(n) { tuning.openStrings[it].midi.value }
+
         // Enumerate every anchor window. The window covers [anchor..anchor+maxFretSpan].
         // Open strings (fret 0) are always candidates regardless of anchor, since
-        // they don't require finger placement in the window.
-        val maxAnchor = (lastFret - maxFretSpan).coerceAtLeast(0)
+        // they don't require finger placement in the window. The last anchor is never
+        // below the first one, so a window exactly maxFretSpan wide (5..8) still yields
+        // shapes (review F2: coerceAtLeast(0) used to make it empty).
         val anchorStart = if (firstFret == 0) 0 else firstFret
+        val maxAnchor = (lastFret - maxFretSpan).coerceAtLeast(anchorStart)
         for (anchor in anchorStart..maxAnchor) {
             val windowLo = maxOf(anchor, 1, firstFret)
             val windowHi = minOf(anchor + maxFretSpan, lastFret)
 
-            // Per-string candidate lists. Each list contains the fret values
-            // (Int) we may pick, plus null for "muted".
-            val candidates: List<List<Int?>> = (0 until tuning.stringCount).map { s ->
-                val perString = ArrayList<Int?>(8)
-                perString.add(null) // muted always allowed
-                // Open string allowed if its pitch class is in the chord and 0 is in range
-                if (firstFret == 0) {
-                    val openPc = tuning.openStrings[s].pitchClass
-                    if (openPc in chordPcs) perString.add(0)
-                }
-                // Fretted notes in the window
+            // Per-string candidate lists: null (muted) first, then the open string when
+            // it is a chord tone, then every chord-tone fret in the window.
+            val candidates: Array<IntArray> = Array(n) { s ->
+                val perString = ArrayList<Int>(8)
+                perString.add(MUTED)
+                if (firstFret == 0 && (chordMask shr (openMidi[s] % 12)) and 1 != 0) perString.add(0)
                 for (f in windowLo..windowHi) {
-                    val pc = Fretboard.noteAt(tuning, FretPosition(s, f)).pitchClass
-                    if (pc in chordPcs) perString.add(f)
+                    if ((chordMask shr ((openMidi[s] + f) % 12)) and 1 != 0) perString.add(f)
                 }
-                perString
+                perString.toIntArray()
             }
 
-            enumerate(candidates) { shapeFrets ->
-                if (!isValid(shapeFrets, chordPcs, essentialPcs, tuning, root)) return@enumerate
-                if (!seen.add(shapeFrets)) return@enumerate
-                results.add(
-                    ChordShape(
-                        chordName = chordName,
-                        root = root,
-                        quality = quality,
-                        frets = shapeFrets,
-                        tuning = tuning,
-                    )
-                )
+            // Depth-first over strings, in the same lexicographic order as the old
+            // odometer enumeration (so results, and hence the ranking, are identical),
+            // pruning a branch as soon as a monotone rule fails: fretted span, open string
+            // combined with a fret above 3, adjacent unison, or too few strings left.
+            val cur = IntArray(n)
+            fun dfs(s: Int, played: Int, lo: Int, hi: Int, hasOpen: Boolean, mask: Int, prevMidi: Int) {
+                if (played + (n - s) < minStrings) return
+                if (s == n) {
+                    if (mask and requiredMask != requiredMask) return
+                    val frets: List<Int?> = List(n) { i -> cur[i].takeIf { it != MUTED } }
+                    if (interiorMutes(frets) > 1) return
+                    if (Fingering.fingersNeeded(frets) > 4) return
+                    if (!seen.add(frets)) return
+                    results.add(ChordShape(chordName = chordName, root = root, quality = quality,
+                        frets = frets, tuning = tuning))
+                    return
+                }
+                for (f in candidates[s]) {
+                    cur[s] = f
+                    if (f == MUTED) { dfs(s + 1, played, lo, hi, hasOpen, mask, -1); continue }
+                    val midi = openMidi[s] + f
+                    if (midi == prevMidi) continue
+                    val nOpen = hasOpen || f == 0
+                    val nLo = if (f > 0) minOf(lo, f) else lo
+                    val nHi = if (f > 0) maxOf(hi, f) else hi
+                    if (nOpen && nHi > 3) continue
+                    if (nHi >= nLo && nHi - nLo > spanCap) continue
+                    dfs(s + 1, played + 1, nLo, nHi, nOpen, mask or (1 shl (midi % 12)), midi)
+                }
             }
+            dfs(0, 0, Int.MAX_VALUE, Int.MIN_VALUE, false, 0, -1)
         }
 
         val ranked = results.sortedWith(
@@ -130,85 +158,19 @@ class ChordShapeGenerator(
             .take(5)
     }
 
-    private fun isValid(
-        shapeFrets: List<Int?>,
-        chordPcs: Set<PitchClass>,
-        essentialPcs: Set<PitchClass>,
-        tuning: Tuning,
-        root: PitchClass,
-    ): Boolean {
-        var played = 0
-        var minFretted = Int.MAX_VALUE
-        var maxFretted = Int.MIN_VALUE
-        var hasOpen = false
-        val playedPcs = HashSet<PitchClass>()
-        val midis = arrayOfNulls<Int>(shapeFrets.size)
-        for (i in shapeFrets.indices) {
-            val f = shapeFrets[i] ?: continue
-            played++
-            if (f == 0) hasOpen = true
-            if (f > 0) {
-                if (f < minFretted) minFretted = f
-                if (f > maxFretted) maxFretted = f
-            }
-            val note = Fretboard.noteAt(tuning, FretPosition(i, f))
-            midis[i] = note.midi.value
-            playedPcs.add(note.pitchClass)
-        }
-        // In Shell mode we allow fewer strings (2 jazz "guide tones" voicings are valid).
-        val minStrings = if (style == VoicingStyle.Shell) 2 else minStringsPlayed
-        if (played < minStrings) return false
-        // Don't double the SAME note (unison) on two physically adjacent strings.
-        for (i in 0 until shapeFrets.size - 1) {
-            val a = midis[i]; val b = midis[i + 1]
-            if (a != null && b != null && a == b) return false
-        }
-        // An open string only makes sense in first position: a shape may NOT combine
-        // an open string (fret 0) with any note fretted above the 3rd fret.
-        if (hasOpen && maxFretted != Int.MIN_VALUE && maxFretted > 3) return false
-        if (minFretted != Int.MAX_VALUE) {
-            val span = maxFretted - minFretted
-            // Cap the fretted span at maxFretSpan; hard cap 5 (guitar) / 4 (cavaquinho, 4-string).
-            val hardCap = if (tuning.stringCount == 4) 4 else 5
-            if (span > maxFretSpan || span > hardCap) return false
-        }
-        // All-chord-tones rule (Standard mode). The tonic is mandatory; the PERFECT 5th
-        // is optional whenever the chord has 4+ tones and actually contains one — this
-        // lets 7ths (and 6ths/extensions) form the compact closed voicings a cavaquinho
-        // player uses (many drop the 5th), instead of wide 4-fret grips. Triads keep all
-        // three tones; diminished / m7b5 keep their (flatted) 5th, which is a defining tone.
-        if (style == VoicingStyle.Standard && requireAllChordTones) {
-            val fifth = PitchClass((root.value + 7) % 12)
-            val need = if (chordPcs.size >= 4 && fifth in chordPcs) chordPcs - fifth else chordPcs
-            if (!playedPcs.containsAll(need)) return false
-        }
-        // Essential tones must always be present (chordPcs in Standard, shell subset in Shell).
-        if (!playedPcs.containsAll(essentialPcs)) return false
-        return true
-    }
+    companion object {
+        private const val MUTED = -1
 
-    private inline fun enumerate(
-        candidates: List<List<Int?>>,
-        crossinline action: (List<Int?>) -> Unit,
-    ) {
-        val n = candidates.size
-        val indices = IntArray(n)
-        val current = arrayOfNulls<Int?>(n)
-        outer@ while (true) {
-            for (i in 0 until n) {
-                current[i] = candidates[i][indices[i]]
-            }
-            @Suppress("UNCHECKED_CAST")
-            action((current as Array<Int?>).toList())
-            // Increment indices like an odometer
-            var i = n - 1
-            while (i >= 0) {
-                indices[i]++
-                if (indices[i] < candidates[i].size) break
-                indices[i] = 0
-                i--
-            }
-            if (i < 0) break@outer
+        private fun maskOf(pcs: Set<PitchClass>): Int = pcs.fold(0) { m, pc -> m or (1 shl pc.value) }
+
+        /** Muted strings with a played string on BOTH sides (x in the middle of a grip). */
+        fun interiorMutes(frets: List<Int?>): Int {
+            val first = frets.indexOfFirst { it != null }
+            val last = frets.indexOfLast { it != null }
+            if (first < 0) return 0
+            var c = 0
+            for (i in first + 1 until last) if (frets[i] == null) c++
+            return c
         }
     }
 }
