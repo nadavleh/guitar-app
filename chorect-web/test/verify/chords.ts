@@ -1,8 +1,8 @@
 // Area "chords" of the web parity checks (split out of the old monolithic verify.ts).
 // Run alone: npm run verify -- chords
 
-import { parseChord, parseChordFull, inversionOf, isInversion, effectiveQuality, impliesTone, ChordShapeGenerator, cagedShapesFor, VoicingStyle, notesFrom, parsePitchClass, midiPitchClass, QUALITIES, inversionMidis, inversionIsSymmetric, inversionGuessCorrect, randomN2c, n2cAnswerLabel, movementCost, pickMinMovement, CHORD_DECOMPOSITIONS, decompositionFor, upperRootInterval } from "../../src/theory";
-import { standard } from "../../src/theory/tunings";
+import { parseChord, parseChordFull, inversionOf, isInversion, effectiveQuality, impliesTone, ChordShapeGenerator, cagedShapesFor, VoicingStyle, notesFrom, parsePitchClass, midiPitchClass, QUALITIES, inversionMidis, inversionIsSymmetric, inversionGuessCorrect, randomN2c, n2cAnswerLabel, movementCost, pickMinMovement, bestPath, pathCost, OPEN_STRING_COST, ChordShape, interiorMutes, fingersNeeded, CHORD_DECOMPOSITIONS, decompositionFor, upperRootInterval } from "../../src/theory";
+import { standard, cavaqDgbe } from "../../src/theory/tunings";
 import { check } from "./harness";
 
 export function run(): void {
@@ -49,6 +49,68 @@ export function run(): void {
   const chosenCost = movementCost(prev, cShapes[idx]);
   const isMin = cShapes.every((sh) => chosenCost <= movementCost(prev, sh));
   check("pickMinMovement returns the lowest-cost voicing", isMin && idx >= 0 && idx < cShapes.length);
+
+  // --- F1: whole-progression voice leading (mirror of Kotlin VoiceLeadingPathTest) ---
+  const mk = (...f: (number | null)[]): ChordShape => new ChordShape({
+    chordName: "X", root: 0, quality: QUALITIES.get("")!, frets: [...f, ...new Array<null>(6 - f.length).fill(null)], tuning: standard,
+  });
+  check("open string costs a fixed small amount", movementCost(mk(0), mk(9)) === OPEN_STRING_COST && movementCost(mk(3), mk(7)) === 4);
+  const trap = [[mk(5)], [mk(6), mk(3)], [mk(1), mk(16)]];
+  const trapPick = bestPath(trap);
+  check("bestPath avoids the greedy trap", trapPick[1] === 1 && trapPick[2] === 0);
+  const loopC = [[mk(5)], [mk(9)], [mk(10), mk(7)]];
+  check("bestPath open path vs loop wrap-around", bestPath(loopC)[2] === 0 && bestPath(loopC, true)[2] === 1);
+  const rep = [[mk(3), mk(8)], [mk(6)], [mk(8), mk(3)]];
+  check("a repeated chord keeps its grip within the slack", bestPath(rep, false, 0, ["C", "Y", "C"])[2] === 1);
+  const rep2 = [[mk(3), mk(8)], [mk(12)], [mk(3), mk(11)]];
+  check("a repeated chord switches grip beyond the slack", bestPath(rep2, false, 0, ["C", "Z", "C"])[2] === 1);
+  check("empty bars carry movement", JSON.stringify(bestPath([[mk(5)], [], [mk(12), mk(6)]])) === "[0,null,1]");
+  let vlOk = true;
+  for (const prog of [["C", "Am", "F", "G"], ["Dm7", "G7", "Cmaj7", "A7"], ["F#m7b5", "B7", "Em", "C", "D", "G"]]) {
+    const cands = prog.map((s) => { const p = parseChord(s)!; return new ChordShapeGenerator().shapesFor(p[0], p[1], standard, 14); });
+    for (let first = 0; first < cands[0].length; first++) {
+      const greedyPath: ChordShape[] = [cands[0][first]];
+      for (let i = 1; i < cands.length; i++) greedyPath.push(cands[i][pickMinMovement(greedyPath[i - 1], cands[i])]);
+      for (const loop of [false, true]) {
+        const v = bestPath(cands, loop, first).map((k, i) => cands[i][k!]);
+        if (pathCost(v, loop) > pathCost(greedyPath, loop) || v[0] !== cands[0][first]) vlOk = false;
+      }
+    }
+  }
+  check("bestPath total cost <= greedy (open and looped)", vlOk);
+
+  // --- F2: brute-force generator (DFS) — parity pins taken from the Kotlin generator ---
+  const bf = (sym: string, t: typeof standard, style: VoicingStyle): string[] => {
+    const r = new ChordShapeGenerator(4, true, 3, style).shapesFor(0, QUALITIES.get(sym)!, t, 14, [0, 12]);
+    return [String(r.length), ...r.slice(0, 3).map((s) => s.frets.map((f) => (f === null ? "x" : f)).join(","))];
+  };
+  check("brute-force C (guitar) matches Kotlin",
+    bf("", standard, VoicingStyle.Standard).join("|") === "142|x,3,2,0,1,0|x,3,2,0,1,3|x,3,x,0,1,0");
+  check("brute-force C (guitar, shell) matches Kotlin", bf("", standard, VoicingStyle.Shell)[0] === "181");
+  check("brute-force Cm7 (guitar) matches Kotlin",
+    bf("m7", standard, VoicingStyle.Standard).join("|") === "183|x,3,1,3,1,3|x,3,1,3,x,3|x,3,1,3,1,x");
+  check("brute-force C13 (guitar) matches Kotlin",
+    bf("13", standard, VoicingStyle.Standard).join("|") === "57|x,3,2,2,3,6|8,5,7,5,5,6|8,5,8,5,5,5");
+  check("brute-force C6add9 (guitar) matches Kotlin", bf("6add9", standard, VoicingStyle.Standard)[0] === "193");
+  check("brute-force Cm7 (cavaquinho) matches Kotlin",
+    bf("m7", cavaqDgbe, VoicingStyle.Standard).join("|") === "5|8,8,8,8|1,3,1,3|5,5,4,6");
+  check("brute-force C9 (cavaquinho) matches Kotlin",
+    bf("9", cavaqDgbe, VoicingStyle.Standard).join("|") === "5|0,3,1,0|10,9,11,10|8,7,5,8");
+  const aWin = new ChordShapeGenerator().shapesFor(9, QUALITIES.get("")!, standard, 14, [5, 8]);
+  check("a window exactly maxFretSpan wide yields shapes", aWin.some((s) => s.frets.join(",") === "5,7,7,6,5,5"));
+  check("interiorMutes / fingersNeeded",
+    interiorMutes([3, null, null, 2, 1, 0]) === 2 && interiorMutes([null, null, 2, 2, 2, null]) === 0 &&
+    fingersNeeded([null, 3, 2, 0, 1, 0]) === 3 && fingersNeeded([1, 2, 3, 4, 5, null]) === 5 &&
+    fingersNeeded([3, 5, 5, 4, 3, 3]) === 4);
+
+  // --- F3: "6/9" is a quality, not a slash chord ---
+  check("C6/9, C69 parse as C 6add9 with no bass", ["C6/9", "C69"].every((s) => {
+    const p = parseChordFull(s);
+    return p !== null && p.root === 0 && p.quality.symbol === "6add9" && p.bass === null;
+  }));
+  const f69a = parseChordFull("F6/9/A");
+  check("F6/9/A keeps the bass", f69a !== null && f69a.root === 5 && f69a.quality.symbol === "6add9" && f69a.bass === 9);
+  check("C/9 and D/F# unchanged", parseChordFull("C/9") === null && parseChordFull("D/F#")!.bass === 6);
 
   // --- Chord decomposition (#5): shell + a valid 3-note upper triad ---
   let decOk = CHORD_DECOMPOSITIONS.length > 0;

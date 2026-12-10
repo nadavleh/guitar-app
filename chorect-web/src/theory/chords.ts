@@ -85,6 +85,9 @@ const ALIASES: ReadonlyMap<string, string> = new Map([
   ["minmaj7", "mMaj7"],
   ["sus", "sus4"],
   ["7sus", "7sus4"],
+  // "6/9" is a QUALITY written with a slash, not a slash chord (C6/9 = C6add9).
+  ["6/9", "6add9"],
+  ["69", "6add9"],
   ["4add9", "sus4"],
   ["M", ""],
   ["+", "aug"],
@@ -194,18 +197,35 @@ export function parseChordFull(symbol: string): ParsedChord | null {
   let bass: PitchClass | null = null;
   const slash = trimmed.indexOf("/");
   if (slash > 0) {
-    // A slash with an unreadable bass makes the whole symbol invalid rather than
-    // silently degrading to the base chord — that would hide bad data.
-    try {
-      bass = parsePitchClass(trimmed.substring(slash + 1));
-    } catch {
-      return null;
+    const afterFirst = parseBass(trimmed.substring(slash + 1));
+    if (afterFirst !== null) {
+      bass = afterFirst;
+      core = trimmed.substring(0, slash).trim();
+    } else {
+      // The text after the slash is not a note, so the slash belongs to the QUALITY
+      // ("C6/9"). Try the whole string, then "C6/9/E" (last slash = bass). Mirror of Kotlin.
+      const whole = parseCore(trimmed);
+      if (whole !== null) return { root: whole[0], quality: whole[1], bass: null };
+      const last = trimmed.lastIndexOf("/");
+      // A slash with an unreadable bass makes the whole symbol invalid rather than
+      // silently degrading to the base chord — that would hide bad data.
+      if (last === slash) return null;
+      bass = parseBass(trimmed.substring(last + 1));
+      if (bass === null) return null;
+      core = trimmed.substring(0, last).trim();
     }
-    core = trimmed.substring(0, slash).trim();
   }
   const base = parseCore(core);
   if (base === null) return null;
   return { root: base[0], quality: base[1], bass };
+}
+
+function parseBass(text: string): PitchClass | null {
+  try {
+    return parsePitchClass(text);
+  } catch {
+    return null;
+  }
 }
 
 function parseCore(text: string): [PitchClass, ChordQuality] | null {
@@ -812,33 +832,76 @@ export class ChordShapeGenerator {
     const results: ChordShape[] = [];
     const chordName = `${spellPc(root)}${quality.symbol}`;
 
-    const maxAnchor = Math.max(lastFret - this.maxFretSpan, 0);
+    // Pitch-class sets as 12-bit masks: the DFS tracks the played set in a number.
+    const maskOf = (pcs: Iterable<PitchClass>): number => {
+      let m = 0;
+      for (const pc of pcs) m |= 1 << pc;
+      return m;
+    };
+    const chordMask = maskOf(chordPcs);
+    const essentialMask = maskOf(essentialPcs);
+    const needMask = this.style === VoicingStyle.Standard && this.requireAllChordTones
+      ? maskOf((chordPcs.size >= 4 && chordPcs.has(fifthPc)) ? [...chordPcs].filter((pc) => pc !== fifthPc) : chordPcs)
+      : 0;
+    const requiredMask = needMask | essentialMask;
+    const n = stringCount(tuning);
+    const minStrings = this.style === VoicingStyle.Shell ? 2 : this.minStringsPlayed;
+    const hardCap = n === 4 ? 4 : 5;
+    const spanCap = Math.min(this.maxFretSpan, hardCap);
+    const openMidi: number[] = [];
+    for (let s = 0; s < n; s++) openMidi.push(tuning.openStrings[s].midi);
+
+    // The last anchor is never below the first one, so a window exactly maxFretSpan wide
+    // (5..8) still yields shapes (review F2). Mirror of Kotlin.
     const anchorStart = firstFret === 0 ? 0 : firstFret;
+    const maxAnchor = Math.max(lastFret - this.maxFretSpan, anchorStart);
     for (let anchor = anchorStart; anchor <= maxAnchor; anchor++) {
       const windowLo = Math.max(anchor, 1, firstFret);
       const windowHi = Math.min(anchor + this.maxFretSpan, lastFret);
 
+      // Per-string candidates: null (muted) first, the open string when it is a chord tone,
+      // then every chord-tone fret in the window.
       const candidates: (number | null)[][] = [];
-      for (let s = 0; s < stringCount(tuning); s++) {
+      for (let s = 0; s < n; s++) {
         const perString: (number | null)[] = [null];
-        if (firstFret === 0) {
-          const openPc = midiPitchClass(tuning.openStrings[s].midi);
-          if (chordPcs.has(openPc)) perString.push(0);
-        }
+        if (firstFret === 0 && ((chordMask >> (openMidi[s] % 12)) & 1) !== 0) perString.push(0);
         for (let f = windowLo; f <= windowHi; f++) {
-          const pc = midiPitchClass(noteAt(tuning, fp(s, f)).midi);
-          if (chordPcs.has(pc)) perString.push(f);
+          if (((chordMask >> ((openMidi[s] + f) % 12)) & 1) !== 0) perString.push(f);
         }
         candidates.push(perString);
       }
 
-      this.enumerate(candidates, (shapeFrets) => {
-        if (!this.isValid(shapeFrets, chordPcs, essentialPcs, tuning, root)) return;
-        const key = shapeFrets.map((f) => (f === null ? "x" : f)).join(",");
-        if (seen.has(key)) return;
-        seen.add(key);
-        results.push(new ChordShape({ chordName, root, quality, frets: shapeFrets.slice(), tuning }));
-      });
+      // Depth-first over strings in the old odometer's lexicographic order (so results and
+      // the ranking are identical), pruning as soon as a monotone rule fails: fretted span,
+      // open string with a fret above 3, adjacent unison, too few strings left.
+      const cur: (number | null)[] = new Array<number | null>(n).fill(null);
+      const dfs = (s: number, played: number, lo: number, hi: number, hasOpen: boolean, mask: number, prevMidi: number): void => {
+        if (played + (n - s) < minStrings) return;
+        if (s === n) {
+          if ((mask & requiredMask) !== requiredMask) return;
+          if (interiorMutes(cur) > 1) return;
+          if (fingersNeeded(cur) > 4) return;
+          const key = cur.map((f) => (f === null ? "x" : f)).join(",");
+          if (seen.has(key)) return;
+          seen.add(key);
+          results.push(new ChordShape({ chordName, root, quality, frets: cur.slice(), tuning }));
+          return;
+        }
+        for (const f of candidates[s]) {
+          cur[s] = f;
+          if (f === null) { dfs(s + 1, played, lo, hi, hasOpen, mask, -1); continue; }
+          const midi = openMidi[s] + f;
+          if (midi === prevMidi) continue;
+          const nOpen = hasOpen || f === 0;
+          const nLo = f > 0 ? Math.min(lo, f) : lo;
+          const nHi = f > 0 ? Math.max(hi, f) : hi;
+          if (nOpen && nHi > 3) continue;
+          if (nHi >= nLo && nHi - nLo > spanCap) continue;
+          dfs(s + 1, played + 1, nLo, nHi, nOpen, mask | (1 << (midi % 12)), midi);
+        }
+        cur[s] = null;
+      };
+      dfs(0, 0, Number.MAX_SAFE_INTEGER, Number.MIN_SAFE_INTEGER, false, 0, -1);
     }
 
     const ranked = results.sort((a, b) => {
@@ -868,84 +931,35 @@ export class ChordShapeGenerator {
     return uniq.slice(0, 5);
   }
 
-  private isValid(shapeFrets: (number | null)[], chordPcs: Set<PitchClass>, essentialPcs: Set<PitchClass>, tuning: Tuning, root: PitchClass): boolean {
-    let played = 0;
-    let minFretted = Number.MAX_SAFE_INTEGER;
-    let maxFretted = Number.MIN_SAFE_INTEGER;
-    let hasOpen = false;
-    const playedPcs = new Set<PitchClass>();
-    const midis: (number | null)[] = new Array(shapeFrets.length).fill(null);
-    for (let i = 0; i < shapeFrets.length; i++) {
-      const f = shapeFrets[i];
-      if (f === null) continue;
-      played++;
-      if (f === 0) hasOpen = true;
-      if (f > 0) {
-        if (f < minFretted) minFretted = f;
-        if (f > maxFretted) maxFretted = f;
-      }
-      const m = noteAt(tuning, fp(i, f)).midi;
-      midis[i] = m;
-      playedPcs.add(midiPitchClass(m));
-    }
-    const minStrings = this.style === VoicingStyle.Shell ? 2 : this.minStringsPlayed;
-    if (played < minStrings) return false;
-    // Don't double the SAME note (unison) on two physically adjacent strings.
-    for (let i = 0; i < shapeFrets.length - 1; i++) {
-      if (midis[i] !== null && midis[i + 1] !== null && midis[i] === midis[i + 1]) return false;
-    }
-    // An open string only makes sense in first position: a shape may NOT combine an
-    // open string (fret 0) with any note fretted above the 3rd fret.
-    if (hasOpen && maxFretted !== Number.MIN_SAFE_INTEGER && maxFretted > 3) return false;
-    if (minFretted !== Number.MAX_SAFE_INTEGER) {
-      const span = maxFretted - minFretted;
-      // Cap the fretted span at maxFretSpan; hard cap 5 (guitar) / 4 (cavaquinho, 4-string).
-      const hardCap = stringCount(tuning) === 4 ? 4 : 5;
-      if (span > this.maxFretSpan || span > hardCap) return false;
-    }
-    // All-chord-tones (Standard). Tonic mandatory; the PERFECT 5th is optional whenever
-    // the chord has 4+ tones and contains one — lets 7ths/6ths/extensions form compact
-    // closed voicings (many drop the 5th) instead of wide grips. Triads keep all three;
-    // diminished / m7b5 keep their flatted 5th (a defining tone).
-    if (this.style === VoicingStyle.Standard && this.requireAllChordTones) {
-      const fifth = (((root + 7) % 12) as PitchClass);
-      const need = (chordPcs.size >= 4 && chordPcs.has(fifth))
-        ? new Set([...chordPcs].filter((pc) => pc !== fifth))
-        : chordPcs;
-      if (!containsAll(playedPcs, need)) return false;
-    }
-    if (!containsAll(playedPcs, essentialPcs)) return false;
-    return true;
-  }
-
-  private enumerate(candidates: (number | null)[][], action: (shape: (number | null)[]) => void): void {
-    const n = candidates.length;
-    const indices = new Array<number>(n).fill(0);
-    const current = new Array<number | null>(n).fill(null);
-    for (;;) {
-      for (let i = 0; i < n; i++) current[i] = candidates[i][indices[i]];
-      action(current);
-      let i = n - 1;
-      while (i >= 0) {
-        indices[i]++;
-        if (indices[i] < candidates[i].length) break;
-        indices[i] = 0;
-        i--;
-      }
-      if (i < 0) break;
-    }
-  }
 }
 
-function containsAll(set: Set<number>, subset: Set<number>): boolean {
-  for (const v of subset) if (!set.has(v)) return false;
-  return true;
+/** Muted strings with a played string on BOTH sides (x in the middle of a grip). Mirror of Kotlin. */
+export function interiorMutes(frets: ReadonlyArray<number | null>): number {
+  let first = -1;
+  let last = -1;
+  frets.forEach((f, i) => { if (f !== null) { if (first < 0) first = i; last = i; } });
+  if (first < 0) return 0;
+  let c = 0;
+  for (let i = first + 1; i < last; i++) if (frets[i] === null) c++;
+  return c;
 }
 
 // ---------- Fingering ----------
 
 export function suggestFingering(shape: ChordShape): (number | null)[] {
-  const frets = shape.frets;
+  return suggestFingeringFrets(shape.frets);
+}
+
+/** How many fingers the suggested fingering uses: the finger-1 strings (a barre or partial
+ *  barre at the lowest fret) count once, every other fretted note once. Mirror of Kotlin
+ *  Fingering.fingersNeeded; the brute-force generator rejects grips needing more than 4. */
+export function fingersNeeded(frets: ReadonlyArray<number | null>): number {
+  const f = suggestFingeringFrets(frets);
+  const ones = f.filter((x) => x === 1).length;
+  return f.filter((x) => x !== null && x !== 1).length + (ones > 0 ? 1 : 0);
+}
+
+export function suggestFingeringFrets(frets: ReadonlyArray<number | null>): (number | null)[] {
   const nonZero: [number, number][] = [];
   frets.forEach((f, i) => {
     if (f !== null && f > 0) nonZero.push([i, f]);

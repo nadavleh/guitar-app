@@ -10,8 +10,18 @@ package app.guitar.theory
  */
 object Fingering {
 
-    fun suggest(shape: ChordShape): List<Int?> {
-        val frets = shape.frets
+    fun suggest(shape: ChordShape): List<Int?> = suggestFrets(shape.frets)
+
+    /** How many fingers the [suggest]ed fingering uses: the strings on finger 1 (a barre
+     *  or a partial barre at the lowest fret) count once, every other fretted note once.
+     *  The brute-force generator rejects grips that need more than 4. */
+    fun fingersNeeded(frets: List<Int?>): Int {
+        val f = suggestFrets(frets)
+        val ones = f.count { it == 1 }
+        return f.count { it != null && it != 1 } + (if (ones > 0) 1 else 0)
+    }
+
+    fun suggestFrets(frets: List<Int?>): List<Int?> {
         val nonZero = frets.mapIndexedNotNull { i, f -> if (f != null && f > 0) i to f else null }
         if (nonZero.isEmpty()) return List(frets.size) { null }
         val anchor = nonZero.minOf { it.second }

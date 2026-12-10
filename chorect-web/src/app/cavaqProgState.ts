@@ -3,7 +3,7 @@
 // quadradinho I VI7 ii V7) in a chosen key on a bar loop, and exposes voice-led
 // chord shapes across the neck: the FIRST chord's voicing is picked by
 // positionIndex (a neck-region scroller), every later chord is the least-motion
-// voicing from the previous one (pickMinMovement) — so scrolling the position
+// voicing path over the whole loop (bestPath) — so scrolling the position
 // moves the whole sequence up/down the neck coherently.
 //
 // Coroutine + delay() become an async loop guarded by a per-run token, matching
@@ -12,7 +12,7 @@
 import {
   Tuning, PitchClass, ChordShape, ChordShapeGenerator, ChordQuality,
   ResolvedChord, resolveNamed, parseChord, spellPc, stringCount, cavaquinhoVoicingPool,
-  CavaqSequence, CAVAQ_SEQUENCES, cavaqSequenceById, pickMinMovement, movementCost,
+  CavaqSequence, CAVAQ_SEQUENCES, cavaqSequenceById, bestPath,
   CavaqForm, cavaqFormsFor, cavaqDropOpenStringCopies, QUALITIES, pcOf,
 } from "../theory";
 import { WebAudioEngine, Timbre } from "../audio";
@@ -29,10 +29,6 @@ export interface CavaqProgDeps {
   timbreProvider: () => Timbre;
   onChange: () => void;
 }
-
-/** How much more movement (movementCost units) a repeated chord's earlier grip may cost
- *  than the smoothest grip and still be reused. Mirror of Kotlin REPEAT_GRIP_SLACK. */
-const REPEAT_GRIP_SLACK = 2;
 
 export class CavaqProgState {
   sequenceId = CAVAQ_SEQUENCES[0].id;
@@ -106,42 +102,24 @@ export class CavaqProgState {
   }
 
   /** Voice-led shapes for the whole sequence, from the chosen positionIndex. Entries
-   *  are null for any (rare) chord with no playable cavaquinho voicing. */
+   *  are null for any (rare) chord with no playable cavaquinho voicing. The whole loop is
+   *  solved at once (bestPath, Viterbi): bar 0 is the chosen position, the wrap-around
+   *  back to it is charged, and a chord that comes back keeps its first grip unless voice
+   *  leading clearly wants another. Mirror of Kotlin. */
   shapes(): (ChordShape | null)[] {
     const tuning = this.deps.tuningProvider();
     const starts = this.firstShapes();
-    let prev: ChordShape | null = null;
-    // A chord that comes back (the first and last C, a second Dm) keeps the grip it had
-    // the first time — no needless shape change between repeats. Mirror of Kotlin.
-    const firstGrip = new Map<string, ChordShape>();
-    return this.resolved.map((rc, i) => {
+    const cands: ChordShape[][] = this.resolved.map((rc, i) => {
       const parsed = parseChord(rc.symbol);
-      if (!parsed) return null;
-      const [root, q] = parsed;
-      let chosen: ChordShape | null;
-      // …unless real voice leading wants another grip: reuse only while the old grip moves
-      // at most REPEAT_GRIP_SLACK more than the smoothest candidate would.
-      let again = firstGrip.get(rc.symbol);
-      if (again && prev) {
-        const shs = this.voicings(root, q, tuning);
-        if (shs.length) {
-          const best = movementCost(prev, shs[pickMinMovement(prev, shs)]);
-          if (movementCost(prev, again) > best + REPEAT_GRIP_SLACK) again = undefined;
-        }
-      }
-      if (again) {
-        chosen = again;
-      } else if (i === 0) {
-        chosen = starts.length === 0 ? null : starts[Math.min(Math.max(this.positionIndex, 0), starts.length - 1)];
-      } else {
-        const shs = this.voicings(root, q, tuning);
-        if (shs.length === 0) chosen = null;
-        else if (prev === null) chosen = shs.slice().sort((a, b) => this.minFret(a) - this.minFret(b))[0];
-        else chosen = shs[pickMinMovement(prev, shs)];
-      }
-      if (chosen !== null) { prev = chosen; if (!firstGrip.has(rc.symbol)) firstGrip.set(rc.symbol, chosen); }
-      return chosen;
+      if (!parsed) return [];
+      // Bar 0 is the user's chosen position; a later bar uses the full pool.
+      return i === 0 ? starts : this.voicings(parsed[0], parsed[1], tuning);
     });
+    const fixed = starts.length > 0 && cands.length > 0 && cands[0].length > 0
+      ? Math.min(Math.max(this.positionIndex, 0), starts.length - 1)
+      : null;
+    const pick = bestPath(cands, true, fixed, this.resolved.map((rc) => rc.symbol));
+    return pick.map((k, i) => (k === null ? null : cands[i][k]));
   }
 
   /** Scroll to the previous/next sequence in the list (wraps around). */
