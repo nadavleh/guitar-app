@@ -1226,16 +1226,18 @@ export class SambaLooperUI {
       b.addEventListener("click", () => { haptic("Tick"); onTap(); });
       return b;
     };
-    const row = el("div", { class: "drum-palette drum-tool-row", role: "toolbar", "aria-label": "Cell tool" });
+    // Tools get their own full-width row so all four always fit; the selected track's
+    // voices and track chips scroll beneath it (mirror of Android ToolRow).
+    const stack = el("div", { class: "drum-tool-stack" });
     // Draw | Accent | Dynamics | Erase: pick 1 of 4 = the segmented control (GUI_DESIGN.md §4).
-    const radio = segmented<DrumTool>(TOOLS.map((t) => ({ value: t.tool, label: t.label })), s.tool, (v) => s.setTool(v), false);
-    radio.style.flex = "0 0 auto";
+    const radio = segmented<DrumTool>(TOOLS.map((t) => ({ value: t.tool, label: t.label })), s.tool, (v) => s.setTool(v), true);
     radio.setAttribute("role", "radiogroup");
     radio.setAttribute("aria-label", "Cell tool");
-    row.appendChild(radio);
-    if (!inst) return row;
+    stack.appendChild(radio);
+    if (!inst) return stack;
 
-    row.appendChild(el("span", { class: "tool-sep" }));
+    const row = el("div", { class: "drum-palette drum-tool-row", role: "toolbar", "aria-label": "Track voices" });
+    stack.appendChild(row);
     row.appendChild(el("span", { class: "pal-name" }, [inst.displayName]));
     const drawing = s.tool === "draw";
     const chips = el("div", { class: "pal-chips" });
@@ -1272,7 +1274,7 @@ export class SambaLooperUI {
     chips.appendChild(savePhrase);
     chips.appendChild(close);
     row.appendChild(chips);
-    return row;
+    return stack;
   }
 
   /** Voice popup: overall instrument volume, per-voice volume (tap the label

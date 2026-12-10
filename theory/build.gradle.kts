@@ -115,3 +115,11 @@ val guardLegacySourceDirs by tasks.registering {
     }
 }
 tasks.matching { it.name == "compileKotlinJvm" || it.name == "jvmTest" }.configureEach { dependsOn(guardLegacySourceDirs) }
+
+// The lint tests in jvmTest (ComponentLintTest, AppBarLintTest, InitOrderLintTest, ...) read
+// app/ and chorect-web/ sources; declare them as inputs so an edit there re-runs the tests
+// instead of hitting Gradle's up-to-date cache (found 2026-12-10).
+tasks.matching { it.name == "jvmTest" }.configureEach {
+    inputs.dir(rootProject.file("app/src/main/kotlin")).withPropertyName("appSources")
+    inputs.dir(rootProject.file("chorect-web/src")).withPropertyName("webSources")
+}

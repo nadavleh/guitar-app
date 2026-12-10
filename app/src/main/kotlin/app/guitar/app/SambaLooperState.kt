@@ -46,7 +46,7 @@ import kotlin.math.roundToInt
 class SambaLooperState(
     private val audio: AudioEngine,
     private val scope: CoroutineScope,
-    private val repo: TuningRepository,
+    private val repo: SettingsRepository,
     /** Loads a bundled one-shot sample for (instrument, voice), or null to fall
      *  back to the built-in synth. Injected so the pure state stays Context-free. */
     private val sampleLoader: (PercussionInstrument, Int) -> FloatArray? = { _, _ -> null },

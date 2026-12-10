@@ -27,7 +27,7 @@ File names are not 1:1. Several Kotlin files collapse into one TS file (`chords.
 | `PitchClass.kt`, `Interval.kt`, `Note.kt`, `NoteSpeller.kt`, `Accidental.kt`, `Fretboard.kt`, `Tuning.kt`, `Instrument.kt` | `core.ts` | Value types: pitch class, interval, MIDI note, spelling, fret positions, tuning, instrument (fret-span policy). |
 | `Tunings.kt` | `tunings.ts` | Preset and default tunings per instrument (guitar, cavaquinho DGBe / DGBD). |
 | `TuningCodec.kt` | — | Text codec for persisting a custom tuning in DataStore. Web persists tunings as JSON in `appState.ts`, so it needs no codec. |
-| `UserDataBundle.kt` | `userData.ts` | Settings → Data export/import file (`chorect-user-data` v1, review E7): one JSON of all user data, the same bytes on both platforms (shared fixture `tools/fixtures/user-data-v1.json`), plus its summary and score/miss merges. `MiniJson` (Kotlin only) is its reader/writer. Storage mapping: `TuningRepository.exportUserData/importUserData` ↔ `AppState.exportUserData/importUserData` (web). |
+| `UserDataBundle.kt` | `userData.ts` | Settings → Data export/import file (`chorect-user-data` v1, review E7): one JSON of all user data, the same bytes on both platforms (shared fixture `tools/fixtures/user-data-v1.json`), plus its summary and score/miss merges. `MiniJson` (Kotlin only) is its reader/writer. Storage mapping: `SettingsRepository.exportUserData/importUserData` ↔ `AppState.exportUserData/importUserData` (web). |
 | `ChordQuality.kt`, `ChordLibrary.kt`, `ChordShape.kt`, `CagedShapes.kt`, `CavaquinhoShapes.kt`, `JazzShellVoicings.kt`, `Voicing.kt`, `ChordShapeGenerator.kt`, `Fingering.kt` | `chords.ts` | Chord qualities and formulas, the chord library, shapes (CAGED templates, cavaquinho voicings, jazz shells, drop voicings), the shape generator and suggested fingering. |
 | `VoiceLeading.kt` | `voiceLeading.ts` | Picks the next voicing that minimises finger movement from the previous one. |
 | `Inversions.kt` | `inversions.ts` | Inversion voicings for the ear-training Inversions trainer. |
@@ -116,7 +116,7 @@ Android: Jetpack Compose. Web: hand-rolled DOM, no framework.
 | `Screens.kt` | `ui.ts`, `loopUI.ts` | Fretboard tool sheet (Chord / Scale / Strum), Settings sheet, Loop screen. Loop screen → `loopUI.ts`; the rest → `ui.ts`. |
 | `AppState.kt` | `appState.ts`, `loopState.ts` | Root app state: instrument, tuning, sound, EQ/reverb, play/pick modes, sheets, saved session. Loop transport section → `loopState.ts`. |
 | `Loop.kt` | `loopState.ts` | Loop model: `LoopSlot`, `StrumPattern`, default progression. |
-| `TuningRepository.kt` | `appState.ts` (persistence section) | Persistence (DataStore): settings, challenge results/high scores. Despite its name it stores every setting (see backend review G5). Web uses `localStorage`. |
+| `SettingsRepository.kt` | `appState.ts` (persistence section) | Persistence (DataStore): settings, challenge results/high scores. Every app setting (renamed from TuningRepository, backend review G5; the DataStore file is still `guitar_prefs`). Web uses `localStorage`. |
 | `Session.kt` | `session.ts` | Saved session: last screen + each screen's `SessionPart`. |
 | `Common.kt` | `marks.ts`, `dom.ts` | Overlay → fretboard marks; shared small widgets (string-mute chips etc.). |
 | `FretboardView.kt` | `fretboardCanvas.ts` | Fretboard renderer (Compose Canvas / HTML canvas). |
@@ -173,113 +173,113 @@ The twins mostly carry the same markers in the same order, but not always the sa
 
 **Kotlin**
 
-`app/src/main/kotlin/app/guitar/app/EarTrainingScreen.kt` — 3850 lines
+`app/src/main/kotlin/app/guitar/app/EarTrainingScreen.kt` — 3840 lines
 
 | Lines | Section |
 |---|---|
-| 1–640 | _(preamble: imports, top-level declarations)_ |
-| 641–1124 | Progression view |
-| 1126–1220 | Note2Chord view |
-| 1222–1368 | Chord Flavor view (#5) |
-| 1370–1568 | Per-tab Challenge views (#3) |
-| 1570–2298 | Progression Challenge view |
-| 2300–2473 | #2  Advanced (non-diatonic) progressions |
-| 2475–2613 | #3  Inversions trainer |
-| 2615–2763 | #4  Augmented vs Diminished trainer |
-| 2765–3103 | #6  Interval identification (ascending / descending) |
-| 3105–3206 | Drill — repeat progressions the user misses most, with voicing control |
-| 3208–3281 | Stats — per-kind challenge history (recorded on every completed challenge) |
-| 3283–3850 | Progression library — the pools the trainer draws from (major / minor / advance… |
+| 1–627 | _(preamble: imports, top-level declarations)_ |
+| 628–1102 | Progression view |
+| 1104–1198 | Note2Chord view |
+| 1200–1343 | Chord Flavor view (#5) |
+| 1345–1545 | Per-tab Challenge views (#3) |
+| 1547–2286 | Progression Challenge view |
+| 2288–2461 | #2  Advanced (non-diatonic) progressions |
+| 2463–2599 | #3  Inversions trainer |
+| 2601–2747 | #4  Augmented vs Diminished trainer |
+| 2749–3093 | #6  Interval identification (ascending / descending) |
+| 3095–3196 | Drill — repeat progressions the user misses most, with voicing control |
+| 3198–3271 | Stats — per-kind challenge history (recorded on every completed challenge) |
+| 3273–3840 | Progression library — the pools the trainer draws from (major / minor / advance… |
 
-`app/src/main/kotlin/app/guitar/app/EarWorkoutView.kt` — 313 lines
+`app/src/main/kotlin/app/guitar/app/EarWorkoutView.kt` — 316 lines
 
 _(no section markers)_
 
 **Web**
 
-`chorect-web/src/app/earTrainingUI.ts` — 2630 lines
+`chorect-web/src/app/earTrainingUI.ts` — 2662 lines
 
 | Lines | Section |
 |---|---|
-| 1–162 | _(preamble: imports, top-level declarations)_ |
-| 163–262 | Signal restructure (T9): sub-mode chips, generator summary/sheet, |
-| 264–971 | Car mode (hands-free progression drill) |
-| 335–362 | ↳ top bar |
-| 364–407 | ↳ the slots |
-| 409–414 | ↳ round dots |
-| 416–462 | ↳ the thumb-sized actions |
-| 973–1099 | shared widgets |
-| 1101–1312 | Progression (practice) |
-| 1254–1264 | ↳ Reveal cards first: Key & Mode hint, then the 4 bars |
-| 1266–1292 | ↳ Action strip directly under the cards |
-| 1314–1643 | Progression Challenge |
-| 1351–1357 | ↳ Thin progress bar (GUI review §3.2): "Q 3/10 · 2 right" lives in the app-bar ch… |
-| 1359–1429 | ↳ Compact core (v2.63, tightened v2.64): everything touched on every |
-| 1645–1743 | Advanced progressions |
-| 1745–1807 | Note2Chord |
-| 1809–1899 | Flavor |
-| 1901–1973 | Inversions |
-| 1975–2061 | Aug / Dim |
-| 2063–2255 | #6 Interval identification |
-| 2257–2300 | Drill (mistake repetition) |
-| 2302–2630 | Workout — the first-2-months real-song curriculum (EarWorkout data; spec docs/s… |
-| 2482–2492 | ↳ The twelve months, each with its four weeks |
+| 1–163 | _(preamble: imports, top-level declarations)_ |
+| 164–266 | Signal restructure (T9): sub-mode chips, generator summary/sheet, |
+| 268–980 | Car mode (hands-free progression drill) |
+| 339–366 | ↳ top bar |
+| 368–411 | ↳ the slots |
+| 413–418 | ↳ round dots |
+| 420–466 | ↳ the thumb-sized actions |
+| 982–1111 | shared widgets |
+| 1113–1324 | Progression (practice) |
+| 1266–1276 | ↳ Reveal cards first: Key & Mode hint, then the 4 bars |
+| 1278–1304 | ↳ Action strip directly under the cards |
+| 1326–1661 | Progression Challenge |
+| 1363–1369 | ↳ Thin progress bar (GUI review §3.2): "Q 3/10 · 2 right" lives in the app-bar ch… |
+| 1371–1443 | ↳ Compact core (v2.63, tightened v2.64): everything touched on every |
+| 1663–1761 | Advanced progressions |
+| 1763–1825 | Note2Chord |
+| 1827–1921 | Flavor |
+| 1923–1998 | Inversions |
+| 2000–2089 | Aug / Dim |
+| 2091–2287 | #6 Interval identification |
+| 2289–2332 | Drill (mistake repetition) |
+| 2334–2662 | Workout — the first-2-months real-song curriculum (EarWorkout data; spec docs/s… |
+| 2514–2524 | ↳ The twelve months, each with its four weeks |
 
 ### EarTrainingState.kt  ↔  earTrainingState.ts
 
 **Kotlin**
 
-`app/src/main/kotlin/app/guitar/app/EarTrainingState.kt` — 3086 lines
+`app/src/main/kotlin/app/guitar/app/EarTrainingState.kt` — 2888 lines
 
 | Lines | Section |
 |---|---|
-| 1–96 | _(preamble: imports, top-level declarations)_ |
-| 97–129 | Voicing / variety options (apply to progression playback & generation) |
-| 130–263 | Progression trainer |
-| 265–442 | ← Previous history (practice only) |
-| 444–592 | Library preview player |
-| 594–599 | Mistake Drill |
-| 601–808 | Workout tab view state |
-| 810–922 | Note2Chord trainer |
-| 924–960 | Note2Chord Challenge (scored rounds) |
-| 962–1070 | Progression Challenge ([challengeTotal]-question quiz) |
-| 1072–1132 | #8/#9: gamified per-bar answering |
-| 1134–1409 | #4/#5: question history so the user can step back and forward |
-| 1411–1516 | #6: degree-keyboard answering |
-| 1518–1724 | #5 Chord Flavor trainer |
-| 1726–1759 | Flavor Challenge (scored rounds) |
-| 1761–1814 | #2 Advanced (non-diatonic) progressions |
-| 1816–2251 | Car mode (hands-free progression drill) |
-| 2253–2401 | #3 Inversions trainer |
-| 2403–2525 | #4 Augmented vs Diminished trainer |
-| 2527–2647 | #6 Interval identification (ascending/descending) |
-| 2649–2956 | Interval REFERENCE playback (Theory tab / song-refs dialog) |
-| 2958–3073 | Saved settings (restored on launch) |
+| 1–105 | _(preamble: imports, top-level declarations)_ |
+| 106–138 | Voicing / variety options (apply to progression playback & generation) |
+| 139–302 | Progression trainer |
+| 304–497 | ← Previous history (practice only) |
+| 499–621 | Library preview player |
+| 623–628 | Mistake Drill |
+| 630–794 | Workout tab view state |
+| 796–894 | Note2Chord trainer |
+| 896–930 | Note2Chord Challenge (scored rounds) |
+| 932–1038 | Progression Challenge ([challengeTotal]-question quiz) |
+| 1040–1100 | #8/#9: gamified per-bar answering |
+| 1102–1316 | #4/#5: question history so the user can step back and forward |
+| 1318–1387 | #6: degree-keyboard answering |
+| 1389–1560 | #5 Chord Flavor trainer |
+| 1562–1595 | Flavor Challenge (scored rounds) |
+| 1597–1650 | #2 Advanced (non-diatonic) progressions |
+| 1652–2105 | Car mode (hands-free progression drill) |
+| 2107–2239 | #3 Inversions trainer |
+| 2241–2350 | #4 Augmented vs Diminished trainer |
+| 2352–2471 | #6 Interval identification (ascending/descending) |
+| 2473–2753 | Interval REFERENCE playback (Theory tab / song-refs dialog) |
+| 2755–2875 | Saved settings (restored on launch) |
 
 **Web**
 
-`chorect-web/src/app/earTrainingState.ts` — 2752 lines
+`chorect-web/src/app/earTrainingState.ts` — 2566 lines
 
 | Lines | Section |
 |---|---|
-| 1–203 | _(preamble: imports, top-level declarations)_ |
-| 204–455 | Progression trainer |
-| 457–534 | Library preview player |
-| 536–738 | Mistake Drill |
-| 740–835 | Note2Chord |
-| 837–861 | Note2Chord Challenge |
-| 863–1002 | Progression Challenge |
-| 1004–1278 | question history so the user can step back and forward |
-| 1280–1356 | degree-keyboard answering |
-| 1358–1533 | Chord Flavor |
-| 1535–1589 | Advanced progressions |
-| 1591–1994 | Car mode (hands-free progression drill) |
-| 1996–2103 | Inversions |
-| 2105–2196 | Aug vs Dim |
-| 2198–2374 | #6 Interval identification |
-| 2376–2608 | Interval REFERENCE playback (Theory tab / song-refs sheet) |
-| 2610–2634 | shared playback helpers |
-| 2636–2752 | Saved settings (restored on launch) |
+| 1–207 | _(preamble: imports, top-level declarations)_ |
+| 208–493 | Progression trainer |
+| 495–555 | Library preview player |
+| 557–710 | Mistake Drill |
+| 712–797 | Note2Chord |
+| 799–820 | Note2Chord Challenge |
+| 822–954 | Progression Challenge |
+| 956–1164 | question history so the user can step back and forward |
+| 1166–1221 | degree-keyboard answering |
+| 1223–1376 | Chord Flavor |
+| 1378–1432 | Advanced progressions |
+| 1434–1852 | Car mode (hands-free progression drill) |
+| 1854–1947 | Inversions |
+| 1949–2031 | Aug vs Dim |
+| 2033–2207 | #6 Interval identification |
+| 2209–2424 | Interval REFERENCE playback (Theory tab / song-refs sheet) |
+| 2426–2450 | shared playback helpers |
+| 2452–2566 | Saved settings (restored on launch) |
 
 ### EarWorkout.kt  ↔  earWorkout.ts
 
@@ -337,86 +337,86 @@ _(no section markers)_
 
 **Kotlin**
 
-`app/src/main/kotlin/app/guitar/app/SambaLooperScreen.kt` — 2050 lines
+`app/src/main/kotlin/app/guitar/app/SambaLooperScreen.kt` — 2118 lines
 
 | Lines | Section |
 |---|---|
-| 1–489 | _(preamble: imports, top-level declarations)_ |
-| 490–2050 | PATTERN section |
-| 508–519 | ↳ Notes: free text saved + exported with the beat; auto-shown when the |
-| 521–523 | ↳ Meter + swing line: the two most important hidden facts, one line, |
-| 525–563 | ↳ Gesture legend (hidden by default — "Gesture help" in ⋮) |
-| 565–585 | ↳ Opening section header (the opening grid renders above the loop) |
-| 587–730 | ↳ Grid |
-| 732–755 | ↳ Under the grid: + Track, Reset zoom, and the one-line tool hint |
+| 1–500 | _(preamble: imports, top-level declarations)_ |
+| 501–2118 | PATTERN section |
+| 519–530 | ↳ Notes: free text saved + exported with the beat; auto-shown when the |
+| 532–534 | ↳ Meter + swing line: the two most important hidden facts, one line, |
+| 536–574 | ↳ Gesture legend (hidden by default — "Gesture help" in ⋮) |
+| 576–596 | ↳ Opening section header (the opening grid renders above the loop) |
+| 598–741 | ↳ Grid |
+| 743–766 | ↳ Under the grid: + Track, Reset zoom, and the one-line tool hint |
 
 **Web**
 
-`chorect-web/src/app/sambaLooperUI.ts` — 1592 lines
+`chorect-web/src/app/sambaLooperUI.ts` — 1609 lines
 
 | Lines | Section |
 |---|---|
-| 1–95 | _(preamble: imports, top-level declarations)_ |
-| 96–541 | rectangle select + copy/paste of strikes (web only) |
-| 543–979 | PATTERN section |
-| 598–639 | ↳ grids: the opening (when present) sits ON TOP, separated from the |
-| 981–1592 | BLOCKS view |
+| 1–116 | _(preamble: imports, top-level declarations)_ |
+| 117–565 | rectangle select + copy/paste of strikes (web only) |
+| 567–1009 | PATTERN section |
+| 622–663 | ↳ grids: the opening (when present) sits ON TOP, separated from the |
+| 1011–1609 | BLOCKS view |
 
 ### Screens.kt + Shell.kt + MainActivity.kt  ↔  ui.ts + loopUI.ts
 
 **Kotlin**
 
-`app/src/main/kotlin/app/guitar/app/Screens.kt` — 1437 lines
+`app/src/main/kotlin/app/guitar/app/Screens.kt` — 1404 lines
 
 | Lines | Section |
 |---|---|
-| 1–92 | _(preamble: imports, top-level declarations)_ |
-| 93–143 | FRETBOARD SHEET (Chord / Scale / Strum in one) |
-| 145–225 | CHORD CONTROLS |
-| 227–297 | SCALE CONTROLS |
-| 299–328 | STRUM (PICK) CONTROLS |
-| 330–888 | SETTINGS SHEET (Sheet.Options) |
-| 890–1399 | LOOP SCREEN (full-screen, not a sheet) |
-| 1401–1437 | helpers |
+| 1–88 | _(preamble: imports, top-level declarations)_ |
+| 89–135 | FRETBOARD SHEET (Chord / Scale / Strum in one) |
+| 137–209 | CHORD CONTROLS |
+| 211–273 | SCALE CONTROLS |
+| 275–304 | STRUM (PICK) CONTROLS |
+| 306–869 | SETTINGS SHEET (Sheet.Options) |
+| 871–1366 | LOOP SCREEN (full-screen, not a sheet) |
+| 1368–1404 | helpers |
 
 `app/src/main/kotlin/app/guitar/app/Shell.kt` — 492 lines
 
 _(no section markers)_
 
-`app/src/main/kotlin/app/guitar/app/MainActivity.kt` — 790 lines
+`app/src/main/kotlin/app/guitar/app/MainActivity.kt` — 799 lines
 
 | Lines | Section |
 |---|---|
-| 1–194 | _(preamble: imports, top-level declarations)_ |
-| 195–363 | RECORD_AUDIO runtime permission |
-| 365–409 | System Back (GUI_DESIGN.md §3.3) |
-| 411–443 | Tool bottom sheets (drag up from the bottom; scrollable) |
+| 1–197 | _(preamble: imports, top-level declarations)_ |
+| 198–366 | RECORD_AUDIO runtime permission |
+| 368–412 | System Back (GUI_DESIGN.md §3.3) |
+| 414–446 | Tool bottom sheets (drag up from the bottom; scrollable) |
 
 **Web**
 
-`chorect-web/src/app/ui.ts` — 2049 lines
+`chorect-web/src/app/ui.ts` — 2067 lines
 
 | Lines | Section |
 |---|---|
-| 1–378 | _(preamble: imports, top-level declarations)_ |
-| 379–527 | ↳ Back button, URL hash, Escape (GUI_DESIGN.md §3.3) |
-| 529–542 | ↳ derived |
-| 544–594 | ↳ saved session (session.ts) |
-| 596–926 | ↳ render |
-| 928–973 | ↳ nav: 4 tabs + More, shared by the wide rail and narrow tab bar |
-| 975–1171 | ↳ fretboard view |
-| 1173–1183 | ↳ Tone sheet access |
-| 1185–1228 | ↳ More sheet |
-| 1230–1630 | ↳ control sheets |
-| 1426–1433 | ↳ ↳ Personalize (theme / accent / tabs & order moved into the collapsed |
-| 1435–1470 | ↳ ↳ Instrument (unchanged) |
-| 1472–1497 | ↳ ↳ Behavior (unchanged, minus the dark-theme switch — moved to Personalize) |
-| 1499–1513 | ↳ ↳ Instrument volume: balances the played instrument against the drum machine, |
-| 1515–1521 | ↳ ↳ Tuner (A4 reference only; ring sustain/strum spread moved to Tone sheet in T6) |
-| 1523–1526 | ↳ ↳ Data (the ONLY place recorded practice history can be deleted) |
-| 1528–1530 | ↳ ↳ Look & tabs (collapsed by default; last section on purpose) |
-| 1841–1999 | ↳ tuner screen |
-| 2001–2049 | tuner dial drawing (ported from TunerScreen.drawDial) |
+| 1–381 | _(preamble: imports, top-level declarations)_ |
+| 382–530 | ↳ Back button, URL hash, Escape (GUI_DESIGN.md §3.3) |
+| 532–545 | ↳ derived |
+| 547–597 | ↳ saved session (session.ts) |
+| 599–932 | ↳ render |
+| 934–979 | ↳ nav: 4 tabs + More, shared by the wide rail and narrow tab bar |
+| 981–1178 | ↳ fretboard view |
+| 1180–1190 | ↳ Tone sheet access |
+| 1192–1235 | ↳ More sheet |
+| 1237–1640 | ↳ control sheets |
+| 1434–1441 | ↳ ↳ Personalize (theme / accent / tabs & order moved into the collapsed |
+| 1443–1479 | ↳ ↳ Instrument (unchanged) |
+| 1481–1506 | ↳ ↳ Behavior (unchanged, minus the dark-theme switch — moved to Personalize) |
+| 1508–1522 | ↳ ↳ Instrument volume: balances the played instrument against the drum machine, |
+| 1524–1530 | ↳ ↳ Tuner (A4 reference only; ring sustain/strum spread moved to Tone sheet in T6) |
+| 1532–1535 | ↳ ↳ Data (the ONLY place recorded practice history can be deleted) |
+| 1537–1539 | ↳ ↳ Look & tabs (collapsed by default; last section on purpose) |
+| 1856–2017 | ↳ tuner screen |
+| 2019–2067 | tuner dial drawing (ported from TunerScreen.drawDial) |
 
 `chorect-web/src/app/loopUI.ts` — 291 lines
 
@@ -426,47 +426,47 @@ _(no section markers)_
 
 **Kotlin**
 
-`app/src/main/kotlin/app/guitar/app/AppState.kt` — 1276 lines
+`app/src/main/kotlin/app/guitar/app/AppState.kt` — 1293 lines
 
 | Lines | Section |
 |---|---|
-| 1–160 | _(preamble: imports, top-level declarations)_ |
-| 161–212 | Per-sound runtime EQ (Task 3) |
-| 214–229 | Per-sound reverb amount (0..1 send) |
-| 231–450 | Melodic-instrument volume (guitar / cavaquinho) |
-| 452–670 | transports (D1) |
-| 672–798 | "Build by degree" panel state |
-| 801–827 | Pick mode |
-| 829–917 | Play mode: sweep-to-strum + quick chord slots |
-| 919–960 | Sheet / display-mode interactions |
-| 962–1170 | Loop transport |
-| 1172–1197 | Saved session: last screen + every screen's choices (Session.kt) |
-| 1199–1276 | Settings → Data → Export / Import (review E7) |
+| 1–161 | _(preamble: imports, top-level declarations)_ |
+| 162–213 | Per-sound runtime EQ (Task 3) |
+| 215–230 | Per-sound reverb amount (0..1 send) |
+| 232–456 | Melodic-instrument volume (guitar / cavaquinho) |
+| 458–676 | transports (D1) |
+| 678–804 | "Build by degree" panel state |
+| 807–833 | Pick mode |
+| 835–934 | Play mode: sweep-to-strum + quick chord slots |
+| 936–977 | Sheet / display-mode interactions |
+| 979–1187 | Loop transport |
+| 1189–1214 | Saved session: last screen + every screen's choices (Session.kt) |
+| 1216–1293 | Settings → Data → Export / Import (review E7) |
 
 **Web**
 
-`chorect-web/src/app/appState.ts` — 1290 lines
+`chorect-web/src/app/appState.ts` — 1316 lines
 
 | Lines | Section |
 |---|---|
-| 1–316 | _(preamble: imports, top-level declarations)_ |
-| 317–326 | reactivity |
-| 328–353 | persistence |
-| 354–544 | transports (D3) |
-| 546–764 | Settings → Data → Export / Import (review E7) |
-| 766–920 | Saved session: last screen + every screen's choices (session.ts) |
-| 922–926 | timbre |
-| 928–1002 | instrument / tuning |
-| 1004–1061 | simple setters |
-| 1063–1107 | sound (sampled-guitar bank selection) |
-| 1109–1133 | per-sound EQ |
-| 1135–1147 | per-sound reverb |
-| 1149–1160 | position scroller |
-| 1162–1173 | sheets |
-| 1175–1188 | audio actions |
-| 1190–1220 | pick mode |
-| 1222–1280 | play mode: sweep-to-strum + quick chord slots |
-| 1282–1287 | derived |
+| 1–325 | _(preamble: imports, top-level declarations)_ |
+| 326–335 | reactivity |
+| 337–362 | persistence |
+| 363–556 | transports (D3) |
+| 558–782 | Settings → Data → Export / Import (review E7) |
+| 784–938 | Saved session: last screen + every screen's choices (session.ts) |
+| 940–944 | timbre |
+| 946–1020 | instrument / tuning |
+| 1022–1087 | simple setters |
+| 1089–1133 | sound (sampled-guitar bank selection) |
+| 1135–1159 | per-sound EQ |
+| 1161–1173 | per-sound reverb |
+| 1175–1186 | position scroller |
+| 1188–1199 | sheets |
+| 1201–1214 | audio actions |
+| 1216–1246 | pick mode |
+| 1248–1306 | play mode: sweep-to-strum + quick chord slots |
+| 1308–1313 | derived |
 
 `chorect-web/src/app/loopState.ts` — 324 lines
 

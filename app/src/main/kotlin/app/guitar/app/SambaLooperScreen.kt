@@ -252,6 +252,7 @@ fun SambaLooperScreen(state: AppState) {
                 },
                 label = { if (it) "Blocks" else "Beat" },
                 modifier = Modifier.weight(1f).height(36.dp),
+                compact = true,
             )
         }
         if (blocksMode) {
@@ -1862,7 +1863,17 @@ private fun ToolRow(
     onMixer: () -> Unit,
     onSavePhrase: () -> Unit = {},
 ) {
-    Row(
+    // Tools get their own full-width row so all four always fit; the selected track's
+    // voices and track chips scroll beneath it (they used to push Erase off screen).
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    SegmentedRow(
+        options = DrumTool.entries,
+        selected = samba.tool,
+        onSelect = { samba.changeTool(it) },
+        label = { it.name },
+        compact = true,
+    )
+    if (inst != null) Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
@@ -1873,15 +1884,7 @@ private fun ToolRow(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SegmentedRow(
-            options = DrumTool.entries,
-            selected = samba.tool,
-            onSelect = { samba.changeTool(it) },
-            label = { it.name },
-            fill = false,
-        )
         if (inst != null) {
-            Box(Modifier.width(1.dp).height(22.dp).background(MaterialTheme.colorScheme.outline))
             Text(
                 inst.displayName,
                 style = MaterialTheme.typography.labelMedium,
@@ -1904,6 +1907,7 @@ private fun ToolRow(
             PalChip("Phrase", selected = false, tool = true, icon = Icons.Rounded.Save, onTap = onSavePhrase)
             PalChip(null, selected = false, tool = true, icon = UiIcons.Close, description = "Deselect track") { samba.selectTrack(inst.id) }
         }
+    }
     }
 }
 

@@ -143,7 +143,7 @@ fun AppBar(
             // The chip hugs its text and ellipsizes when space runs out; the wrapper takes
             // the free width (unless a middle slot wants it) so the actions sit flush right.
             // Beside a middle control the chip is capped so a long name can't squeeze it.
-            Box(modifier = if (middle == null) Modifier.weight(1f) else Modifier.widthIn(max = 150.dp)) {
+            Box(modifier = if (middle == null) Modifier.weight(1f) else Modifier.widthIn(max = 96.dp)) {
                 var chipOpen by remember { mutableStateOf(false) }
                 Box(
                     modifier = Modifier
@@ -257,6 +257,9 @@ fun <T> SegmentedRow(
     label: (T) -> String,
     modifier: Modifier = Modifier,
     fill: Boolean = true,
+    /** Tight spots (app-bar middle slot, tool rows): no check icon, slimmer padding.
+     *  The act-colour fill still marks the selection. */
+    compact: Boolean = false,
 ) {
     val fx = rememberFeedback()
     SingleChoiceSegmentedButtonRow(modifier = if (fill) modifier.fillMaxWidth() else modifier) {
@@ -274,6 +277,7 @@ fun <T> SegmentedRow(
                     activeContentColor = MaterialTheme.colorScheme.onPrimary,
                     activeBorderColor = MaterialTheme.colorScheme.primary,
                 ),
+                icon = if (compact) ({}) else ({ SegmentedButtonDefaults.Icon(on) }),
                 label = { Text(label(opt), maxLines = 1) },
             )
         }

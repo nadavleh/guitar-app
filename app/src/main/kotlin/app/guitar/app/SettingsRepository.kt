@@ -44,7 +44,7 @@ data class ChallengeScore(
 val CHALLENGE_SCORE_ORDER: Comparator<ChallengeScore> =
     compareByDescending<ChallengeScore> { it.score }.thenBy { it.durationMs }
 
-class TuningRepository(private val context: Context) {
+class SettingsRepository(private val context: Context) {
     /** One flow per preference that re-emits (and re-decodes) only when ITS value
      *  changes. Any DataStore write re-emits the whole `data`, so a plain
      *  `data.map { decode(it[key]) }` re-parsed every saved beat, score and preset on

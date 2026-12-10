@@ -29,7 +29,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // Native output rate → Android grants the low-latency path instead of resampling.
     val audio = AudioTrackEngine(AudioRates.outputRate(app), AudioRates.framesPerBuffer(app))
 
-    val repo = TuningRepository(app)
+    val repo = SettingsRepository(app)
 
     /** Car-mode chord voice, started on the first thing that asks to speak (a device
      *  with no TTS engine pays nothing). TextToSpeech binds a service: closed in onCleared. */

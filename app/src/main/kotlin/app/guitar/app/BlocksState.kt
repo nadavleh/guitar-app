@@ -43,7 +43,7 @@ import java.util.concurrent.ConcurrentHashMap
 class BlocksState(
     private val audio: AudioEngine,
     private val scope: CoroutineScope,
-    private val repo: TuningRepository,
+    private val repo: SettingsRepository,
     private val sampleLoader: (PercussionInstrument, Int) -> FloatArray? = { _, _ -> null },
     /** The drum machine's master fader (SambaLooperState.masterVolume) — Blocks is
      *  the same screen, so it plays through the same output level. */
@@ -98,7 +98,6 @@ class BlocksState(
         scope.launch { repo.drumBlockLines.collect { savedBlockLines = it } }
         // Open the Blocks view on the built-in Tamborim Block by default.
         builtinBlocks.firstOrNull()?.let { block = it }
-        preload(block.tracks.map { it.instrument })
     }
 
     /** Library lookup: a user phrase with a built-in's label REPLACES it. */
@@ -134,6 +133,9 @@ class BlocksState(
      *  by the scheduler thread — hence concurrent. */
     private val cache = ConcurrentHashMap<String, FloatArray>()
     private val requested = ConcurrentHashMap.newKeySet<String>()
+    // After cache/requested: Kotlin runs initialisers in declaration order, so preloading
+    // from the first init {} hit a null set and crashed on opening Drums (InitOrderLintTest).
+    init { preload(block.tracks.map { it.instrument }) }
 
     private fun load(inst: PercussionInstrument, voice: Int): FloatArray =
         cache.getOrPut("${inst.id}:$voice") { sampleLoader(inst, voice) ?: synth.synthesize(inst, voice) }

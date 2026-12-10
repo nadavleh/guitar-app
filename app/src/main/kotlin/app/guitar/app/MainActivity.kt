@@ -90,7 +90,7 @@ class MainActivity : ComponentActivity() {
             val repo = vm.repo
             // Theme resolution: theme_mode is the source of truth ("dark"/"light"/
             // "auto"); repo.themeMode itself falls back to the old dark-only boolean
-            // pref for installs that predate this setting (see TuningRepository).
+            // pref for installs that predate this setting (see SettingsRepository).
             val themeMode by repo.themeMode.collectAsState(initial = "light")
             val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
             val dark = when (themeMode) {
@@ -124,7 +124,7 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun App(state: AppState, repo: TuningRepository) {
+fun App(state: AppState, repo: SettingsRepository) {
     val context = LocalContext.current
 
     // Persisted values are collected with the state's CURRENT value as the initial one,

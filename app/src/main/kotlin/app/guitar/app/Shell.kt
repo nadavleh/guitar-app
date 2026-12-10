@@ -284,7 +284,7 @@ fun TabDest.availableFor(state: AppState): Boolean = when (this) {
     else -> true
 }
 
-/** Default tab set/order for a fresh install — matches [TuningRepository]'s
+/** Default tab set/order for a fresh install — matches [SettingsRepository]'s
  *  persisted default ("Neck,Ear,Rhythm,Tuner") so a never-configured install and
  *  a freshly-reset one look identical. Loop lives in More by default. */
 val DEFAULT_TAB_ORDER: List<TabDest> = listOf(TabDest.Neck, TabDest.Ear, TabDest.Rhythm, TabDest.Tuner)

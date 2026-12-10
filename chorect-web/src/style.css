@@ -1440,6 +1440,7 @@ select.et-select {
 /* One-line tool hint under the grid (replaces the legend card). */
 .drum-hint { font-size: 11px; color: var(--text-secondary); margin: 4px 0 6px; }
 /* The ONE tool row: Draw | Accent | Dynamics | Erase, then the selected track's voices. */
+.drum-tool-stack { display: flex; flex-direction: column; gap: 6px; }
 .drum-tool-row { overflow-x: auto; }
 .drum-tool-row .tool-sep { flex: 0 0 1px; align-self: stretch; background: var(--line); margin: 2px 2px; }
 /* Dock chips (Tap, Click, Count-in) in the tall drum dock. */

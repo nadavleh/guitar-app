@@ -58,7 +58,7 @@ Tests live **only** in `theory/src/jvmTest/` and `audio/src/test/`. `app/` has n
 
 **One theory engine (KMP, backend review G3).** `:theory` is a Kotlin Multiplatform module (`jvm` + `js(IR)`): the engine lives in `theory/src/commonMain` — no `java.*`, `String.format`, `Math.*`, `synchronized` there (use `kotlin.math`, `floorDiv`, `MathCompat.kt`); JVM-only tools in `jvmMain`, JS actuals + `@JsExport` in `jsMain`, all tests in `jvmTest`. `./gradlew.bat :theory:compileKotlinJs` must stay green; `:theory:jsNodeProductionLibraryDistribution` builds the JS library, and CI job `kotlin-js` checks it reproduces `tools/goldens/` byte-for-byte (`node tools/kmp-goldens-parity.cjs`; locally use the Node Gradle downloads to `~/.gradle/nodejs/`). The TS mirror is **not** replaced yet — the lockstep rule still holds; the migration plan is in `docs/ARCHITECTURE.md` §1a′.
 
-**There is no Node on this machine** (apart from the one Gradle downloads for Kotlin/JS). The web port cannot be type-checked or run locally. Push, then read CI:
+**No system Node, but the one Gradle downloads for Kotlin/JS works:** prepend `~/.gradle/nodejs/node-v22.0.0-win-x64` to PATH, then in `chorect-web/`: `npx tsc --noEmit && npx tsc --noEmit -p tsconfig.test.json && npm run verify`. Run it before pushing web changes; CI stays the gate:
 
 ```sh
 gh run list --limit 3

@@ -57,7 +57,7 @@ enum class Sheet { Fretboard, Options, Loop, Tuner, EarTraining, SambaLooper, De
 /** UI theme mode (Settings → Personalize). Auto follows the system light/dark
  *  setting (resolved in MainActivity via `isSystemInDarkTheme()`); Dark/Light
  *  are explicit. Replaces the old dark-only boolean pref, which is kept around
- *  purely as a migration fallback (see [TuningRepository.themeMode]). */
+ *  purely as a migration fallback (see [SettingsRepository.themeMode]). */
 enum class ThemeMode { Dark, Light, Auto }
 
 /** All-notes vs single-position view, for chord & scale display. */
@@ -73,7 +73,7 @@ enum class Band { Bass, Mid, Treble }
 
 @Stable
 class AppState(
-    private val repo: TuningRepository,
+    private val repo: SettingsRepository,
     val scope: CoroutineScope,
     val audio: AudioEngine,
     /** Loads a bundled drum one-shot for (instrument, voice), or null to fall back
@@ -525,12 +525,12 @@ class AppState(
         repo.progressionMistakes.stateIn(scope, SharingStarted.Eagerly, emptyMap())
     }
 
-    /** Eager mirror of [TuningRepository.intervalMisses] for the "Only my misses" draw. */
+    /** Eager mirror of [SettingsRepository.intervalMisses] for the "Only my misses" draw. */
     private val intervalMissesSnapshot by lazy {
         repo.intervalMisses.stateIn(scope, SharingStarted.Eagerly, emptyList())
     }
 
-    /** Eager mirror of [TuningRepository.progressionMistakeTakes] — the drill looper reads
+    /** Eager mirror of [SettingsRepository.progressionMistakeTakes] — the drill looper reads
      *  it synchronously when it starts, like the counts above. */
     private val progressionMistakeTakesSnapshot by lazy {
         repo.progressionMistakeTakes.stateIn(scope, SharingStarted.Eagerly, emptyMap())
@@ -1224,7 +1224,7 @@ class AppState(
      *  pick up settings / mixer levels (AppState reads those once, at launch). */
     data class ImportResult(val message: String, val ok: Boolean, val needsRestart: Boolean)
 
-    /** MERGE a data file into storage (never wipes anything); see TuningRepository.importUserData. */
+    /** MERGE a data file into storage (never wipes anything); see SettingsRepository.importUserData. */
     suspend fun importUserDataJson(text: String): ImportResult =
         when (val r = app.guitar.theory.UserDataBundle.decode(text)) {
             is app.guitar.theory.UserDataBundle.Decoded.Error -> ImportResult(r.message, ok = false, needsRestart = false)

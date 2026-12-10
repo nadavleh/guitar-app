@@ -118,7 +118,7 @@ class FeedbackSpecTest {
     }
 
     @Test fun `both settings are persisted and exported on both platforms`() {
-        val repo = File(appDir, "TuningRepository.kt").readText()
+        val repo = File(appDir, "SettingsRepository.kt").readText()
         val web = File(webApp, "appState.ts").readText()
         for (k in listOf("haptics", "reduceMotion")) {
             assertTrue(repo.contains("settings[\"$k\"]"), "Android export lacks $k")
