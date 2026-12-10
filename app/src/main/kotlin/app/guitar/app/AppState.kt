@@ -449,6 +449,31 @@ class AppState(
         scope.launch { repo.setStrumMs(clamped) }
     }
 
+    // ---------- transports (D1) ----------
+
+    private class Transport(val playing: () -> Boolean, val stop: () -> Unit)
+
+    /** Every transport that exists so far (each lazy screen state adds itself when it is
+     *  first created). A snapshot list, so [anyTransportPlaying] re-evaluates when a new
+     *  state appears, not only when a known one starts. Web twin: AppState.transports. */
+    private val transports = androidx.compose.runtime.mutableStateListOf<Transport>()
+
+    private fun registerTransport(playing: () -> Boolean, stop: () -> Unit) {
+        transports.add(Transport(playing, stop))
+    }
+
+    /** True while any transport plays (snapshot-observable: drives audio focus). */
+    val anyTransportPlaying: Boolean
+        get() = transports.any { it.playing() }
+
+    /** Stop everything that plays: drums looper, blocks, metronome, rhythm units/phrase,
+     *  chord loop, ear-training loops (car mode, drill, library + interval previews),
+     *  cavaquinho progression, CAGED trainer. Only playing ones are stopped, so an idle
+     *  screen keeps its display. Used on focus loss, headphones pulled and onStop. */
+    fun stopAllTransports() {
+        for (t in transports.toList()) if (t.playing()) t.stop()
+    }
+
     /**
      * #7: Ear-training state is owned by AppState (app-lifetime) rather than by the
      * EarTrainingScreen composable, so navigating away (e.g. to check yourself on the
@@ -482,7 +507,10 @@ class AppState(
             onIntervalMiss = { m -> scope.launch { repo.recordIntervalMiss(m) } },
             intervalMissesProvider = { missesWarm.value },
             speak = speak,
-        ).also { ear -> registerSession("ear", ear::exportSettings, ear::importSettings) }
+        ).also { ear ->
+            registerSession("ear", ear::exportSettings, ear::importSettings)
+            registerTransport({ ear.isTransportPlaying }, ear::stopTransports)
+        }
     }
 
     /** Eager in-memory mirror of [progressionMistakes], so question generation (which is
@@ -537,7 +565,10 @@ class AppState(
     /** App-lifetime samba percussion looper (drum-machine tab). Lazily created so
      *  the pattern you build persists across leaving and returning to the screen. */
     val sambaLooper: SambaLooperState by lazy {
-        SambaLooperState(audio = audio, scope = scope, repo = repo, sampleLoader = drumSampleLoader).also { registerSession("drums", it::exportSession, it::importSession) }
+        SambaLooperState(audio = audio, scope = scope, repo = repo, sampleLoader = drumSampleLoader).also {
+            registerSession("drums", it::exportSession, it::importSession)
+            registerTransport({ it.isPlaying }, it::stop)
+        }
     }
 
     /** App-lifetime cavaquinho Progressions state (functional-sequence looper + neck). */
@@ -553,20 +584,35 @@ class AppState(
             sustainProvider = { ringSustainMs },
             strumProvider = { strumMs },
             timbreProvider = { app.guitar.audio.Timbre.Cavaquinho },
-        ).also { registerSession("cavaq", it::exportSession, it::importSession) }
+        ).also {
+            registerSession("cavaq", it::exportSession, it::importSession)
+            registerTransport({ it.isPlaying }, it::stop)
+        }
     }
 
     /** App-lifetime guitar CAGED "Scales & Triads" trainer state. */
-    val cagedTrainer: CagedTrainerState by lazy { CagedTrainerState(audio = audio, scope = scope).also { registerSession("caged", it::exportSession, it::importSession) } }
+    val cagedTrainer: CagedTrainerState by lazy { CagedTrainerState(audio = audio, scope = scope).also {
+        registerSession("caged", it::exportSession, it::importSession)
+        registerTransport({ it.isPlaying }, it::stop)
+    } }
 
     /** App-lifetime Rhythmic Units state (one-beat rhythm trainer looper). */
-    val rhythmUnits: RhythmUnitState by lazy { RhythmUnitState(audio = audio, scope = scope).also { registerSession("rhythmUnits", it::exportSession, it::importSession) } }
+    val rhythmUnits: RhythmUnitState by lazy { RhythmUnitState(audio = audio, scope = scope).also {
+        registerSession("rhythmUnits", it::exportSession, it::importSession)
+        registerTransport({ it.isPlaying }, it::stop)
+    } }
 
     /** App-lifetime Rhythmic Phrases state (multi-bar phrase generator + looper). */
-    val rhythmPhrase: RhythmPhraseState by lazy { RhythmPhraseState(audio = audio, scope = scope).also { registerSession("rhythmPhrase", it::exportSession, it::importSession) } }
+    val rhythmPhrase: RhythmPhraseState by lazy { RhythmPhraseState(audio = audio, scope = scope).also {
+        registerSession("rhythmPhrase", it::exportSession, it::importSession)
+        registerTransport({ it.isPlaying }, it::stop)
+    } }
 
     /** App-lifetime Metronome state (standalone click track). */
-    val metronome: MetronomeState by lazy { MetronomeState(audio = audio, scope = scope).also { registerSession("metronome", it::exportSession, it::importSession) } }
+    val metronome: MetronomeState by lazy { MetronomeState(audio = audio, scope = scope).also {
+        registerSession("metronome", it::exportSession, it::importSession)
+        registerTransport({ it.isPlaying }, it::stop)
+    } }
 
     /** App-lifetime Blocks state (the drum machine's phrase sequencer). */
     val drumBlocks: BlocksState by lazy {
@@ -574,7 +620,10 @@ class AppState(
         BlocksState(
             audio = audio, scope = scope, repo = repo, sampleLoader = drumSampleLoader,
             masterVolume = { sambaLooper.masterVolume },
-        ).also { registerSession("blocks", it::exportSession, it::importSession) }
+        ).also {
+            registerSession("blocks", it::exportSession, it::importSession)
+            registerTransport({ it.isPlaying }, it::stop)
+        }
     }
 
     @JvmName("applyA4Hz")
@@ -1214,6 +1263,7 @@ class AppState(
 
     init {
         registerSession("app", ::exportAppSession, ::importAppSession)
+        registerTransport({ isLooping }, ::stopLoop)
         // Save on every change (debounced), keeping parts whose screen was not opened yet.
         scope.launch {
             androidx.compose.runtime.snapshotFlow {

@@ -2704,6 +2704,29 @@ export class EarTrainingState {
     if (steps.length) this.intervalSteps = new Set(steps);
   }
 
+  /** Stop every looping sound this screen owns (practice loop / car mode, drill, library
+   *  preview, interval preview), for AppState.stopAllTransports (D3). Unlike release()
+   *  it leaves one-shot challenge playback state alone. Kotlin twin: stopTransports(). */
+  stopTransports() {
+    if (this.carRunning) this.stopCarExercise();
+    else if (this.isLooping) this.stopLoop();
+    if (this.drillKey !== null) this.stopDrill();
+    if (this.libPlayingId !== null) this.libraryStop();
+    if (this.intervalPreviewId !== null) this.stopIntervalPreview();
+  }
+
+  /** A car exercise is sounding, or waiting its gap before auto-chaining the next one. */
+  private get carRunning(): boolean {
+    return this.carPhase === CarPhase.Beeps || this.carPhase === CarPhase.Playing
+      || (this.carPhase === CarPhase.Between && this.carAutoAdvance);
+  }
+
+  /** True while any of the sounds stopTransports() stops is running. */
+  get isTransportPlaying(): boolean {
+    return this.isLooping || this.carRunning || this.drillKey !== null
+      || this.libPlayingId !== null || this.intervalPreviewId !== null;
+  }
+
   release() {
     this.stopLoop();
     this.libraryStop();
