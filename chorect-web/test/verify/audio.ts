@@ -5,7 +5,8 @@ import { CarMode, PercussionCatalog, voiceCount } from "../../src/theory";
 import { synthClick, clickAt } from "../../src/app/woodClick";
 import { PluckedSynth, midiToFreq, loopTuning, loopGainFor, DECAY_REF_HZ, MAX_LOOP_GAIN, PitchDetector, analyzePitch, PercussionSynth, panGains, nearestRoot, pitchRate, renderCueBeep,
   frequencyRate, nearestMidiForFreq, softClip, fillSoftClipCurve,
-  SOFT_CLIP_KNEE, SOFT_CLIP_CEILING, SOFT_CLIP_RANGE } from "../../src/audio";
+  SOFT_CLIP_KNEE, SOFT_CLIP_CEILING, SOFT_CLIP_RANGE,
+  Timbres, SOFT_BRIGHTNESS_TAU_SEC, DEFAULT_BRIGHTNESS_TAU_SEC, brightnessFor, brightnessTauFor, strumStartTimes } from "../../src/audio";
 import { check } from "./harness";
 
 export function run(): void {
@@ -25,6 +26,17 @@ export function run(): void {
   // --- brightnessDecay default (1.0) is a provable no-op vs. the pre-existing 5-arg call ---
   const bufDefault = synth.synthesize(69, 0.5, 1, 0.997, 0.6, 1.0);
   check("brightnessDecay=1.0 is identical to omitting it", buf.length === bufDefault.length && buf.every((v, i) => v === bufDefault[i]));
+
+  // --- A4: per-timbre brightness τ (mirrors KarplusStrongSourceTest.kt) ---
+  check("Guitar timbre uses the default brightness τ", brightnessTauFor(Timbres.Guitar) === DEFAULT_BRIGHTNESS_TAU_SEC);
+  check("Soft timbre carries its short brightness τ (0.2 s, = Kotlin)",
+    SOFT_BRIGHTNESS_TAU_SEC === 0.2 && brightnessTauFor(Timbres.Soft) === SOFT_BRIGHTNESS_TAU_SEC && brightnessFor(Timbres.Soft) === 0.25);
+  const softShort = synth.synthesize(64, 0.6, 5, Timbres.Soft.damping, Timbres.Soft.amplitude, 0.25, brightnessTauFor(Timbres.Soft));
+  const softDefault = synth.synthesize(64, 0.6, 5, Timbres.Soft.damping, Timbres.Soft.amplitude, 0.25);
+  check("Soft's short τ changes (darkens) the synth voice", softShort.some((v, i) => v !== softDefault[i]));
+  // --- A4: strum onsets are exact multiples of the strum delay from one clock read ---
+  const starts = strumStartTimes(10, 6, 0.04);
+  check("strumStartTimes: string i at now + i·delay", starts.length === 6 && starts.every((t, i) => t === 10 + i * 0.04));
 
   // --- A1: fractional-delay tuning (mirrors PluckedSynthTest.kt). The old integer delay plus
   // the averager's uncompensated half-sample ran notes sharp by up to ~20 cents. Pitch is

@@ -94,6 +94,7 @@ class VoiceMixer(
 
     private sealed class Command {
         class Add(val voice: MixVoice, val cap: Int) : Command()
+        class AddAll(val voices: List<MixVoice>, val cap: Int) : Command()
         class Cap(val max: Int) : Command()
         object Clear : Command()
         object ReleaseAll : Command()
@@ -149,23 +150,38 @@ class VoiceMixer(
      *  when the new one lands) — hits per key arrive in time order. */
     fun addAndCap(v: MixVoice, max: Int) { commands.add(Command.Add(v, max)) }
 
+    /** Add several voices as ONE command, then trim to the cap. They are inserted in the same
+     *  drain, i.e. before the same block, so their [MixVoice.remainingDelay]s share one origin:
+     *  a strum's onsets land exactly `delayFrames` apart (A4) — separate [addAndCap] calls could
+     *  straddle a block boundary and shift the later notes by a whole block. */
+    fun addAllAndCap(vs: List<MixVoice>, max: Int) {
+        if (vs.isNotEmpty()) commands.add(Command.AddAll(vs, max))
+    }
+
+    private fun insert(v: MixVoice) {
+        if (v.chokeKey != null) {
+            // The most recently added voice with this key (the list is unordered —
+            // removal swaps — so pick by sequence number).
+            var prev: MixVoice? = null
+            for (i in voices.indices) {
+                val o = voices[i]
+                if (o.chokeKey == v.chokeKey && (prev == null || o.seq > prev.seq)) prev = o
+            }
+            prev?.releaseIn = v.remainingDelay
+        }
+        v.seq = addSeq++
+        voices.add(v)
+    }
+
     private fun drainCommands() {
         while (true) {
             when (val c = commands.poll() ?: return) {
                 is Command.Add -> {
-                    val v = c.voice
-                    if (v.chokeKey != null) {
-                        // The most recently added voice with this key (the list is unordered —
-                        // removal swaps — so pick by sequence number).
-                        var prev: MixVoice? = null
-                        for (i in voices.indices) {
-                            val o = voices[i]
-                            if (o.chokeKey == v.chokeKey && (prev == null || o.seq > prev.seq)) prev = o
-                        }
-                        prev?.releaseIn = v.remainingDelay
-                    }
-                    v.seq = addSeq++
-                    voices.add(v)
+                    insert(c.voice)
+                    if (c.cap != Int.MAX_VALUE) applyCap(c.cap)
+                }
+                is Command.AddAll -> {
+                    for (i in c.voices.indices) insert(c.voices[i])
                     if (c.cap != Int.MAX_VALUE) applyCap(c.cap)
                 }
                 is Command.Cap -> applyCap(c.max)

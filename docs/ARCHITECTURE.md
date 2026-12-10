@@ -72,6 +72,8 @@ The two engines differ by platform: Android renders every sample itself into an 
 | `AudioLatencyReport.kt` | — (web: `audioLatencyPanel()` in `web/app/ui.ts`) | Engine-side latency numbers. The browser exposes `outputLatency`/`baseLatency` instead. |
 | `WavDecoder.kt` | — (web: `decodeAudioData` in `engine.ts`) | RIFF/WAVE → mono float at engine rate. The browser decodes natively. |
 | `PluckedSynth.kt` | `pluckedSynth.ts` | Karplus-Strong plucked string. |
+| `KarplusStrongSource.kt` | — (web keeps whole-buffer synthesis) | Streaming KS voice rendered block by block in `VoiceMixer`; `PluckedSynth.synthesize` drains it. |
+| `PitchedVoices.kt` | `engine.ts` (`playNote`/`playChord`, `brightnessFor`, `strumStartTimes`) | Builds the melodic-bus mixer voices (strum onsets, gate, per-timbre brightness). |
 | `Timbre.kt` | `timbre.ts` | Tone parameters for the plucked synth (guitar vs cavaquinho). |
 | `SampleInstrument.kt` | `sampleInstrument.ts` | Multisample banks: nearest-root pick + repitch. |
 | `PercussionSynth.kt` | `percussionSynth.ts` | Synthesised samba percussion one-shots (fallback when no WAV). |

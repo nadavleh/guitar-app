@@ -10,7 +10,7 @@
 // instead of hard-cutting them. (The pre-overhaul LEGACY A/B chain is gone on
 // both platforms.)
 
-import { PluckedSynth } from "./pluckedSynth";
+import { PluckedSynth, DEFAULT_BRIGHTNESS_TAU_SEC } from "./pluckedSynth";
 import { Timbre, Timbres } from "./timbre";
 import { panForMidi } from "./panner";
 import { buildReverbIR } from "./reverbIR";
@@ -348,7 +348,7 @@ export class WebAudioEngine {
       );
       return;
     }
-    const samples = synth.synthesize(midiNote, durationMillis / 1000, randomSeed(), timbre.damping, timbre.amplitude, brightnessFor(timbre));
+    const samples = synth.synthesize(midiNote, durationMillis / 1000, randomSeed(), timbre.damping, timbre.amplitude, brightnessFor(timbre), brightnessTauFor(timbre));
     this.playModernVoice(samples, panForMidi(midiNote), this.sendFor(timbre), 1.0, timbre.releaseMs, undefined, gateFor(timbre, durationMillis));
   }
 
@@ -366,7 +366,7 @@ export class WebAudioEngine {
       this.playModernSampleVoice(buffer, rate, 0, this.voiceReverbSend, timbre.amplitude / 0.6, timbre.releaseMs);
       return;
     }
-    const samples = synth.synthesizeFrequency(freqHz, durationMillis / 1000, randomSeed(), timbre.damping, timbre.amplitude, 0.6);
+    const samples = synth.synthesizeFrequency(freqHz, durationMillis / 1000, randomSeed(), timbre.damping, timbre.amplitude, 0.6, brightnessTauFor(timbre));
     this.playModernVoice(samples, 0, this.voiceReverbSend, 1.0, timbre.releaseMs);
   }
 
@@ -382,22 +382,27 @@ export class WebAudioEngine {
     const level = 1 / Math.sqrt(notes.length);
     const minMidi = Math.min(...notes), maxMidi = Math.max(...notes);
     const span = Math.max(1, maxMidi - minMidi);
-    const startNow = ctx.currentTime;
     // Fresh noise per strike (Kotlin seeds with nanoTime): a constant seed made every
     // repeat of a note sound bit-identical.
     const seedBase = randomSeed();
     const bank = this.currentBank;
     const gate = gateFor(timbre, sustainMillis);
+    // A4: synthesize EVERY string first, then read the clock and schedule. Reading
+    // currentTime before the (synchronous) synthesis loop made string 0 start late by the
+    // synthesis time while later strings kept their absolute times, shortening the first gap.
+    const synthBuffers: (Float32Array | undefined)[] = notes.map((midi, i) => bank ? undefined
+      : synth.synthesize(midi, sustainMillis / 1000, seedBase + i, timbre.damping, timbre.amplitude, brightnessFor(timbre), brightnessTauFor(timbre)));
+    const starts = strumStartTimes(ctx.currentTime, notes.length, strumDelaySeconds);
     notes.forEach((midi, i) => {
-      const startAt = startNow + i * strumDelaySeconds;
+      const startAt = starts[i];
       const boost = 1 + bassBoost * ((maxMidi - midi) / span);
-      if (bank) {
-        const [buffer, rate] = this.bankVoice(bank, midi);
+      const samples = synthBuffers[i];
+      if (samples === undefined) {
+        const [buffer, rate] = this.bankVoice(bank!, midi);
         // amplitude → level (0.6 = unity); see playNote
         this.playModernSampleVoice(buffer, rate, panForMidi(midi), this.sendFor(timbre), level * boost * (timbre.amplitude / 0.6), timbre.releaseMs, startAt, gate);
         return;
       }
-      const samples = synth.synthesize(midi, sustainMillis / 1000, seedBase + i, timbre.damping, timbre.amplitude, brightnessFor(timbre));
       this.playModernVoice(samples, panForMidi(midi), this.sendFor(timbre), level * boost, timbre.releaseMs, startAt, gate);
     });
   }
@@ -561,7 +566,21 @@ function gateFor(timbre: Timbre, durationMillis: number): number | undefined {
 }
 
 /** Gated voices lose their high harmonics faster — a rounder, softer tone. Mirrors
- *  AudioTrackEngine.brightnessFor (0.6 guitar, 0.25 soft). */
-function brightnessFor(timbre: Timbre): number {
+ *  PitchedVoices.brightnessFor (0.6 guitar, 0.25 soft). */
+export function brightnessFor(timbre: Timbre): number {
   return timbre.gated ? 0.25 : 0.6;
+}
+
+/** The timbre's brightness time constant (s), defaulting like Kotlin Timbre.brightnessTauSec. */
+export function brightnessTauFor(timbre: Timbre): number {
+  return timbre.brightnessTauSec ?? DEFAULT_BRIGHTNESS_TAU_SEC;
+}
+
+/** Absolute start times of a strum: string i at `startNow + i * strumDelaySec`. playChord
+ *  reads `startNow` only AFTER every string's buffer is synthesized (A4), so string 0 no
+ *  longer starts late by the synthesis time while the rest keep their absolute times. */
+export function strumStartTimes(startNow: number, count: number, strumDelaySec: number): number[] {
+  const out: number[] = [];
+  for (let i = 0; i < count; i++) out.push(startNow + i * strumDelaySec);
+  return out;
 }
