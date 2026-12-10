@@ -6,8 +6,9 @@ package app.guitar.audio
  * without having to know the synth internals.
  */
 data class Timbre(
-    /** Karplus-Strong damping per sample. Closer to 1.0 = longer sustain.
-     *  Below ~0.99 the tone gets noticeably brighter / quicker-decaying. */
+    /** Sustain, as the Karplus-Strong loop gain per period at E2. The synth turns it into a
+     *  T60 (0.997 ≈ 28 s, 0.989 ≈ 7.6 s at E2) and derives every other pitch's loop gain from
+     *  that T60 with a mild f^−0.3 tilt (PluckedSynth.loopGainFor). Closer to 1.0 = longer. */
     val damping: Double = 0.997,
     /** Peak amplitude in [0, 1]. */
     val amplitude: Double = 0.6,
