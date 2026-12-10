@@ -82,6 +82,22 @@ class VoiceMixer(
     private var sendR = FloatArray(4096)
     private var addSeq = 0L
 
+    /**
+     * Monotonic count of output frames this mixer has produced (mixed blocks AND the idle
+     * silence blocks the output thread writes, see [advanceIdle]) — the audio clock that
+     * sequencers schedule against with [addAtFrame] (review C4). Written by the output
+     * thread only; readable from any thread.
+     */
+    @Volatile var framesMixed: Long = 0L
+        private set
+
+    /** Output thread: count an idle (silence) block the mixer did not render. */
+    fun advanceIdle(count: Int) { if (count > 0) framesMixed += count }
+
+    /** Output thread, while the stream is parked: carry the clock forward to [frame]
+     *  (estimated from the wall clock) so it keeps running in real time. Never goes back. */
+    fun syncIdleClock(frame: Long) { if (frame > framesMixed) framesMixed = frame }
+
     /** Output delay (frames) added by the limiter's look-ahead. */
     val latencyFrames: Int get() = limiter.latencyFrames
 
@@ -95,6 +111,7 @@ class VoiceMixer(
     private sealed class Command {
         class Add(val voice: MixVoice, val cap: Int) : Command()
         class AddAll(val voices: List<MixVoice>, val cap: Int) : Command()
+        class AddAt(val voice: MixVoice, val frame: Long, val cap: Int) : Command()
         class Cap(val max: Int) : Command()
         object Clear : Command()
         object ReleaseAll : Command()
@@ -158,6 +175,11 @@ class VoiceMixer(
         if (vs.isNotEmpty()) commands.add(Command.AddAll(vs, max))
     }
 
+    /** Add [v] so it starts sounding at ABSOLUTE output frame [frame] on [framesMixed]'s
+     *  clock (sample-accurate, independent of when the command is drained). A frame
+     *  already in the past starts at once. Then trim to the cap. */
+    fun addAtFrame(v: MixVoice, frame: Long, max: Int) { commands.add(Command.AddAt(v, frame, max)) }
+
     private fun insert(v: MixVoice) {
         if (v.chokeKey != null) {
             // The most recently added voice with this key (the list is unordered —
@@ -182,6 +204,11 @@ class VoiceMixer(
                 }
                 is Command.AddAll -> {
                     for (i in c.voices.indices) insert(c.voices[i])
+                    if (c.cap != Int.MAX_VALUE) applyCap(c.cap)
+                }
+                is Command.AddAt -> {
+                    c.voice.remainingDelay = (c.frame - framesMixed).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+                    insert(c.voice)
                     if (c.cap != Int.MAX_VALUE) applyCap(c.cap)
                 }
                 is Command.Cap -> applyCap(c.max)
@@ -280,6 +307,7 @@ class VoiceMixer(
         eq.process(outL, outR, count)
         speakerBoost.process(outL, outR, count)
         limiter.process(outL, outR, count)
+        framesMixed += count
     }
 
     private fun mixReverbReturn(outL: FloatArray, outR: FloatArray, count: Int) {

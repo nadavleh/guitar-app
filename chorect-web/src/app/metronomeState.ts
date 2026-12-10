@@ -1,15 +1,13 @@
 // Standalone metronome: clicks [beatsPerBar] wood clicks per bar at [bpm], the
 // downbeat ("1") accented with the higher wood click. Mirror of MetronomeState.kt.
-// Scheduling is driven off the AudioContext clock so it never drifts; a token
-// counter cancels the async loop (same pattern as RhythmUnitState).
+// Scheduling runs on the shared StepSequencer (AudioContext clock, never drifts); a
+// token counter cancels the run.
 
 import { WebAudioEngine } from "../audio";
+import { StepSink, StepSource } from "../theory";
 import { clickAt, ACCENT_CLICK_HZ, BEAT_CLICK_HZ } from "./woodClick";
 import { Kv } from "./session";
-
-const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
-/** How far ahead of each beat its click is queued (≥ worst-case timer jitter). */
-const LOOKAHEAD_SEC = 0.1;
+import { runSequencer, SeqHit } from "./sequencerDriver";
 
 export interface MetronomeDeps {
   audio: WebAudioEngine;
@@ -62,7 +60,7 @@ export class MetronomeState {
     if (this.isPlaying) return;
     this.isPlaying = true;
     this.deps.onChange();
-    void this.loop(++this.token);
+    this.loop(++this.token);
   }
 
   stop(): void {
@@ -74,28 +72,26 @@ export class MetronomeState {
 
   release(): void { this.stop(); }
 
-  /** Lookahead scheduler: wake LOOKAHEAD_SEC BEFORE each beat and queue its click at
-   *  the beat's absolute AudioContext time, so setTimeout jitter never moves a click.
-   *  The beat dot updates at the onset itself. */
-  private async loop(token: number): Promise<void> {
+  /** Runs on the shared StepSequencer (one step per beat): sample-accurate on the
+   *  AudioContext clock, horizon lookahead woken by a worker, and a stall skips missed
+   *  beats instead of bursting them. The beat dot updates at the onset itself. */
+  private loop(token: number): void {
     const audio = this.deps.audio;
-    const live = () => this.isPlaying && token === this.token;
-    let nextBeat = audio.now();
     let beat = 0;
-    while (live()) {
-      const beatSec = 60 / this.bpm;
-      // Fell more than a beat behind (tab throttled): resync, don't burst.
-      if (audio.now() - nextBeat > beatSec) nextBeat = audio.now();
-      const accented = beat === 0;
-      audio.playSamples(accented ? this.accent : this.click, accented ? 1.0 : 0.72, nextBeat);
-      await sleep(Math.max(nextBeat - audio.now(), 0) * 1000);
-      if (!live()) break;
-      this.currentBeat = beat;
-      this.deps.onChange();
-      nextBeat += beatSec;
-      beat = (beat + 1) % this.beatsPerBar;
-      await sleep(Math.max(nextBeat - LOOKAHEAD_SEC - audio.now(), 0) * 1000);
-    }
+    const source: StepSource<SeqHit, number> = {
+      step: (_index: number, onsetFrame: number, sink: StepSink<SeqHit, number>): number => {
+        if (beat >= this.beatsPerBar) beat = 0;
+        const accented = beat === 0;
+        sink.event(onsetFrame, { samples: accented ? this.accent : this.click, gain: accented ? 1.0 : 0.72 });
+        sink.cue(onsetFrame, beat);
+        beat = (beat + 1) % this.beatsPerBar;
+        return 60 / this.bpm * audio.sampleRate;
+      },
+    };
+    runSequencer(audio, source, {
+      playing: () => this.isPlaying && token === this.token,
+      onCue: (b) => { this.currentBeat = b; this.deps.onChange(); },
+    });
   }
 
   // ---- Saved session (see session.ts) ----

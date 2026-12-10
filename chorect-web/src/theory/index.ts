@@ -24,3 +24,4 @@ export * from "./rhythmUnits";
 export * from "./rhythmPhrases";
 export * from "./carMode";
 export * from "./cavaqForms";
+export * from "./stepSequencer";

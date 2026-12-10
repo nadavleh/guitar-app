@@ -7,10 +7,9 @@ import { clickAt } from "./woodClick";
 import { Kv } from "./session";
 import {
   RhythmPhrase, generatePhrase, phraseOnsets, phraseTotalSlots, SLOTS_PER_BEAT,
-  PHRASE_MIN_BARS, PHRASE_MAX_BARS, PHRASE_TIME_SIGNATURES,
+  PHRASE_MIN_BARS, PHRASE_MAX_BARS, PHRASE_TIME_SIGNATURES, StepSink, StepSource,
 } from "../theory";
-
-const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+import { runSequencer, SeqHit } from "./sequencerDriver";
 
 export interface RhythmPhraseDeps {
   audio: WebAudioEngine;
@@ -65,7 +64,7 @@ export class RhythmPhraseState {
     if (!p || this.isPlaying) return;
     this.isPlaying = true;
     this.deps.onChange();
-    void this.loop(p, ++this.token);
+    this.loop(p, ++this.token);
   }
 
   stop(): void {
@@ -75,34 +74,30 @@ export class RhythmPhraseState {
     this.deps.onChange();
   }
 
-  private scheduleClickAt(slot: number, whenSec: number): void {
-    const accent = this.onsetAccent.get(slot);
-    if (accent !== undefined) {
-      this.deps.audio.playSamples(accent ? this.accentClick : this.click, accent ? 1.0 : 0.72, whenSec);
-    }
-    // Background metronome on the beats (soft; bar downbeats slightly higher).
-    if (this.metronomeOn && this.phrase && slot % SLOTS_PER_BEAT === 0) {
-      const bar = slot % (this.phrase.beatsPerBar * SLOTS_PER_BEAT) === 0;
-      this.deps.audio.playSamples(bar ? this.mAccent : this.mClick, bar ? 0.55 : 0.4, whenSec);
-    }
-  }
-
-  private async loop(p: RhythmPhrase, token: number): Promise<void> {
+  /** One StepSequencer step per 16th slot of `p`; tempo and metronome read live. */
+  private loop(p: RhythmPhrase, token: number): void {
+    const audio = this.deps.audio;
     const total = phraseTotalSlots(p);
-    let nextOnset = this.deps.audio.now();
-    let first = true;
-    while (this.isPlaying && token === this.token) {
-      for (let slot = 0; slot < total; slot++) {
-        if (!this.isPlaying || token !== this.token) break;
-        this.currentSlot = slot;
-        this.deps.onChange();
-        if (first) { this.scheduleClickAt(slot, this.deps.audio.now()); first = false; }
-        const slotSec = (60 / this.bpm) / SLOTS_PER_BEAT;
-        nextOnset += slotSec;
-        this.scheduleClickAt((slot + 1) % total, nextOnset);
-        await sleep(Math.max((nextOnset - this.deps.audio.now()) * 1000, 0));
-      }
-    }
+    const source: StepSource<SeqHit, number> = {
+      step: (index: number, onsetFrame: number, sink: StepSink<SeqHit, number>): number => {
+        const slot = index % total;
+        const accent = this.onsetAccent.get(slot);
+        if (accent !== undefined) {
+          sink.event(onsetFrame, { samples: accent ? this.accentClick : this.click, gain: accent ? 1.0 : 0.72 });
+        }
+        // Background metronome on the beats (soft; bar downbeats slightly higher).
+        if (this.metronomeOn && slot % SLOTS_PER_BEAT === 0) {
+          const bar = slot % (p.beatsPerBar * SLOTS_PER_BEAT) === 0;
+          sink.event(onsetFrame, { samples: bar ? this.mAccent : this.mClick, gain: bar ? 0.55 : 0.4 });
+        }
+        sink.cue(onsetFrame, slot);
+        return (60 / this.bpm) / SLOTS_PER_BEAT * audio.sampleRate;
+      },
+    };
+    runSequencer(audio, source, {
+      playing: () => this.isPlaying && token === this.token,
+      onCue: (slot) => { this.currentSlot = slot; this.deps.onChange(); },
+    });
   }
 
   // ---- Saved session (see session.ts) ----

@@ -49,6 +49,7 @@ File names are not 1:1. Several Kotlin files collapse into one TS file (`chords.
 | `SongSheet.kt` | `songSheet.ts` | Transposes chord symbols and names them by function in a key (Songs tab). |
 | `RhythmUnits.kt` | `rhythmUnits.ts` | One-beat rhythmic units (notation types, slot grids). |
 | `RhythmPhrases.kt` | `rhythmPhrases.ts` | Multi-bar phrase generator built from rhythmic units. |
+| `StepSequencer.kt` | `stepSequencer.ts` | The one sequencer clock (review C6): exact frame schedule, ~150 ms horizon, stall guard. Drives drums, Blocks, metronome, rhythm phrases. |
 | `Percussion.kt`, `PercussionPattern.kt` | `percussion.ts` | Percussion instruments/voices, the pattern model (meter, cells, accent/dyn encoding), built-in grooves and study rhythms, beat/phrase/block file formats, swing timing. |
 | `DrumBlocks.kt` | `drumBlocks.ts` | Blocks: tracks × phrase columns for the drum machine. |
 | `PercussionRender.kt`, `WavFile.kt` | `percussionRender.ts` | Offline mixdown of a loop + 16-bit WAV writer ("Export WAV"). |
@@ -123,7 +124,8 @@ Android: Jetpack Compose. Web: hand-rolled DOM, no framework.
 | `RhythmPhraseState.kt` | `rhythmPhraseState.ts` | Loops a generated multi-bar phrase. |
 | `RhythmUnitsScreen.kt` | `rhythmUnitsUI.ts` | Rhythm screen (Units / Phrases). |
 | — | `woodClick.ts` | Shared wood-click synth. Kotlin duplicates a private `synthClick` in `MetronomeState`, `RhythmUnitState`, `RhythmPhraseState`, `SambaLooperState`. |
-| `MetronomeState.kt` | `metronomeState.ts` | Standalone metronome scheduler. |
+| `SequencerDriver.kt` | `sequencerDriver.ts` | StepSequencer platform glue: engine frame clock, Android scheduler on Dispatchers.Default, web Worker wake-ups. |
+| `MetronomeState.kt` | `metronomeState.ts` | Standalone metronome (a StepSequencer source). |
 | `MetronomeScreen.kt` | `metronomeUI.ts` | Metronome screen. |
 | `CagedTrainerState.kt` | `cagedTrainerState.ts` | Scales & Triads ("Guitar practice") trainer state + play loop. |
 | `ScalesTriadsScreen.kt` | `cagedTrainerUI.ts` | Scales & Triads screen. |

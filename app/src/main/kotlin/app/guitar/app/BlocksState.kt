@@ -20,10 +20,13 @@ import app.guitar.theory.PERCUSSION_DYN_FACTORS
 import app.guitar.theory.materializedTemplate
 import app.guitar.theory.mergedPresets
 import app.guitar.theory.encodePresetTrack
+import app.guitar.theory.StepSink
+import app.guitar.theory.StepSource
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Blocks: phrase-sequencer state + scheduler (drum machine's Blocks view).
@@ -96,6 +99,7 @@ class BlocksState(
         scope.launch { repo.drumBlockLines.collect { savedBlockLines = it } }
         // Open the Blocks view on the built-in Tamborim Block by default.
         builtinBlocks.firstOrNull()?.let { block = it }
+        preload(block.tracks.map { it.instrument })
     }
 
     /** Library lookup: a user phrase with a built-in's label REPLACES it. */
@@ -127,15 +131,30 @@ class BlocksState(
 
     private var job: Job? = null
     private val synth = PercussionSynth(audio.sampleRate)
-    private val cache = HashMap<Pair<PercussionInstrument, Int>, FloatArray>()
+    /** Decoded voices, keyed "instId:voice". Filled on [Dispatchers.IO] (review C3), read
+     *  by the scheduler thread — hence concurrent. */
+    private val cache = ConcurrentHashMap<String, FloatArray>()
+    private val requested = ConcurrentHashMap.newKeySet<String>()
 
+    private fun load(inst: PercussionInstrument, voice: Int): FloatArray =
+        cache.getOrPut("${inst.id}:$voice") { sampleLoader(inst, voice) ?: synth.synthesize(inst, voice) }
+
+    /** Decode every voice of [insts] off the main thread (once per instrument id). */
+    private fun preload(insts: Iterable<PercussionInstrument>) {
+        val todo = insts.filter { requested.add(it.id) }
+        if (todo.isEmpty()) return
+        scope.launch(Dispatchers.IO) { for (i in todo) for (v in i.voices.indices) load(i, v) }
+    }
+
+    /** The scheduler's lookup: the decoded voice, or silence while it is still loading —
+     *  never a decode on the scheduling thread (review C3). */
     private fun buffer(inst: PercussionInstrument, voice: Int): FloatArray =
-        cache.getOrPut(inst to voice) { sampleLoader(inst, voice) ?: synth.synthesize(inst, voice) }
+        cache["${inst.id}:$voice"] ?: run { preload(listOf(inst)); SILENT }
 
     // ---- editing ----
 
     fun rename(name: String) { block = block.copy(name = name.ifBlank { "Block" }) }
-    fun addTrack(inst: PercussionInstrument) { block = block.withTrack(inst) }
+    fun addTrack(inst: PercussionInstrument) { block = block.withTrack(inst); preload(listOf(inst)) }
     fun removeTrack(index: Int) { block = block.withoutTrack(index) }
     /** col == -1 targets the track's OPENING cell (plays once, pass 1). */
     fun setCell(track: Int, col: Int, phrase: PresetTrack?) {
@@ -213,7 +232,7 @@ class BlocksState(
         loadBlock(b)
         return true
     }
-    fun loadBlock(b: DrumBlock) { block = b }
+    fun loadBlock(b: DrumBlock) { block = b; preload(b.tracks.map { it.instrument }) }
     fun deleteSaved(name: String) { scope.launch { repo.deleteDrumBlock(name) } }
 
     /** Instruments offered by "+ Track ▾" (catalog order; repeats allowed). */
@@ -225,97 +244,93 @@ class BlocksState(
 
     fun start() {
         if (isPlaying || block.isEmpty()) return
+        preload(block.tracks.map { it.instrument })
         isPlaying = true
-        job = scope.launch {
-            val sr = audio.sampleRate
-            val meter = PercussionMeter.DEFAULT   // phrases are 16 slots of 2/4 in 16ths
-            var colStartNanos = System.nanoTime() + 60_000_000L
-            // Count-in: two beats of 16th ticks (each beat's downbeat accented) before the loop.
-            if (countIn) {
-                val stepMs = PercussionTiming.slotMsExact(bpm, meter.division)
-                val ticks = 2 * meter.slotsPerBeat
-                for (i in 0 until ticks) {
-                    val accent = i % meter.slotsPerBeat == 0
-                    val delayMs = ((colStartNanos - System.nanoTime()) / 1_000_000 + Math.round(i * stepMs)).coerceAtLeast(0)
-                    audio.playSamplesAt(
-                        if (accent) mAccent else mClick,
-                        masterVolume() * (if (accent) 0.9f else 0.55f),
-                        (delayMs * sr / 1000).toInt(),
-                    )
-                }
-                colStartNanos += Math.round(ticks * stepMs * 1_000_000)
+        job = scope.launchSequencer(
+            audio, BlockSource(countIn), startLeadSec = 0.06, playing = { isPlaying },
+            onCue = { c -> currentCol = c.col; currentSlot = c.slot; openingPass = c.opening },
+            onFinished = { stop() },
+        )
+    }
+
+    /** Playhead cue: column, 16th inside it, and whether this is the opening pass. */
+    private class BlockCue(val col: Int, val slot: Int, val opening: Boolean)
+
+    /**
+     * Steps are STRAIGHT 16ths: [countInSteps] count-in ticks, then 16 per column. Columns
+     * advance on the straight clock for every track; within a column each phrase hit sits
+     * at its OWN swung onset, emitted as an offset from its straight slot (|offset| ≤ 0.4
+     * slot, covered by [maxEarlyFrames]). The block and its templates are re-read at each
+     * column's first step, so edits apply from the next column. Exact frames throughout —
+     * the old whole-millisecond quantisation is gone (review C6).
+     */
+    private inner class BlockSource(countIn: Boolean) : StepSource<SeqHit, BlockCue> {
+        private val meter = PercussionMeter.DEFAULT   // phrases are 16 slots of 2/4 in 16ths
+        private val countInSteps = if (countIn) 2 * meter.slotsPerBeat else 0
+        private val sr = audio.sampleRate
+        /** Per track of the current column: what it plays and with which swing. */
+        private inner class Lane(val track: app.guitar.theory.BlockTrack, val template: List<Int?>?, val swing: Int)
+        private var column: List<Lane> = emptyList()
+        private var col = 0
+        private var colIndex = -1
+
+        private fun slotFrames(): Double = PercussionTiming.slotMsExact(bpm, meter.division) / 1000.0 * sr
+
+        override fun maxEarlyFrames(): Double = 0.5 * slotFrames()
+
+        override fun step(index: Long, onsetFrame: Double, sink: StepSink<SeqHit, BlockCue>): Double {
+            val base = slotFrames()
+            if (index < countInSteps) {
+                // Count-in: 16th ticks, each beat's downbeat accented.
+                val accent = index % meter.slotsPerBeat == 0L
+                sink.event(onsetFrame, SeqHit(if (accent) mAccent else mClick, masterVolume() * (if (accent) 0.9f else 0.55f)))
+                return base
             }
-            var colIndex = 0
-            while (isPlaying) {
-                val snapshot = block            // re-read each column so edits apply next column
-                if (snapshot.tracks.isEmpty()) { stop(); return@launch }
+            val sl = ((index - countInSteps) % 16).toInt()
+            if (sl == 0) {
+                colIndex++
+                val snapshot = block
+                if (snapshot.tracks.isEmpty()) return 0.0          // ends the sequence → stop()
                 val cols = snapshot.phraseCount
-                val c = colIndex % cols
-                currentCol = c
-                openingPass = colIndex == 0
-                // Schedule the whole column for every track: each phrase with ITS swing.
-                // What a track plays at absolute column ci: its OPENING at ci 0 (if
-                // set), its cells afterwards — so `prev` (the return rule's input)
-                // tracks what actually sounded, and no return rule fires before
-                // anything played.
-                for ((ti, t) in snapshot.tracks.withIndex()) {
+                col = colIndex % cols
+                // What a track plays at absolute column ci: its OPENING at ci 0 (if set),
+                // its cells afterwards — so `prev` (the return rule's input) tracks what
+                // actually sounded, and no return rule fires before anything played.
+                column = snapshot.tracks.map { t ->
                     fun playedAt(ci: Int): PresetTrack? = when {
                         ci < 0 -> null
                         ci == 0 && t.opening != null -> t.opening
                         else -> t.cells[ci % cols]
                     }
                     val phrase = playedAt(colIndex)
-                    val prev = playedAt(colIndex - 1)
-                    val tmpl = materializedTemplate(phrase, prev) ?: continue
-                    val swing = phrase?.swing ?: 0
-                    var onsetMs = 0.0
-                    for (slot in 0 until 16) {
-                        val raw = tmpl.getOrNull(slot)
-                        if (raw != null) {
-                            val voice = raw % PERCUSSION_ACCENT
-                            val accented = (raw / PERCUSSION_ACCENT) % 10 == 1
-                            val dyn = raw / PERCUSSION_DYN
-                            val gain = masterVolume() * (if (accented) 1.4f else 1f) * PERCUSSION_DYN_FACTORS[dyn]
-                            val delayMs = ((colStartNanos - System.nanoTime()) / 1_000_000 + Math.round(onsetMs)).coerceAtLeast(0)
-                            // Self-choke per TRACK (blocks may repeat an instrument —
-                            // two pandeiro players don't damp each other).
-                            val chokeKey = if (t.instrument.selfChoke) "${t.instrument.id}@$ti" else null
-                            audio.playSamplesAt(buffer(t.instrument, voice), gain, (delayMs * sr / 1000).toInt(), chokeKey)
-                        }
-                        onsetMs += PercussionTiming.swungSlotMsExact(slot, bpm, swing, meter)
-                    }
+                    Lane(t, materializedTemplate(phrase, playedAt(colIndex - 1)), phrase?.swing ?: 0)
                 }
-                // Metronome click track: one click per beat on the straight clock,
-                // higher click on each bar's "1" (bars are 8 slots in 2/4 · 1/16).
-                if (metronomeOn) {
-                    val baseMs = PercussionTiming.slotMsExact(bpm, meter.division)
-                    var slot = 0
-                    while (slot < 16) {
-                        val barDown = slot % meter.slotsPerBar == 0
-                        val delayMs = ((colStartNanos - System.nanoTime()) / 1_000_000 + Math.round(slot * baseMs)).coerceAtLeast(0)
-                        audio.playSamplesAt(
-                            if (barDown) mAccent else mClick,
-                            masterVolume() * (if (barDown) 0.9f else 0.6f),
-                            (delayMs * sr / 1000).toInt(),
-                        )
-                        slot += meter.slotsPerBeat
-                    }
-                }
-                // Columns advance on the STRAIGHT clock (16 × base slot) for all
-                // tracks. Walk the 16 slots for the UI playhead (audio is already
-                // queued); the last delay ends ~30 ms early so the next column
-                // schedules in time.
-                val slotDurMs = PercussionTiming.slotMsExact(bpm, meter.division)
-                for (sl in 0 until 16) {
-                    if (!isPlaying) break
-                    currentSlot = sl
-                    val targetNanos = colStartNanos + Math.round((sl + 1) * slotDurMs * 1_000_000)
-                    val early = if (sl == 15) 30 else 0
-                    delay(((targetNanos - System.nanoTime()) / 1_000_000 - early).coerceAtLeast(0))
-                }
-                colStartNanos += Math.round(slotDurMs * 16 * 1_000_000)
-                colIndex++
             }
+            for ((ti, lane) in column.withIndex()) {
+                val t = lane.track
+                val raw = lane.template?.getOrNull(sl) ?: continue
+                val swing = lane.swing
+                val voice = raw % PERCUSSION_ACCENT
+                val accented = (raw / PERCUSSION_ACCENT) % 10 == 1
+                val dyn = raw / PERCUSSION_DYN
+                val gain = masterVolume() * (if (accented) 1.4f else 1f) * PERCUSSION_DYN_FACTORS[dyn]
+                // This phrase's own swung onset, relative to the column start, minus the
+                // straight slot's: the hit's offset from this step.
+                val offMs = PercussionTiming.swungOnsetMsExact(sl, bpm, swing, meter) -
+                    PercussionTiming.swungOnsetMsExact(0, bpm, swing, meter) -
+                    sl * PercussionTiming.slotMsExact(bpm, meter.division)
+                // Self-choke per TRACK (blocks may repeat an instrument — two pandeiro
+                // players don't damp each other).
+                val chokeKey = if (t.instrument.selfChoke) "${t.instrument.id}@$ti" else null
+                sink.event(onsetFrame + offMs / 1000.0 * sr, SeqHit(buffer(t.instrument, voice), gain, chokeKey))
+            }
+            // Metronome: one click per beat on the straight clock, higher on each bar's "1".
+            if (metronomeOn && sl % meter.slotsPerBeat == 0) {
+                val barDown = sl % meter.slotsPerBar == 0
+                sink.event(onsetFrame, SeqHit(if (barDown) mAccent else mClick, masterVolume() * (if (barDown) 0.9f else 0.6f)))
+            }
+            sink.cue(onsetFrame, BlockCue(col, sl, colIndex == 0))
+            return base
         }
     }
 
@@ -330,6 +345,8 @@ class BlocksState(
     }
 
     fun release() = stop()
+
+    private companion object { val SILENT = FloatArray(0) }
 
     // ---- Saved session (see Session.kt) ----
     fun exportSession(): String = Kv.encode(mapOf(
