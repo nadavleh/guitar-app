@@ -93,14 +93,14 @@ class SambaLooperState(
     /** Switch which section (loop or opening) edits target. Both grids are always
      *  visible; interacting with a section's rows calls this first, so header
      *  tools (meter, palette, add) follow the section you touched last. Clears
-     *  the track selection on a switch so the brush can't leak across sections. */
+     *  the track selection on a switch so the draw voice can't leak across sections. */
     fun editOpening(on: Boolean) {
         if (on && opening == null) { addOpening(); return }
         val target = on && opening != null
         if (editingOpening == target) return
         editingOpening = target
         selectedTrackId = null
-        brush = Brush.Cycle
+        drawVoice = null
     }
 
     /** Name of the most recently loaded/saved beat (for the header caption); null = unnamed. */
@@ -115,47 +115,55 @@ class SambaLooperState(
         private set
     fun toggleMetronome() { metronomeOn = !metronomeOn }
 
-    // ---- track selection + voice brush (the bottom palette) ----
+    // ---- track selection + the ONE cell tool (GUI review §3.4) ----
 
     /** Id of the selected track (tap its name), or null. Selecting shows the voice
-     *  palette; cells of the selected track follow [brush] instead of cycling. */
+     *  chips in the tool row; with [tool] = Draw, cells of the selected track paint
+     *  [drawVoice] instead of cycling. */
     var selectedTrackId by mutableStateOf<String?>(null)
         private set
 
-    /** What a tap paints on the selected track (mirrors chorect-web's brush). */
-    sealed interface Brush {
-        /** Classic behavior: tap steps through the voices. The default. */
-        object Cycle : Brush
-        /** Tap clears the cell. */
-        object Erase : Brush
-        /** Tap places this voice; tapping a same-voice cell clears it (quick-clear). */
-        data class Voice(val index: Int) : Brush
-    }
-
-    var brush by mutableStateOf<Brush>(Brush.Cycle)
+    /** What a cell tap does. Replaces the three hand-kept-exclusive toolbar booleans
+     *  (Erase / Accent / Dyn) and the palette's own Cycle / voice / Erase brush. Not
+     *  persisted (a fresh screen starts on Draw). */
+    var tool by mutableStateOf(DrumTool.Draw)
         private set
+    fun changeTool(t: DrumTool) { tool = t }
 
-    /** Toggle track selection; a fresh selection resets the brush to Cycle. */
+    /** Draw's voice on the SELECTED track: null = cycle the voices (the classic tap),
+     *  else place this voice (tapping a same-voice cell clears it). Other tracks
+     *  always cycle. Reset to null whenever the selection changes. */
+    var drawVoice by mutableStateOf<Int?>(null)
+        private set
+    /** Pick the draw voice (null = cycle); also switches the tool to Draw. */
+    fun changeDrawVoice(v: Int?) { drawVoice = v; tool = DrumTool.Draw }
+
+    /** Toggle track selection; a fresh selection resets the draw voice to cycle. */
     fun selectTrack(id: String) {
         if (selectedTrackId == id) selectedTrackId = null
-        else { selectedTrackId = id; brush = Brush.Cycle }
+        else { selectedTrackId = id; drawVoice = null }
     }
 
-    // Named changeBrush (not setBrush) to avoid clashing with the generated `brush` setter.
-    fun changeBrush(b: Brush) { brush = b }
-
-    /** Apply the current brush to a cell of the selected track. */
-    fun applyBrush(instrument: PercussionInstrument, slot: Int) {
-        when (val b = brush) {
-            is Brush.Cycle -> toggleSlot(instrument, slot)
-            is Brush.Erase -> clearCell(instrument, slot)
-            is Brush.Voice -> {
-                if (editPattern.voiceAt(instrument, slot) == b.index) { clearCell(instrument, slot); return }
-                commit(editPattern.withCell(instrument, slot, b.index))
-                if (!isPlaying) audio.playSamples(buffer(instrument, b.index), effectiveGain(instrument, b.index))
+    /** Apply the current [tool] to one cell: the grid's single tap handler. */
+    fun tapCell(instrument: PercussionInstrument, slot: Int) {
+        when (tool) {
+            DrumTool.Erase -> clearCell(instrument, slot)
+            DrumTool.Accent -> toggleAccent(instrument, slot)
+            DrumTool.Dynamics -> dynCycle(instrument, slot)
+            DrumTool.Draw -> {
+                val v = drawVoice
+                if (v == null || selectedTrackId != instrument.id) { toggleSlot(instrument, slot); return }
+                if (editPattern.voiceAt(instrument, slot) == v) { clearCell(instrument, slot); return }
+                commit(editPattern.withCell(instrument, slot, v))
+                if (!isPlaying) audio.playSamples(buffer(instrument, v), effectiveGain(instrument, v))
             }
         }
     }
+
+    /** Persistent "Lock landscape" (the overflow menu): the drum screen never
+     *  auto-rotates, so this is its only orientation switch. Saved with the session. */
+    var lockLandscape by mutableStateOf(false)
+
     private val mClick: FloatArray by lazy { synthClick(2000.0, 45) }
     private val mAccent: FloatArray by lazy { synthClick(2800.0, 45) }
     private fun synthClick(freqHz: Double, ms: Int, sr: Int = audio.sampleRate): FloatArray {
@@ -172,10 +180,17 @@ class SambaLooperState(
     var canUndo by mutableStateOf(false)
         private set
 
+    // Redo: filled by undo(), emptied by any new edit (pushUndo).
+    private val redoStack = ArrayDeque<Pair<PercussionPattern, PercussionPattern?>>()
+    var canRedo by mutableStateOf(false)
+        private set
+
     private fun pushUndo() {
         undoStack.addLast(pattern to opening)
         while (undoStack.size > 50) undoStack.removeFirst()
         canUndo = true
+        redoStack.clear()
+        canRedo = false
     }
 
     /** Apply an edit to whichever pattern the grid is editing (loop or opening),
@@ -190,10 +205,23 @@ class SambaLooperState(
     /** Undo the last edit (restores both loop and opening). */
     fun undo() {
         val prev = undoStack.removeLastOrNull() ?: return
+        redoStack.addLast(pattern to opening)
         pattern = prev.first
         opening = prev.second
         if (opening == null) editingOpening = false
         canUndo = undoStack.isNotEmpty()
+        canRedo = true
+    }
+
+    /** Re-apply the last undone edit (app-bar Undo, long-press). */
+    fun redo() {
+        val next = redoStack.removeLastOrNull() ?: return
+        undoStack.addLast(pattern to opening)
+        pattern = next.first
+        opening = next.second
+        if (opening == null) editingOpening = false
+        canUndo = true
+        canRedo = redoStack.isNotEmpty()
     }
 
     /** Reorder the kit: move the track at [from] to index [to]. */
@@ -561,7 +589,7 @@ class SambaLooperState(
         muted = emptySet()
         soloed = emptySet()
         selectedTrackId = null
-        brush = Brush.Cycle
+        drawVoice = null
     }
 
     /** Remove [inst] from the kit, also clearing its mute/solo/selection state. */
@@ -569,7 +597,7 @@ class SambaLooperState(
         commit(editPattern.removeInstrument(inst))
         muted = muted - inst
         soloed = soloed - inst
-        if (selectedTrackId == inst.id) { selectedTrackId = null; brush = Brush.Cycle }
+        if (selectedTrackId == inst.id) { selectedTrackId = null; drawVoice = null }
     }
 
     // ---- Meter (bars / time signature / division) ----
@@ -811,7 +839,7 @@ class SambaLooperState(
     fun exportSession(): String = Kv.encode(mapOf(
         "beat" to app.guitar.theory.SavedBeat(pattern, opening, beatNotes).encode(),
         "name" to (loadedName ?: ""), "bpm" to "$bpm", "swing" to "$swing",
-        "swingModel" to swingModel.name, "metro" to Kv.b(metronomeOn),
+        "swingModel" to swingModel.name, "metro" to Kv.b(metronomeOn), "land" to Kv.b(lockLandscape),
         "trackModels" to trackSwingModel.entries.joinToString(",") { "${it.key}:${it.value.name}" }))
     fun importSession(raw: String) {
         val m = Kv.decode(raw)
@@ -823,6 +851,7 @@ class SambaLooperState(
         m["swing"]?.toIntOrNull()?.let { swing = it.coerceIn(0, 100) }
         Kv.enumOf(m["swingModel"], app.guitar.theory.SwingModel.entries.toTypedArray())?.let { swingModel = it }
         Kv.bool(m["metro"])?.let { metronomeOn = it }
+        Kv.bool(m["land"])?.let { lockLandscape = it }
         m["trackModels"]?.let { tm ->
             trackSwingModel.clear()
             for (e in tm.split(",")) {
@@ -833,3 +862,6 @@ class SambaLooperState(
     }
 
 }
+
+/** The drum grid's one cell tool (GUI review §3.4): a single radio in the tool row. */
+enum class DrumTool { Draw, Accent, Dynamics, Erase }

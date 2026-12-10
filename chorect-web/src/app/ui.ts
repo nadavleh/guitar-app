@@ -16,7 +16,7 @@ import { computeMarks, scaleInfo, intervalName, shapeMarks } from "./marks";
 import { TunerState } from "./tunerState";
 import { EarTrainingState, EarSubMode, EarMode } from "./earTrainingState";
 import { EarTrainingUI } from "./earTrainingUI";
-import { SambaLooperState } from "./sambaLooperState";
+import { SambaLooperState, PLAYHEAD_LEAD_MAX_MS } from "./sambaLooperState";
 import { BlocksState } from "./blocksState";
 import { SambaLooperUI } from "./sambaLooperUI";
 import { DecomposeUI } from "./decomposeUI";
@@ -715,7 +715,15 @@ export class App {
       const digit = e.key >= "1" && e.key <= "9" ? Number(e.key) - 1 : -1;
 
       // Ctrl/Cmd-Z undoes the last drum-machine edit.
-      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z" && sheet === Sheet.SambaLooper) {
+      // Ctrl/Cmd-Shift-Z or Ctrl/Cmd-Y redoes it (the app-bar Undo's long-press).
+      const zKey = e.key.toLowerCase() === "z";
+      if ((e.ctrlKey || e.metaKey) && ((zKey && e.shiftKey) || e.key.toLowerCase() === "y") && sheet === Sheet.SambaLooper) {
+        e.preventDefault();
+        this.samba.redo();
+        this.scheduleRender();
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && zKey && sheet === Sheet.SambaLooper) {
         e.preventDefault();
         this.samba.undo();
         this.scheduleRender();
@@ -1471,6 +1479,15 @@ export class App {
       s.tapOnTouchDown, (v) => s.setTapOnTouchDown(v),
     ));
     sheet.appendChild(this.audioLatencyPanel());
+    // Drums playhead lead: a per-device calibration (moved here from under the drum
+    // grid, GUI review §3.4) — how far the highlight runs ahead of the sound.
+    const leadVS = valueSlider((v) => `Drums playhead lead: ${Math.round(v)} ms`, 0, PLAYHEAD_LEAD_MAX_MS,
+      this.samba.playheadLeadMs, (v) => this.samba.setPlayheadLeadMs(v), 10);
+    sheet.appendChild(el("div", { style: "margin-top:6px" }, [leadVS.label]));
+    sheet.appendChild(leadVS.input);
+    sheet.appendChild(el("div", { class: "settings-hint" }, [
+      "Moves the drum grid's highlight ahead of the sound; raise it if the highlight still trails what you hear.",
+    ]));
     sheet.appendChild(switchRow(
       "Jazz / shell voicings",
       "Drop the 5th (and root for 7+ chords); favor 2-4 note voicings.",

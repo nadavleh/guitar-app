@@ -47,6 +47,8 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
+import androidx.compose.material3.Slider
+import kotlin.math.roundToInt
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -655,6 +657,22 @@ fun OptionsSheet(state: AppState, customTunings: Map<String, Tuning>) {
 
         Spacer(Modifier.height(10.dp))
         AudioLatencyPanel(state)
+
+        // Drums playhead lead: a per-device calibration (moved here from under the drum
+        // grid, GUI review §3.4) — how far the highlight runs ahead of the sound.
+        Spacer(Modifier.height(10.dp))
+        val drums = state.sambaLooper
+        Text("Drums playhead lead: ${drums.playheadLeadMs} ms", style = MaterialTheme.typography.bodyMedium)
+        Text(
+            "Moves the drum grid's highlight ahead of the sound; raise it if the highlight still trails what you hear.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Slider(
+            value = drums.playheadLeadMs.toFloat(),
+            onValueChange = { drums.setPlayheadLeadMs((it / 10).roundToInt() * 10) },
+            valueRange = 0f..SambaLooperState.PLAYHEAD_LEAD_MAX_MS.toFloat(),
+        )
 
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {

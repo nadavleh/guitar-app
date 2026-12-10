@@ -39,7 +39,9 @@ export type IconName =
   | "moon"
   | "car"
   | "moreVert"
-  | "eye";
+  | "eye"
+  | "undo"
+  | "grid";
 
 const PATH: Record<IconName, string> = {
   // Fretboard board — mirrors Android ShellIcons.Fretboard (board outline +
@@ -101,6 +103,10 @@ const PATH: Record<IconName, string> = {
   // Shared app bar (GUI_DESIGN.md §3.2): the ⋮ overflow and Loop's "Watch on neck".
   moreVert: '<circle cx="12" cy="5" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.7" fill="currentColor" stroke="none"/>',
   eye: '<path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/>',
+  // Drums app bar (GUI review §3.4): Undo (long-press = Redo) and Blocks' Grid view
+  // toggle — mirror Android's Icons.AutoMirrored.Rounded.Undo / Icons.Outlined.GridView.
+  undo: '<polyline points="9 14 4 9 9 4"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+  grid: '<rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/>',
 };
 
 /**
