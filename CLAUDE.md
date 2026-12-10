@@ -35,7 +35,7 @@ You do **NOT** need to ask permission for any action. Proceed autonomously on al
 | `audio/src/main/kotlin/app/guitar/audio/`                          | `chorect-web/src/audio/`                                |
 | `app/src/main/kotlin/app/guitar/app/` — state + Jetpack Compose UI  | `chorect-web/src/app/` — hand-rolled DOM, **no framework** |
 
-File names are **not** 1:1. Kotlin `ChordLibrary` / `ChordQuality` / `ChordShape` / `ChordShapeGenerator` all map to one `chords.ts`; `Note` / `PitchClass` / `Interval` / `NoteSpeller` / `Fretboard` map to `core.ts`; `Shell.kt` + `MainActivity.kt` + `Screens.kt` map to `ui.ts`. **Consult `docs/ARCHITECTURE.md` — do not guess from the filename.**
+File names are **not** 1:1. Kotlin `ChordLibrary` / `ChordQuality` / `ChordShape` / `ChordShapeGenerator` all map to one `chords.ts`; `Note` / `PitchClass` / `Interval` / `NoteSpeller` / `Fretboard` map to `core.ts`; `Shell.kt` + `MainActivity.kt` + `Screens.kt` map to `ui.ts`. **Consult `docs/ARCHITECTURE.md` (regenerate its section index with `python tools/arch_index.py --write`) — do not guess from the filename.**
 
 A one-sided change is a **bug** unless it is genuinely platform-specific (Compose layout, a DOM quirk, AudioTrack vs WebAudio). When it is, say so in the commit body: `Lockstep: n/a — <reason>`.
 
@@ -52,7 +52,7 @@ There is **no POSIX `gradlew`** — only `gradlew.bat`. Use `./gradlew.bat`, nev
 
 **Run a subset (Kotlin).** Every test class carries a JUnit `@Tag`; `-Ptags=a,b` runs only those: `./gradlew.bat test -Ptags=cavaq,chords` (~4 s). Tags: `theory-core`, `chords`, `caged`, `cavaq`, `ear`, `drums`, `rhythm`, `songs`, `audio`. `--tests "*CavaqForms*"` still works; `:theory:test` and `:audio:test` run independently. Test classes run in parallel (`junit-platform.properties`), `audio` tests only the debug variant (the configuration cache is OFF — the app module's APK-copy doLast breaks it): full `./gradlew.bat test` is a few seconds warm (was ~18 s). **Tag every new test class.**
 
-**Run a subset (web).** `chorect-web/test/verify/<area>.ts` holds the checks, `test/verify.ts` is the runner: `npm run verify -- cavaq chords` runs only those areas; no args = all (what CI runs). Areas: `audio`, `caged`, `cavaq`, `chords`, `drums`, `ear`, `intervals`, `songs`, `theory`, `version`. A new area = new file + one line in the runner AREAS map.
+**Run a subset (web).** `chorect-web/test/verify/<area>.ts` holds the checks, `test/verify.ts` is the runner: `npm run verify -- cavaq chords` runs only those areas; no args = all (what CI runs). Areas: `audio`, `caged`, `cavaq`, `chords`, `drums`, `ear`, `intervals`, `nav`, `songs`, `theory`, `version`. A new area = new file + one line in the runner AREAS map.
 
 Tests live **only** in `theory/src/test/` and `audio/src/test/`. `app/` has no test source set — Compose code is verified by building, installing and screenshotting.
 
