@@ -19,9 +19,13 @@ internal fun nextOutputBlock(
     r: FloatArray,
     chunk: ShortArray,
     frames: Int,
+    /** Count the silence block on the mixer's frame clock (false while the stream is
+     *  parked: then no block reaches the device and the clock follows the wall clock). */
+    advanceIdleClock: Boolean = true,
 ): Boolean {
     if (mixer.isIdle()) {
         java.util.Arrays.fill(chunk, 0, frames * 2, 0)
+        if (advanceIdleClock) mixer.advanceIdle(frames)
         return false
     }
     mixer.mixBlock(l, r, frames)

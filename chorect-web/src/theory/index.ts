@@ -25,3 +25,4 @@ export * from "./rhythmPhrases";
 export * from "./carMode";
 export * from "./cavaqForms";
 export * from "./audioSessionPolicy";
+export * from "./stepSequencer";

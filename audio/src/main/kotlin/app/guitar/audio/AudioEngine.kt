@@ -60,6 +60,22 @@ interface AudioEngine {
     fun playSamplesAt(samples: FloatArray, gain: Float = 1f, delayFrames: Int = 0, chokeKey: String? = null) =
         playSamples(samples, gain)
 
+    /**
+     * The engine's audio clock (review C4): a monotonically increasing count of output
+     * frames at [sampleRate]. Sequencers keep their whole schedule on it and hand onsets to
+     * [playSamplesAtFrame], never touching the wall clock except to decide when to wake.
+     * Default (engines without a mixer clock): derived from [System.nanoTime].
+     */
+    fun nowFrames(): Long = (System.nanoTime() / 1e9 * sampleRate).toLong()
+
+    /**
+     * Like [playSamplesAt], but the onset is an ABSOLUTE frame on [nowFrames]' clock, so it
+     * does not depend on when the mixer next drains its queue — sample-accurate. A frame
+     * already past plays at once. Default: converted to a relative delay.
+     */
+    fun playSamplesAtFrame(samples: FloatArray, gain: Float = 1f, frame: Long, chokeKey: String? = null) =
+        playSamplesAt(samples, gain, (frame - nowFrames()).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt(), chokeKey)
+
     /** Stop any currently-playing audio immediately. */
     fun stop()
 

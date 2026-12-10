@@ -194,6 +194,9 @@ class AudioTrackEngine(
         val r = FloatArray(chunkFrames)
         val chunk = ShortArray(chunkFrames * 2)
         var blocksSinceUnderrunCheck = 0
+        // While parked the frame clock follows the wall clock from where it stood (C4).
+        var parkNanos = 0L
+        var parkFrames = 0L
         while (running.get() && !Thread.currentThread().isInterrupted) {
             // Every ~50 ms, let a device that genuinely can't sustain a 2-burst queue grow it
             // a burst at a time. Underruns are audible glitches, so we trade the latency back
@@ -210,13 +213,16 @@ class AudioTrackEngine(
                     }
                 }
             }
-            if (nextOutputBlock(mixer, l, r, chunk, chunkFrames)) {
+            if (nextOutputBlock(mixer, l, r, chunk, chunkFrames, advanceIdleClock = outputWarm)) {
                 warmDeadline = System.nanoTime() + keepWarmNanos
             } else if (System.nanoTime() - warmDeadline > 0) {
                 if (outputWarm) {
+                    parkNanos = System.nanoTime()
+                    parkFrames = mixer.framesMixed
                     outputWarm = false
                     Log.i(TAG, "output parked after ${keepWarmNanos / 1_000_000_000} s idle — next note pays HAL warm-up")
                 }
+                mixer.syncIdleClock(parkFrames + ((System.nanoTime() - parkNanos) / 1e9 * sampleRate).toLong())
                 try { Thread.sleep(3) } catch (_: InterruptedException) { return }
                 continue
             }
@@ -286,6 +292,16 @@ class AudioTrackEngine(
     override fun playSamplesAt(samples: FloatArray, gain: Float, delayFrames: Int, chokeKey: String?) {
         if (!running.get() || samples.isEmpty() || gain <= 0f) return
         addVoice(samples, gain, delayFrames.coerceAtLeast(0), chokeKey = chokeKey)
+    }
+
+    override fun nowFrames(): Long = mixer.framesMixed
+
+    override fun playSamplesAtFrame(samples: FloatArray, gain: Float, frame: Long, chokeKey: String?) {
+        if (!running.get() || samples.isEmpty() || gain <= 0f) return
+        mixer.addAtFrame(
+            MixVoice(BufferSource(samples), gain, 0, AmpEnvelope(sampleRate, 3.0, 20.0), chokeKey = chokeKey),
+            frame, MAX_VOICES,
+        )
     }
 
     /** A [Timbre.gated] voice is dry; every other voice takes the Sound's reverb send. */

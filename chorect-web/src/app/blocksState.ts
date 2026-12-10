@@ -13,14 +13,20 @@ import {
   DrumBlock, materializedTemplate, PresetTrack, presetByLabel, basePercussionId,
   encodePresetTrack, decodePresetTrack, mergedPresets,
   encodeBlockFile, decodeBlockFile, BUILTIN_BLOCKS,
-  PercussionInstrument, PercussionCatalog, slotMsExact, swungSlotMsExact, PercussionMeter,
+  PercussionInstrument, PercussionCatalog, slotMsExact, swungOnsetMsExact, PercussionMeter,
   PERCUSSION_ACCENT, PERCUSSION_DYN, PERCUSSION_DYN_FACTORS, voiceCount,
+  StepSink, StepSource, BlockTrack,
 } from "../theory";
 import { WebAudioEngine, PercussionSynth } from "../audio";
 import { clickAt, ACCENT_CLICK_HZ, BEAT_CLICK_HZ } from "./woodClick";
 import { Kv } from "./session";
+import { runSequencer, SeqHit } from "./sequencerDriver";
 
-const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+/** Playhead cue: column, 16th inside it, and whether this is the opening pass. */
+interface BlockCue { readonly col: number; readonly slot: number; readonly opening: boolean }
+/** What one track plays in the current column, and with which swing. */
+interface BlockLane { readonly track: BlockTrack; readonly template: readonly (number | null)[] | null; readonly swing: number }
+const SILENCE = new Float32Array(0);
 
 export interface BlocksDeps {
   audio: WebAudioEngine;
@@ -246,10 +252,13 @@ export class BlocksState {
 
   private key(inst: PercussionInstrument, voice: number) { return `${inst.id}:${voice}`; }
 
+  /** The loaded sample; silence while its WAV is still decoding (as the beat looper
+   *  and Android do); the synth only when no sample exists. */
   private buffer(inst: PercussionInstrument, voice: number): Float32Array {
     const k = this.key(inst, voice);
     const loaded = this.loadedSamples.get(k);
     if (loaded) return loaded;
+    if (this.pendingSamples.has(k)) return SILENCE;
     let buf = this.synthCache.get(k);
     if (!buf) { buf = this.synth.synthesize(inst, voice); this.synthCache.set(k, buf); }
     return buf;
@@ -259,21 +268,18 @@ export class BlocksState {
     if (this.requestedSampleKits.has(inst.id)) return;
     this.requestedSampleKits.add(inst.id);
     for (let v = 0; v < voiceCount(inst); v++) {
+      const k = this.key(inst, v);
+      this.pendingSamples.add(k);
       void this.deps.loadSample(inst, v).then((buf) => {
-        if (buf) { this.loadedSamples.set(this.key(inst, v), buf); this.notify(); }
-      });
+        this.pendingSamples.delete(k);
+        if (buf) { this.loadedSamples.set(k, buf); this.notify(); }
+      }, () => { this.pendingSamples.delete(k); });
     }
   }
+  /** Voice keys whose WAV is still decoding. */
+  private pendingSamples = new Set<string>();
 
   // ---- playback ----
-
-  /** Absolute onset (seconds after column start) of `slot` under `swing` — the
-   *  telescoped sum of swungSlotMs durations, so anchors match the beat looper. */
-  private onsetSec(slot: number, swing: number): number {
-    let ms = 0;
-    for (let k = 0; k < slot; k++) ms += swungSlotMsExact(k, this.bpm, swing, PHRASE_METER);
-    return ms / 1000;
-  }
 
   toggle() { if (this.isPlaying) this.stop(); else this.start(); }
 
@@ -284,81 +290,88 @@ export class BlocksState {
     this.token++;
     const token = this.token;
     this.notify();
-    void (async () => {
-      let colStart = this.deps.audio.now() + 0.06;
-      // Count-in: two beats of 16th ticks (each beat's downbeat accented) before
-      // the first column, then the loop begins right after.
-      if (this.countIn) {
-        const stepSec = slotMsExact(this.bpm, PHRASE_METER.division) / 1000;
-        const ticks = 2 * PHRASE_METER.slotsPerBeat;
-        for (let i = 0; i < ticks; i++) {
-          const accent = i % PHRASE_METER.slotsPerBeat === 0;
-          this.deps.audio.playSamples(accent ? this.mAccent : this.mClick,
-            this.deps.masterVolume() * (accent ? 0.9 : 0.55), colStart + i * stepSec);
-        }
-        colStart += ticks * stepSec;
-      }
-      let colIndex = 0;
-      while (this.isPlaying && token === this.token) {
-        const snapshot = this.block;             // re-read each column so edits apply next column
-        if (snapshot.tracks.length === 0) { this.stop(); return; }
-        const cols = snapshot.phraseCount;
-        const c = colIndex % cols;
-        this.currentCol = c;
+    runSequencer(this.deps.audio, this.blockSource(this.countIn), {
+      startLeadSec: 0.06,
+      playing: () => this.isPlaying && token === this.token,
+      onCue: (c) => {
+        this.currentCol = c.col; this.currentSlot = c.slot; this.openingPass = c.opening;
         this.notify();
-        this.openingPass = colIndex === 0;
-        // Schedule the whole column for every track: each phrase with ITS swing.
-        // What a track plays at absolute column ci: its OPENING at ci 0 (if set),
-        // its cells afterwards — so `prev` (the return rule's input) tracks what
-        // actually sounded, and no return rule fires before anything played.
-        for (const [ti, t] of snapshot.tracks.entries()) {
-          const playedAt = (ci: number): PresetTrack | null => {
-            if (ci < 0) return null;
-            if (ci === 0 && t.opening) return t.opening;
-            return t.cells[ci % cols];
-          };
-          const phrase = playedAt(colIndex);
-          const prev = playedAt(colIndex - 1);
-          const tmpl = materializedTemplate(phrase, prev);
-          if (!tmpl || !phrase) continue;
-          const swing = phrase.swing ?? 0;
-          for (let slot = 0; slot < PHRASE_SLOTS; slot++) {
-            const raw = tmpl[slot];
-            if (raw === null || raw === undefined) continue;
-            const voice = raw % PERCUSSION_ACCENT;
-            const accented = Math.floor(raw / PERCUSSION_ACCENT) % 10 === 1;
-            const dyn = Math.floor(raw / PERCUSSION_DYN);
-            const gain = this.deps.masterVolume() * (accented ? 1.4 : 1) * PERCUSSION_DYN_FACTORS[dyn];
-            // Self-choke per TRACK (blocks may repeat an instrument — two
-            // pandeiro players don't damp each other).
-            const chokeKey = t.instrument.selfChoke ? `${t.instrument.id}@${ti}` : undefined;
-            this.deps.audio.playSamples(this.buffer(t.instrument, voice), gain, colStart + this.onsetSec(slot, swing), chokeKey);
-          }
+      },
+      onFinished: () => this.stop(),
+    });
+  }
+
+  /**
+   * Steps are STRAIGHT 16ths: the count-in ticks, then 16 per column. Columns advance on
+   * the straight clock for every track; within a column each phrase hit sits at its OWN
+   * swung onset, emitted as an offset from its straight slot (|offset| ≤ 0.4 slot,
+   * covered by maxEarlyFrames). The block is re-read at each column's first step, so
+   * edits apply from the next column. Mirror of BlocksState.kt BlockSource.
+   */
+  private blockSource(countIn: boolean): StepSource<SeqHit, BlockCue> {
+    const m = PHRASE_METER;
+    const sr = this.deps.audio.sampleRate;
+    const countInSteps = countIn ? 2 * m.slotsPerBeat : 0;
+    const slotFrames = () => slotMsExact(this.bpm, m.division) / 1000 * sr;
+    let column: BlockLane[] = [];
+    let col = 0;
+    let colIndex = -1;
+    return {
+      maxEarlyFrames: () => 0.5 * slotFrames(),
+      step: (index: number, onsetFrame: number, sink: StepSink<SeqHit, BlockCue>): number => {
+        const base = slotFrames();
+        const vol = this.deps.masterVolume();
+        if (index < countInSteps) {
+          // Count-in: 16th ticks, each beat's downbeat accented.
+          const accent = index % m.slotsPerBeat === 0;
+          sink.event(onsetFrame, { samples: accent ? this.mAccent : this.mClick, gain: vol * (accent ? 0.9 : 0.55) });
+          return base;
         }
-        // Metronome click track: one click per beat on the straight clock,
-        // higher click on each bar's "1" (bars are 8 slots in 2/4 · 1/16).
-        if (this.metronomeOn) {
-          const baseSec = slotMsExact(this.bpm, PHRASE_METER.division) / 1000;
-          for (let slot = 0; slot < PHRASE_SLOTS; slot += PHRASE_METER.slotsPerBeat) {
-            const barDownbeat = slot % PHRASE_METER.slotsPerBar === 0;
-            this.deps.audio.playSamples(barDownbeat ? this.mAccent : this.mClick,
-              this.deps.masterVolume() * (barDownbeat ? 0.9 : 0.6), colStart + slot * baseSec);
-          }
+        const sl = (index - countInSteps) % PHRASE_SLOTS;
+        if (sl === 0) {
+          colIndex++;
+          const snapshot = this.block;
+          if (snapshot.tracks.length === 0) return 0;      // ends the sequence → stop()
+          const cols = snapshot.phraseCount;
+          col = colIndex % cols;
+          // What a track plays at absolute column ci: its OPENING at ci 0 (if set), its
+          // cells afterwards — so `prev` (the return rule's input) tracks what actually
+          // sounded, and no return rule fires before anything played.
+          column = snapshot.tracks.map((t) => {
+            const playedAt = (ci: number): PresetTrack | null => {
+              if (ci < 0) return null;
+              if (ci === 0 && t.opening) return t.opening;
+              return t.cells[ci % cols];
+            };
+            const phrase = playedAt(colIndex);
+            return { track: t, template: phrase ? materializedTemplate(phrase, playedAt(colIndex - 1)) : null, swing: phrase?.swing ?? 0 };
+          });
         }
-        // Columns advance on the STRAIGHT clock (16 × base slot) for all tracks.
-        // Walk the 16 slots for the UI playhead (audio is already queued);
-        // the last sleep ends ~30 ms early so the next column schedules in time.
-        const slotSec = slotMsExact(this.bpm, PHRASE_METER.division) / 1000;
-        for (let sl = 0; sl < PHRASE_SLOTS && this.isPlaying && token === this.token; sl++) {
-          this.currentSlot = sl;
-          this.notify();
-          const target = colStart + (sl + 1) * slotSec;
-          await sleep(Math.max((target - this.deps.audio.now()) * 1000 - (sl === PHRASE_SLOTS - 1 ? 30 : 0), 0));
+        for (const [ti, lane] of column.entries()) {
+          const raw = lane.template ? lane.template[sl] : null;
+          if (raw === null || raw === undefined) continue;
+          const voice = raw % PERCUSSION_ACCENT;
+          const accented = Math.floor(raw / PERCUSSION_ACCENT) % 10 === 1;
+          const dyn = Math.floor(raw / PERCUSSION_DYN);
+          const gain = vol * (accented ? 1.4 : 1) * PERCUSSION_DYN_FACTORS[dyn];
+          // This phrase's own swung onset (from the column start) minus the straight slot's.
+          const offMs = swungOnsetMsExact(sl, this.bpm, lane.swing, m) - swungOnsetMsExact(0, this.bpm, lane.swing, m) -
+            sl * slotMsExact(this.bpm, m.division);
+          // Self-choke per TRACK (blocks may repeat an instrument — two pandeiro
+          // players don't damp each other).
+          const inst = lane.track.instrument;
+          const chokeKey = inst.selfChoke ? `${inst.id}@${ti}` : undefined;
+          sink.event(onsetFrame + offMs / 1000 * sr, { samples: this.buffer(inst, voice), gain, chokeKey });
         }
-        colStart += PHRASE_SLOTS * slotSec;
-        colIndex++;
-      }
-    })();
+        // Metronome: one click per beat on the straight clock, higher on each bar's "1".
+        if (this.metronomeOn && sl % m.slotsPerBeat === 0) {
+          const barDownbeat = sl % m.slotsPerBar === 0;
+          sink.event(onsetFrame, { samples: barDownbeat ? this.mAccent : this.mClick, gain: vol * (barDownbeat ? 0.9 : 0.6) });
+        }
+        sink.cue(onsetFrame, { col, slot: sl, opening: colIndex === 0 });
+        return base;
+      },
+    };
   }
 
   stop() {
