@@ -21,7 +21,7 @@ export function run(): void {
 
   // --- Shared app bar (GUI_DESIGN.md §3.2): no hand-built headers, no per-screen Back ---
   // Every tool screen draws its header with dom.ts appBar(); browser Back / Escape and the
-  // tab bar own navigation. Kotlin twin: theory/src/test/.../AppBarLintTest.kt.
+  // tab bar own navigation. Kotlin twin: theory/src/jvmTest/.../AppBarLintTest.kt.
   {
     const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), "utf8");
     const screens = [

@@ -1,5 +1,5 @@
 // Timing + reveal schedule for hands-free "Car mode" ear training.
-// Mirrors theory/src/main/kotlin/app/guitar/theory/CarMode.kt — keep the numbers
+// Mirrors theory/src/commonMain/kotlin/app/guitar/theory/CarMode.kt — keep the numbers
 // identical; chorect-web/test/verify.ts pins them against the Kotlin values.
 //
 // Pure data: no audio, no timers, no DOM — earTrainingState.ts drives it. One

@@ -31,7 +31,7 @@ You do **NOT** need to ask permission for any action. Proceed autonomously on al
 
 | Android (Kotlin)                                                   | Web (TypeScript)                                        |
 | ------------------------------------------------------------------ | ------------------------------------------------------- |
-| `theory/src/main/kotlin/app/guitar/theory/` — pure JVM, no Android  | `chorect-web/src/theory/`                               |
+| `theory/src/commonMain/kotlin/app/guitar/theory/` — KMP common, no Android | `chorect-web/src/theory/`                               |
 | `audio/src/main/kotlin/app/guitar/audio/`                          | `chorect-web/src/audio/`                                |
 | `app/src/main/kotlin/app/guitar/app/` — state + Jetpack Compose UI  | `chorect-web/src/app/` — hand-rolled DOM, **no framework** |
 
@@ -54,9 +54,11 @@ There is **no POSIX `gradlew`** — only `gradlew.bat`. Use `./gradlew.bat`, nev
 
 **Run a subset (web).** `chorect-web/test/verify/<area>.ts` holds the checks, `test/verify.ts` is the runner: `npm run verify -- cavaq chords` runs only those areas; no args = all (what CI runs). Areas: `audio`, `caged`, `cavaq`, `chords`, `drums`, `ear`, `goldens` (TS must reproduce `tools/goldens/*.json` exactly), `intervals`, `lifecycle`, `nav`, `persist`, `songs`, `theory`, `userdata`, `version`. A new area = a new file exporting `run()` (the runner discovers areas with `import.meta.glob`).
 
-Tests live **only** in `theory/src/test/` and `audio/src/test/`. `app/` has no test source set — Compose code is verified by building, installing and screenshotting.
+Tests live **only** in `theory/src/jvmTest/` and `audio/src/test/`. `app/` has no test source set — Compose code is verified by building, installing and screenshotting.
 
-**There is no Node on this machine.** The web port cannot be type-checked or run locally. Push, then read CI:
+**One theory engine (KMP, backend review G3).** `:theory` is a Kotlin Multiplatform module (`jvm` + `js(IR)`): the engine lives in `theory/src/commonMain` — no `java.*`, `String.format`, `Math.*`, `synchronized` there (use `kotlin.math`, `floorDiv`, `MathCompat.kt`); JVM-only tools in `jvmMain`, JS actuals + `@JsExport` in `jsMain`, all tests in `jvmTest`. `./gradlew.bat :theory:compileKotlinJs` must stay green; `:theory:jsNodeProductionLibraryDistribution` builds the JS library, and CI job `kotlin-js` checks it reproduces `tools/goldens/` byte-for-byte (`node tools/kmp-goldens-parity.cjs`; locally use the Node Gradle downloads to `~/.gradle/nodejs/`). The TS mirror is **not** replaced yet — the lockstep rule still holds; the migration plan is in `docs/ARCHITECTURE.md` §1a′.
+
+**There is no Node on this machine** (apart from the one Gradle downloads for Kotlin/JS). The web port cannot be type-checked or run locally. Push, then read CI:
 
 ```sh
 gh run list --limit 3
