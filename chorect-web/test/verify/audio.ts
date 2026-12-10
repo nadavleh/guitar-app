@@ -119,16 +119,16 @@ export function run(): void {
   let clipOk = true;
   for (let k = -80; k <= 80; k++) { const x = (k / 80) * SOFT_CLIP_KNEE; if (softClip(x) !== x) clipOk = false; }
   check("softClip is the identity below the knee", clipOk);
-  let monotone = true, bounded = true, odd = true;
+  let monotone = true, clipBounded = true, odd = true;
   let prevY = -Infinity;
   for (let x = -8; x <= 8; x += 0.001) {
     const y = softClip(x);
     if (y < prevY) monotone = false;
-    if (Math.abs(y) > SOFT_CLIP_CEILING + 1e-12) bounded = false;
+    if (Math.abs(y) > SOFT_CLIP_CEILING + 1e-12) clipBounded = false;
     if (softClip(-x) !== -y) odd = false;
     prevY = y;
   }
-  check("softClip is monotone, odd and never exceeds the ceiling", monotone && bounded && odd);
+  check("softClip is monotone, odd and never exceeds the ceiling", monotone && clipBounded && odd);
   const eps = 1e-6;
   const slopeAtKnee = (softClip(SOFT_CLIP_KNEE + eps) - softClip(SOFT_CLIP_KNEE)) / eps;
   check("softClip slope is continuous at the knee (no hard corner)", Math.abs(slopeAtKnee - 1) < 1e-3);

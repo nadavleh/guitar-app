@@ -51,6 +51,8 @@ jobs:
       # Type-check first so a type error fails the deploy loudly (vite/esbuild
       # alone strips types without checking them).
       - run: npx tsc --noEmit
+      # test/ too (verify areas): catches duplicate locals/imports from parallel merges.
+      - run: npx tsc --noEmit -p tsconfig.test.json
       # Runtime checks (test/verify.ts) — exercises the real theory/audio modules under
       # Node, and pins the web ports against the Kotlin ones (progression pools, the
       # Car-mode schedule, the cue-beep envelope). Wired in 2026-08-18 after fixing the
