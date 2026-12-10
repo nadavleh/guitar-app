@@ -7,7 +7,8 @@ import { EarTrainingState, EarSubMode, EarMode, CarPhase } from "./earTrainingSt
 import { acquireWakeLock, releaseWakeLock, WakeLockHandle } from "./wakeLock";
 import { FretboardCanvas } from "./fretboardCanvas";
 import { shapeMarks } from "./marks";
-import { el, btn, segmented, switchRow, labelSm, songLinkRow, externalSongRow, slider } from "./dom";
+import { el, btn, segmented, switchRow, labelSm, songLinkRow, externalSongRow, slider, appBar } from "./dom";
+import type { AppBarAction } from "./dom";
 import { transportDock, toneSheet } from "./transport";
 import { icon } from "./icons";
 import { renderChallengeStatsOverlay } from "./statsOverlay";
@@ -150,7 +151,7 @@ export class EarTrainingUI {
   /** Post-answer "♪ Songs for M3" overlay: the answered interval's semitones, or null. */
   private intervalSongsFor: number | null = null;
 
-  constructor(private ear: EarTrainingState, private state: AppState, private onBack: () => void, private onToLooper: (symbols: string[]) => void) {
+  constructor(private ear: EarTrainingState, private state: AppState, private onToLooper: (symbols: string[]) => void) {
     this.attachChallengeKeys();
   }
 
@@ -654,32 +655,33 @@ export class EarTrainingUI {
     const ear = this.ear;
     const screen = el("div", { class: "tool-screen" });
 
-    // header: title + (while a Progression/Advanced challenge is in flight)
-    // pinned Restart/Quit icons + Stats + Tune + Back — mirrors Android's
-    // header Row in EarTrainingScreen() exactly (Signal restructure T9).
+    // Shared app bar (GUI_DESIGN.md §3.2) — mirrors Android's AppBar in
+    // EarTrainingScreen(). No Back button: browser Back runs the shared chain (car mode /
+    // in-flight challenge confirm, then ear.release() + home). Tone sits in the
+    // Progression dock's tone chip; the other sub-modes have no dock, so there it stays
+    // a bar action. While a challenge runs, the chip shows progress.
     const progChallengeInFlight = ear.progSubMode === EarSubMode.Progression && ear.earMode === EarMode.Challenge &&
       (ear.specialProgMode
         ? ear.advChActive && ear.advChIndex < ear.advChallengeTotal
         : ear.challengeActive && ear.challengeIndex < ear.challengeTotal);
-    const topbarChildren: HTMLElement[] = [el("div", { class: "tool-title" }, ["EAR TRAINING"])];
+    const barActions: AppBarAction[] = [];
     if (progChallengeInFlight) {
       // Restarts THIS progression only; the full restart is in the fold.
-      const restartBtn = el("button", { class: "tune-btn", "aria-label": "Restart this progression", title: "Restart this progression" }, [icon("restart", 18)]);
-      restartBtn.addEventListener("click", () => { if (ear.specialProgMode) ear.restartAdvQuestion(); else ear.restartChallengeQuestion(); });
-      const quitBtn = el("button", { class: "tune-btn", "aria-label": "Quit challenge" }, [icon("close", 18)]);
-      quitBtn.addEventListener("click", () => { if (ear.specialProgMode) ear.exitAdvChallenge(); else ear.exitChallenge(); });
-      topbarChildren.push(restartBtn, quitBtn);
+      barActions.push(
+        { icon: "restart", label: "Restart this progression",
+          onClick: () => { if (ear.specialProgMode) ear.restartAdvQuestion(); else ear.restartChallengeQuestion(); } },
+        { icon: "close", label: "Quit challenge",
+          onClick: () => { if (ear.specialProgMode) ear.exitAdvChallenge(); else ear.exitChallenge(); } },
+      );
     }
-    topbarChildren.push(
-      btn("Stats", () => { this.statsOpen = true; this.rerender(); }),
-      (() => {
-        const b = el("button", { class: "tune-btn", "aria-label": "Tone" }, [icon("tune", 18)]);
-        b.addEventListener("click", () => { this.toneSheetOpen = true; this.rerender(); });
-        return b;
-      })(),
-      btn("Back", () => { ear.release(); this.onBack(); }),
-    );
-    screen.appendChild(el("div", { class: "tool-topbar" }, topbarChildren));
+    barActions.push({ icon: "stats", label: "Stats", onClick: () => { this.statsOpen = true; this.rerender(); } });
+    if (ear.progSubMode !== EarSubMode.Progression) {
+      barActions.push({ icon: "tune", label: "Tone", onClick: () => { this.toneSheetOpen = true; this.rerender(); } });
+    }
+    const chip = !progChallengeInFlight ? null
+      : ear.specialProgMode ? `Q ${ear.advChIndex + 1}/${ear.advChallengeTotal} · ${ear.advChScore} right`
+      : `Q ${ear.challengeIndex + 1}/${ear.challengeTotal} · ${ear.challengeScore()} right`;
+    screen.appendChild(appBar({ title: "Ear training", chip, actions: barActions }));
 
     // Car mode owns the whole content column: no mode picker, no sub-mode chips, no
     // answer pad, no transport dock - just huge glanceable slots. Returning here is

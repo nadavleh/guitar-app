@@ -664,6 +664,63 @@ input[type="text"] {
   flex: 1 1 auto;
 }
 
+/* Shared app bar (GUI_DESIGN.md §3.2; dom.ts appBar(), Android AppBar in Components.kt):
+   sentence-case title in the text colour, optional context chip, optional middle
+   control, <= 3 icon actions, then the ⋮ overflow. No Back button. */
+.app-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  flex: 0 0 auto;
+}
+.tool-screen > .app-bar:first-child { margin-top: -8px; }
+.app-bar-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.app-bar-chip {
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--surface2);
+  border-radius: 999px;
+  padding: 4px 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.app-bar-spacer { flex: 1 1 auto; }
+.app-bar-middle { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; }
+.app-bar-btn {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: transparent;
+  border: none;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.app-bar-btn:hover { background: color-mix(in srgb, var(--text-primary) 8%, transparent); }
+.app-bar-btn:focus-visible { outline: 2px solid var(--act, var(--primary)); outline-offset: -2px; }
+/* Short landscape viewport (phone on its side): 40 px bar. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .app-bar { min-height: 40px; }
+  .app-bar-btn { width: 36px; height: 36px; }
+}
+
 .tuner-dial-wrap {
   flex: 1 1 auto;
   position: relative;

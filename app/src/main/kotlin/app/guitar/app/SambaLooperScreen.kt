@@ -89,7 +89,7 @@ import app.guitar.theory.PercussionVoices
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SambaLooperScreen(state: AppState, onBack: () -> Unit) {
+fun SambaLooperScreen(state: AppState) {
     val samba = state.sambaLooper
     val blocks = state.drumBlocks
     val activity = LocalContext.current.findActivity()
@@ -151,46 +151,31 @@ fun SambaLooperScreen(state: AppState, onBack: () -> Unit) {
             .background(MaterialTheme.colorScheme.background)
             .padding(8.dp),
     ) {
-        // ----- Header -----
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Text(
-                "DRUMS",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
-                maxLines = 1,
-            )
-            Spacer(Modifier.width(12.dp))
-            // [Beat | Blocks] — one segmented pill, in the header row so it costs no
-            // vertical space of its own.
-            SegmentedRow(
-                options = listOf(false, true),
-                selected = blocksMode,
-                onSelect = { b ->
-                    blocksMode = b
-                    if (b) samba.stop() else blocks.stop()
+        // ----- Shared app bar. [Beat | Blocks] rides in the bar's middle slot so it
+        // costs no vertical space of its own; manual rotate (no auto-rotate on this
+        // screen) is a bar action. No Back button: leaving (system Back / tab bar) stops
+        // both loops via the DisposableEffect above. -----
+        AppBar(
+            title = "Drums",
+            middle = {
+                SegmentedRow(
+                    options = listOf(false, true),
+                    selected = blocksMode,
+                    onSelect = { b ->
+                        blocksMode = b
+                        if (b) samba.stop() else blocks.stop()
+                    },
+                    label = { if (it) "Blocks" else "Beat" },
+                    modifier = Modifier.weight(1f).height(36.dp),
+                )
+            },
+            actions = listOf(
+                AppBarAction(ShellIcons.Rotate, if (landscape) "Portrait" else "Rotate") {
+                    landscape = !landscape; applyOrientation()
                 },
-                label = { if (it) "Blocks" else "Beat" },
-                modifier = Modifier.weight(1f).height(36.dp),
-            )
-            Spacer(Modifier.width(8.dp))
-            // Manual rotate (no auto-rotate on this screen): toggle portrait ⇄ landscape.
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(RoundedCornerShape(999.dp))
-                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(999.dp))
-                    .clickable { landscape = !landscape; applyOrientation() },
-            ) {
-                Icon(ShellIcons.Rotate, contentDescription = if (landscape) "Portrait" else "Rotate",
-                    tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-            }
-            Spacer(Modifier.width(6.dp))
-            OutlinedButton(onClick = { samba.stop(); blocks.stop(); onBack() }, contentPadding = STEP_PAD,
-                modifier = Modifier.height(36.dp)) { Text("Back") }
-        }
-        Spacer(Modifier.height(8.dp))
+            ),
+        )
+        Spacer(Modifier.height(4.dp))
 
         // ----- Scrollable body: the pattern grid + its controls. (On the phone a
         // permanent side panel squeezes the grid, so beats load from a scrolling

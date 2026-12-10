@@ -60,7 +60,7 @@ private enum class RhythmSubMode { Units, Phrases }
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun RhythmUnitsScreen(state: AppState, onBack: () -> Unit) {
+fun RhythmUnitsScreen(state: AppState) {
     val ru = state.rhythmUnits
     val rp = state.rhythmPhrase
     var subMode by remember { mutableStateOf(RhythmSubMode.Units) }
@@ -68,16 +68,12 @@ fun RhythmUnitsScreen(state: AppState, onBack: () -> Unit) {
     // same guard as the other looping screens (see v2.14.1).
     DisposableEffect(Unit) { onDispose { if (state.currentSheet != Sheet.RhythmUnits) { ru.stop(); rp.stop() } } }
 
+    Column(modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
+    // Shared app bar; leaving (system Back / tab bar) stops both loops via the DisposableEffect.
+    AppBar(title = "Rhythm")
     Column(
-        modifier = Modifier.fillMaxWidth().padding(12.dp).verticalScroll(rememberScrollState()),
+        modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 12.dp),
     ) {
-        // Header
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Text("RHYTHM", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
-                modifier = Modifier.weight(1f))
-            OutlinedButton(onClick = { ru.stop(); rp.stop(); onBack() }) { Text("Back") }
-        }
-        Spacer(Modifier.height(8.dp))
         // Sub-mode toggle
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(selected = subMode == RhythmSubMode.Units,
@@ -89,6 +85,7 @@ fun RhythmUnitsScreen(state: AppState, onBack: () -> Unit) {
         Spacer(Modifier.height(10.dp))
 
         if (subMode == RhythmSubMode.Units) RhythmUnitsBody(ru) else RhythmPhrasesBody(rp)
+    }
     }
 }
 

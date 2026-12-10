@@ -3,12 +3,11 @@
 // of beat dots that light up on each click (the "1" accented).
 
 import { MetronomeState, METRONOME_TIME_SIGNATURES } from "./metronomeState";
-import { el, btn, valueSlider } from "./dom";
+import { el, btn, valueSlider, appBar } from "./dom";
 
 export class MetronomeUI {
   constructor(
     private m: MetronomeState,
-    private onBack: () => void,
     private rerender: () => void = () => {},
   ) {}
 
@@ -16,11 +15,8 @@ export class MetronomeUI {
     const m = this.m;
     const screen = el("div", { class: "tool-screen" });
 
-    // Header (fixed)
-    const topbar = el("div", { class: "tool-topbar" }, [el("h2", {}, ["Metronome"])]);
-    topbar.appendChild(el("span", { style: "flex:1" }));
-    topbar.appendChild(btn("Back", () => { m.stop(); this.onBack(); }));
-    screen.appendChild(topbar);
+    // Shared app bar; leaving (browser Back / tab bar) stops the click in App.renderInner.
+    screen.appendChild(appBar({ title: "Metronome" }));
 
     const body = el("div", { class: "et-scroll" });
 

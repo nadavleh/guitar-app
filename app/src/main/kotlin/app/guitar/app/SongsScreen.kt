@@ -47,7 +47,7 @@ import app.guitar.theory.SongSheet
  * lyrics, transpose them, and relabel them by degree. No playback, no shapes.
  */
 @Composable
-fun SongsScreen(onBack: () -> Unit) {
+fun SongsScreen() {
     val context = LocalContext.current
     var pack by remember { mutableStateOf<SongPackStore.Pack?>(null) }
     var status by remember { mutableStateOf("") }
@@ -80,12 +80,8 @@ fun SongsScreen(onBack: () -> Unit) {
     }
 
     Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Text("SONGS", style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            OutlinedButton(onClick = onBack) { Text("Back") }
-        }
-        Spacer(Modifier.height(8.dp))
+        AppBar(title = "Songs")
+        Spacer(Modifier.height(4.dp))
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedButton(onClick = { picker.launch(null) }) {

@@ -76,7 +76,7 @@ import kotlin.math.sin
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun TunerScreen(state: AppState, onBack: () -> Unit) {
+fun TunerScreen(state: AppState) {
     val tuner = remember(state) { TunerState(a4Provider = { state.a4Hz }) }
     val portrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
     val customTunings by state.customTunings.collectAsState(initial = emptyMap())
@@ -98,21 +98,13 @@ fun TunerScreen(state: AppState, onBack: () -> Unit) {
             .padding(12.dp)
     ) {
         // -------- Top bar --------
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Text("TUNER",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.weight(1f))
-            Text("A4 = ${state.a4Hz.toInt()} Hz",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.width(8.dp))
-            IconButton(onClick = { toneSheetOpen = true }) {
-                Icon(Icons.Outlined.Tune, contentDescription = "Tone")
-            }
-            Spacer(Modifier.width(4.dp))
-            OutlinedButton(onClick = onBack) { Text("Back") }
-        }
+        // Shared app bar: A4 reference as the context chip; no dock here, so Tone stays a
+        // bar action. Leaving stops the mic via the DisposableEffect above.
+        AppBar(
+            title = "Tuner",
+            chip = "A4 = ${state.a4Hz.toInt()} Hz",
+            actions = listOf(AppBarAction(Icons.Outlined.Tune, "Tone") { toneSheetOpen = true }),
+        )
         if (toneSheetOpen) ToneSheet(state, onDismiss = { toneSheetOpen = false })
 
         Spacer(Modifier.height(8.dp))

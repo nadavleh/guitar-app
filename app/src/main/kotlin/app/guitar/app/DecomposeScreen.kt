@@ -58,7 +58,7 @@ import kotlinx.coroutines.launch
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun DecomposeScreen(state: AppState, onBack: () -> Unit) {
+fun DecomposeScreen(state: AppState) {
     var root by remember { mutableStateOf(PitchClass.C) }
     var quality by remember { mutableStateOf(ChordDecompositions.ALL.first().quality) }
     var showGuide by remember { mutableStateOf(false) }
@@ -73,22 +73,17 @@ fun DecomposeScreen(state: AppState, onBack: () -> Unit) {
     if (showGuide) DecomposeGuideDialog(onDismiss = { showGuide = false })
     if (toneSheetOpen) ToneSheet(state, onDismiss = { toneSheetOpen = false })
 
+    Column(modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
+    // Shared app bar. Decompose has no transport dock, so Tone stays a bar action;
+    // Guide (help) lives in the overflow (GUI_DESIGN.md §3.2).
+    AppBar(
+        title = "Decompose",
+        actions = listOf(AppBarAction(Icons.Outlined.Tune, "Tone") { toneSheetOpen = true }),
+        overflow = listOf(AppBarMenuItem("Guide") { showGuide = true }),
+    )
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),
+        modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 12.dp),
     ) {
-        // Header
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Text("DECOMPOSE", style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
-            OutlinedButton(onClick = { showGuide = true }) { Text("Guide") }
-            Spacer(Modifier.width(8.dp))
-            IconButton(onClick = { toneSheetOpen = true }) {
-                Icon(Icons.Outlined.Tune, contentDescription = "Tone")
-            }
-            Spacer(Modifier.width(4.dp))
-            OutlinedButton(onClick = onBack) { Text("Back") }
-        }
-        Spacer(Modifier.height(6.dp))
         Text("See how an extended chord = a shell (root + guide tones) plus a triad on top — " +
             "the way pianists voice extensions with two hands.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -196,6 +191,7 @@ fun DecomposeScreen(state: AppState, onBack: () -> Unit) {
             )
         }
         Spacer(Modifier.height(20.dp))
+    }
     }
 }
 

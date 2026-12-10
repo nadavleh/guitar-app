@@ -48,17 +48,14 @@ import app.guitar.theory.IntervalSongs
  * [IntervalRefsContent]. Mirror of chorect-web's theoryUI.ts.
  */
 @Composable
-fun TheoryScreen(state: AppState, onBack: () -> Unit) {
+fun TheoryScreen(state: AppState) {
     val ear = state.earTraining
     DisposableEffect(Unit) { onDispose { ear.stopIntervalPreview() } }
 
     Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Text("THEORY", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
-                modifier = Modifier.weight(1f))
-            OutlinedButton(onClick = { ear.stopIntervalPreview(); onBack() }) { Text("Back") }
-        }
-        Spacer(Modifier.height(12.dp))
+        // Shared app bar; leaving stops the interval preview via the DisposableEffect above.
+        AppBar(title = "Theory")
+        Spacer(Modifier.height(4.dp))
         Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {

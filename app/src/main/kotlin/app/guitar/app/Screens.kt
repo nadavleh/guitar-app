@@ -30,6 +30,7 @@ import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
@@ -879,28 +880,24 @@ fun LoopScreen(state: AppState) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .padding(start = 12.dp, end = 12.dp, bottom = 8.dp)
     ) {
-        // ----- Top: title + back / watch-on-neck -----
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Text("LOOP",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary,
-                maxLines = 1,
-                modifier = Modifier.weight(1f))
-            // "Watch on neck": start playback (if not already) and jump to the main
-            // fretboard so the sounding chords light up live. Don't stop the loop when
-            // navigating away — the Stop button on the TransportDock below is the
-            // explicit way to halt it.
-            OutlinedButton(onClick = {
-                if (!state.isLooping && state.loopHasChords) state.startLoop()
-                state.closeSheet()
-            }) {
-                Text(if (state.isLooping || state.loopHasChords) "Watch on neck" else "Back")
-            }
-        }
+        // ----- Shared app bar. "Watch on neck" (only once there is something to
+        // watch): start playback (if not already) and jump to the main fretboard so the
+        // sounding chords light up live. Don't stop the loop when navigating away — the
+        // Stop button on the TransportDock below is the explicit way to halt it. Plain
+        // leaving is system Back / the tab bar (no Back button). -----
+        AppBar(
+            title = "Loop",
+            actions = if (state.isLooping || state.loopHasChords) listOf(
+                AppBarAction(Icons.Outlined.Visibility, "Watch on neck") {
+                    if (!state.isLooping && state.loopHasChords) state.startLoop()
+                    state.closeSheet()
+                },
+            ) else emptyList(),
+        )
 
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(4.dp))
 
         // ----- "Now playing / next" banner (purely derived from existing loop
         // state — no new fields) — shown only while the loop is actually running. -----

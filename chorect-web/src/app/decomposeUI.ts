@@ -6,8 +6,7 @@ import { AppState } from "./appState";
 import { EarTrainingState } from "./earTrainingState";
 import { FretboardCanvas } from "./fretboardCanvas";
 import { FretMark, MarkKind } from "./marks";
-import { el, btn, clear } from "./dom";
-import { icon } from "./icons";
+import { el, btn, clear, appBar } from "./dom";
 import { toneSheet } from "./transport";
 
 /** Degree label for a chord-relative interval (incl. compound 9/11/13). */
@@ -71,7 +70,6 @@ export class DecomposeUI {
   constructor(
     private state: AppState,
     private ear: EarTrainingState,
-    private onBack: () => void,
     private onSendToLoop: (symbols: string[]) => void,
   ) {}
 
@@ -84,15 +82,12 @@ export class DecomposeUI {
     const dec = decompositionFor(this.quality) ?? CHORD_DECOMPOSITIONS[0];
 
     const screen = el("div", { class: "tool-screen" });
-    const tuneBtn = el("button", { class: "tune-btn" }, [icon("tune", 18)]);
-    tuneBtn.setAttribute("aria-label", "Tone");
-    tuneBtn.addEventListener("click", () => { this.toneSheetOpen = true; this.rerender(); });
-    screen.appendChild(el("div", { class: "tool-topbar" }, [
-      el("div", { class: "tool-title" }, ["DECOMPOSE"]),
-      btn("Guide", () => { this.showGuide = true; this.rerender(); }),
-      tuneBtn,
-      btn("Back", () => this.onBack()),
-    ]));
+    // Shared app bar. No dock here, so Tone stays a bar action; Guide (help) is in ⋮.
+    screen.appendChild(appBar({
+      title: "Decompose",
+      actions: [{ icon: "tune", label: "Tone", onClick: () => { this.toneSheetOpen = true; this.rerender(); } }],
+      overflow: [{ label: "Guide", onClick: () => { this.showGuide = true; this.rerender(); } }],
+    }));
 
     const body = el("div", { class: "et-scroll" });
     screen.appendChild(body);

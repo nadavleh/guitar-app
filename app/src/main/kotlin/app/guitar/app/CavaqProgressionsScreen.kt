@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.LibraryMusic
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -42,7 +44,7 @@ import app.guitar.theory.PitchClass
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun CavaqProgressionsScreen(state: AppState, onBack: () -> Unit) {
+fun CavaqProgressionsScreen(state: AppState) {
     val cp = state.cavaqProg
     // Stop the loop when NAVIGATING AWAY; keep the picked sequence/key/position.
     // Guard on currentSheet so a rotation (portrait/landscape layout swap disposes+
@@ -51,27 +53,27 @@ fun CavaqProgressionsScreen(state: AppState, onBack: () -> Unit) {
     // Seed the idle fretboard preview (first chord's shape) on open.
     LaunchedEffect(Unit) { if (!cp.isPlaying) cp.setPosition(cp.positionIndex) }
 
+    var songsOpen by remember { mutableStateOf(false) }
+    if (songsOpen) CavaqSongsDialog(cp.sequenceId, onDismiss = { songsOpen = false })
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .padding(12.dp)
-            .verticalScroll(rememberScrollState()),
+            .padding(horizontal = 12.dp),
     ) {
-        // ---- Header ----
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Text(
-                "PROGRESSIONS",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.weight(1f),
-                maxLines = 1,
-            )
-            CavaqSongsButton(cp.sequenceId)
-            Spacer(Modifier.width(4.dp))
-            OutlinedButton(onClick = { cp.stop(); onBack() }) { Text("Back") }
-        }
-        Spacer(Modifier.height(8.dp))
+    // ---- App bar (shared; no Back button — system Back / the tab bar leave, and the
+    // DisposableEffect above stops the loop) ----
+    AppBar(
+        title = "Progressions",
+        actions = listOf(AppBarAction(Icons.Outlined.LibraryMusic, "Songs with this progression") { songsOpen = true }),
+    )
+    Column(
+        modifier = Modifier
+            .weight(1f)
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(bottom = 12.dp),
+    ) {
 
         // ---- Tabs: the sequence looper, or the chord-forms ("cavaquinho CAGED") view ----
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -171,19 +173,18 @@ fun CavaqProgressionsScreen(state: AppState, onBack: () -> Unit) {
         }
         Spacer(Modifier.height(16.dp))
     }
+    }
 }
 
-/** "Songs ♪" button → popup of curated samba songs matching the current sequence's family. */
+/** App-bar "Songs" action → popup of curated samba songs matching the current sequence's family. */
 @Composable
-private fun CavaqSongsButton(sequenceId: String) {
-    var open by remember { mutableStateOf(false) }
-    OutlinedButton(onClick = { open = true }) { Text("Songs ♪") }
-    if (open) {
+private fun CavaqSongsDialog(sequenceId: String, onDismiss: () -> Unit) {
+    run {
         val songs = app.guitar.theory.CavaqSongs.forSequence(sequenceId)
         androidx.compose.material3.AlertDialog(
-            onDismissRequest = { open = false },
+            onDismissRequest = onDismiss,
             confirmButton = {
-                androidx.compose.material3.TextButton(onClick = { open = false }) { Text("Close") }
+                androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Close") }
             },
             title = { Text("Samba songs with this progression") },
             text = {

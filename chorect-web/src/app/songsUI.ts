@@ -1,4 +1,4 @@
-import { el, btn, clear } from "./dom";
+import { el, btn, clear, appBar } from "./dom";
 import {
   SongPack, PackSong, PackIndexRow, canPickDirectory, loadCachedPack, pickAndLoadPack,
   refreshFromRememberedDirectory, clearPack,
@@ -39,10 +39,13 @@ export class SongsUI {
   /** Paint into [outer], matching the other sheets' render(host) contract. */
   render(outer: HTMLElement): void {
     clear(outer);
-    const scroll = el("div", { class: "et-scroll", style: "overflow:auto;height:100%" });
-    const host = el("div", { style: "display:flex;flex-direction:column;gap:10px;padding:10px" });
+    // Shared app bar (as on Android's SongsScreen) above the scrolling list.
+    const screen = el("div", { class: "tool-screen" }, [appBar({ title: "Songs" })]);
+    const scroll = el("div", { class: "et-scroll" });
+    const host = el("div", { style: "display:flex;flex-direction:column;gap:10px;padding:0 0 10px" });
     scroll.appendChild(host);
-    outer.appendChild(scroll);
+    screen.appendChild(scroll);
+    outer.appendChild(screen);
     this.host = host;
     this.paint();
     if (!this.loaded) {
