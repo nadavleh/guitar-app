@@ -2664,8 +2664,8 @@
       "root": 7,
       "quality": "7",
       "bass": 9,
-      "effective": "7add9",
-      "effectiveIntervals": [0,4,7,10,2],
+      "effective": "9",
+      "effectiveIntervals": [0,4,7,10,14],
       "inversion": 4,
       "impliesTone": true
     },
@@ -2730,9 +2730,9 @@
       "root": 0,
       "quality": "maj7",
       "bass": 2,
-      "effective": "maj7add9",
-      "effectiveIntervals": [0,4,7,11,2],
-      "inversion": 4,
+      "effective": "maj9",
+      "effectiveIntervals": [0,4,11,14],
+      "inversion": 3,
       "impliesTone": true
     },
     {
@@ -2741,9 +2741,9 @@
       "root": 0,
       "quality": "m7",
       "bass": 2,
-      "effective": "m7add9",
-      "effectiveIntervals": [0,3,7,10,2],
-      "inversion": 4,
+      "effective": "m9",
+      "effectiveIntervals": [0,3,10,14],
+      "inversion": 3,
       "impliesTone": true
     },
     {
@@ -2752,8 +2752,8 @@
       "root": 0,
       "quality": "7",
       "bass": 2,
-      "effective": "7add9",
-      "effectiveIntervals": [0,4,7,10,2],
+      "effective": "9",
+      "effectiveIntervals": [0,4,7,10,14],
       "inversion": 4,
       "impliesTone": true
     },
@@ -2764,7 +2764,7 @@
       "quality": "6",
       "bass": 2,
       "effective": "6add9",
-      "effectiveIntervals": [0,4,7,9,2],
+      "effectiveIntervals": [0,4,7,9,14],
       "inversion": 4,
       "impliesTone": true
     },

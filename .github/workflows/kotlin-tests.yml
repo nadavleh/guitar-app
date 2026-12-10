@@ -4,7 +4,7 @@ name: Kotlin tests
 # but the ~940 Kotlin unit tests ran ONLY on the dev machine — so an Android-only
 # commit got zero automated verification. This closes that asymmetry.
 #
-# :theory is a plain kotlin-jvm module (a JDK is enough). :audio is an android-library,
+# :theory is a Kotlin Multiplatform module (jvm + js); its JVM tests need only a JDK. :audio is an android-library,
 # and ubuntu-latest ships the Android SDK preinstalled, so it needs no extra setup.
 # :app is deliberately excluded — it has no test source set, and assembling it here
 # would just burn minutes.
@@ -19,11 +19,15 @@ on:
       - "**/*.gradle.kts"
       - "gradle.properties"
       - "tools/goldens/**"   # GoldensTest compares them to the generator
+      - "tools/kmp-goldens-parity.cjs"
+      - "kotlin-js-store/**"
       - ".github/workflows/kotlin-tests.yml"
   pull_request:
     paths:
       - "theory/**"
       - "tools/goldens/**"
+      - "tools/kmp-goldens-parity.cjs"
+      - "kotlin-js-store/**"
       - "audio/**"
       - "gradle/**"
       - "**/*.gradle.kts"
@@ -50,3 +54,24 @@ jobs:
             theory/build/reports/tests/
             audio/build/reports/tests/
           if-no-files-found: ignore
+
+  # Backend review G3: :theory is a Kotlin Multiplatform module that also compiles to
+  # JavaScript. Build that JS library and prove it reproduces every golden fixture
+  # byte-for-byte (the same files GoldensTest pins the JVM to and chorect-web's verify
+  # area `goldens` pins the TypeScript port to).
+  kotlin-js:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build the Kotlin/JS theory library
+        run: ./gradlew --no-daemon :theory:jsNodeProductionLibraryDistribution
+      - name: Kotlin/JS reproduces the goldens
+        run: node tools/kmp-goldens-parity.cjs

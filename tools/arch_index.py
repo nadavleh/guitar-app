@@ -33,7 +33,7 @@ BIG = 1000          # a file is "big" at this many lines or more
 MAX_INDENT = 4      # deepest indentation a marker may have
 
 KT = "app/src/main/kotlin/app/guitar/app/"
-KT_THEORY = "theory/src/main/kotlin/app/guitar/theory/"
+KT_THEORY = "theory/src/commonMain/kotlin/app/guitar/theory/"
 WEB = "chorect-web/src/"
 
 # Twin groups (Kotlin side, web side). Every big file must appear here; the
@@ -49,7 +49,7 @@ PAIRS: list[tuple[list[str], list[str]]] = [
     ([KT_THEORY + "PercussionPattern.kt", KT_THEORY + "Percussion.kt"], [WEB + "theory/percussion.ts"]),
 ]
 
-SOURCE_DIRS = ["theory/src/main", "audio/src/main", "app/src/main/kotlin", "chorect-web/src"]
+SOURCE_DIRS = ["theory/src/commonMain", "theory/src/jvmMain", "theory/src/jsMain", "audio/src/main", "app/src/main/kotlin", "chorect-web/src"]
 
 BANNER = re.compile(r"^(\s*)//\s*={6,}\s*$")
 DASH = re.compile(r"^(\s*)//\s*-{3,}\s+(.+?)\s*-*\s*$")

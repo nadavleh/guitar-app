@@ -3,7 +3,7 @@
 
     docs/songs/bookmarks.json     the song list (title/artist/url/site)
     docs/songs/progressions.json  hand-maintained chord data, keyed "Artist|Title"
-        ->  theory/src/main/kotlin/app/guitar/theory/SongLibrary.kt
+        ->  theory/src/commonMain/kotlin/app/guitar/theory/SongLibrary.kt
         ->  chorect-web/src/theory/songLibrary.ts
 
 Run after editing either input:
@@ -30,7 +30,7 @@ import hashlib
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BOOKMARKS = os.path.join(ROOT, "docs", "songs", "bookmarks.json")
 PROGRESSIONS = os.path.join(ROOT, "docs", "songs", "progressions.json")
-KT_OUT = os.path.join(ROOT, "theory", "src", "main", "kotlin", "app", "guitar", "theory", "SongLibrary.kt")
+KT_OUT = os.path.join(ROOT, "theory", "src", "commonMain", "kotlin", "app", "guitar", "theory", "SongLibrary.kt")
 TS_OUT = os.path.join(ROOT, "chorect-web", "src", "theory", "songLibrary.ts")
 
 

@@ -163,6 +163,12 @@ export function run(): void {
     return impliesTone(c) && effectiveQuality(c).symbol === "add9" &&
       inversionOf(c) === 3 && isInversion(c);
   })());
+  check("a 9th in the bass of a 7th chord names the 9 chord",
+    ([["C7/D", "9"], ["Cm7/D", "m9"], ["Cmaj7/D", "maj9"], ["C6/D", "6add9"]] as const).every(([sym, want]) => {
+      const c = parseChordFull(sym)!;
+      const eq = effectiveQuality(c);
+      return eq.symbol === want && impliesTone(c) && inversionOf(c) === eq.intervals.length - 1;
+    }));
   check("a 6th in the bass implies the 6 chord",
     effectiveQuality(parseChordFull("Dm/B")!).symbol === "m6" &&
     effectiveQuality(parseChordFull("C/A")!).symbol === "6");

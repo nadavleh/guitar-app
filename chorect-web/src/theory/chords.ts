@@ -130,7 +130,7 @@ const IMPLIED: ReadonlyMap<string, string> = new Map([
   ["dim|10", "m7b5"],
   ["aug|10", "7#5"], ["aug|11", "maj7#5"],
   ["5|10", "7"], ["5|11", "maj7"], ["5|4", ""], ["5|3", "m"],
-  ["7|14", "9"], ["m7|14", "m9"], ["maj7|14", "maj9"], ["6|14", "6add9"],
+  ["7|2", "9"], ["m7|2", "m9"], ["maj7|2", "maj9"], ["6|2", "6add9"],
 ]);
 
 /** Degree name for an interval above the root, as a musician would write it. */

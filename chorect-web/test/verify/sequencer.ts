@@ -1,5 +1,5 @@
 // Area "sequencer": virtual-clock checks of the shared StepSequencer (review C6/C1/C2).
-// Mirror of theory/src/test/.../StepSequencerTest.kt. Run alone: npm run verify -- sequencer
+// Mirror of theory/src/jvmTest/.../StepSequencerTest.kt. Run alone: npm run verify -- sequencer
 
 import {
   StepSequencer, StepSource, StepSink, SequencerClock, SEQ_MAX_SKIP_STEPS,

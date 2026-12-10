@@ -1,5 +1,5 @@
 // Pure audio-session decisions (backend review D1/D3).
-// Mirrors theory/src/main/kotlin/app/guitar/theory/AudioSessionPolicy.kt; pinned by
+// Mirrors theory/src/commonMain/kotlin/app/guitar/theory/AudioSessionPolicy.kt; pinned by
 // test/verify/audio.ts. Product decision: Chorect has NO background play. Anything
 // that takes the output away (focus loss, headphones pulled, page hidden, AudioContext
 // suspended / iOS "interrupted" / closed) stops every transport; the user presses Play again.
