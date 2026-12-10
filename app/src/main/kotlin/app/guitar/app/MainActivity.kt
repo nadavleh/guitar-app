@@ -378,7 +378,8 @@ fun App(state: AppState, repo: TuningRepository) {
             when {
                 ear.earMode == EarMode.Car && ear.progSubMode == EarSubMode.Progression ->
                     backConfirm = BackConfirm.LeaveCarMode
-                progChallengeInFlight(ear) -> backConfirm = BackConfirm.QuitChallenge
+                // Every scored ear challenge (progressions, intervals, chords…) asks first.
+                earChallengeInFlight(ear) != null -> backConfirm = BackConfirm.QuitChallenge
                 else -> { ear.release(); state.closeSheet() }   // same as Ear's own Back button
             }
         } else {
@@ -400,7 +401,7 @@ fun App(state: AppState, repo: TuningRepository) {
                     backConfirm = null
                     val ear = state.earTraining
                     if (which == BackConfirm.LeaveCarMode) ear.exitCarMode()
-                    else if (ear.specialProgMode) ear.exitAdvChallenge() else ear.exitChallenge()
+                    else earChallengeInFlight(ear)?.let { quitEarChallenge(ear, it) }
                 }) { Text(if (which == BackConfirm.LeaveCarMode) "Leave" else "Quit") }
             },
             dismissButton = { TextButton(onClick = { backConfirm = null }) { Text("Keep going") } },
@@ -444,12 +445,49 @@ fun App(state: AppState, repo: TuningRepository) {
 /** What the system-Back handler asks before acting (GUI_DESIGN.md §3.3). */
 private enum class BackConfirm { LeaveCarMode, QuitChallenge }
 
-/** A Progression (diatonic or advanced) challenge is running and not yet finished —
- *  the same condition EarTrainingScreen uses to pin Restart/Quit in its header. */
-private fun progChallengeInFlight(ear: EarTrainingState): Boolean =
-    ear.progSubMode == EarSubMode.Progression && ear.earMode == EarMode.Challenge &&
-        if (ear.specialProgMode) ear.advChActive && ear.advChIndex < ear.advChallengeTotal
-        else ear.challengeActive && ear.challengeIndex < ear.challengeTotal
+/** Which scored ear challenge is running and not yet finished. */
+internal enum class EarChallengeKind { Progression, Advanced, Note2Chord, Flavor, Inversions, AugDim, Intervals }
+
+/**
+ * The challenge system Back must confirm before leaving (GUI review §8 items 1/4): a
+ * started, unfinished run on the sub-mode on screen. Challenge-only Intervals counts in
+ * either Practice/Challenge position; the others only while their Challenge view is
+ * shown. Web twin: earChallengeInFlight in chorect-web/src/app/route.ts.
+ */
+internal fun earChallengeInFlight(ear: EarTrainingState): EarChallengeKind? {
+    val challenge = ear.earMode == EarMode.Challenge
+    return when (ear.progSubMode) {
+        EarSubMode.Progression -> when {
+            !challenge -> null
+            ear.specialProgMode ->
+                if (ear.advChActive && ear.advChIndex < ear.advChallengeTotal) EarChallengeKind.Advanced else null
+            else ->
+                if (ear.challengeActive && ear.challengeIndex < ear.challengeTotal) EarChallengeKind.Progression else null
+        }
+        EarSubMode.Note2Chord ->
+            if (challenge && ear.n2cChActive && ear.n2cChIndex < ear.n2cChallengeTotal) EarChallengeKind.Note2Chord else null
+        EarSubMode.Flavor ->
+            if (challenge && ear.flavorChActive && ear.flavorChIndex < ear.flavorChallengeTotal) EarChallengeKind.Flavor else null
+        EarSubMode.Inversions ->
+            if (challenge && ear.invChActive && ear.invChIndex < ear.invChallengeTotal) EarChallengeKind.Inversions else null
+        EarSubMode.AugDim ->
+            if (challenge && ear.adChActive && ear.adChIndex < ear.augDimChallengeTotal) EarChallengeKind.AugDim else null
+        EarSubMode.Intervals ->
+            if (ear.intervalChActive && ear.intervalChIndex < ear.intervalChallengeTotal) EarChallengeKind.Intervals else null
+        else -> null
+    }
+}
+
+/** End the [kind] run (the confirmed Back / Quit). */
+internal fun quitEarChallenge(ear: EarTrainingState, kind: EarChallengeKind) = when (kind) {
+    EarChallengeKind.Progression -> ear.exitChallenge()
+    EarChallengeKind.Advanced -> ear.exitAdvChallenge()
+    EarChallengeKind.Note2Chord -> ear.exitN2cChallenge()
+    EarChallengeKind.Flavor -> ear.exitFlavorChallenge()
+    EarChallengeKind.Inversions -> ear.exitInvChallenge()
+    EarChallengeKind.AugDim -> ear.exitAugDimChallenge()
+    EarChallengeKind.Intervals -> ear.exitIntervalChallenge()
+}
 
 private fun sheetLabel(s: Sheet): String = when (s) {
     Sheet.Fretboard -> "Fretboard"

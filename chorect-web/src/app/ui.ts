@@ -39,7 +39,7 @@ import { Timbres } from "../audio";
 import { Colors, withAlpha } from "./theme";
 import { el, clear, btn, segmented, chipRow, valueSlider, switchRow, labelSm } from "./dom";
 import { toneSheet } from "./transport";
-import { routeHash, parseRouteHash } from "./route";
+import { routeHash, parseRouteHash, earChallengeInFlight } from "./route";
 import {
   PC, Instrument, InstrumentInfo, ChordShape, ScalePosition, VoicingStyle,
   spellPc, spellNote, midiPitchClass, midiOctave, noteAt, stringCount, suggestFingering,
@@ -482,13 +482,19 @@ export class App {
         if (window.confirm("Leave car mode? The current exercise stops.")) ear.exitCarMode();
         return;
       }
-      const inFlight = ear.progSubMode === EarSubMode.Progression && ear.earMode === EarMode.Challenge &&
-        (ear.specialProgMode
-          ? ear.advChActive && ear.advChIndex < ear.advChallengeTotal
-          : ear.challengeActive && ear.challengeIndex < ear.challengeTotal);
-      if (inFlight) {
+      // Every scored ear challenge (progressions, intervals, chords…) asks first.
+      const inFlight = earChallengeInFlight(ear);
+      if (inFlight !== null) {
         if (window.confirm("Quit this challenge? This run ends here.")) {
-          if (ear.specialProgMode) ear.exitAdvChallenge(); else ear.exitChallenge();
+          switch (inFlight) {
+            case "progression": ear.exitChallenge(); break;
+            case "advanced": ear.exitAdvChallenge(); break;
+            case "note2chord": ear.exitN2cChallenge(); break;
+            case "flavor": ear.exitFlavorChallenge(); break;
+            case "inversions": ear.exitInvChallenge(); break;
+            case "augdim": ear.exitAugDimChallenge(); break;
+            case "intervals": ear.exitIntervalChallenge(); break;
+          }
         }
         return;
       }

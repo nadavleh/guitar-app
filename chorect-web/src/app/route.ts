@@ -75,3 +75,52 @@ export function parseRouteHash(hash: string): ParsedRoute | null {
   }
   return { sheet, earSub };
 }
+
+// ---------- Back: which ear challenge is in flight ----------
+
+/** The slice of EarTrainingState the Back chain reads to decide whether leaving needs
+ *  a "Quit this challenge?" confirm. Structural, so this file stays free of app-state
+ *  imports (test/verify runs it under Node). */
+export interface EarChallengeProbe {
+  readonly progSubMode: string;
+  readonly earMode: string;
+  readonly specialProgMode: boolean;
+  readonly challengeActive: boolean; readonly challengeIndex: number; readonly challengeTotal: number;
+  readonly advChActive: boolean; readonly advChIndex: number; readonly advChallengeTotal: number;
+  readonly n2cChActive: boolean; readonly n2cChIndex: number; readonly n2cChallengeTotal: number;
+  readonly flavorChActive: boolean; readonly flavorChIndex: number; readonly flavorChallengeTotal: number;
+  readonly invChActive: boolean; readonly invChIndex: number; readonly invChallengeTotal: number;
+  readonly adChActive: boolean; readonly adChIndex: number; readonly augDimChallengeTotal: number;
+  readonly intervalChActive: boolean; readonly intervalChIndex: number; readonly intervalChallengeTotal: number;
+}
+
+/** Which scored ear challenge is running and not yet finished. */
+export type EarChallengeKind = "progression" | "advanced" | "note2chord" | "flavor" | "inversions" | "augdim" | "intervals";
+
+/**
+ * The challenge Back must confirm before leaving (GUI review §8 item 1/4): a started,
+ * unfinished run on the sub-mode on screen. Challenge-only Intervals counts in either
+ * Practice/Challenge position; the others only while their Challenge view is shown.
+ * Mirror of Kotlin `earChallengeInFlight` in MainActivity.kt.
+ */
+export function earChallengeInFlight(e: EarChallengeProbe): EarChallengeKind | null {
+  const challenge = e.earMode === "Challenge";
+  switch (e.progSubMode) {
+    case "Progression":
+      if (!challenge) return null;
+      if (e.specialProgMode) return e.advChActive && e.advChIndex < e.advChallengeTotal ? "advanced" : null;
+      return e.challengeActive && e.challengeIndex < e.challengeTotal ? "progression" : null;
+    case "Note2Chord":
+      return challenge && e.n2cChActive && e.n2cChIndex < e.n2cChallengeTotal ? "note2chord" : null;
+    case "Flavor":
+      return challenge && e.flavorChActive && e.flavorChIndex < e.flavorChallengeTotal ? "flavor" : null;
+    case "Inversions":
+      return challenge && e.invChActive && e.invChIndex < e.invChallengeTotal ? "inversions" : null;
+    case "AugDim":
+      return challenge && e.adChActive && e.adChIndex < e.augDimChallengeTotal ? "augdim" : null;
+    case "Intervals":
+      return e.intervalChActive && e.intervalChIndex < e.intervalChallengeTotal ? "intervals" : null;
+    default:
+      return null;
+  }
+}

@@ -33,6 +33,46 @@ export function btn(text: string, onClick: () => void, cls = "btn", title = ""):
   return b;
 }
 
+/** Press-and-hold threshold for a long press (GUI review §4.1), the same 450 ms the
+ *  drum grid's long-press-to-clear uses. */
+export const PRESS_HOLD_MS = 450;
+
+/**
+ * Give `target` a tap action and a long-press action. A press held still for
+ * PRESS_HOLD_MS fires `onLong` and swallows the click that follows; a shorter press is a
+ * normal click → `onTap`. The context menu (right-click, touch-hold callout) is
+ * suppressed. Keyboard: Enter / Space = tap (the native button click), Shift+Enter =
+ * long press. Mirrors Compose `combinedClickable(onClick, onLongClick)`.
+ */
+export function pressable(target: HTMLElement, onTap: () => void, onLong: () => void): void {
+  let timer = 0;
+  let fired = false;
+  let sx = 0;
+  let sy = 0;
+  const cancel = (): void => { if (timer !== 0) { window.clearTimeout(timer); timer = 0; } };
+  target.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    fired = false; sx = e.clientX; sy = e.clientY;
+    cancel();
+    timer = window.setTimeout(() => { timer = 0; fired = true; onLong(); }, PRESS_HOLD_MS);
+  });
+  // A finger that slides off (a scroll) is not a hold.
+  target.addEventListener("pointermove", (e) => {
+    if (timer !== 0 && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) cancel();
+  });
+  target.addEventListener("pointerup", cancel);
+  target.addEventListener("pointercancel", cancel);
+  target.addEventListener("pointerleave", cancel);
+  target.addEventListener("contextmenu", (e) => { e.preventDefault(); });
+  target.addEventListener("click", (e) => {
+    if (fired) { fired = false; e.preventDefault(); return; }
+    onTap();
+  });
+  target.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && e.shiftKey) { e.preventDefault(); e.stopPropagation(); onLong(); }
+  });
+}
+
 /** A single-choice segmented control. */
 export function segmented<T extends string>(
   options: { value: T; label: string }[],
