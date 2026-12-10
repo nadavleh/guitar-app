@@ -13,6 +13,9 @@ import app.guitar.theory.Tuning
 import app.guitar.theory.TuningCodec
 import androidx.datastore.preferences.core.Preferences
 import app.guitar.theory.PersistedEntries
+import app.guitar.theory.UserDataBundle
+import androidx.datastore.preferences.core.MutablePreferences
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -594,6 +597,190 @@ class TuningRepository(private val context: Context) {
             val name = PersistedEntries.keyOf(entry, KEY_DELIM) ?: return@decodeLenient null
             app.guitar.theory.SavedBeat.decode(entry.substring(name.length + 1))?.let { name to it }
         }
+
+    // ---------- Export / import of ALL user data (review E7) ----------
+    // The file format, its per-entry rules, the summary and the score/miss merges live in
+    // theory/.../UserDataBundle.kt (web twin: chorect-web/src/theory/userData.ts); this is
+    // only the mapping between that canonical form and the DataStore strings.
+
+    /** Everything the user made or set, in the cross-platform canonical form. Entries this
+     *  build cannot decode (kept verbatim in storage, E6) are exported raw, never lost. */
+    suspend fun exportUserData(exportedAt: String, app: String): UserDataBundle.UserData {
+        val p = context.tuningDataStore.data.first()
+        val kept = LinkedHashMap<String, Map<String, Any?>>()
+
+        val tunings = LinkedHashMap<String, List<Int>>()
+        val badTunings = LinkedHashMap<String, Any?>()
+        for (e in PersistedEntries.entries(p[keyCustom] ?: "", TUNING_SEP)) {
+            val nt = runCatching { TuningCodec.decodeNamed(e) }.getOrNull()
+            if (nt != null) tunings[nt.first] = nt.second.openStrings.map { it.midi.value }
+            else badTunings[PersistedEntries.keyOf(e, TUNING_DELIM) ?: e] = e
+        }
+        if (badTunings.isNotEmpty()) kept["customTunings"] = badTunings
+
+        fun lines(key: Preferences.Key<String>, whole: Boolean): Map<String, String> {
+            val out = LinkedHashMap<String, String>()
+            for (e in PersistedEntries.entries(p[key] ?: "", LINE_SEP)) {
+                val name = PersistedEntries.keyOf(e, KEY_DELIM) ?: continue
+                out[name] = if (whole) e else e.substring(name.length + 1)
+            }
+            return out
+        }
+        // Float -> Double through its decimal text, so 0.85f exports as 0.85 (not 0.8500000238).
+        fun dbl(f: Float): Double = f.toString().toDouble()
+
+        val settings = LinkedHashMap<String, Any?>()
+        settings["instrument"] = instrument.first()
+        settings["tuning"] = selectedTuningName.first()
+        settings["labelMode"] = labelMode.first()
+        settings["leftHanded"] = leftHanded.first()
+        settings["themeMode"] = themeMode.first()
+        settings["accent"] = accent.first().lowercase()
+        settings["tabOrder"] = tabOrder.first().split(",").map { it.trim() }.filter { it.isNotEmpty() }
+        settings["voicingShell"] = voicingShell.first()
+        settings["a4Hz"] = dbl(a4Hz.first())
+        settings["ringSustainMs"] = ringSustainMs.first().toDouble()
+        settings["strumMs"] = strumMs.first().toDouble()
+        settings["tapOnTouchDown"] = tapOnTouchDown.first()
+        settings["guitarVolumePct"] = guitarVolumePct.first().toDouble()
+        settings["cavaquinhoVolumePct"] = cavaquinhoVolumePct.first().toDouble()
+        settings["sound"] = guitarSound.first()
+        val eq = LinkedHashMap<String, Any?>()
+        for (row in guitarEq.first().split(";")) {
+            val f = row.split(",")
+            if (f.size != 4) continue
+            val b = f[1].toFloatOrNull() ?: continue
+            val m = f[2].toFloatOrNull() ?: continue
+            val t = f[3].toFloatOrNull() ?: continue
+            eq[f[0]] = linkedMapOf<String, Any?>("bass" to dbl(b), "mid" to dbl(m), "treble" to dbl(t))
+        }
+        if (eq.isNotEmpty()) settings["eq"] = eq
+        val reverb = LinkedHashMap<String, Any?>()
+        for (row in guitarReverb.first().split(";")) {
+            val f = row.split(",")
+            if (f.size == 2) f[1].toFloatOrNull()?.let { reverb[f[0]] = dbl(it) }
+        }
+        if (reverb.isNotEmpty()) settings["reverb"] = reverb
+        chordSlots.first()?.let { settings["chordSlots"] = it }
+
+        return UserDataBundle.UserData(
+            exportedAt = exportedAt,
+            app = app,
+            settings = settings,
+            customTunings = tunings,
+            savedBeats = lines(keyDrumPatterns, whole = false),
+            drumBlocks = lines(keyDrumBlocks, whole = true),
+            userPhrases = lines(keyDrumTrackPresets, whole = true),
+            drumVolumes = decodeVolumes(p[keyDrumVolumes] ?: "").mapValues { dbl(it.value) },
+            challengeScores = decodeScores(p[keyChallengeScores] ?: "").map {
+                UserDataBundle.ScoreRow(it.score, it.total, it.durationMs, it.dateMillis, it.kind)
+            },
+            progressionMistakes = decodeMistakes(p[keyProgMistakes] ?: ""),
+            progressionMistakeTakes = decodeTakes(p[keyProgMistakeTakes] ?: ""),
+            intervalMisses = p[keyIntervalMisses] ?: "",
+            kept = kept,
+        )
+    }
+
+    /**
+     * MERGE [d] into storage in one DataStore transaction: entries are added, or overwrite
+     * the entry of the same name; nothing that is not in the file is removed. Scores and
+     * interval misses are merged (UserDataBundle.mergeScores / mergeIntervalMisses).
+     * Settings in the file overwrite the stored ones; AppState reads those at launch, so
+     * the caller restarts the activity when [d] has settings or mixer levels.
+     */
+    suspend fun importUserData(d: UserDataBundle.UserData) {
+        context.tuningDataStore.edit { prefs ->
+            var tun = prefs[keyCustom] ?: ""
+            for ((name, midis) in d.customTunings) {
+                val entry = runCatching {
+                    TuningCodec.encodeNamed(name, Tuning(midis.map { app.guitar.theory.Note(app.guitar.theory.Midi(it)) }))
+                }.getOrNull() ?: continue
+                tun = PersistedEntries.upsert(tun, TUNING_SEP, TUNING_DELIM, name, entry)
+            }
+            prefs[keyCustom] = tun
+
+            fun upsertLines(key: Preferences.Key<String>, m: Map<String, String>, line: (String, String) -> String) {
+                var raw = prefs[key] ?: ""
+                for ((name, v) in m) raw = PersistedEntries.upsert(raw, LINE_SEP, KEY_DELIM, name, line(name, v))
+                prefs[key] = raw
+            }
+            upsertLines(keyDrumPatterns, d.savedBeats) { n, v -> "$n=$v" }
+            upsertLines(keyDrumBlocks, d.drumBlocks) { _, v -> v }
+            upsertLines(keyDrumTrackPresets, d.userPhrases) { _, v -> v }
+
+            if (d.drumVolumes.isNotEmpty()) {
+                val vols = decodeVolumes(prefs[keyDrumVolumes] ?: "").toMutableMap()
+                for ((k, v) in d.drumVolumes) vols[k] = v.toFloat().coerceIn(0f, 1f)
+                prefs[keyDrumVolumes] = encodeVolumes(vols)
+            }
+            if (d.challengeScores.isNotEmpty()) {
+                val current = decodeScores(prefs[keyChallengeScores] ?: "")
+                    .map { UserDataBundle.ScoreRow(it.score, it.total, it.durationMs, it.dateMillis, it.kind) }
+                prefs[keyChallengeScores] = encodeScores(UserDataBundle.mergeScores(current, d.challengeScores, maxScoresKept)
+                    .map { ChallengeScore(it.score, it.total, it.durationMs, it.dateMillis, it.kind) })
+            }
+            if (d.progressionMistakes.isNotEmpty()) {
+                prefs[keyProgMistakes] = encodeMistakes(decodeMistakes(prefs[keyProgMistakes] ?: "") + d.progressionMistakes)
+            }
+            if (d.progressionMistakeTakes.isNotEmpty()) {
+                prefs[keyProgMistakeTakes] = encodeTakes(decodeTakes(prefs[keyProgMistakeTakes] ?: "") + d.progressionMistakeTakes)
+            }
+            if (d.intervalMisses.isNotEmpty()) {
+                prefs[keyIntervalMisses] = UserDataBundle.mergeIntervalMisses(prefs[keyIntervalMisses] ?: "", d.intervalMisses)
+            }
+            importSettings(prefs, d.settings)
+        }
+    }
+
+    /** Write the canonical settings of a data file over the stored prefs; a value of the
+     *  wrong type or out of range is ignored (the stored one stays). */
+    private fun importSettings(prefs: MutablePreferences, s: Map<String, Any?>) {
+        fun str(k: String) = s[k] as? String
+        fun bool(k: String) = s[k] as? Boolean
+        fun num(k: String) = (s[k] as? Double)?.takeIf { it.isFinite() }
+        fun strings(k: String) = (s[k] as? List<*>)?.takeIf { l -> l.isNotEmpty() && l.all { it is String } }?.map { it as String }
+
+        str("instrument")?.takeIf { n -> app.guitar.theory.Instrument.entries.any { it.name == n } }?.let { prefs[keyInstrument] = it }
+        str("tuning")?.takeIf { it.isNotBlank() }?.let { prefs[keySelected] = it }
+        str("labelMode")?.takeIf { n -> LabelMode.entries.any { it.name == n } }?.let { prefs[keyLabelMode] = it }
+        bool("leftHanded")?.let { prefs[keyLeftHanded] = it }
+        str("themeMode")?.lowercase()?.takeIf { it in setOf("dark", "light", "auto") }?.let { prefs[keyThemeMode] = it }
+        str("accent")?.let { a -> Accent.entries.firstOrNull { it.name.equals(a, ignoreCase = true) } }?.let { prefs[keyAccent] = it.name }
+        strings("tabOrder")?.let { prefs[keyTabOrder] = it.joinToString(",") }
+        bool("voicingShell")?.let { prefs[keyVoicingShell] = it }
+        num("a4Hz")?.let { prefs[keyA4] = it.toFloat().coerceIn(435f, 445f) }
+        num("ringSustainMs")?.let { prefs[keyRingSustain] = it.toInt().coerceIn(200, 5000) }
+        num("strumMs")?.let { prefs[keyStrumMs] = it.toInt().coerceIn(0, 150) }
+        bool("tapOnTouchDown")?.let { prefs[keyTapOnTouchDown] = it }
+        num("guitarVolumePct")?.let { prefs[keyGuitarVolume] = it.toInt().coerceIn(0, 100) }
+        num("cavaquinhoVolumePct")?.let { prefs[keyCavaquinhoVolume] = it.toInt().coerceIn(0, 100) }
+        str("sound")?.takeIf { n -> GuitarSound.entries.any { it.name == n } }?.let { prefs[keyGuitarSound] = it }
+        (s["eq"] as? Map<*, *>)?.let { incoming ->
+            val rows = LinkedHashMap<String, String>()
+            for (row in (prefs[keyGuitarEq] ?: "").split(";")) if (row.count { it == ',' } == 3) rows[row.substringBefore(',')] = row
+            for ((name, v) in incoming) {
+                if (GuitarSound.entries.none { it.name == name }) continue
+                val e = v as? Map<*, *> ?: continue
+                val b = (e["bass"] as? Double)?.toFloat() ?: continue
+                val m = (e["mid"] as? Double)?.toFloat() ?: continue
+                val t = (e["treble"] as? Double)?.toFloat() ?: continue
+                rows[name as String] = "$name,$b,$m,$t"
+            }
+            prefs[keyGuitarEq] = rows.values.joinToString(";")
+        }
+        (s["reverb"] as? Map<*, *>)?.let { incoming ->
+            val rows = LinkedHashMap<String, String>()
+            for (row in (prefs[keyGuitarReverb] ?: "").split(";")) if (row.count { it == ',' } == 1) rows[row.substringBefore(',')] = row
+            for ((name, v) in incoming) {
+                if (GuitarSound.entries.none { it.name == name }) continue
+                val r = (v as? Double)?.toFloat()?.coerceIn(0f, 1f) ?: continue
+                rows[name as String] = "$name,$r"
+            }
+            prefs[keyGuitarReverb] = rows.values.joinToString(";")
+        }
+        strings("chordSlots")?.takeIf { l -> l.none { it.contains(',') } }?.let { prefs[keyChordSlots] = it.joinToString(",") }
+    }
 
     private companion object {
         /** Saved beats, blocks and user phrases: one "name=value" entry per line. */

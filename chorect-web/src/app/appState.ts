@@ -13,6 +13,9 @@ import {
   TrainingMode, ChordTypeLevel,
 } from "../theory";
 import * as Tunings from "../theory/tunings";
+import {
+  emptyUserData, encodeUserData, decodeUserData, userDataSummary, mergeScores, mergeIntervalMisses, ScoreRow,
+} from "../theory/userData";
 import { WebAudioEngine, Timbre, Timbres, midiToFreqA4, SampleBank } from "../audio";
 import { LoopState, LoopSlot, StrumPattern } from "./loopState";
 import { Kv } from "./session";
@@ -501,6 +504,151 @@ export class AppState {
   }
 
   private writeStorage(): void {
+    let json: string;
+    try { json = JSON.stringify(this.toBlob()); } catch { this.saveFailed = true; return; }
+    this.saveFailed = !safeSetItem(localStorage, LS_KEY, json);
+  }
+
+  // ---------- Settings → Data → Export / Import (review E7) ----------
+  // Format, entry rules, summary and merges: ../theory/userData.ts (Kotlin twin
+  // UserDataBundle.kt). This is only the mapping to and from this state's fields.
+
+  /** Every piece of user data as one chorect-user-data JSON file. Entries this build
+   *  could not decode (kept raw, E6) are exported raw, never lost. */
+  exportUserData(): string {
+    const d = emptyUserData();
+    d.exportedAt = new Date().toISOString();
+    d.app = `web ${APP_VERSION}`;
+    d.settings = {
+      instrument: this.instrument,
+      tuning: this.tuningName,
+      labelMode: this.labelMode,
+      leftHanded: this.leftHanded,
+      themeMode: this.themeMode.toLowerCase(),
+      accent: this.accent,
+      tabOrder: [...this.tabOrder],
+      voicingShell: this.voicingStyle === VoicingStyle.Shell,
+      a4Hz: this.a4Hz,
+      ringSustainMs: this.ringSustainMs,
+      strumMs: this.strumMs,
+      tapOnTouchDown: this.tapOnTouchDown,
+      guitarVolumePct: this.guitarVolumePct,
+      cavaquinhoVolumePct: this.cavaquinhoVolumePct,
+      sound: this.sound,
+      eq: { ...this.eq },
+      reverb: { ...this.reverb },
+      chordSlots: [...this.chordSlots],
+    };
+    for (const [name, t] of this.customTunings) d.customTunings[name] = t.openStrings.map((n) => n.midi);
+    d.savedBeats = Object.fromEntries(this.drumPatterns);
+    d.drumBlocks = Object.fromEntries(this.drumBlocks);
+    d.userPhrases = Object.fromEntries(this.drumTrackPresets);
+    d.drumVolumes = Object.fromEntries(this.drumVolumes);
+    d.challengeScores = this.challengeScores.map((s) => ({
+      score: s.score, total: s.total, durationMs: s.durationMs, dateMillis: s.dateMillis, kind: s.kind ?? "progression",
+    }));
+    d.keptScores = [...this.keptScoreRows];
+    d.progressionMistakes = { ...this.progressionMistakes };
+    d.progressionMistakeTakes = { ...this.progressionMistakeTakes };
+    d.intervalMisses = encodeIntervalMisses(this.intervalMisses);
+    // Stored field -> file section, for the raw entries this build could not decode.
+    const sectionOf: Record<string, string> = {
+      customTunings: "customTunings", drumPatterns: "savedBeats", drumBlocks: "drumBlocks",
+      drumTrackPresets: "userPhrases", drumVolumes: "drumVolumes",
+      progressionMistakes: "progressionMistakes", progressionMistakeTakes: "progressionMistakeTakes",
+    };
+    for (const field of Object.keys(this.keptEntries)) {
+      const section = sectionOf[field];
+      const kept = this.keptEntries[field];
+      if (section !== undefined && Object.keys(kept).length > 0) d.kept[section] = { ...kept };
+    }
+    return encodeUserData(d);
+  }
+
+  /** MERGE a data file into the state: entries are added, or overwrite the entry of the
+   *  same name; nothing absent from the file is removed. Scores and interval misses are
+   *  merged; settings in the file overwrite the current ones (applied live). */
+  importUserData(text: string): { ok: boolean; message: string } {
+    const r = decodeUserData(text);
+    if (!r.ok) return { ok: false, message: r.message };
+    const d = r.data;
+    const blob = this.toBlob();
+    const rec = (field: string): Record<string, unknown> => {
+      const v = blob[field];
+      const out: Record<string, unknown> = isRecord(v) ? { ...v } : {};
+      blob[field] = out;
+      return out;
+    };
+    const tunings = rec("customTunings");
+    for (const name of Object.keys(d.customTunings)) tunings[name] = [...d.customTunings[name]];
+    Object.assign(rec("drumPatterns"), d.savedBeats);
+    Object.assign(rec("drumBlocks"), d.drumBlocks);
+    Object.assign(rec("drumTrackPresets"), d.userPhrases);
+    const vols = rec("drumVolumes");
+    for (const k of Object.keys(d.drumVolumes)) vols[k] = Math.min(Math.max(d.drumVolumes[k], 0), 1);
+    if (d.challengeScores.length > 0) {
+      const current: ScoreRow[] = this.challengeScores.map((s) => ({
+        score: s.score, total: s.total, durationMs: s.durationMs, dateMillis: s.dateMillis, kind: s.kind ?? "progression",
+      }));
+      blob.challengeScores = [...mergeScores(current, d.challengeScores), ...this.keptScoreRows];
+    }
+    Object.assign(rec("progressionMistakes"), d.progressionMistakes);
+    Object.assign(rec("progressionMistakeTakes"), d.progressionMistakeTakes);
+    if (d.intervalMisses !== "") {
+      blob.intervalMisses = mergeIntervalMisses(encodeIntervalMisses(this.intervalMisses), d.intervalMisses);
+    }
+    this.importSettings(blob, d.settings);
+    // A tuning being edited survives, unless the file picks a tuning or instrument.
+    const keepEdit = !("tuning" in d.settings) && !("instrument" in d.settings);
+    this.saver.cancel();
+    this.applyStored(JSON.stringify(blob), keepEdit);
+    if (!keepEdit) this.isEditedTuning = false;
+    this.saveNow();
+    this.pushInstrumentVolume();
+    this.applySound(this.sound);
+    this.notify();
+    return { ok: true, message: userDataSummary(d) };
+  }
+
+  /** The canonical settings of a data file, written over the stored-blob fields. Values
+   *  are validated by applyStored's appliers; numbers are clamped like Android's setters. */
+  private importSettings(blob: StoredBlob, s: Readonly<Record<string, unknown>>): void {
+    const num = (k: string): number | null => (typeof s[k] === "number" && Number.isFinite(s[k]) ? (s[k] as number) : null);
+    const clampTo = (k: string, field: string, lo: number, hi: number, round: boolean): void => {
+      const n = num(k);
+      if (n !== null) blob[field] = Math.min(Math.max(round ? Math.trunc(n) : n, lo), hi);
+    };
+    const copy = (k: string, field: string): void => { if (s[k] !== undefined && s[k] !== null) blob[field] = s[k]; };
+    copy("instrument", "instrument");
+    if (typeof s.tuning === "string" && s.tuning.trim() !== "") blob.tuningName = s.tuning;
+    copy("labelMode", "labelMode");
+    copy("leftHanded", "leftHanded");
+    if (typeof s.themeMode === "string") {
+      const t = s.themeMode.toLowerCase();
+      const mode = ALL_THEME_MODES.find((m) => m.toLowerCase() === t);
+      if (mode !== undefined) blob.themeMode = mode;
+    }
+    if (typeof s.accent === "string") blob.accent = s.accent.toLowerCase();
+    copy("tabOrder", "tabOrder");
+    copy("voicingShell", "voicingShell");
+    clampTo("a4Hz", "a4Hz", 435, 445, false);
+    clampTo("ringSustainMs", "ringSustainMs", 200, 5000, true);
+    clampTo("strumMs", "strumMs", 0, 150, true);
+    copy("tapOnTouchDown", "tapOnTouchDown");
+    clampTo("guitarVolumePct", "guitarVolumePct", 0, 100, true);
+    clampTo("cavaquinhoVolumePct", "cavaquinhoVolumePct", 0, 100, true);
+    copy("sound", "sound");
+    for (const field of ["eq", "reverb"]) {
+      const incoming = s[field];
+      if (!isRecord(incoming)) continue;
+      const cur = blob[field];
+      blob[field] = { ...(isRecord(cur) ? cur : {}), ...incoming };
+    }
+    copy("chordSlots", "chordSlots");
+  }
+
+  /** The whole persisted blob, as written to localStorage. */
+  private toBlob(): StoredBlob {
     const customTunings: Record<string, number[]> = {};
     for (const [name, t] of this.customTunings) customTunings[name] = t.openStrings.map((n) => n.midi);
     const p: Persisted = {
@@ -543,9 +691,7 @@ export class AppState {
       if (isRecord(cur)) out[field] = withKept(cur, this.keptEntries[field]);
     }
     if (this.keptScoreRows.length > 0) out.challengeScores = [...this.challengeScores, ...this.keptScoreRows];
-    let json: string;
-    try { json = JSON.stringify(out); } catch { this.saveFailed = true; return; }
-    this.saveFailed = !safeSetItem(localStorage, LS_KEY, json);
+    return out;
   }
 
   /** Record a finished challenge result (best first, keep top 10 PER KIND). */

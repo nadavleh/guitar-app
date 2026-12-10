@@ -1160,6 +1160,28 @@ class AppState(
         scope.launch { repo.setAppSession(""); repo.setEarSettings("") }
     }
 
+    // ---------- Settings → Data → Export / Import (review E7) ----------
+
+    /** Every piece of user data as one chorect-user-data JSON file (UserDataBundle). */
+    suspend fun exportUserDataJson(): String =
+        app.guitar.theory.UserDataBundle.encode(
+            repo.exportUserData(java.time.Instant.now().toString(), "android ${BuildConfig.VERSION_NAME}"))
+
+    /** Result of an import: the message to show, and whether the app must restart to
+     *  pick up settings / mixer levels (AppState reads those once, at launch). */
+    data class ImportResult(val message: String, val ok: Boolean, val needsRestart: Boolean)
+
+    /** MERGE a data file into storage (never wipes anything); see TuningRepository.importUserData. */
+    suspend fun importUserDataJson(text: String): ImportResult =
+        when (val r = app.guitar.theory.UserDataBundle.decode(text)) {
+            is app.guitar.theory.UserDataBundle.Decoded.Error -> ImportResult(r.message, ok = false, needsRestart = false)
+            is app.guitar.theory.UserDataBundle.Decoded.Ok -> {
+                repo.importUserData(r.data)
+                ImportResult(app.guitar.theory.UserDataBundle.summary(r.data), ok = true,
+                    needsRestart = r.data.settings.isNotEmpty() || r.data.drumVolumes.isNotEmpty())
+            }
+        }
+
     private fun encodeLoop(p: List<List<LoopSlot>>): String =
         p.joinToString("|") { bar -> bar.joinToString(";") { "${it.chordSymbol ?: ""},${it.voicingIndex},${it.strum.name}" } }
 
