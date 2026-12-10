@@ -208,9 +208,29 @@ export class WebAudioEngine {
         this.reverbRets.push(ret);
       }
       this.activeReverb = 0;
+
+      // D3: tell the app when the output stops running (suspended, iOS "interrupted"
+      // after a call / screen lock, closed) so it can stop its transports instead of
+      // "playing" silently.
+      const ctx = this.ctx;
+      ctx.addEventListener("statechange", () => {
+        const st: string = ctx.state;
+        for (const fn of this.stateListeners) fn(st);
+      });
     }
-    if (this.ctx.state === "suspended") void this.ctx.resume();
+    // Resume from "suspended" AND Safari's "interrupted" (not in lib.dom's union).
+    const state: string = this.ctx.state;
+    if (state === "suspended" || state === "interrupted") void this.ctx.resume();
     return this.ctx;
+  }
+
+  private readonly stateListeners = new Set<(state: string) => void>();
+
+  /** Subscribe to AudioContext state changes ("running" / "suspended" / "interrupted" /
+   *  "closed"). Works before the context exists: it is created lazily on first use. */
+  onStateChange(fn: (state: string) => void): () => void {
+    this.stateListeners.add(fn);
+    return () => { this.stateListeners.delete(fn); };
   }
 
   /** The live AudioContext (creating it if needed) — used by the tuner's mic input. */

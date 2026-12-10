@@ -6,6 +6,7 @@ import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.viewModels
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -55,7 +56,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,9 +68,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
-import app.guitar.audio.AudioEngine
-import app.guitar.audio.AudioRates
-import app.guitar.audio.AudioTrackEngine
 import app.guitar.theory.ChordLibrary
 import app.guitar.theory.ChordShape
 import app.guitar.theory.ChordShapeGenerator
@@ -81,36 +79,16 @@ import app.guitar.theory.ScalePositions
 import app.guitar.theory.Tunings
 
 class MainActivity : ComponentActivity() {
-    // Built in onCreate rather than as a field initializer: it reads the device's native
-    // output rate off AudioManager, which needs an attached Context.
-    private lateinit var audioEngine: AudioTrackEngine
-
-    /** Car-mode chord voice. Held by the Activity because TextToSpeech binds a service
-     *  that must be shut down in [onDestroy]; AppState only ever sees the (String) -> Unit.
-     *  Null until the first thing actually asks to speak. */
-    var speaker: Speaker? = null
-        private set
-
-    /** Headphone/speaker watcher driving the phone-speaker bass boost. */
-    private var outputRoute: OutputRoute? = null
-
-    /** The voice, starting the TTS engine on first ask. */
-    fun orCreateSpeaker(): Speaker = speaker ?: Speaker(this).also { speaker = it }
+    /** AppState + the audio engine live in a ViewModel so a configuration change the
+     *  manifest does not handle (dark mode, font scale, density, locale) recreates only
+     *  the UI, not the state (backend review D2). */
+    private val vm: AppViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Run at the device's native rate so Android grants the low-latency output path
-        // instead of resampling every note.
-        audioEngine = AudioTrackEngine(AudioRates.outputRate(this), AudioRates.framesPerBuffer(this))
-        // Phone speaker → automatic bass shelf; headphones / BT / USB → flat. Re-checked
-        // on every plug, unplug, connect and disconnect.
-        outputRoute = OutputRoute(this) { onSpeaker ->
-            audioEngine.setSpeakerBassBoost(onSpeaker)
-        }.also { it.start() }
         setContent {
-            // Theme flag read straight from the repository so the theme wraps the
-            // whole app (AppState is created inside App()).
-            val repo = androidx.compose.runtime.remember { TuningRepository(applicationContext) }
+            // Theme flag read straight from the repository so the theme wraps the whole app.
+            val repo = vm.repo
             // Theme resolution: theme_mode is the source of truth ("dark"/"light"/
             // "auto"); repo.themeMode itself falls back to the old dark-only boolean
             // pref for installs that predate this setting (see TuningRepository).
@@ -127,79 +105,55 @@ class MainActivity : ComponentActivity() {
             }
             GuitarTheme(dark = dark, accent = accent) {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    App(audioEngine)
+                    App(vm.state, repo)
                 }
             }
         }
     }
 
-    override fun onDestroy() {
-        outputRoute?.stop()
-        if (::audioEngine.isInitialized) audioEngine.close()
-        speaker?.close()
-        speaker = null
-        super.onDestroy()
+    /** No background play (product decision, D1): leaving the app stops every transport.
+     *  A configuration-change recreation also passes through onStop; that one keeps
+     *  playing, since the state survives in the ViewModel. */
+    override fun onStop() {
+        vm.onAudioSessionEvent(
+            if (isChangingConfigurations) app.guitar.theory.AudioSessionEvent.ConfigurationChange
+            else app.guitar.theory.AudioSessionPolicy.eventForVisibility(visible = false)
+        )
+        super.onStop()
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun App(audio: AudioEngine) {
+fun App(state: AppState, repo: TuningRepository) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val repo = remember { TuningRepository(context.applicationContext) }
-    // Loads bundled drum one-shots from assets/drums/<instrument>_<voice>.wav, decoded to
-    // mono at the ENGINE's rate (WavDecoder resamples) — decoding at a fixed 44.1 kHz while
-    // the engine runs at 48 kHz would play every drum ~8.8% sharp. Null → SambaLooperState
-    // falls back to the synth.
-    val drumSampleLoader = remember(context, audio.sampleRate) {
-        loader@{ inst: app.guitar.theory.PercussionInstrument, voice: Int ->
-            // Duplicated tracks ("surdo#2") share their base instrument's samples.
-            val name = "drums/${inst.id.substringBefore('#')}_$voice.wav"
-            runCatching {
-                context.applicationContext.assets.open(name).use { it.readBytes() }
-            }.getOrNull()?.let { app.guitar.audio.WavDecoder.decode(it, audio.sampleRate) }
-        }
-    }
-    // Loads a bundled guitar sample bank (assets/guitar/<inst>.json + wavs) for the
-    // Sound picker; null → GuitarBankLoader falls back and AppState keeps the synth.
-    val guitarBankLoader = remember(context, audio.sampleRate) {
-        loader@{ inst: String ->
-            GuitarBankLoader.load(inst, audio.sampleRate) { path ->
-                runCatching { context.applicationContext.assets.open(path).use { it.readBytes() } }.getOrNull()
-            }
-        }
-    }
-    // Car-mode chord voice. Created lazily on first use so a device with no TTS engine
-    // pays nothing, and remembered per-Activity — MainActivity.onDestroy shuts it down.
-    val speak = remember(context) {
-        { text: String, volume: Float ->
-            val activity = context as? MainActivity
-            if (text.isEmpty()) activity?.speaker?.stop() else activity?.orCreateSpeaker()?.say(text, volume)
-            Unit
-        }
-    }
-    val state = remember { AppState(repo, scope, audio, drumSampleLoader, guitarBankLoader, speak) }
 
-    val customTunings by state.customTunings.collectAsState(initial = emptyMap())
-    val savedSelected by state.savedSelectedName.collectAsState(initial = "Standard")
-    val persistedLeftHanded by repo.leftHanded.collectAsState(initial = false)
-    val persistedAppearanceExpanded by repo.appearanceExpanded.collectAsState(initial = false)
-    val persistedVoicingShell by repo.voicingShell.collectAsState(initial = false)
-    val persistedLabelMode by repo.labelMode.collectAsState(initial = LabelMode.Intervals.name)
-    val persistedA4 by repo.a4Hz.collectAsState(initial = 440f)
-    val persistedSustain by repo.ringSustainMs.collectAsState(initial = 1500)
-    val persistedStrum by repo.strumMs.collectAsState(initial = 30)
-    val persistedTapOnTouchDown by repo.tapOnTouchDown.collectAsState(initial = true)
-    val persistedGuitarVol by repo.guitarVolumePct.collectAsState(initial = 100)
-    val persistedCavaquinhoVol by repo.cavaquinhoVolumePct.collectAsState(initial = 100)
-    val persistedInstrument by repo.instrument.collectAsState(initial = app.guitar.theory.Instrument.Guitar.name)
+    // Persisted values are collected with the state's CURRENT value as the initial one,
+    // so a recreated Activity (state kept in the ViewModel) does not briefly push
+    // defaults back into the state before the DataStore flow emits.
+    // Null until loaded: the tuning is only resolved once BOTH flows have emitted.
+    val customTunings by state.customTunings.collectAsState(initial = null)
+    val savedSelected by state.savedSelectedName.collectAsState(initial = null)
+    val persistedLeftHanded by repo.leftHanded.collectAsState(initial = state.leftHanded)
+    val persistedAppearanceExpanded by repo.appearanceExpanded.collectAsState(initial = state.appearanceExpanded)
+    val persistedVoicingShell by repo.voicingShell.collectAsState(
+        initial = state.voicingStyle == app.guitar.theory.VoicingStyle.Shell)
+    val persistedLabelMode by repo.labelMode.collectAsState(initial = state.labelMode.name)
+    val persistedA4 by repo.a4Hz.collectAsState(initial = state.a4Hz)
+    val persistedSustain by repo.ringSustainMs.collectAsState(initial = state.ringSustainMs)
+    val persistedStrum by repo.strumMs.collectAsState(initial = state.strumMs)
+    val persistedTapOnTouchDown by repo.tapOnTouchDown.collectAsState(initial = state.tapOnTouchDown)
+    val persistedGuitarVol by repo.guitarVolumePct.collectAsState(initial = state.guitarVolumePct)
+    val persistedCavaquinhoVol by repo.cavaquinhoVolumePct.collectAsState(initial = state.cavaquinhoVolumePct)
+    val persistedInstrument by repo.instrument.collectAsState(initial = state.instrument.name)
 
     LaunchedEffect(savedSelected, customTunings) {
+        val selected = savedSelected ?: return@LaunchedEffect
+        val customs = customTunings ?: return@LaunchedEffect
         if (!state.isEditedTuning) {
-            state.tuningName = savedSelected
-            state.liveTuning = Tunings.all[savedSelected]
-                ?: customTunings[savedSelected]
+            state.tuningName = selected
+            state.liveTuning = Tunings.all[selected]
+                ?: customs[selected]
                 ?: Tunings.standard
         }
     }
@@ -220,7 +174,8 @@ fun App(audio: AudioEngine) {
     // Instrument + label restore, combined so cavaquinho can seed its fretboard default
     // (G by position, intervals) ONCE on first resolution — after which the user's own
     // label choice is honored. Guitar just restores the persisted label mode.
-    var cavaqDefaultSeeded by remember { mutableStateOf(false) }
+    // Saveable: a recreated Activity must not re-seed (and so reset) the cavaquinho board.
+    var cavaqDefaultSeeded by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(persistedInstrument, persistedLabelMode) {
         val inst = runCatching { app.guitar.theory.Instrument.valueOf(persistedInstrument) }
             .getOrDefault(app.guitar.theory.Instrument.Guitar)
@@ -234,7 +189,8 @@ fun App(audio: AudioEngine) {
             state.labelMode = persistedLabel
         }
     }
-    DisposableEffect(Unit) { onDispose { audio.stop() } }
+    // Engine teardown lives in AppViewModel.onCleared (D2): leaving the composition on a
+    // configuration change must not stop the audio.
 
     // ---------- RECORD_AUDIO runtime permission ----------
     var micGranted by remember {
@@ -464,7 +420,7 @@ fun App(audio: AudioEngine) {
         ) {
             when (sheet) {
                 Sheet.Fretboard -> FretboardSheet(state)
-                Sheet.Options   -> OptionsSheet(state, customTunings)
+                Sheet.Options   -> OptionsSheet(state, customTunings ?: emptyMap())
                 else -> {}
             }
         }

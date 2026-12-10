@@ -10,7 +10,7 @@ import {
   noteAt, stringCount, parseNote,
   VoicingStyle, parseChord, ChordShapeGenerator,
   IntervalMiss, encodeIntervalMisses, decodeIntervalMisses, appendIntervalMiss,
-  TrainingMode, ChordTypeLevel,
+  TrainingMode, ChordTypeLevel, AudioSessionPolicy,
 } from "../theory";
 import * as Tunings from "../theory/tunings";
 import { WebAudioEngine, Timbre, Timbres, midiToFreqA4, SampleBank } from "../audio";
@@ -348,11 +348,45 @@ export class AppState {
   }
 
   /** Flush on page hide, and follow saves made by other tabs. */
+  // ---------- transports (D3) ----------
+
+  /** Stop functions of every transport (loopers, metronome, blocks, rhythm, chord loop,
+   *  ear-training loops, cavaquinho progression, CAGED), registered by ui.ts which owns
+   *  those states. Android twin: AppState.stopAllTransports(). */
+  private readonly transports: { readonly playing: () => boolean; readonly stop: () => void }[] = [];
+
+  registerTransport(playing: () => boolean, stop: () => void): void {
+    this.transports.push({ playing, stop });
+  }
+
+  /** True while any registered transport plays. */
+  anyTransportPlaying(): boolean {
+    return this.transports.some((t) => t.playing());
+  }
+
+  /** Stop everything that plays (only those that do: an idle screen keeps its display).
+   *  Each state's stop() notifies its own UI, so every play button shows stopped.
+   *  No background play: see AudioSessionPolicy. */
+  stopAllTransports(): void {
+    let stopped = false;
+    for (const t of this.transports) {
+      if (t.playing()) { t.stop(); stopped = true; }
+    }
+    if (stopped) this.notify();
+  }
+
   private listenToPage(): void {
     if (typeof window === "undefined") return;
     window.addEventListener("pagehide", () => this.saver.flush());
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "hidden") this.saver.flush();
+      const ev = AudioSessionPolicy.eventForVisibility(document.visibilityState !== "hidden");
+      if (AudioSessionPolicy.stopsTransports(ev)) this.stopAllTransports();
+    });
+    // iOS Safari moves the context to "interrupted" after a call / screen lock; any
+    // non-running state would leave the sequencers "playing" into silence.
+    this.audio.onStateChange((st) => {
+      if (AudioSessionPolicy.stopsTransports(AudioSessionPolicy.eventForContextState(st))) this.stopAllTransports();
     });
     window.addEventListener("storage", (e) => this.onStorage(e));
   }

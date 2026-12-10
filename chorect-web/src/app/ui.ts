@@ -291,6 +291,17 @@ export class App {
     this.registerSession("rhythmUnits", () => this.rhythmUnits.exportSession(), (raw) => this.rhythmUnits.importSession(raw));
     this.registerSession("rhythmPhrase", () => this.rhythmPhrase.exportSession(), (raw) => this.rhythmPhrase.importSession(raw));
     this.registerSession("metronome", () => this.metronome.exportSession(), (raw) => this.metronome.importSession(raw));
+    // D3: one stopAllTransports() for focus-like events (page hidden, AudioContext
+    // interrupted). Each stop() notifies its UI, so every play button shows stopped.
+    state.registerTransport(() => this.ear.isTransportPlaying, () => this.ear.stopTransports());
+    state.registerTransport(() => this.loop.isLooping, () => this.loop.stopLoop());
+    state.registerTransport(() => this.samba.isPlaying, () => this.samba.stop());
+    state.registerTransport(() => this.drumBlocks.isPlaying, () => this.drumBlocks.stop());
+    state.registerTransport(() => this.cavaq.isPlaying, () => this.cavaq.stop());
+    state.registerTransport(() => this.caged.isPlaying, () => this.caged.stop());
+    state.registerTransport(() => this.rhythmUnits.isPlaying, () => this.rhythmUnits.stop());
+    state.registerTransport(() => this.rhythmPhrase.isPlaying, () => this.rhythmPhrase.stop());
+    state.registerTransport(() => this.metronome.isPlaying, () => this.metronome.stop());
     // A quick close must not lose the last change still waiting in the debounce.
     window.addEventListener("pagehide", () => this.flushSession());
     document.addEventListener("visibilitychange", () => {
