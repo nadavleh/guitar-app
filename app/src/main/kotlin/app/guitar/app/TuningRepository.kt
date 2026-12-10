@@ -11,7 +11,10 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import app.guitar.theory.Tuning
 import app.guitar.theory.TuningCodec
+import androidx.datastore.preferences.core.Preferences
+import app.guitar.theory.PersistedEntries
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 private val Context.tuningDataStore by preferencesDataStore(name = "guitar_prefs")
@@ -39,38 +42,40 @@ val CHALLENGE_SCORE_ORDER: Comparator<ChallengeScore> =
     compareByDescending<ChallengeScore> { it.score }.thenBy { it.durationMs }
 
 class TuningRepository(private val context: Context) {
+    /** One flow per preference that re-emits (and re-decodes) only when ITS value
+     *  changes. Any DataStore write re-emits the whole `data`, so a plain
+     *  `data.map { decode(it[key]) }` re-parsed every saved beat, score and preset on
+     *  every unrelated write, e.g. each mixer-slider tick (review E4). */
+    private fun <K, T> pref(key: Preferences.Key<K>, decode: (K?) -> T): Flow<T> =
+        context.tuningDataStore.data.map { it[key] }.distinctUntilChanged().map { decode(it) }
+
     private val keyCustom = stringPreferencesKey("custom_tunings")
     private val keySelected = stringPreferencesKey("selected_tuning")
     private val keyLeftHanded = booleanPreferencesKey("left_handed")
     private val keyAppearanceExpanded = booleanPreferencesKey("settings_appearance_expanded")
 
+    /** Custom tunings. An entry this build cannot decode is skipped here (not the
+     *  whole map), and kept verbatim in storage by [saveTuning]/[deleteTuning] (E6). */
     val customTunings: Flow<Map<String, Tuning>> =
-        context.tuningDataStore.data.map { prefs ->
-            runCatching { TuningCodec.decodeMap(prefs[keyCustom] ?: "") }.getOrElse { emptyMap() }
+        pref(keyCustom) { raw ->
+            PersistedEntries.decodeLenient(raw ?: "", TUNING_SEP) { TuningCodec.decodeNamed(it) }
         }
 
     val selectedTuningName: Flow<String> =
-        context.tuningDataStore.data.map { prefs ->
-            prefs[keySelected] ?: "Standard"
-        }
+        pref(keySelected) { it ?: "Standard" }
 
     suspend fun saveTuning(name: String, tuning: Tuning) {
+        val entry = TuningCodec.encodeNamed(name, tuning)
+        // Edit the raw entries, never a decoded map: an undecodable tuning is kept as is,
+        // and a decode failure can no longer replace the whole map with empty (E6).
         context.tuningDataStore.edit { prefs ->
-            val current = runCatching {
-                TuningCodec.decodeMap(prefs[keyCustom] ?: "")
-            }.getOrElse { emptyMap<String, Tuning>() }
-            val updated = LinkedHashMap(current).apply { put(name, tuning) }
-            prefs[keyCustom] = TuningCodec.encodeMap(updated)
+            prefs[keyCustom] = PersistedEntries.upsert(prefs[keyCustom] ?: "", TUNING_SEP, TUNING_DELIM, name, entry)
         }
     }
 
     suspend fun deleteTuning(name: String) {
         context.tuningDataStore.edit { prefs ->
-            val current = runCatching {
-                TuningCodec.decodeMap(prefs[keyCustom] ?: "")
-            }.getOrElse { emptyMap<String, Tuning>() }
-            val updated = LinkedHashMap(current).apply { remove(name) }
-            prefs[keyCustom] = TuningCodec.encodeMap(updated)
+            prefs[keyCustom] = PersistedEntries.remove(prefs[keyCustom] ?: "", TUNING_SEP, TUNING_DELIM, name)
         }
     }
 
@@ -81,7 +86,7 @@ class TuningRepository(private val context: Context) {
     }
 
     val leftHanded: Flow<Boolean> =
-        context.tuningDataStore.data.map { prefs -> prefs[keyLeftHanded] ?: false }
+        pref(keyLeftHanded) { it ?: false }
 
     suspend fun setLeftHanded(value: Boolean) {
         context.tuningDataStore.edit { prefs ->
@@ -92,7 +97,7 @@ class TuningRepository(private val context: Context) {
     /** Whether Settings' "Look & tabs" fold is open. Persisted (not just remembered
      *  for the session) so the fold stays however it was left across app restarts. */
     val appearanceExpanded: Flow<Boolean> =
-        context.tuningDataStore.data.map { prefs -> prefs[keyAppearanceExpanded] ?: false }
+        pref(keyAppearanceExpanded) { it ?: false }
 
     suspend fun setAppearanceExpanded(value: Boolean) {
         context.tuningDataStore.edit { prefs ->
@@ -116,7 +121,7 @@ class TuningRepository(private val context: Context) {
             // Never-configured installs default to LIGHT (user decision, v2.1.0);
             // pre-theme_mode installs keep whatever dark_theme they had chosen.
             prefs[keyThemeMode] ?: prefs[keyDarkTheme]?.let { if (it) "dark" else "light" } ?: "light"
-        }
+        }.distinctUntilChanged()
 
     suspend fun setThemeMode(value: String) {
         context.tuningDataStore.edit { prefs -> prefs[keyThemeMode] = value }
@@ -125,7 +130,7 @@ class TuningRepository(private val context: Context) {
     private val keyVoicingShell = booleanPreferencesKey("voicing_shell")
 
     val voicingShell: Flow<Boolean> =
-        context.tuningDataStore.data.map { prefs -> prefs[keyVoicingShell] ?: false }
+        pref(keyVoicingShell) { it ?: false }
 
     suspend fun setVoicingShell(value: Boolean) {
         context.tuningDataStore.edit { prefs ->
@@ -136,7 +141,7 @@ class TuningRepository(private val context: Context) {
     private val keyLabelMode = stringPreferencesKey("label_mode")
 
     val labelMode: Flow<String> =
-        context.tuningDataStore.data.map { prefs -> prefs[keyLabelMode] ?: "Intervals" }
+        pref(keyLabelMode) { it ?: "Intervals" }
 
     suspend fun setLabelMode(value: String) {
         context.tuningDataStore.edit { prefs ->
@@ -148,7 +153,7 @@ class TuningRepository(private val context: Context) {
 
     /** Reference A4 frequency in Hz (default 440). Range 435..445 in UI. */
     val a4Hz: Flow<Float> =
-        context.tuningDataStore.data.map { prefs -> prefs[keyA4] ?: 440f }
+        pref(keyA4) { it ?: 440f }
 
     suspend fun setA4Hz(value: Float) {
         context.tuningDataStore.edit { prefs ->
@@ -165,7 +170,7 @@ class TuningRepository(private val context: Context) {
 
     /** Ring sustain in milliseconds (default 1500 = 1.5 s). */
     val ringSustainMs: Flow<Int> =
-        context.tuningDataStore.data.map { prefs -> prefs[keyRingSustain] ?: 1500 }
+        pref(keyRingSustain) { it ?: 1500 }
 
     suspend fun setRingSustainMs(value: Int) {
         context.tuningDataStore.edit { prefs ->
@@ -174,14 +179,14 @@ class TuningRepository(private val context: Context) {
     }
 
     val guitarVolumePct: Flow<Int> =
-        context.tuningDataStore.data.map { prefs -> prefs[keyGuitarVolume] ?: 100 }
+        pref(keyGuitarVolume) { it ?: 100 }
 
     suspend fun setGuitarVolumePct(value: Int) {
         context.tuningDataStore.edit { prefs -> prefs[keyGuitarVolume] = value }
     }
 
     val cavaquinhoVolumePct: Flow<Int> =
-        context.tuningDataStore.data.map { prefs -> prefs[keyCavaquinhoVolume] ?: 100 }
+        pref(keyCavaquinhoVolume) { it ?: 100 }
 
     suspend fun setCavaquinhoVolumePct(value: Int) {
         context.tuningDataStore.edit { prefs -> prefs[keyCavaquinhoVolume] = value }
@@ -191,7 +196,7 @@ class TuningRepository(private val context: Context) {
 
     /** Strum/arpeggio spread in ms between consecutive chord notes (default 30). */
     val strumMs: Flow<Int> =
-        context.tuningDataStore.data.map { prefs -> prefs[keyStrumMs] ?: 30 }
+        pref(keyStrumMs) { it ?: 30 }
 
     suspend fun setStrumMs(value: Int) {
         context.tuningDataStore.edit { prefs ->
@@ -204,9 +209,7 @@ class TuningRepository(private val context: Context) {
     /** Play-mode quick-chord slots, comma-joined chord symbols; null when never set
      *  (caller falls back to the built-in defaults). */
     val chordSlots: Flow<List<String>?> =
-        context.tuningDataStore.data.map { prefs ->
-            prefs[keyChordSlots]?.split(",")?.map { it.trim() }
-        }
+        pref(keyChordSlots) { raw -> raw?.split(",")?.map { it.trim() } }
 
     suspend fun setChordSlots(slots: List<String>) {
         context.tuningDataStore.edit { prefs ->
@@ -219,7 +222,7 @@ class TuningRepository(private val context: Context) {
     /** Whether tapping the fretboard plays on touch-down (true) or tap-release
      *  (false, default — lets horizontal swipes scroll without sounding a note). */
     val tapOnTouchDown: Flow<Boolean> =
-        context.tuningDataStore.data.map { prefs -> prefs[keyTapOnTouchDown] ?: true }
+        pref(keyTapOnTouchDown) { it ?: true }
 
     suspend fun setTapOnTouchDown(value: Boolean) {
         context.tuningDataStore.edit { prefs -> prefs[keyTapOnTouchDown] = value }
@@ -229,9 +232,7 @@ class TuningRepository(private val context: Context) {
 
     /** Selected instrument (Guitar / Cavaquinho). Default Guitar. */
     val instrument: Flow<String> =
-        context.tuningDataStore.data.map { prefs ->
-            prefs[keyInstrument] ?: app.guitar.theory.Instrument.Guitar.name
-        }
+        pref(keyInstrument) { it ?: app.guitar.theory.Instrument.Guitar.name }
 
     suspend fun setInstrument(value: String) {
         context.tuningDataStore.edit { prefs -> prefs[keyInstrument] = value }
@@ -241,7 +242,7 @@ class TuningRepository(private val context: Context) {
 
     /** Selected guitar voice/timbre (GuitarSound enum name). Default "Synth". */
     val guitarSound: Flow<String> =
-        context.tuningDataStore.data.map { prefs -> prefs[keyGuitarSound] ?: "Synth" }
+        pref(keyGuitarSound) { it ?: "Synth" }
 
     suspend fun setGuitarSound(value: String) {
         context.tuningDataStore.edit { prefs -> prefs[keyGuitarSound] = value }
@@ -251,7 +252,7 @@ class TuningRepository(private val context: Context) {
 
     /** Encoded per-sound EQ ("Name,bass,mid,treble;..."). Empty = use code defaults. */
     val guitarEq: Flow<String> =
-        context.tuningDataStore.data.map { prefs -> prefs[keyGuitarEq] ?: "" }
+        pref(keyGuitarEq) { it ?: "" }
 
     suspend fun setGuitarEq(value: String) {
         context.tuningDataStore.edit { prefs -> prefs[keyGuitarEq] = value }
@@ -261,7 +262,7 @@ class TuningRepository(private val context: Context) {
 
     /** Selected ACT accent (Accent enum name). Default "Coral". */
     val accent: Flow<String> =
-        context.tuningDataStore.data.map { prefs -> prefs[keyAccent] ?: Accent.Coral.name }
+        pref(keyAccent) { it ?: Accent.Coral.name }
 
     suspend fun setAccent(value: String) {
         context.tuningDataStore.edit { prefs -> prefs[keyAccent] = value }
@@ -272,7 +273,7 @@ class TuningRepository(private val context: Context) {
     /** Configured bottom-tab set + order, comma-joined (e.g. "Neck,Ear,Rhythm,Tuner").
      *  "More" is fixed and not part of this list. Consumed by the Signal tab bar (M3). */
     val tabOrder: Flow<String> =
-        context.tuningDataStore.data.map { prefs -> prefs[keyTabOrder] ?: "Neck,Ear,Rhythm,Tuner" }
+        pref(keyTabOrder) { it ?: "Neck,Ear,Rhythm,Tuner" }
 
     suspend fun setTabOrder(value: String) {
         context.tuningDataStore.edit { prefs -> prefs[keyTabOrder] = value }
@@ -282,7 +283,7 @@ class TuningRepository(private val context: Context) {
 
     /** Encoded per-sound reverb amount ("Name,amount;..."). Empty = use code defaults. */
     val guitarReverb: Flow<String> =
-        context.tuningDataStore.data.map { prefs -> prefs[keyGuitarReverb] ?: "" }
+        pref(keyGuitarReverb) { it ?: "" }
 
     suspend fun setGuitarReverb(value: String) {
         context.tuningDataStore.edit { prefs -> prefs[keyGuitarReverb] = value }
@@ -295,9 +296,7 @@ class TuningRepository(private val context: Context) {
 
     /** Top progression-challenge results, best first (score desc, time asc). */
     val challengeScores: Flow<List<ChallengeScore>> =
-        context.tuningDataStore.data.map { prefs ->
-            decodeScores(prefs[keyChallengeScores] ?: "")
-        }
+        pref(keyChallengeScores) { decodeScores(it ?: "") }
 
     /** Insert a result; keep the top [maxScoresKept] PER KIND by [CHALLENGE_SCORE_ORDER]. */
     suspend fun addChallengeScore(entry: ChallengeScore) {
@@ -357,7 +356,7 @@ class TuningRepository(private val context: Context) {
 
     /** Every saved interval-challenge miss, oldest first (newest [IntervalMisses.MAX_KEPT]). */
     val intervalMisses: Flow<List<IntervalMiss>> =
-        context.tuningDataStore.data.map { prefs -> IntervalMisses.decode(prefs[keyIntervalMisses] ?: "") }
+        pref(keyIntervalMisses) { IntervalMisses.decode(it ?: "") }
 
     suspend fun recordIntervalMiss(m: IntervalMiss) {
         context.tuningDataStore.edit { prefs ->
@@ -375,7 +374,7 @@ class TuningRepository(private val context: Context) {
 
     /** progressionKey → number of times the user missed it in a Progression Challenge. */
     val progressionMistakes: Flow<Map<String, Int>> =
-        context.tuningDataStore.data.map { prefs -> decodeMistakes(prefs[keyProgMistakes] ?: "") }
+        pref(keyProgMistakes) { decodeMistakes(it ?: "") }
 
     suspend fun recordProgressionMistake(key: String) {
         if (key.isEmpty() || key.any { it in "=;" }) return
@@ -409,12 +408,12 @@ class TuningRepository(private val context: Context) {
     /** The last ear-training settings, "key=value" lines; "" before anything was saved. */
     private val keyAppSession = stringPreferencesKey("app_session")
     /** Every saved session part (last screen + per-screen choices); "" when none. */
-    val appSession: Flow<String> = context.tuningDataStore.data.map { prefs -> prefs[keyAppSession] ?: "" }
+    val appSession: Flow<String> = pref(keyAppSession) { it ?: "" }
     suspend fun setAppSession(raw: String) {
         context.tuningDataStore.edit { prefs -> prefs[keyAppSession] = raw }
     }
 
-    val earSettings: Flow<String> = context.tuningDataStore.data.map { prefs -> prefs[keyEarSettings] ?: "" }
+    val earSettings: Flow<String> = pref(keyEarSettings) { it ?: "" }
     suspend fun setEarSettings(raw: String) {
         context.tuningDataStore.edit { prefs -> prefs[keyEarSettings] = raw }
     }
@@ -428,7 +427,7 @@ class TuningRepository(private val context: Context) {
      *  [progressionMistakes] rather than folded into it, so the counts need no migration
      *  and a missing take simply means "drill regenerates a voicing", as it always did. */
     val progressionMistakeTakes: Flow<Map<String, String>> =
-        context.tuningDataStore.data.map { prefs -> decodeTakes(prefs[keyProgMistakeTakes] ?: "") }
+        pref(keyProgMistakeTakes) { decodeTakes(it ?: "") }
 
     /** Store (replacing) the take for [key]. The newest miss wins: it is the rendition
      *  that just fooled the ear, so it is the one worth drilling. */
@@ -472,14 +471,18 @@ class TuningRepository(private val context: Context) {
      *  their code default (1f, or 0.5f for the two soft tamborim voices). Persisted
      *  so the mix survives closing the app. */
     val drumVolumes: Flow<Map<String, Float>> =
-        context.tuningDataStore.data.map { prefs -> decodeVolumes(prefs[keyDrumVolumes] ?: "") }
+        pref(keyDrumVolumes) { decodeVolumes(it ?: "") }
 
     /** Set one volume entry (global or per-voice) and persist the whole map. */
-    suspend fun setDrumVolume(key: String, value: Float) {
-        if (key.isEmpty() || key.any { it in "=;" }) return
+    suspend fun setDrumVolume(key: String, value: Float) = setDrumVolumes(mapOf(key to value))
+
+    /** Set several volume entries in ONE DataStore write (the debounced mixer flush, E5). */
+    suspend fun setDrumVolumes(entries: Map<String, Float>) {
+        val valid = entries.filterKeys { k -> k.isNotEmpty() && k.none { it in "=;" } }
+        if (valid.isEmpty()) return
         context.tuningDataStore.edit { prefs ->
             val current = decodeVolumes(prefs[keyDrumVolumes] ?: "").toMutableMap()
-            current[key] = value.coerceIn(0f, 1f)
+            for ((k, v) in valid) current[k] = v.coerceIn(0f, 1f)
             prefs[keyDrumVolumes] = encodeVolumes(current)
         }
     }
@@ -506,23 +509,23 @@ class TuningRepository(private val context: Context) {
     /** User-saved drum beats (loop + optional opening), by name (insertion order
      *  preserved). */
     val drumPatterns: Flow<Map<String, app.guitar.theory.SavedBeat>> =
-        context.tuningDataStore.data.map { prefs -> decodeDrumMap(prefs[keyDrumPatterns] ?: "") }
+        pref(keyDrumPatterns) { decodeDrumMap(it ?: "") }
 
     /** Save/overwrite a beat under [name]. Names with reserved chars are rejected. */
     suspend fun saveDrumPattern(name: String, beat: app.guitar.theory.SavedBeat) {
         val clean = name.trim()
         if (clean.isEmpty() || clean.any { it in "=;|,~" }) return
+        // Edit the raw lines, not a decoded map: a beat this build cannot decode (codec
+        // regression, older APK from releases/) must survive the save untouched (E6).
         context.tuningDataStore.edit { prefs ->
-            val current = decodeDrumMap(prefs[keyDrumPatterns] ?: "")
-            val updated = LinkedHashMap(current).apply { put(clean, beat) }
-            prefs[keyDrumPatterns] = encodeDrumMap(updated)
+            prefs[keyDrumPatterns] = PersistedEntries.upsert(
+                prefs[keyDrumPatterns] ?: "", LINE_SEP, KEY_DELIM, clean, "$clean=${beat.encode()}")
         }
     }
 
     suspend fun deleteDrumPattern(name: String) {
         context.tuningDataStore.edit { prefs ->
-            val current = decodeDrumMap(prefs[keyDrumPatterns] ?: "")
-            prefs[keyDrumPatterns] = encodeDrumMap(LinkedHashMap(current).apply { remove(name) })
+            prefs[keyDrumPatterns] = PersistedEntries.remove(prefs[keyDrumPatterns] ?: "", LINE_SEP, KEY_DELIM, name)
         }
     }
 
@@ -532,38 +535,33 @@ class TuningRepository(private val context: Context) {
      *  values, which embed the name). Decoding happens in BlocksState, where the
      *  custom phrase library is available to resolve user-defined phrase labels. */
     val drumBlockLines: Flow<List<String>> =
-        context.tuningDataStore.data.map { prefs ->
-            (prefs[keyDrumBlocks] ?: "").split("\n").filter { it.contains('=') }
-        }
+        pref(keyDrumBlocks) { raw -> (raw ?: "").split("\n").filter { it.contains('=') } }
 
     /** Save/overwrite a block (keyed by the name embedded before '='). */
     suspend fun saveDrumBlock(encoded: String) {
         val name = encoded.substringBefore('=')
         if (name.isEmpty()) return
         context.tuningDataStore.edit { prefs ->
-            val lines = (prefs[keyDrumBlocks] ?: "").split("\n")
-                .filter { it.contains('=') && it.substringBefore('=') != name } + encoded
-            prefs[keyDrumBlocks] = lines.joinToString("\n")
+            prefs[keyDrumBlocks] = PersistedEntries.upsert(prefs[keyDrumBlocks] ?: "", LINE_SEP, KEY_DELIM, name, encoded)
         }
     }
 
     suspend fun deleteDrumBlock(name: String) {
         context.tuningDataStore.edit { prefs ->
-            val lines = (prefs[keyDrumBlocks] ?: "").split("\n")
-                .filter { it.contains('=') && it.substringBefore('=') != name }
-            prefs[keyDrumBlocks] = lines.joinToString("\n")
+            prefs[keyDrumBlocks] = PersistedEntries.remove(prefs[keyDrumBlocks] ?: "", LINE_SEP, KEY_DELIM, name)
         }
     }
 
     private val keyDrumTrackPresets = stringPreferencesKey("drum_track_presets")
 
     /** USER-DEFINED phrases (custom track presets), label → decoded PresetTrack.
-     *  Stored one [app.guitar.theory.encodePresetTrack] value per line. */
+     *  Stored one [app.guitar.theory.encodePresetTrack] value per line; a line this
+     *  build cannot decode is skipped here and kept verbatim by the edits below (E6). */
     val drumTrackPresets: Flow<Map<String, app.guitar.theory.PercussionBuiltins.PresetTrack>> =
-        context.tuningDataStore.data.map { prefs ->
+        pref(keyDrumTrackPresets) { raw ->
             val out = LinkedHashMap<String, app.guitar.theory.PercussionBuiltins.PresetTrack>()
-            for (line in (prefs[keyDrumTrackPresets] ?: "").split("\n")) {
-                val p = app.guitar.theory.decodePresetTrack(line) ?: continue
+            for (line in (raw ?: "").split("\n")) {
+                val p = runCatching { app.guitar.theory.decodePresetTrack(line) }.getOrNull() ?: continue
                 out[p.label] = p
             }
             out
@@ -573,37 +571,36 @@ class TuningRepository(private val context: Context) {
         val label = encoded.substringBefore('=')
         if (label.isEmpty()) return
         context.tuningDataStore.edit { prefs ->
-            val lines = (prefs[keyDrumTrackPresets] ?: "").split("\n")
-                .filter { it.contains('=') && it.substringBefore('=') != label } + encoded
-            prefs[keyDrumTrackPresets] = lines.joinToString("\n")
+            prefs[keyDrumTrackPresets] = PersistedEntries.upsert(
+                prefs[keyDrumTrackPresets] ?: "", LINE_SEP, KEY_DELIM, label, encoded)
         }
     }
 
     suspend fun deleteDrumTrackPreset(label: String) {
         context.tuningDataStore.edit { prefs ->
-            val lines = (prefs[keyDrumTrackPresets] ?: "").split("\n")
-                .filter { it.contains('=') && it.substringBefore('=') != label }
-            prefs[keyDrumTrackPresets] = lines.joinToString("\n")
+            prefs[keyDrumTrackPresets] = PersistedEntries.remove(
+                prefs[keyDrumTrackPresets] ?: "", LINE_SEP, KEY_DELIM, label)
         }
     }
 
-    /** Entries "name=<encodedBeat>" joined by newline. A newline is used (not
-     *  ';') because an encoded pattern itself contains ';' and '|'/'=' — only a
-     *  newline is guaranteed absent from both encode() output and (single-line)
-     *  beat names. The value is [app.guitar.theory.SavedBeat.encode] — the plain
-     *  pattern string, or "main~opening" when the beat has an opening. */
-    private fun encodeDrumMap(map: Map<String, app.guitar.theory.SavedBeat>): String =
-        map.entries.joinToString("\n") { (n, b) -> "$n=${b.encode()}" }
-
-    private fun decodeDrumMap(raw: String): Map<String, app.guitar.theory.SavedBeat> {
-        val out = LinkedHashMap<String, app.guitar.theory.SavedBeat>()
-        for (entry in raw.split("\n")) {
-            val eq = entry.indexOf('=')
-            if (eq <= 0) continue
-            val name = entry.substring(0, eq)
-            val beat = app.guitar.theory.SavedBeat.decode(entry.substring(eq + 1)) ?: continue
-            out[name] = beat
+    /** Saved beats are "name=<encodedBeat>" entries joined by newline. A newline is
+     *  used (not ';') because an encoded pattern itself contains ';' and '|'/'=' — only
+     *  a newline is guaranteed absent from both encode() output and (single-line) beat
+     *  names. The value is [app.guitar.theory.SavedBeat.encode] — the plain pattern
+     *  string, or "main~opening" when the beat has an opening. Read-only decode: edits
+     *  go through [PersistedEntries] so undecodable lines are never dropped. */
+    private fun decodeDrumMap(raw: String): Map<String, app.guitar.theory.SavedBeat> =
+        PersistedEntries.decodeLenient(raw, LINE_SEP) { entry ->
+            val name = PersistedEntries.keyOf(entry, KEY_DELIM) ?: return@decodeLenient null
+            app.guitar.theory.SavedBeat.decode(entry.substring(name.length + 1))?.let { name to it }
         }
-        return out
+
+    private companion object {
+        /** Saved beats, blocks and user phrases: one "name=value" entry per line. */
+        const val LINE_SEP = '\n'
+        const val KEY_DELIM = '='
+        /** Custom tunings: "name|notes" entries joined by ';' ([TuningCodec.encodeMap]). */
+        const val TUNING_SEP = ';'
+        const val TUNING_DELIM = '|'
     }
 }

@@ -2,7 +2,7 @@
 // Tuner, Options). Persistence uses localStorage in place of Android DataStore.
 //
 // State is a plain observable: mutating methods change fields then call notify(),
-// and the UI subscribes via subscribe() to re-render. (No framework Ã¢â‚¬â€ the Kotlin
+// and the UI subscribes via subscribe() to re-render. (No framework — the Kotlin
 // app's Compose recomposition is replaced by an explicit render pass.)
 
 import {
@@ -16,6 +16,10 @@ import * as Tunings from "../theory/tunings";
 import { WebAudioEngine, Timbre, Timbres, midiToFreqA4, SampleBank } from "../audio";
 import { LoopState, LoopSlot, StrumPattern } from "./loopState";
 import { Kv } from "./session";
+import {
+  SCHEMA_VERSION, StoredBlob, backupKey, parseBlob, applyFields, decodeEntries, decodeRows, withKept,
+  unknownFields, safeSetItem, isRecord, DebouncedSaver,
+} from "./persist";
 
 export const DISPLAY_FRETS = 14;
 /** App version shown beside the header wordmark. Keep in sync with package.json on release. */
@@ -47,7 +51,7 @@ export enum ChordScaleView { AllNotes = "AllNotes", Positions = "Positions" }
  *  not shipped yet, so those fetches currently fail and fall back to Synth). */
 export type SoundName = "Synth" | "Acoustic" | "Nylon" | "Electric";
 
-/** One EQ band's runtime gain, in dB (Ã‚Â±12 typical range). */
+/** One EQ band's runtime gain, in dB (±12 typical range). */
 export type EqBand = "bass" | "mid" | "treble";
 
 /** Per-sound runtime EQ applied on the modern chain's biquad EQ (bass =
@@ -124,7 +128,7 @@ function isThemeMode(v: unknown): v is ThemeMode {
   return typeof v === "string" && (ALL_THEME_MODES as readonly string[]).includes(v);
 }
 
-/** One user-configurable tab destination Ã¢â‚¬â€ names mirror Android's `TabDest`
+/** One user-configurable tab destination — names mirror Android's `TabDest`
  *  enum (Shell.kt) EXACTLY, so a tab-order value round-trips identically on
  *  both platforms. "More" is not a TabDest; it's the fixed 5th nav item. */
 export type TabDestName = "Neck" | "Ear" | "Rhythm" | "Loop" | "Tuner" | "Decompose" | "CavaqProgressions" | "RhythmUnits" | "Metronome" | "ScalesTriads" | "Theory" | "Songs";
@@ -170,6 +174,21 @@ interface Persisted {
   drumTrackPresets: Record<string, string>;
   drumVolumes: Record<string, number>;
   chordSlots?: string[];
+  /** Layout version of this blob (persist.ts SCHEMA_VERSION); absent before E1. */
+  schemaVersion?: number;
+}
+
+/** Quiet time after the last change before the state is written (E2). */
+const SAVE_DEBOUNCE_MS = 300;
+
+/** One stored challengeScores row, or null when it is not one this build can read. */
+function decodeChallengeScore(x: unknown): ChallengeScore | null {
+  if (!isRecord(x)) return null;
+  const { score, total, durationMs, dateMillis, kind } = x;
+  if (typeof score !== "number" || typeof total !== "number" ||
+      typeof durationMs !== "number" || typeof dateMillis !== "number") return null;
+  if (kind !== undefined && typeof kind !== "string") return null;
+  return kind === undefined ? { score, total, durationMs, dateMillis } : { score, total, durationMs, dateMillis, kind };
 }
 
 export class AppState {
@@ -190,7 +209,7 @@ export class AppState {
    *  Android's AppState.appearanceExpanded. */
   appearanceExpanded = false;
   /** UI theme; dark is the original look. Dead now that `themeMode` drives the
-   *  UI (Settings' Theme segmented) Ã¢â‚¬â€ kept only as the migration fallback's
+   *  UI (Settings' Theme segmented) — kept only as the migration fallback's
    *  source (see `load()`), mirroring Android's AppState.darkTheme. */
   darkTheme = true;
   /** UI theme mode (Settings' Personalize section): Dark/Light/Auto. "Auto"
@@ -218,7 +237,7 @@ export class AppState {
   /** Play-mode quick-chord slots (chord symbols), applied via applyChordSlot. Persisted. */
   chordSlots: string[] = [...DEFAULT_CHORD_SLOTS];
   /** Index of the slot whose grip is currently on the board (highlights its chip);
-   *  Ã¢Ë†â€™1 once the grip is hand-edited or cleared. */
+   *  −1 once the grip is hand-edited or cleared. */
   activeChordSlot = -1;
 
   voicingStyle = VoicingStyle.Standard;
@@ -265,19 +284,20 @@ export class AppState {
   /** The screen Settings was opened from: Settings is a detour, so the session saves
    *  the screen behind it (Android: lastSheet while on Options). */
   private sheetBeforeOptions: Sheet | null = null;
-  /** Saved drum beats: name Ã¢â€ â€™ encoded PercussionPattern string (insertion order). */
+  /** Saved drum beats: name → encoded PercussionPattern string (insertion order). */
   drumPatterns = new Map<string, string>();
   /** Saved drum BLOCKS (phrase sequences), name -> DrumBlock.encode(). */
   drumBlocks = new Map<string, string>();
   /** USER-DEFINED phrases (custom track presets), label -> encodePresetTrack(). */
   drumTrackPresets = new Map<string, string>();
-  /** Drum mixer volumes: "<instId>" (global) or "<instId>:<voice>" Ã¢â€ â€™ 0..1. */
+  /** Drum mixer volumes: "<instId>" (global) or "<instId>:<voice>" → 0..1. */
   drumVolumes = new Map<string, number>();
 
   private listeners = new Set<() => void>();
 
   constructor(public readonly audio: WebAudioEngine) {
     this.load();
+    this.listenToPage();
     this.pushInstrumentVolume();   // restore the persisted level for the loaded instrument
     // Cavaquinho opens on the G-major chord (by position, intervals); the display
     // state isn't persisted, so this seeds the default each launch for cavaquinho.
@@ -304,89 +324,183 @@ export class AppState {
 
   // ---------- persistence ----------
 
+  /** Coalesces saves (E2): a slider drag used to serialize the whole state per tick. */
+  private readonly saver = new DebouncedSaver(() => this.writeStorage(), SAVE_DEBOUNCE_MS);
+  /** Entries of map-valued fields this build could not decode, RAW, per field; written
+   *  back unchanged so a codec regression or an older build never deletes them (E6). */
+  private keptEntries: Record<string, Record<string, unknown>> = {};
+  /** challengeScores rows this build could not decode, kept raw the same way. */
+  private keptScoreRows: unknown[] = [];
+  /** Stored fields this build does not know (a newer version's); kept on save. */
+  private extraFields: StoredBlob = {};
+  /** True when the last localStorage write failed (quota exceeded, private mode). */
+  saveFailed = false;
+
   private load(): void {
-    const raw = localStorage.getItem(LS_KEY);
+    let raw: string | null = null;
+    try { raw = localStorage.getItem(LS_KEY); } catch { return; }
     if (!raw) return;
-    try {
-      const p = JSON.parse(raw) as Partial<Persisted>;
-      if (p.instrument && p.instrument in InstrumentInfo) this.instrument = p.instrument as Instrument;
-      if (p.labelMode && p.labelMode in LabelMode) this.labelMode = p.labelMode as LabelMode;
-      if (typeof p.leftHanded === "boolean") this.leftHanded = p.leftHanded;
-      if (typeof p.appearanceExpanded === "boolean") this.appearanceExpanded = p.appearanceExpanded;
-      if (typeof p.darkTheme === "boolean") this.darkTheme = p.darkTheme;
-      // themeMode migration: prefer the new field; if this profile predates it,
-      // fall back to the old boolean flag (mirrors Android's TuningRepository
-      // theme_mode/dark_theme fallback).
-      if (typeof p.themeMode === "string" && isThemeMode(p.themeMode)) {
-        this.themeMode = p.themeMode;
-      } else if (typeof p.darkTheme === "boolean") {
-        this.themeMode = p.darkTheme ? "Dark" : "Light";
-      }
-      if (typeof p.accent === "string" && (ALL_ACCENTS as readonly string[]).includes(p.accent)) {
-        this.accent = p.accent as AccentName;
-      }
-      if (Array.isArray(p.tabOrder)) {
-        const valid = p.tabOrder.filter(isTabDestName);
-        if (valid.length === 4 && new Set(valid).size === 4) this.tabOrder = valid;
-      }
-      if (typeof p.voicingShell === "boolean") this.voicingStyle = p.voicingShell ? VoicingStyle.Shell : VoicingStyle.Standard;
-      if (typeof p.a4Hz === "number") this.a4Hz = p.a4Hz;
-      if (typeof p.ringSustainMs === "number") this.ringSustainMs = p.ringSustainMs;
-      if (typeof p.guitarVolumePct === "number") this.guitarVolumePct = p.guitarVolumePct;
-      if (typeof p.cavaquinhoVolumePct === "number") this.cavaquinhoVolumePct = p.cavaquinhoVolumePct;
-      if (typeof p.strumMs === "number") this.strumMs = p.strumMs;
-      if (typeof p.tapOnTouchDown === "boolean") this.tapOnTouchDown = p.tapOnTouchDown;
-      if (p.sound === "Synth" || p.sound === "Acoustic" || p.sound === "Nylon" || p.sound === "Electric") this.sound = p.sound;
-      if (p.eq) {
-        for (const key of Object.keys(this.eq) as SoundName[]) {
-          const v = p.eq[key];
-          if (v && typeof v.bass === "number" && typeof v.mid === "number" && typeof v.treble === "number") {
-            this.eq[key] = { bass: v.bass, mid: v.mid, treble: v.treble };
-          }
-        }
-      }
-      if (p.reverb) {
-        for (const key of Object.keys(this.reverb) as SoundName[]) {
-          const v = p.reverb[key];
-          if (typeof v === "number") this.reverb[key] = Math.max(0, Math.min(1, v));
-        }
-      }
-      if (p.customTunings) {
-        for (const [name, midis] of Object.entries(p.customTunings)) {
-          this.customTunings.set(name, { openStrings: midis.map((m) => note(m)) });
-        }
-      }
-      if (Array.isArray(p.challengeScores)) this.challengeScores = p.challengeScores.slice();
-      if (p.progressionMistakes && typeof p.progressionMistakes === "object") {
-        for (const [k, v] of Object.entries(p.progressionMistakes)) if (typeof v === "number" && v > 0) this.progressionMistakes[k] = v;
-      }
-      if (p.progressionMistakeTakes && typeof p.progressionMistakeTakes === "object") {
-        for (const [k, v] of Object.entries(p.progressionMistakeTakes)) if (typeof v === "string" && v) this.progressionMistakeTakes[k] = v;
-      }
-      if (typeof p.intervalMisses === "string") this.intervalMisses = decodeIntervalMisses(p.intervalMisses);
-      if (typeof p.earSettings === "string") this.earSettings = p.earSettings;
-      if (typeof p.appSession === "string") this.appSession = p.appSession;
-      if (p.drumPatterns) for (const [name, enc] of Object.entries(p.drumPatterns)) this.drumPatterns.set(name, enc);
-      if (p.drumBlocks) for (const [name, enc] of Object.entries(p.drumBlocks)) this.drumBlocks.set(name, enc);
-      if (p.drumTrackPresets) for (const [name, enc] of Object.entries(p.drumTrackPresets)) this.drumTrackPresets.set(name, enc);
-      if (p.drumVolumes) for (const [k, v] of Object.entries(p.drumVolumes)) {
-        if (typeof v === "number") this.drumVolumes.set(k, Math.min(Math.max(v, 0), 1));
-      }
-      if (Array.isArray(p.chordSlots) && p.chordSlots.length === DEFAULT_CHORD_SLOTS.length &&
-          p.chordSlots.every((s) => typeof s === "string" && parseChord(s) !== null)) {
-        this.chordSlots = p.chordSlots.slice();
-      }
-      // Resolve the saved tuning name against presets + customs for the current instrument.
-      const name = p.tuningName ?? Tunings.defaultNameFor(this.instrument);
-      const resolved = Tunings.allPresets.get(name) ?? this.customTunings.get(name) ?? Tunings.defaultFor(this.instrument);
-      this.tuningName = name;
-      this.liveTuning = resolved;
-    } catch {
-      /* ignore corrupt storage */
+    if (!this.applyStored(raw, false)) {
+      // Something could not be read and will be lost on the next save: keep the
+      // untouched original beside the live key BEFORE any save can run (E1).
+      safeSetItem(localStorage, backupKey(LS_KEY), raw);
     }
   }
 
+  /** Flush on page hide, and follow saves made by other tabs. */
+  private listenToPage(): void {
+    if (typeof window === "undefined") return;
+    window.addEventListener("pagehide", () => this.saver.flush());
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") this.saver.flush();
+    });
+    window.addEventListener("storage", (e) => this.onStorage(e));
+  }
+
+  /** Another tab saved (E3): take its state, rather than overwrite it with ours on our
+   *  next save (whole-blob last-writer-wins). A change of ours still waiting in the
+   *  debounce is dropped in favour of theirs. Per-tab session fields (screen, ear
+   *  settings) stay this tab's own, so two open tabs cannot ping-pong saves. */
+  private onStorage(e: StorageEvent): void {
+    if (e.key !== LS_KEY || e.newValue === null || e.storageArea !== localStorage) return;
+    this.saver.cancel();
+    this.applyStored(e.newValue, true);
+    this.pushInstrumentVolume();
+    this.applySound(this.sound);
+    this.notify();
+  }
+
+  /** Apply a stored blob field by field (E1): each field under its own guard, map
+   *  fields entry by entry (E6). Returns false when a field could not be read at all. */
+  private applyStored(raw: string, fromOtherTab: boolean): boolean {
+    const p = parseBlob(raw);
+    if (p === null) return false;
+    const kept: Record<string, Record<string, unknown>> = {};
+    let keptRows: unknown[] = [];
+    const num = (set: (n: number) => void) => (v: unknown): void => { if (typeof v === "number" && Number.isFinite(v)) set(v); };
+    const bool = (set: (b: boolean) => void) => (v: unknown): void => { if (typeof v === "boolean") set(v); };
+    const strMap = (field: string, set: (m: Map<string, string>) => void) => (v: unknown): void => {
+      const m = new Map<string, string>();
+      kept[field] = decodeEntries<string>(v, (x) => (typeof x === "string" ? x : null), (k, s) => { m.set(k, s); });
+      set(m);
+    };
+    const appliers: Record<string, (v: unknown) => void> = {
+      instrument: (v) => { if (typeof v === "string" && v in InstrumentInfo) this.instrument = v as Instrument; },
+      labelMode: (v) => { if (typeof v === "string" && v in LabelMode) this.labelMode = v as LabelMode; },
+      leftHanded: bool((b) => { this.leftHanded = b; }),
+      appearanceExpanded: bool((b) => { this.appearanceExpanded = b; }),
+      darkTheme: bool((b) => { this.darkTheme = b; }),
+      // themeMode migration: prefer the new field; a profile that predates it falls back
+      // to the old boolean below (mirrors Android's theme_mode/dark_theme fallback).
+      themeMode: (v) => { if (isThemeMode(v)) this.themeMode = v; },
+      accent: (v) => { if (typeof v === "string" && (ALL_ACCENTS as readonly string[]).includes(v)) this.accent = v as AccentName; },
+      tabOrder: (v) => {
+        if (!Array.isArray(v)) return;
+        const valid = (v as unknown[]).filter(isTabDestName);
+        if (valid.length === 4 && new Set(valid).size === 4) this.tabOrder = valid;
+      },
+      voicingShell: bool((b) => { this.voicingStyle = b ? VoicingStyle.Shell : VoicingStyle.Standard; }),
+      a4Hz: num((n) => { this.a4Hz = n; }),
+      ringSustainMs: num((n) => { this.ringSustainMs = n; }),
+      guitarVolumePct: num((n) => { this.guitarVolumePct = n; }),
+      cavaquinhoVolumePct: num((n) => { this.cavaquinhoVolumePct = n; }),
+      strumMs: num((n) => { this.strumMs = n; }),
+      tapOnTouchDown: bool((b) => { this.tapOnTouchDown = b; }),
+      sound: (v) => { if (v === "Synth" || v === "Acoustic" || v === "Nylon" || v === "Electric") this.sound = v; },
+      eq: (v) => {
+        if (!isRecord(v)) throw new Error("eq");
+        for (const key of Object.keys(this.eq) as SoundName[]) {
+          const e = v[key];
+          if (!isRecord(e)) continue;
+          const { bass, mid, treble } = e;
+          if (typeof bass === "number" && typeof mid === "number" && typeof treble === "number") {
+            this.eq[key] = { bass, mid, treble };
+          }
+        }
+      },
+      reverb: (v) => {
+        if (!isRecord(v)) throw new Error("reverb");
+        for (const key of Object.keys(this.reverb) as SoundName[]) {
+          const r = v[key];
+          if (typeof r === "number") this.reverb[key] = Math.max(0, Math.min(1, r));
+        }
+      },
+      customTunings: (v) => {
+        const m = new Map<string, Tuning>();
+        kept.customTunings = decodeEntries<Tuning>(v, (x) =>
+          Array.isArray(x) && x.length > 0 && (x as unknown[]).every((n) => typeof n === "number" && Number.isInteger(n))
+            ? { openStrings: (x as number[]).map((n) => note(n)) }
+            : null,
+        (k, t) => { m.set(k, t); });
+        this.customTunings = m;
+      },
+      challengeScores: (v) => {
+        const r = decodeRows<ChallengeScore>(v, decodeChallengeScore);
+        this.challengeScores = r.rows;
+        keptRows = r.kept;
+      },
+      progressionMistakes: (v) => {
+        const m: Record<string, number> = {};
+        kept.progressionMistakes = decodeEntries<number>(v, (x) => (typeof x === "number" ? x : null), (k, n) => { if (n > 0) m[k] = n; });
+        this.progressionMistakes = m;
+      },
+      progressionMistakeTakes: (v) => {
+        const m: Record<string, string> = {};
+        kept.progressionMistakeTakes = decodeEntries<string>(v, (x) => (typeof x === "string" ? x : null), (k, s) => { if (s) m[k] = s; });
+        this.progressionMistakeTakes = m;
+      },
+      intervalMisses: (v) => { if (typeof v === "string") this.intervalMisses = decodeIntervalMisses(v); },
+      earSettings: (v) => { if (!fromOtherTab && typeof v === "string") this.earSettings = v; },
+      appSession: (v) => { if (!fromOtherTab && typeof v === "string") this.appSession = v; },
+      drumPatterns: strMap("drumPatterns", (m) => { this.drumPatterns = m; }),
+      drumBlocks: strMap("drumBlocks", (m) => { this.drumBlocks = m; }),
+      drumTrackPresets: strMap("drumTrackPresets", (m) => { this.drumTrackPresets = m; }),
+      drumVolumes: (v) => {
+        const m = new Map<string, number>();
+        kept.drumVolumes = decodeEntries<number>(v, (x) => (typeof x === "number" && Number.isFinite(x) ? x : null),
+          (k, n) => { m.set(k, Math.min(Math.max(n, 0), 1)); });
+        this.drumVolumes = m;
+      },
+      chordSlots: (v) => {
+        if (Array.isArray(v) && v.length === DEFAULT_CHORD_SLOTS.length &&
+            (v as unknown[]).every((s) => typeof s === "string" && parseChord(s) !== null)) {
+          this.chordSlots = (v as string[]).slice();
+        }
+      },
+      tuningName: () => { /* resolved below, after instrument and customTunings */ },
+      schemaVersion: () => { /* informational: fields are read by shape, not by version */ },
+    };
+    const failed = applyFields(p, appliers);
+    try {
+      if (!isThemeMode(p.themeMode) && typeof p.darkTheme === "boolean") this.themeMode = p.darkTheme ? "Dark" : "Light";
+    } catch { failed.push("themeMode"); }
+    try {
+      // Resolve the saved tuning name against presets + customs for the current
+      // instrument; another tab's save does not throw away a tuning being edited here.
+      if (!(fromOtherTab && this.isEditedTuning)) {
+        const name = typeof p.tuningName === "string" ? p.tuningName : Tunings.defaultNameFor(this.instrument);
+        this.tuningName = name;
+        this.liveTuning = Tunings.allPresets.get(name) ?? this.customTunings.get(name) ?? Tunings.defaultFor(this.instrument);
+      }
+    } catch { failed.push("tuningName"); }
+    this.keptEntries = kept;
+    this.keptScoreRows = keptRows;
+    this.extraFields = unknownFields(p, new Set(Object.keys(appliers)));
+    return failed.length === 0;
+  }
+
+  /** Mark the state dirty: it is written SAVE_DEBOUNCE_MS after the last change (E2). */
   private save(): void {
+    this.saver.schedule();
+  }
+
+  /** Write now, including any change still waiting in the debounce. */
+  private saveNow(): void {
+    this.saver.schedule();
+    this.saver.flush();
+  }
+
+  private writeStorage(): void {
     const customTunings: Record<string, number[]> = {};
     for (const [name, t] of this.customTunings) customTunings[name] = t.openStrings.map((n) => n.midi);
     const p: Persisted = {
@@ -421,8 +535,17 @@ export class AppState {
       drumTrackPresets: Object.fromEntries(this.drumTrackPresets),
       drumVolumes: Object.fromEntries(this.drumVolumes),
       chordSlots: this.chordSlots,
+      schemaVersion: SCHEMA_VERSION,
     };
-    localStorage.setItem(LS_KEY, JSON.stringify(p));
+    const out: StoredBlob = { ...this.extraFields, ...p };
+    for (const field of Object.keys(this.keptEntries)) {
+      const cur = out[field];
+      if (isRecord(cur)) out[field] = withKept(cur, this.keptEntries[field]);
+    }
+    if (this.keptScoreRows.length > 0) out.challengeScores = [...this.challengeScores, ...this.keptScoreRows];
+    let json: string;
+    try { json = JSON.stringify(out); } catch { this.saveFailed = true; return; }
+    this.saveFailed = !safeSetItem(localStorage, LS_KEY, json);
   }
 
   /** Record a finished challenge result (best first, keep top 10 PER KIND). */
@@ -467,7 +590,9 @@ export class AppState {
   setAppSession(raw: string): void {
     if (raw === this.appSession) return;
     this.appSession = raw;
-    this.save();
+    // Written at once, not debounced: ui.ts already debounces it, and calls this from
+    // its own pagehide flush, which runs AFTER this state's pagehide flush.
+    this.saveNow();
   }
 
   /** Settings → Data → "Reset saved state": forget the saved blob and the older
@@ -475,7 +600,7 @@ export class AppState {
   clearSavedSession(): void {
     this.appSession = "";
     this.earSettings = "";
-    this.save();
+    this.saveNow();
   }
 
   /** The "app" part: the screen you were on + Fretboard and progression-loop choices. */
@@ -602,11 +727,16 @@ export class AppState {
     this.commit(() => { this.drumVolumes.set(key, Math.min(Math.max(value, 0), 1)); });
   }
 
-  /** Mutate + persist + re-render in one shot. */
+  /** Mutate + re-render + persist in one shot. The UI updates first, and always: a
+   *  failing save (quota, private mode) used to throw before notify() ran (E2). The
+   *  save itself is debounced, so a slider drag writes once, after it settles. */
   private commit(mutate: () => void): void {
     mutate();
-    this.save();
-    this.notify();
+    try {
+      this.notify();
+    } finally {
+      this.save();
+    }
   }
 
   // ---------- timbre ----------
@@ -717,7 +847,7 @@ export class AppState {
   }
   /** Persist the user's chosen tab set/order (Settings' "Tabs & order"
    *  editor). Invalid input (wrong count, dupes, unknown names) resets to
-   *  the default 4 Ã¢â‚¬â€ mirrors Android's AppState.setTabOrder guard. */
+   *  the default 4 — mirrors Android's AppState.setTabOrder guard. */
   setTabOrder(order: readonly string[]): void {
     const valid = order.filter(isTabDestName);
     const unique = [...new Set(valid)];
@@ -759,8 +889,8 @@ export class AppState {
   }
 
   /** Apply `s` to the audio engine: clear the bank for Synth, otherwise fetch
-   *  (or reuse a cached) sampled bank. If the fetch fails Ã¢â‚¬â€ expected until the
-   *  sample assets ship Ã¢â‚¬â€ the engine falls back to synth voices. Also pushes
+   *  (or reuse a cached) sampled bank. If the fetch fails — expected until the
+   *  sample assets ship — the engine falls back to synth voices. Also pushes
    *  `s`'s EQ settings, independent of whether the bank fetch succeeds. */
   private applySound(s: SoundName): void {
     const e = this.eq[s];
@@ -803,8 +933,8 @@ export class AppState {
     return this.eq[sound];
   }
 
-  /** Update one EQ band for `sound`, persist, and Ã¢â‚¬â€ if `sound` is the active
-   *  sound Ã¢â‚¬â€ push the new settings to the audio engine immediately. */
+  /** Update one EQ band for `sound`, persist, and — if `sound` is the active
+   *  sound — push the new settings to the audio engine immediately. */
   setEqBand(sound: SoundName, band: EqBand, db: number): void {
     const clamped = Math.min(Math.max(Math.round(db), -12), 12);
     const next: EqSettings = { ...this.eq[sound] };
@@ -829,7 +959,7 @@ export class AppState {
     return this.reverb[sound];
   }
 
-  /** Update `sound`'s reverb amount, persist, and Ã¢â‚¬â€ if active Ã¢â‚¬â€ push to the engine. */
+  /** Update `sound`'s reverb amount, persist, and — if active — push to the engine. */
   setReverb(sound: SoundName, amount: number): void {
     const clamped = Math.max(0, Math.min(1, amount));
     this.commit(() => { this.reverb[sound] = clamped; });
@@ -886,7 +1016,7 @@ export class AppState {
       const key = fpKey(pos);
       if (this.pickedPositions.has(key)) this.pickedPositions.delete(key);
       else this.pickedPositions.add(key);
-      this.activeChordSlot = -1;   // hand-edited grip Ã¢â‚¬â€ no slot owns it anymore
+      this.activeChordSlot = -1;   // hand-edited grip — no slot owns it anymore
     });
   }
 
@@ -911,7 +1041,7 @@ export class AppState {
 
   // ---------- play mode: sweep-to-strum + quick chord slots ----------
 
-  /** Sweep-to-strum: pluck [stringIdx] with the current grip Ã¢â‚¬â€ the highest picked
+  /** Sweep-to-strum: pluck [stringIdx] with the current grip — the highest picked
    *  fret on that string, or the open string when nothing is picked (like a real
    *  guitar with a partial grip). Returns the fret that sounded, or null when the
    *  string is muted / out of range (silence). */
@@ -929,7 +1059,7 @@ export class AppState {
   }
 
   /** Apply quick-chord slot [index]: set the chord's first voicing on the board as
-   *  the picked grip (+ muted Ã¢Å“â€¢ on unplayed strings), ready to strum. */
+   *  the picked grip (+ muted ✕ on unplayed strings), ready to strum. */
   applyChordSlot(index: number): void {
     const symbol = this.chordSlots[index];
     if (symbol === undefined) return;
@@ -955,8 +1085,8 @@ export class AppState {
     });
   }
 
-  /** Strum the current picked grip. `up` = up-strum (high string first, highÃ¢â€ â€™low
-   *  pitch); default down-strum (lowÃ¢â€ â€™high). Muted strings excluded. */
+  /** Strum the current picked grip. `up` = up-strum (high string first, high→low
+   *  pitch); default down-strum (low→high). Muted strings excluded. */
   strumPicked(up = false, arpeggio = false): void {
     const positions = [...this.pickedPositions]
       .map((k) => fp(parseInt(k.split(",")[0], 10), parseInt(k.split(",")[1], 10)))
