@@ -46,6 +46,7 @@ import {
   parseChord, scaleNotesFrom, notesFrom, SCALES, parsePitchClass, scalePositionsFor,
 } from "../theory";
 import * as Tunings from "../theory/tunings";
+import { userDataFileName } from "../theory/userData";
 
 const PITCH_CLASS_ROW = [PC.C, PC.Cs, PC.D, PC.Ds, PC.E, PC.F, PC.Fs, PC.G, PC.Gs, PC.A, PC.As, PC.B];
 const COMMON_QUALITY_SYMBOLS = ["", "m", "7", "maj7", "m7", "dim", "aug", "sus4", "sus2", "6", "m6", "m7b5", "dim7", "9", "add9", "13"];
@@ -1507,6 +1508,45 @@ export class App {
    * each has its own button, and neither touches the other. Mirrors Android's
    * DataSection (Screens.kt).
    */
+  /** Settings → Data: one chorect-user-data JSON file of everything the user made or set
+   *  (review E7; ../theory/userData.ts). Android reads and writes the same file. Import
+   *  MERGES: it adds or overwrites by name, never deletes. Mirrors UserDataIO.kt. */
+  private userDataButtons(sheet: HTMLElement): void {
+    sheet.appendChild(el("div", { style: "margin-top:12px" }, ["Your data"]));
+    sheet.appendChild(el("div", { class: "et-muted", style: "font-size:12px" }, [
+      "Saved beats, blocks, phrases, tunings, stats, drill lists, mixer levels and settings " +
+      "in one file. Import adds to what you have; it never deletes anything.",
+    ]));
+    const exportBtn = btn("Export my data", () => {
+      const json = this.state.exportUserData();
+      const blob = new Blob([json], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = el("a", { href: url, download: userDataFileName(new Date().toISOString()) }) as HTMLAnchorElement;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }, "btn");
+    const importBtn = btn("Import data…", () => {
+      const input = el("input", { type: "file", accept: ".json,application/json", style: "display:none" }) as HTMLInputElement;
+      input.addEventListener("change", () => {
+        const file = input.files?.[0];
+        input.remove();
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const r = this.state.importUserData(String(reader.result ?? ""));
+          window.alert(r.ok ? `${r.message}.` : r.message);
+        };
+        reader.onerror = () => { window.alert("Import failed: the file could not be read."); };
+        reader.readAsText(file);
+      });
+      document.body.appendChild(input);
+      input.click();
+    }, "btn");
+    sheet.appendChild(el("div", { style: "margin-top:6px;display:flex;gap:8px;flex-wrap:wrap" }, [exportBtn, importBtn]));
+  }
+
   private dataSection(sheet: HTMLElement): void {
     const s = this.state;
     const scores = s.challengeScores;
@@ -1525,6 +1565,7 @@ export class App {
       this.resetSavedSession();
     }, "btn");
     sheet.appendChild(el("div", { style: "margin-top:6px" }, [resetSessionBtn]));
+    this.userDataButtons(sheet);   // E7: "Export my data" / "Import data…"
 
     sheet.appendChild(el("div", { style: "margin-top:12px" },
       [`Challenge stats — ${scores.length} recorded run${scores.length === 1 ? "" : "s"}`]));

@@ -775,6 +775,8 @@ private fun DataSection(state: AppState) {
         ) { state.resetSavedSession() }
     }) { Text("Reset saved state") }
     Spacer(Modifier.height(12.dp))
+    UserDataExportImport(state)   // E7: "Export my data" / "Import data…" (UserDataIO.kt)
+    Spacer(Modifier.height(12.dp))
 
     Text("Challenge stats — ${scores.size} recorded run${if (scores.size == 1) "" else "s"}",
         style = MaterialTheme.typography.bodyMedium)
