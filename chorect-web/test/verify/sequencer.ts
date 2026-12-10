@@ -4,6 +4,7 @@
 import {
   StepSequencer, StepSource, StepSink, SequencerClock, SEQ_MAX_SKIP_STEPS,
   PercussionMeter, swungSlotMsExact, swungOnsetMsExact, slotMsExact,
+  ChordTiming, ScriptSource, CarSchedule, CarStep, CarMode,
 } from "../../src/theory";
 import { check } from "./harness";
 
@@ -146,5 +147,75 @@ export function run(): void {
     drive(seq, clock, SR);
     check("seq: a source can end the sequence",
       seq.finished && clock.scheduled.map((s) => s[0]).join(",") === "0,4800,9600,14400");
+  }
+
+  chordLoops();
+}
+
+/** Review C5: chord loops on the StepSequencer. Mirror of Kotlin ChordLoopTest. */
+class StrClock implements SequencerClock<string> {
+  now = 0;
+  scheduled: [number, string][] = [];
+  nowFrames(): number { return this.now; }
+  scheduleAt(frame: number, event: string): void { this.scheduled.push([frame, event]); }
+  sleepUntil(frame: number): Promise<void> { if (frame > this.now) this.now = frame; return Promise.resolve(); }
+}
+
+/** Pump with jittery wake-ups (each 0-37 ms late). */
+function driveJitter<C>(seq: StepSequencer<string, C>, clock: StrClock, until: number, onCue: (at: number, c: C) => void = () => {}): void {
+  let k = 0;
+  while (clock.now < until) {
+    const wake = seq.pump(clock, (c) => onCue(clock.now, c));
+    if (wake === Infinity) break;
+    const jitter = Math.floor(((k++ * 7919) % 38) * SR / 1000);
+    clock.now = Math.max(clock.now + 1, Math.min(wake + jitter, until));
+  }
+}
+
+function chordLoops(): void {
+  check("chordLoop: exact bar length (no ms truncation)",
+    Math.abs(ChordTiming.barFrames(140, SR) - 4 * 60 * SR / 140) < 1e-6 && ChordTiming.sustainMillis(ChordTiming.barFrames(140, SR), SR) === 1542 &&
+    ChordTiming.sustainMillis(100, SR) === 200);
+  {
+    const clock = new StrClock();
+    const bar = ChordTiming.barFrames(140, SR);
+    const src = new ScriptSource<string, number>(null, (i) => ({ lengthFrames: bar, events: [`chord${i}`], cue: i }));
+    const seq = new StepSequencer(src, SR);
+    seq.start(960);
+    driveJitter(seq, clock, 960 + 100 * bar + 1);
+    check("chordLoop: 100 bars at 140 BPM land on exact frames despite late wake-ups",
+      clock.scheduled.length >= 100 &&
+      clock.scheduled.slice(0, 100).every(([f, e], i) => e === `chord${i}` && f === Math.round(960 + i * bar)));
+  }
+  {
+    const clock = new StrClock();
+    const slots = 4;
+    const bar = ChordTiming.barFrames(140, SR);
+    const gap = ChordTiming.msFrames(CarMode.BEEP_GAP_MS, SR);
+    const endCue: CarStep = { kind: "end" };
+    const src = new ScriptSource<string, CarStep>(endCue, (index) => {
+      const st = CarSchedule.stepAt(index, slots);
+      if (st.kind === "beep") return { lengthFrames: gap, events: [`beep${st.k}`], cue: null };
+      if (st.kind === "end") return null;
+      return { lengthFrames: bar, events: [`r${st.round}s${st.slot}`], cue: st };
+    });
+    const seq = new StepSequencer(src, SR);
+    seq.start(1000);
+    const cues: [number, CarStep][] = [];
+    driveJitter(seq, clock, 200 * SR, (at, c) => cues.push([at, c]));
+    const s = clock.scheduled;
+    check("car: beeps then chord 1", s.slice(0, 4).map((x) => x[1]).join(",") === "beep0,beep1,beep2,r1s0");
+    check("car: chord 1 lands exactly one gap after beep 3",
+      s[3][0] - s[2][0] === Math.round(gap) && s[3][0] === Math.round(1000 + CarMode.LEAD_IN_MS * SR / 1000));
+    check("car: every bar of every round exact",
+      s.length === CarMode.BEEPS + CarMode.ROUNDS * slots &&
+      s.slice(CarMode.BEEPS).every(([f], k) => f === Math.round(1000 + 3 * gap + k * bar)));
+    const last = cues[cues.length - 1];
+    check("car: End cue after the last bar is over",
+      seq.finished && last !== undefined && last[1].kind === "end" &&
+      last[0] >= Math.round(1000 + 3 * gap + CarMode.ROUNDS * slots * bar));
+    check("car: schedule map",
+      CarSchedule.stepAt(0, 4).kind === "beep" && JSON.stringify(CarSchedule.stepAt(8, 4)) === JSON.stringify({ kind: "bar", round: 2, slot: 1 }) &&
+      CarSchedule.stepAt(3 + CarMode.ROUNDS * 4, 4).kind === "end" && CarSchedule.stepAt(3, 0).kind === "end");
   }
 }

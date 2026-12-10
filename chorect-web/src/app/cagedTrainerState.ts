@@ -10,16 +10,21 @@ import {
   PitchClass, fpKey, noteAt, standard,
   CagedBox, CAGED_BOXES, CagedMode, ScaleSubset, CagedNote,
   triadRun, TriadShape, resolveBox, boxWindow, DrillStep, PRACTICE_RUN, patternCount,
-  explorePositions, ExplorePosition,
+  explorePositions, ExplorePosition, ChordTiming, ScriptSource, ScriptStep,
 } from "../theory";
 import { WebAudioEngine } from "../audio";
 import { Kv } from "./session";
+import { runActionSequencer, SeqAction } from "./sequencerDriver";
 
 export type TrainerSection = "scales" | "triads";
 export type TrainerTab = "practice" | "challenge" | "explore";
 export type ExploreScale = "major" | "minor" | "pentatonic";
 
-const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+/** Playhead cue of the play loop (delivered as each beat sounds). */
+type CagedCue = { readonly triad: number } | { readonly drill: number; readonly key: string | null };
+
+/** One beat of a Practice drill: a note of the up+down sweep (or a count-in click). */
+interface DrillBeat { readonly midi: number; readonly key: string | null; readonly choke: boolean; readonly click: boolean }
 
 export interface ChallengePrompt {
   key: PitchClass;
@@ -66,8 +71,25 @@ export class CagedTrainerState {
   get drillCount(): number { return this.run.filter((s) => s.box === this.step.box).length; }
 
   practiceNotes(): CagedNote[] {
-    const st = this.step;
+    return this.practiceNotesFor(Math.min(Math.max(this.stepIndex, 0), this.stepCount - 1));
+  }
+
+  /** The notes of drill step d of the run (the play loop queues a step ahead). */
+  private practiceNotesFor(d: number): CagedNote[] {
+    const st = this.run[d];
     return resolveBox(this.key, st.box, st.mode, st.subset, this.tuning, 22, st.pattern);
+  }
+
+  private drillBeats(d: number): DrillBeat[] {
+    if (!this.audioDemo) {
+      // metronome only: 1 bar of high short "clicks", pattern shown statically
+      return [0, 1, 2, 3].map((b) => ({ midi: b === 0 ? 96 : 91, key: null, choke: false, click: true }));
+    }
+    const notes = this.practiceNotesFor(d).slice().sort((a, b) =>
+      noteAt(this.tuning, a.position).midi - noteAt(this.tuning, b.position).midi);
+    const sweep = [...notes, ...notes.slice(0, -1).reverse()];
+    // A guided-run sweep is one note at a time: each note damps the previous pluck.
+    return sweep.map((n) => ({ midi: noteAt(this.tuning, n.position).midi, key: fpKey(n.position), choke: true, click: false }));
   }
 
   /** The fret span the current shape occupies, for the label under the neck. */
@@ -155,62 +177,74 @@ export class CagedTrainerState {
     this.notify();
   }
 
+  /** Play loop on the shared StepSequencer (review C5): one step per beat at an exact
+   *  fractional-frame length (tempo read per beat), every pluck on the audio clock.
+   *  Triads: the 24 inversions once, then stop. Practice: the CURRENT drill (up + down
+   *  once), then the next step — triad → scale → pentatonic of the leading mode, then the
+   *  other mode, across every box — and stop after the last. Mirrors Kotlin play(). */
   play() {
     if (this.isPlaying) return;
-    this.isPlaying = true;
+    const audio = this.audio;
+    const sr = audio.sampleRate;
+    const beatLen = () => ChordTiming.beatFrames(Math.max(this.bpm, 20), sr);
     this.token++;
     const myToken = this.token;
-    this.notify();
-    void (async () => {
-      while (this.isPlaying && myToken === this.token) {
-        const beat = 60000 / Math.max(this.bpm, 20);
-        if (this.section === "triads") {
-          const seq = this.triadSequence();
-          for (let i = 0; i < seq.length; i++) {
-            if (!this.isPlaying || myToken !== this.token) return;
-            this.activeTriad = i;
-            const { shape } = seq[i];
-            const midis = shape.strings.map((s, k) => noteAt(this.tuning, { stringIndex: s, fret: shape.frets[k] }).midi);
-            this.audio.playChord(midis, 18, Math.max(beat * 0.9, 200));
-            this.notify();
-            await sleep(beat);
+    const live = () => this.isPlaying && myToken === this.token;
+    let source: ScriptSource<SeqAction, CagedCue>;
+    if (this.section === "triads") {
+      const seq = this.triadSequence();
+      source = new ScriptSource<SeqAction, CagedCue>(null, (i) => {
+        if (i >= seq.length) return null;
+        const { shape } = seq[i];
+        const midis = shape.strings.map((st, k) => noteAt(this.tuning, { stringIndex: st, fret: shape.frets[k] }).midi);
+        const len = beatLen();
+        const sustain = ChordTiming.sustainMillis(len, sr);
+        return { lengthFrames: len, events: [(when: number) => { if (live()) audio.playChord(midis, 18, sustain, undefined, 0, when); }], cue: { triad: i } };
+      });
+    } else if (this.tab === "practice") {
+      let drill = Math.min(Math.max(this.stepIndex, 0), this.stepCount - 1);
+      let pos = 0;
+      let beats: DrillBeat[] | null = null;
+      source = new ScriptSource<SeqAction, CagedCue>(null, () => {
+        for (;;) {
+          const cur: DrillBeat[] = beats ?? this.drillBeats(drill);
+          beats = cur;
+          if (pos < cur.length) {
+            const b = cur[pos++];
+            const len = beatLen();
+            const dur = b.click ? 30 : ChordTiming.sustainMillis(len, sr, 0.95, 150);
+            const step: ScriptStep<SeqAction, CagedCue> = {
+              lengthFrames: len,
+              events: [(when: number) => {
+                if (!live()) return;
+                if (b.choke) audio.chokeChords(when);
+                audio.playChord([b.midi], 0, dur, undefined, 0, when);
+              }],
+              cue: { drill, key: b.key },
+            };
+            return step;
           }
-          if (this.isPlaying && myToken === this.token) { this.stop(); return; }
-        } else if (this.tab === "practice") {
-          // Play the CURRENT drill (up + down once), then advance to the next step
-          // — triad → scale → pentatonic of the leading mode, then the other mode,
-          // across every box — and stop after the last.
-          if (this.audioDemo) {
-            const notes = this.practiceNotes().slice().sort((a, b) =>
-              noteAt(this.tuning, a.position).midi - noteAt(this.tuning, b.position).midi);
-            const sweep = [...notes, ...notes.slice(0, -1).reverse()];
-            for (const n of sweep) {
-              if (!this.isPlaying || myToken !== this.token) return;
-              this.activeKey = fpKey(n.position);
-              this.audio.chokeChords();   // a guided-run sweep is one note at a time: damp the previous pluck
-              this.audio.playNote(noteAt(this.tuning, n.position).midi, Math.max(beat * 0.95, 150));
-              this.notify();
-              await sleep(beat);
-            }
-          } else {
-            // metronome only: 1 bar of ticks, pattern shown statically
-            for (let b = 0; b < 4; b++) {
-              if (!this.isPlaying || myToken !== this.token) return;
-              this.audio.playNote(b === 0 ? 96 : 91, 30);   // high short "click"
-              this.notify();
-              await sleep(beat);
-            }
-          }
-          if (!this.isPlaying || myToken !== this.token) return;
-          if (this.stepIndex >= this.stepCount - 1) { this.stop(); return; }
-          this.stepIndex += 1;
-          this.activeKey = null;
-          this.notify();
-        } else {
-          return;
+          if (drill >= this.stepCount - 1) return null;
+          drill++; pos = 0; beats = null;
         }
-      }
-    })();
+      });
+    } else {
+      return;   // Challenge / Explore have no play loop
+    }
+    this.isPlaying = true;
+    this.notify();
+    runActionSequencer(audio, source, {
+      playing: live,
+      onCue: (c) => {
+        if ("triad" in c) this.activeTriad = c.triad;
+        else {
+          if (this.stepIndex !== c.drill) { this.stepIndex = c.drill; this.activeKey = null; }
+          if (c.key !== null) this.activeKey = c.key;
+        }
+        this.notify();
+      },
+      onFinished: () => this.stop(),
+    });
   }
 
   // ---- Saved session (see session.ts) ----

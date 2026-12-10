@@ -5,9 +5,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.guitar.audio.AudioEngine
+import app.guitar.audio.ChordGains
 import app.guitar.audio.CueBeep
 import app.guitar.audio.Timbre
 import app.guitar.theory.CarMode
+import app.guitar.theory.CarSchedule
+import app.guitar.theory.CarStep
+import app.guitar.theory.ChordTiming
+import app.guitar.theory.ScriptSource
+import app.guitar.theory.ScriptStep
 import app.guitar.theory.ChordLibrary
 import app.guitar.theory.ChordShapeGenerator
 import app.guitar.theory.ChordTypeLevel
@@ -30,6 +36,7 @@ import app.guitar.theory.Tuning
 import app.guitar.theory.VoicingStyle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.random.Random
@@ -211,6 +218,8 @@ class EarTrainingState(
     // the earBoostTonic root-emphasis toggle): the lowest note of a voicing is ~40%
     // louder, tapering to none at the top, so chords sit on a fuller low end.
     private val EAR_BASS_BOOST = 0.4f
+    /** The boosted tonic's level: a lone note at this synth amplitude (was a separate playNote). */
+    private val EAR_TONIC_AMP = 0.95
 
     /** Ear-training voicing candidates: NEVER a full 6-string grip (its doubled low
      *  strings scramble into mud by ear), and prefer voicings whose bass sits at or
@@ -229,30 +238,58 @@ class EarTrainingState(
     private fun earMidis(shape: app.guitar.theory.ChordShape): List<Int> =
         shape.midis.distinct().sorted()
 
-    /** Sound [midis] as an ear-training chord. When [earBoostTonic] is on, the lowest
-     *  note matching [rootPc] is played separately and louder (and left out of the
-     *  strummed chord) so the root is clearly audible above the other strings. */
-    private fun playEarChord(midis: List<Int>, rootPc: Int, sustainMillis: Int) {
+    /** Sound [midis] as an ear-training chord, at [atFrame] on the audio clock
+     *  ([AudioEngine.NOW] = immediately; the loops pass their exact bar onset, C5).
+     *  When [earBoostTonic] is on, the lowest note matching [rootPc] is lifted to a lone
+     *  note's level INSIDE the one strummed chord (D5: it used to be a separate playNote,
+     *  so it sounded together with the next string instead of one strum step apart). */
+    private fun playEarChord(midis: List<Int>, rootPc: Int, sustainMillis: Int, atFrame: Long = AudioEngine.NOW) {
         if (midis.isEmpty()) return
         // Damp the previous chord first. `sustainMillis` is honoured only by the
         // synthesized voices — a sampled instrument rings its whole buffer out — so
         // without this the last chord of a progression bleeds into the next one and
         // smears the very harmony the drill asks you to name.
-        audio.chokeChords()
-        if (earBoostTonic) {
-            val tonic = midis.filter { ((it % 12) + 12) % 12 == rootPc }.minOrNull()
-            if (tonic != null) {
-                audio.playNote(tonic, sustainMillis, Timbre.Clarity.copy(amplitude = 0.95))
-                val rest = midis.filter { it != tonic }
-                if (rest.isNotEmpty()) {
-                    audio.playChord(rest, strumDelayMillis = strumProvider(),
-                        sustainMillis = sustainMillis, timbre = Timbre.Clarity, bassBoost = EAR_BASS_BOOST)
-                }
-                return
-            }
+        if (atFrame == AudioEngine.NOW) audio.chokeChords() else audio.chokeChordsAt(atFrame)
+        audio.playChordAt(midis, strumDelayMillis = strumProvider(), sustainMillis = sustainMillis,
+            timbre = Timbre.Clarity, bassBoost = EAR_BASS_BOOST, noteGains = earChordGains(midis, rootPc),
+            atFrame = atFrame)
+    }
+
+    /** Per-note gains for the tonic boost (null = off, or no note of [rootPc]). */
+    private fun earChordGains(midis: List<Int>, rootPc: Int): List<Float>? {
+        if (!earBoostTonic) return null
+        var idx = -1
+        midis.forEachIndexed { i, m -> if (((m % 12) + 12) % 12 == rootPc && (idx < 0 || m < midis[idx])) idx = i }
+        if (idx < 0) return null
+        return ChordGains.tonicEmphasis(midis, idx, EAR_BASS_BOOST, EAR_TONIC_AMP, Timbre.Clarity.amplitude)
+    }
+
+    /**
+     * Loop bars on the shared [app.guitar.theory.StepSequencer] (review C5): every bar is
+     * placed on the audio clock at an exact fractional-frame onset (no `60_000L / bpm`
+     * truncation, no accumulated wake-up overshoot). The bar length is read from [progBpm]
+     * when each bar is queued, so a tempo edit applies from the next bar. [sound] runs on
+     * the sequencer thread (audio only) and plays bar i at its frame; [onBar] runs on Main
+     * when bar i starts sounding (playhead + shapes).
+     */
+    private fun launchBarLoop(
+        barCount: () -> Int,
+        playing: () -> Boolean,
+        sound: (i: Int, sustain: Int, frame: Long) -> Unit,
+        onBar: (Int) -> Unit,
+    ): Job {
+        val sr = audio.sampleRate
+        val source = ScriptSource<SeqAction, Int> { index ->
+            val n = barCount()
+            if (n <= 0) return@ScriptSource null
+            val i = (index % n).toInt()
+            val len = ChordTiming.barFrames(progBpm.coerceAtLeast(10), sr)
+            val sustain = ChordTiming.sustainMillis(len, sr)
+            ScriptStep(len, listOf(SeqAction { f ->
+                if (playing()) { audio.cutReverbAt(f); sound(i, sustain, f) }
+            }), i)
         }
-        audio.playChord(midis, strumDelayMillis = strumProvider(),
-            sustainMillis = sustainMillis, timbre = Timbre.Clarity, bassBoost = EAR_BASS_BOOST)
+        return scope.launchActionSequencer(audio, source, playing = playing, onCue = { if (playing()) onBar(it) })
     }
 
     /** True once the user has clicked "Generate progression" for the first time
@@ -380,35 +417,55 @@ class EarTrainingState(
     }
 
     private fun buildProgShapes() {
+        progShapes = voiceLeadLoop(progResolved.map { it.symbol })
+    }
+
+    /**
+     * Voice-led ear-training shapes for a WHOLE looped progression, chosen together
+     * ([app.guitar.theory.VoiceLeading.bestPath], Viterbi, wrap-around charged) instead of
+     * greedily bar by bar: the first voiceable bar takes the E-shape grip (or the first
+     * candidate), a chord that comes back keeps its grip. Null = unparsable / no voicing.
+     */
+    private fun voiceLeadLoop(symbols: List<String>): List<app.guitar.theory.ChordShape?> {
         val style = earStyle()
         val tuning = tuningProvider()
-        var prev: app.guitar.theory.ChordShape? = null
-        progShapes = progResolved.map { rc ->
-            val parsed = ChordLibrary.parse(rc.symbol) ?: return@map null
+        val cands = symbols.map { sym ->
+            val parsed = ChordLibrary.parse(sym) ?: return@map emptyList()
             val (root, q) = parsed
-            val shapes = earShapes(ChordShapeGenerator(style = style).shapesFor(root, q, tuning, frets = DISPLAY_FRETS))
-            if (shapes.isEmpty()) return@map null
-            val shape = if (prev == null) shapes.firstOrNull { it.cagedShape == app.guitar.theory.CagedShape.E } ?: shapes.first()
-                        else shapes[app.guitar.theory.VoiceLeading.pickMinMovement(prev!!, shapes)]
-            prev = shape
-            shape
+            earShapes(ChordShapeGenerator(style = style).shapesFor(root, q, tuning, frets = DISPLAY_FRETS))
         }
+        val first = cands.firstOrNull { it.isNotEmpty() }
+        val eIdx = first?.indexOfFirst { it.cagedShape == app.guitar.theory.CagedShape.E }?.takeIf { it >= 0 } ?: 0
+        val pick = app.guitar.theory.VoiceLeading.bestPath(cands, loop = true, fixedFirst = eIdx, keys = symbols)
+        return cands.mapIndexed { i, c -> pick[i]?.let { c[it] } }
     }
 
     /** Sound bar [idx] using its precomputed voice-led shape (block-tone fallback), shared
      *  by the loop and every slot button so they always sound the same voicing. */
     private fun soundBar(idx: Int, sustain: Int) {
+        if (progResolved.getOrNull(idx) == null) return
+        showBarShape(idx)
+        playBarAt(idx, sustain, AudioEngine.NOW)
+    }
+
+    /** UI half of [soundBar] (Main): the fretboard follows bar [idx]'s shape. */
+    private fun showBarShape(idx: Int) {
+        val shape = progShapes.getOrNull(idx)
+        currentPlayingShape = shape
+        if (shape != null) lastShownShape = shape
+    }
+
+    /** Audio half of [soundBar]: sound bar [idx] at [atFrame] (safe off Main: reads only). */
+    private fun playBarAt(idx: Int, sustain: Int, atFrame: Long) {
         val rc = progResolved.getOrNull(idx) ?: return
         val parsed = ChordLibrary.parse(rc.symbol)
         val rootPc = parsed?.first?.value ?: 0
         val shape = progShapes.getOrNull(idx)
-        currentPlayingShape = shape
         if (shape != null) {
-            lastShownShape = shape
-            playEarChord(earMidis(shape), rootPc, sustain)
+            playEarChord(earMidis(shape), rootPc, sustain, atFrame)
         } else if (parsed != null) {
             val rootMidi = 52 + rootPc
-            playEarChord(parsed.second.intervals.map { rootMidi + it.semitones }, rootPc, sustain)
+            playEarChord(parsed.second.intervals.map { rootMidi + it.semitones }, rootPc, sustain, atFrame)
         }
     }
 
@@ -457,7 +514,6 @@ class EarTrainingState(
         private set
 
     private var libLoopJob: Job? = null
-    private var libPrevShape: app.guitar.theory.ChordShape? = null
 
     /** Loop [chords] as a library preview tagged [id] (fixed key baked into the passed-in
      *  chords). Voice-leads like the quiz looper, with a block-tone fallback for exotic
@@ -467,21 +523,15 @@ class EarTrainingState(
         libraryStop()
         if (chords.isEmpty()) return
         libPlayingId = id
-        libPrevShape = null
         libBar = 0
-        libLoopJob = scope.launch {
-            val beatMs = (60_000L / progBpm.coerceAtLeast(10))
-            val barMs = beatMs * 4
-            while (libPlayingId == id) {
-                for (i in chords.indices) {
-                    if (libPlayingId != id) break
-                    libBar = i
-                    audio.cutReverb()   // clear the previous chord's reverb tail first
-                    libPlayChordOnce(chords[i].symbol, barMs)
-                    delay(barMs)
-                }
-            }
-        }
+        // The whole preview is known up front: voice-lead it as one loop (Viterbi).
+        val shapes = voiceLeadLoop(chords.map { it.symbol })
+        libLoopJob = launchBarLoop(
+            barCount = { chords.size },
+            playing = { libPlayingId == id },
+            sound = { i, sustain, f -> libPlayChordAt(chords[i].symbol, shapes[i], sustain, f) },
+            onBar = { i -> libBar = i; libShape = shapes[i] },
+        )
     }
 
     /** Stop the library preview loop and silence its notes. */
@@ -490,33 +540,21 @@ class EarTrainingState(
         libLoopJob?.cancel()
         libLoopJob = null
         libShape = null
-        libPrevShape = null
         audio.stop()
     }
 
-    private fun libPlayChordOnce(symbol: String, barMs: Long) {
+    /** Sound one library chord at [atFrame]: its voice-led [shape], or — an exotic chord
+     *  with no playable guitar voicing — the chord tones as a block. */
+    private fun libPlayChordAt(symbol: String, shape: app.guitar.theory.ChordShape?, sustain: Int, atFrame: Long) {
         val parsed = ChordLibrary.parse(symbol) ?: return
         val (root, q) = parsed
-        val tuning = tuningProvider()
-        val shapes = earShapes(ChordShapeGenerator(style = earStyle()).shapesFor(root, q, tuning, frets = DISPLAY_FRETS))
-        val sustain = (barMs * 0.9).toInt().coerceAtLeast(200)
-        if (shapes.isEmpty()) {
-            // Exotic chord with no playable guitar voicing: sound the chord tones as a block.
-            libShape = null
+        if (shape == null) {
             val rootMidi = 52 + root.value
-            val midis = q.intervals.map { rootMidi + it.semitones }
-            playEarChord(midis, root.value, sustain)
+            playEarChord(q.intervals.map { rootMidi + it.semitones }, root.value, sustain, atFrame)
             return
         }
-        val shape = if (libPrevShape == null) {
-            shapes.firstOrNull { it.cagedShape == app.guitar.theory.CagedShape.E } ?: shapes.first()
-        } else {
-            shapes[app.guitar.theory.VoiceLeading.pickMinMovement(libPrevShape!!, shapes)]
-        }
-        libPrevShape = shape
-        libShape = shape
         // Deduped voicing (never a full barre) + optional root boost.
-        playEarChord(earMidis(shape), root.value, sustain)
+        playEarChord(earMidis(shape), root.value, sustain, atFrame)
     }
 
     private var cadenceJob: Job? = null
@@ -552,21 +590,14 @@ class EarTrainingState(
         if (progResolved.isEmpty()) nextProgression()
         ensureProgShapes()
         isLooping = true
-        loopJob = scope.launch {
-            val beatMs = (60_000L / progBpm.coerceAtLeast(10))
-            // One chord per bar; 4 beats per bar.
-            val barMs = beatMs * 4
-            val sustain = (barMs * 0.9).toInt().coerceAtLeast(200)
-            while (isLooping) {
-                for (i in progResolved.indices) {
-                    if (!isLooping) break
-                    currentBar = i
-                    audio.cutReverb()   // don't let the previous chord's reverb ring over this one
-                    soundBar(i, sustain)
-                    delay(barMs)
-                }
-            }
-        }
+        // One chord per 4-beat bar, on the audio clock (C5); cutReverbAt keeps the previous
+        // chord's reverb from ringing over this one.
+        loopJob = launchBarLoop(
+            barCount = { progResolved.size },
+            playing = { isLooping },
+            sound = { i, sustain, f -> playBarAt(i, sustain, f) },
+            onBar = { i -> currentBar = i; showBarShape(i) },
+        )
     }
 
     /** The SINGLE cancellation point for both the practice looper and the Car-mode
@@ -736,21 +767,18 @@ class EarTrainingState(
         drillInversions = drillResolved.map { null }
         rebuildDrillVoicing()
         drillBar = 0
-        drillJob = scope.launch {
-            while (isDrilling && drillKey == progKey) {
-                for (i in drillResolved.indices) {
-                    if (!isDrilling || drillKey != progKey) break
-                    val barMs = (60_000L / progBpm.coerceAtLeast(10)) * 4   // read live so BPM edits apply next bar
-                    val sustain = (barMs * 0.9).toInt().coerceAtLeast(200)
-                    drillBar = i
-                    audio.cutReverb()
-                    val rootPc = ChordLibrary.parse(drillResolved[i].symbol)?.first?.value ?: 0
-                    val midis = drillMidis.getOrNull(i) ?: emptyList()
-                    if (midis.isNotEmpty()) playEarChord(midis, rootPc, sustain)
-                    delay(barMs)
-                }
-            }
-        }
+        // BPM is read per bar, so an edit applies from the next bar; drillMidis is read per
+        // bar too, so an inversion override is heard on its next pass.
+        drillJob = launchBarLoop(
+            barCount = { drillResolved.size },
+            playing = { isDrilling && drillKey == progKey },
+            sound = { i, sustain, f ->
+                val rootPc = ChordLibrary.parse(drillResolved[i].symbol)?.first?.value ?: 0
+                val midis = drillMidis.getOrNull(i) ?: emptyList()
+                if (midis.isNotEmpty()) playEarChord(midis, rootPc, sustain, f)
+            },
+            onBar = { i -> drillBar = i },
+        )
     }
 
     fun stopDrill() {
@@ -788,21 +816,17 @@ class EarTrainingState(
     }
 
     private fun rebuildDrillVoicing() {
-        val style = earStyle()
-        val tuning = tuningProvider()
-        var prev: app.guitar.theory.ChordShape? = null
+        // The auto shapes are voice-led over the whole loop at once (Viterbi), regardless
+        // of the overrides, so a bar the user forces back to auto still flows from its
+        // neighbours.
+        val shapes = voiceLeadLoop(drillResolved.map { it.symbol })
         drillMidis = drillResolved.mapIndexed { i, rc ->
             val parsed = ChordLibrary.parse(rc.symbol) ?: return@mapIndexed emptyList()
             val (root, q) = parsed
             val inv = drillInversions.getOrNull(i)
             if (inv != null) return@mapIndexed app.guitar.theory.Inversions.midis(48 + root.value, q, inv)
-            val shapes = earShapes(ChordShapeGenerator(style = style).shapesFor(root, q, tuning, frets = DISPLAY_FRETS))
-            if (shapes.isEmpty()) { val rm = 52 + root.value; return@mapIndexed q.intervals.map { rm + it.semitones } }
-            val shape = if (prev == null) shapes.firstOrNull { it.cagedShape == app.guitar.theory.CagedShape.E } ?: shapes.first()
-                        else shapes[app.guitar.theory.VoiceLeading.pickMinMovement(prev!!, shapes)]
-            prev = shape
-            // "auto" means AS HEARD when a take exists — the shape chain above still runs so
-            // that any bar the user forces back to auto keeps voice-leading from its neighbour.
+            val shape = shapes[i] ?: run { val rm = 52 + root.value; return@mapIndexed q.intervals.map { rm + it.semitones } }
+            // "auto" means AS HEARD when a take exists.
             drillTake?.bars?.getOrNull(i)?.midis?.takeIf { it.isNotEmpty() } ?: earMidis(shape)
         }
     }
@@ -1877,9 +1901,9 @@ class EarTrainingState(
     fun playCarSlot(i: Int) {
         if (i < 0 || i >= progResolved.size) return
         ensureProgShapes()
-        val barMs = (60_000L / progBpm.coerceAtLeast(10)) * 4
+        val sr = audio.sampleRate
         audio.cutReverb()
-        soundBar(i, (barMs * 0.9).toInt().coerceAtLeast(200))
+        soundBar(i, ChordTiming.sustainMillis(ChordTiming.barFrames(progBpm.coerceAtLeast(10), sr), sr))
     }
 
     /** DOUBLE-TAP a slot to peek at its function before the schedule gets there. Doing it
@@ -2107,34 +2131,52 @@ class EarTrainingState(
         val slots = progResolved.size
         if (slots == 0) { carPhase = CarPhase.Idle; isLooping = false; return }
 
-        // Lead-in: the beeps are scheduled on the AUDIO clock via delayFrames, not with
-        // three delays, so the 500 ms spacing is sample-accurate despite render jitter.
+        // ONE sequence on the audio clock (C5, [CarSchedule]): the three lead-in beeps and
+        // every chord are sequencer steps, so chord 1 lands exactly one gap after beep 3
+        // (both sample-scheduled) and no bar drifts.
         val beep = cachedCarBeep()
         val sr = audio.sampleRate
-        for (k in 0 until CarMode.BEEPS) {
-            audio.playSamplesAt(beep, 0.9f, delayFrames = k * CarMode.BEEP_GAP_MS * sr / 1000)
-        }
-        delay(CarMode.LEAD_IN_MS.toLong())   // chord 1 lands one gap after beep 3
-        if (earMode != EarMode.Car) return
-
-        for (round in 1..CarMode.ROUNDS) {
-            carRound = round          // round 1 → 0 revealed … round 5 → 4 revealed
-            carPhase = CarPhase.Playing
-            // Re-read the tempo each round so a BPM edit applies from the next round.
-            val barMs = (60_000L / progBpm.coerceAtLeast(10)) * 4
-            val sustain = (barMs * 0.9).toInt().coerceAtLeast(200)
-            for (i in 0 until slots) {
-                if (earMode != EarMode.Car) return
-                currentBar = i
-                audio.cutReverb()
-                soundBar(i, sustain)   // the SAME voicing path the looper uses
-                // AFTER currentBar moves: carSlotRevealed reads the playhead, so the
-                // schedule has only just uncovered this slot. Spoken over the chord, not
-                // instead of it — the voice is mixed well under it (CarMode.SPEECH_VOLUME).
-                speakCarSlot(i)
-                delay(barMs)
+        val inCar = { earMode == EarMode.Car }
+        var roundLen = 0.0
+        var roundSustain = 0
+        val source = ScriptSource<SeqAction, CarStep>(endCue = CarStep.End) { index ->
+            when (val st = CarSchedule.stepAt(index, slots)) {
+                is CarStep.Beep -> ScriptStep(ChordTiming.msFrames(CarMode.BEEP_GAP_MS, sr),
+                    listOf(SeqAction { f -> audio.playSamplesAtFrame(beep, 0.9f, f) }), null)
+                is CarStep.Bar -> {
+                    // Re-read the tempo each round so a BPM edit applies from the next round.
+                    if (st.slot == 0 || roundLen <= 0.0) {
+                        roundLen = ChordTiming.barFrames(progBpm.coerceAtLeast(10), sr)
+                        roundSustain = ChordTiming.sustainMillis(roundLen, sr)
+                    }
+                    val sustain = roundSustain
+                    ScriptStep(roundLen, listOf(SeqAction { f ->
+                        // the SAME voicing path the looper uses
+                        if (inCar()) { audio.cutReverbAt(f); playBarAt(st.slot, sustain, f) }
+                    }), st)
+                }
+                CarStep.End -> null
             }
         }
+        var ended = false
+        coroutineScope {
+            launchActionSequencer(audio, source, playing = inCar,
+                onCue = { st ->
+                    if (st is CarStep.Bar) {
+                        carRound = st.round      // round 1 → 0 revealed … round 5 → 4 revealed
+                        carPhase = CarPhase.Playing
+                        currentBar = st.slot
+                        showBarShape(st.slot)
+                        // AFTER currentBar moves: carSlotRevealed reads the playhead, so the
+                        // schedule has only just uncovered this slot. Spoken over the chord,
+                        // not instead of it — the voice is mixed well under it.
+                        speakCarSlot(st.slot)
+                    }
+                },
+                onFinished = { ended = true },
+            )
+        }
+        if (!ended || earMode != EarMode.Car) return
 
         carRound = CarMode.ROUNDS     // keep the full reveal on screen
         carPhase = CarPhase.Between
@@ -2334,26 +2376,22 @@ class EarTrainingState(
     fun playInversion() {
         val midis = invMidis(invInversion)
         if (midis.isEmpty()) return
+        // D6: two non-suspending engine calls — no coroutine wrapper (it only added a frame).
         invJob?.cancel()
-        invPlaying = true
-        invJob = scope.launch {
-            try {
-                audio.chokeChords()
-                audio.playChord(midis, strumDelayMillis = strumProvider(),
-                    sustainMillis = sustainProvider(), timbre = Timbre.Clarity)
-            } finally { invPlaying = false }
-        }
+        invJob = null
+        audio.chokeChords()
+        audio.playChord(midis, strumDelayMillis = strumProvider(),
+            sustainMillis = sustainProvider(), timbre = Timbre.Clarity)
+        invPlaying = false
     }
 
     /** Audition inversion [k] of the current chord — lets the user compare by ear. */
     fun auditionInversion(k: Int) {
         val midis = invMidis(k)
         if (midis.isNotEmpty()) {
-            scope.launch {
-                audio.chokeChords()
-                audio.playChord(midis, strumDelayMillis = strumProvider(),
-                    sustainMillis = sustainProvider(), timbre = Timbre.Clarity)
-            }
+            audio.chokeChords()
+            audio.playChord(midis, strumDelayMillis = strumProvider(),
+                sustainMillis = sustainProvider(), timbre = Timbre.Clarity)
         }
     }
 
@@ -2472,21 +2510,18 @@ class EarTrainingState(
         val midis = adMidis(adQuality)
         if (midis.isEmpty()) return
         adJob?.cancel()
-        adJob = scope.launch {
-            audio.chokeChords()
-            audio.playChord(midis, strumDelayMillis = strumProvider(),
-                sustainMillis = sustainProvider(), timbre = Timbre.Clarity)
-        }
+        adJob = null
+        audio.chokeChords()
+        audio.playChord(midis, strumDelayMillis = strumProvider(),
+            sustainMillis = sustainProvider(), timbre = Timbre.Clarity)
     }
     /** Audition quality [sym] at the current root — compare aug vs dim sounds. */
     fun auditionAugDim(sym: String) {
         val midis = adMidis(sym)
         if (midis.isNotEmpty()) {
-            scope.launch {
-                audio.chokeChords()
-                audio.playChord(midis, strumDelayMillis = strumProvider(),
-                    sustainMillis = sustainProvider(), timbre = Timbre.Clarity)
-            }
+            audio.chokeChords()
+            audio.playChord(midis, strumDelayMillis = strumProvider(),
+                sustainMillis = sustainProvider(), timbre = Timbre.Clarity)
         }
     }
     fun toggleAugDimReveal() { adRevealed = !adRevealed }
@@ -3054,9 +3089,14 @@ class EarTrainingState(
         get() = isLooping || carRunning || drillKey != null ||
             libPlayingId != null || intervalPreviewId != null
 
+    /** Leaving the screen (system Back, tab switch): stop every sound it owns — loops,
+     *  library preview, drill, interval preview — then cancel the one-shot jobs (D4; the
+     *  web twin's release() runs the same list). */
     fun release() {
         stopLoop()
+        libraryStop()
         stopDrill()
+        stopIntervalPreview()
         n2cJob?.cancel()
         n2cJob = null
         flavorJob?.cancel()

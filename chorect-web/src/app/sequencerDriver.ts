@@ -77,6 +77,21 @@ export class EngineSequencerClock implements SequencerClock<SeqHit> {
   }
 }
 
+/** A scheduled engine call (review C5), the chord loops' event type: receives the
+ *  ABSOLUTE AudioContext time (s) its step belongs to and passes it to a time-accurate
+ *  engine method (playChord(…, when), chokeChords(when), playSamples(…, when)). */
+export type SeqAction = (when: number) => void;
+
+/** StepSequencer clock whose events are SeqActions. Mirror of Kotlin ActionSequencerClock. */
+export class ActionSequencerClock implements SequencerClock<SeqAction> {
+  constructor(private readonly audio: WebAudioEngine) {}
+  nowFrames(): number { return this.audio.now() * this.audio.sampleRate; }
+  scheduleAt(frame: number, e: SeqAction): void { e(frame / this.audio.sampleRate); }
+  sleepUntil(frame: number): Promise<void> {
+    return wakeAfter((frame - this.nowFrames()) / this.audio.sampleRate * 1000);
+  }
+}
+
 export interface SequencerRun<C> {
   playing: () => boolean;
   onCue: (c: C) => void;
@@ -87,9 +102,17 @@ export interface SequencerRun<C> {
 
 /** Run `source` until `playing()` turns false (or the source ends it). */
 export function runSequencer<C>(audio: WebAudioEngine, source: StepSource<SeqHit, C>, opts: SequencerRun<C>): void {
-  const clock = new EngineSequencerClock(audio);
-  const sr = audio.sampleRate;
-  const seq = new StepSequencer<SeqHit, C>(source, sr);
+  runSequencerOn(new EngineSequencerClock(audio), audio.sampleRate, source, opts);
+}
+
+/** runSequencer for scheduled engine calls (the chord loops, review C5). */
+export function runActionSequencer<C>(audio: WebAudioEngine, source: StepSource<SeqAction, C>, opts: SequencerRun<C>): void {
+  runSequencerOn(new ActionSequencerClock(audio), audio.sampleRate, source, opts);
+}
+
+/** The shared driver loop, for any event type / clock. */
+export function runSequencerOn<E, C>(clock: SequencerClock<E>, sr: number, source: StepSource<E, C>, opts: SequencerRun<C>): void {
+  const seq = new StepSequencer<E, C>(source, sr);
   seq.start(clock.nowFrames() + (opts.startLeadSec ?? SEQ_START_LEAD_SEC) * sr);
   void (async () => {
     await seq.run(clock, opts.playing, opts.onCue);

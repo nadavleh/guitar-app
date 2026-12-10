@@ -109,7 +109,7 @@ fun EarTrainingScreen(state: AppState) {
     // composable when the portrait/landscape layout swaps, without changing the
     // route) does NOT stop playback — only a real navigation away does.
     DisposableEffect(Unit) {
-        onDispose { if (state.currentSheet != Sheet.EarTraining) { ear.stopLoop(); ear.libraryStop() } }
+        onDispose { if (state.currentSheet != Sheet.EarTraining) ear.release() }   // D4: every sound the screen owns
     }
     LaunchedEffect(Unit) {
         // NB: deliberately do NOT auto-generate a progression here. The user

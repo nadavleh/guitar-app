@@ -107,11 +107,17 @@ class VoiceMixer(
     private val duckStep = 1f / (sampleRate * REVERB_DUCK_MS / 1000f).coerceAtLeast(1f)
 
     private enum class Duck { NONE, DOWN, HELD, UP }
+    /** Frame a [clearReverbAtFrame] targets (-1 = none pending) and the duck's length. */
+    private var pendingCutAt = -1L
+    private val duckFrames = (sampleRate * REVERB_DUCK_MS / 1000.0).toLong()
 
     private sealed class Command {
         class Add(val voice: MixVoice, val cap: Int) : Command()
         class AddAll(val voices: List<MixVoice>, val cap: Int) : Command()
         class AddAt(val voice: MixVoice, val frame: Long, val cap: Int) : Command()
+        class AddAllAt(val voices: List<MixVoice>, val frame: Long, val cap: Int) : Command()
+        class ReleaseGroupAt(val group: String, val frame: Long) : Command()
+        class CutReverbAt(val frame: Long) : Command()
         class Cap(val max: Int) : Command()
         object Clear : Command()
         object ReleaseAll : Command()
@@ -180,6 +186,24 @@ class VoiceMixer(
      *  already in the past starts at once. Then trim to the cap. */
     fun addAtFrame(v: MixVoice, frame: Long, max: Int) { commands.add(Command.AddAt(v, frame, max)) }
 
+    /** [addAllAndCap] at an ABSOLUTE output frame (review C5): every voice keeps its own
+     *  relative onset ([MixVoice.remainingDelay], e.g. a strum offset) and its own scheduled
+     *  release ([MixVoice.releaseIn], a gate), both shifted so that offset 0 = [frame]. A frame
+     *  already past starts at once. Used by chord loops to put a whole strum on the audio clock. */
+    fun addAllAtFrame(vs: List<MixVoice>, frame: Long, max: Int) {
+        if (vs.isNotEmpty()) commands.add(Command.AddAllAt(vs, frame, max))
+    }
+
+    /** [releaseGroup] at an ABSOLUTE output frame: every [group] voice present when the
+     *  command is drained is released when the clock reaches [frame] (block-granular, like
+     *  every scheduled choke); voices added afterwards (the next chord) are untouched. */
+    fun releaseGroupAtFrame(group: String, frame: Long) { commands.add(Command.ReleaseGroupAt(group, frame)) }
+
+    /** [clearReverb] timed so the reverb return is fully ducked by [frame] — a chord loop
+     *  cuts the previous chord's tail right at the next chord's onset, not when the
+     *  scheduler happened to queue it. */
+    fun clearReverbAtFrame(frame: Long) { commands.add(Command.CutReverbAt(frame)) }
+
     private fun insert(v: MixVoice) {
         if (v.chokeKey != null) {
             // The most recently added voice with this key (the list is unordered —
@@ -211,6 +235,27 @@ class VoiceMixer(
                     insert(c.voice)
                     if (c.cap != Int.MAX_VALUE) applyCap(c.cap)
                 }
+                is Command.AddAllAt -> {
+                    val base = (c.frame - framesMixed).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+                    for (i in c.voices.indices) {
+                        val v = c.voices[i]
+                        v.remainingDelay = (v.remainingDelay.toLong() + base).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+                        if (v.releaseIn >= 0) v.releaseIn = (v.releaseIn.toLong() + base).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+                        insert(v)
+                    }
+                    if (c.cap != Int.MAX_VALUE) applyCap(c.cap)
+                }
+                is Command.ReleaseGroupAt -> {
+                    val d = c.frame - framesMixed
+                    for (i in voices.indices) {
+                        val v = voices[i]
+                        if (v.group != c.group) continue
+                        if (d <= 0L) { v.envelope.release(); continue }
+                        val di = d.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+                        if (v.releaseIn < 0 || di < v.releaseIn) v.releaseIn = di
+                    }
+                }
+                is Command.CutReverbAt -> pendingCutAt = c.frame
                 is Command.Cap -> applyCap(c.max)
                 Command.Clear -> voices.clear()
                 Command.ReleaseAll -> for (i in voices.indices) voices[i].envelope.release()
@@ -249,6 +294,11 @@ class VoiceMixer(
     /** Mix [count] frames. outL/outR must be >= count. Call from the output thread only. */
     fun mixBlock(outL: FloatArray, outR: FloatArray, count: Int) {
         drainCommands()
+        // A scheduled reverb cut: start the duck so the return is silent by the target frame.
+        if (pendingCutAt >= 0L && framesMixed + count >= pendingCutAt - duckFrames) {
+            pendingCutAt = -1L
+            if (duck != Duck.HELD) duck = Duck.DOWN
+        }
         if (sendL.size < count) { sendL = FloatArray(count); sendR = FloatArray(count) }
         outL.fill(0f, 0, count); outR.fill(0f, 0, count); sendL.fill(0f, 0, count); sendR.fill(0f, 0, count)
         var idx = 0

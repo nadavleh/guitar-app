@@ -23,10 +23,26 @@ class EngineSequencerClock(private val audio: AudioEngine) : SequencerClock<SeqH
     override fun nowFrames(): Long = audio.nowFrames()
     override fun scheduleAt(frame: Long, event: SeqHit) =
         audio.playSamplesAtFrame(event.samples, event.gain, frame, event.chokeKey)
-    override suspend fun sleepUntil(frame: Long) {
-        val ms = (frame - audio.nowFrames()) * 1000L / audio.sampleRate
-        delay(ms.coerceAtLeast(1L))
-    }
+    override suspend fun sleepUntil(frame: Long) = sleepUntilFrame(audio, frame)
+}
+
+private suspend fun sleepUntilFrame(audio: AudioEngine, frame: Long) {
+    val ms = (frame - audio.nowFrames()) * 1000L / audio.sampleRate
+    delay(ms.coerceAtLeast(1L))
+}
+
+/** A scheduled engine call (review C5): the chord loops' event type. [fire] receives the
+ *  ABSOLUTE frame the event belongs to and hands it to a frame-accurate engine method
+ *  ([AudioEngine.playChordAt], [AudioEngine.chokeChordsAt], [AudioEngine.playSamplesAtFrame]).
+ *  Runs on the sequencer thread ([Dispatchers.Default]): audio calls only, no UI state —
+ *  playhead updates belong in the cue, which runs on Main. */
+fun interface SeqAction { fun fire(frame: Long) }
+
+/** [SequencerClock] whose events are [SeqAction]s, on the engine's frame counter. */
+class ActionSequencerClock(private val audio: AudioEngine) : SequencerClock<SeqAction> {
+    override fun nowFrames(): Long = audio.nowFrames()
+    override fun scheduleAt(frame: Long, event: SeqAction) = event.fire(frame)
+    override suspend fun sleepUntil(frame: Long) = sleepUntilFrame(audio, frame)
 }
 
 /**
@@ -45,12 +61,32 @@ fun <C> CoroutineScope.launchSequencer(
     playing: () -> Boolean,
     onCue: (C) -> Unit,
     onFinished: () -> Unit = {},
+): Job = launchSequencerOn(EngineSequencerClock(audio), audio.sampleRate, source, startLeadSec, playing, onCue, onFinished)
+
+/** [launchSequencer] for scheduled engine calls (the chord loops, review C5). */
+fun <C> CoroutineScope.launchActionSequencer(
+    audio: AudioEngine,
+    source: StepSource<SeqAction, C>,
+    startLeadSec: Double = SEQ_START_LEAD_SEC,
+    playing: () -> Boolean,
+    onCue: (C) -> Unit,
+    onFinished: () -> Unit = {},
+): Job = launchSequencerOn(ActionSequencerClock(audio), audio.sampleRate, source, startLeadSec, playing, onCue, onFinished)
+
+/** The shared driver loop, for any event type / clock. */
+fun <E, C> CoroutineScope.launchSequencerOn(
+    clock: SequencerClock<E>,
+    sampleRate: Int,
+    source: StepSource<E, C>,
+    startLeadSec: Double,
+    playing: () -> Boolean,
+    onCue: (C) -> Unit,
+    onFinished: () -> Unit,
 ): Job = launch(Dispatchers.Default) {
-    val clock = EngineSequencerClock(audio)
-    val seq = StepSequencer(source, audio.sampleRate)
-    seq.start(clock.nowFrames() + (startLeadSec * audio.sampleRate).toLong())
+    val seq = StepSequencer(source, sampleRate)
+    seq.start(clock.nowFrames() + (startLeadSec * sampleRate).toLong())
     val due = ArrayList<C>()
-    val maxSleep = (StepSequencer.MAX_SLEEP_SEC * audio.sampleRate).toLong()
+    val maxSleep = (StepSequencer.MAX_SLEEP_SEC * sampleRate).toLong()
     while (isActive && playing()) {
         val wake = seq.pump(clock) { due.add(it) }
         if (due.isNotEmpty()) {

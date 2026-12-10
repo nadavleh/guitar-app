@@ -10,3 +10,4 @@ export * from "./reverbIR";
 export * from "./sampleInstrument";
 export * from "./cueBeep";
 export * from "./softClip";
+export * from "./chordGains";

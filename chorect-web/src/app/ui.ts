@@ -886,6 +886,9 @@ export class App {
     if (route !== Sheet.EarTraining) {
       if (this.ear.earMode === EarMode.Car) this.earUI.leaveCarMode();
       else if (this.ear.isLooping) this.ear.stopLoop();
+      // D4: on the transition away, every other sound the screen owns stops too (library
+      // preview, drill, interval preview) — Android's onDispose runs ear.release().
+      if (this.renderedRoute === Sheet.EarTraining) this.ear.release();
     }
     if (route !== Sheet.SambaLooper && this.samba.isPlaying) this.samba.stop();
     if (route !== Sheet.SambaLooper && this.drumBlocks.isPlaying) this.drumBlocks.stop();

@@ -66,6 +66,7 @@ internal class PitchedVoices(private val sampleRate: Int) {
      * A strummed chord: voice i starts exactly `strumFrames * i` frames after voice 0 on the
      * mixer clock. Invalid MIDI notes are dropped. Bass emphasis: lowest note ×(1+bassBoost),
      * tapering to ×1 at the top note. Seeds are `seedBase + i` (fresh noise per string).
+     * [noteGains] (index-aligned with [midiNotes], null = all 1) scales single notes (D5).
      */
     fun chord(
         midiNotes: List<Int>,
@@ -77,8 +78,12 @@ internal class PitchedVoices(private val sampleRate: Int) {
         voiceLevel: Float,
         reverbSend: Float,
         seedBase: Long,
+        noteGains: List<Float>? = null,
     ): List<MixVoice> {
-        val notes = midiNotes.filter { it in 0..127 }
+        // Per-note level multipliers travel with their note through the range filter.
+        val keep = midiNotes.indices.filter { midiNotes[it] in 0..127 }
+        val notes = keep.map { midiNotes[it] }
+        val mult = keep.map { noteGains?.getOrNull(it) ?: 1f }
         if (notes.isEmpty() || sustainMillis <= 0) return emptyList()
         val strumFrames = strumFrames(strumDelayMillis)
         val gain = (1.0 / kotlin.math.sqrt(notes.size.toDouble())).toFloat()
@@ -96,7 +101,7 @@ internal class PitchedVoices(private val sampleRate: Int) {
                 else synth.noteSource(midi, sustainSec, seedBase + i, timbre.damping, timbre.amplitude,
                     brightnessDecay = brightness, brightnessTauSec = timbre.brightnessTauSec)
             val onset = strumFrames * i
-            voice(source, voiceGain * boost, onset, Panner.forMidi(midi), reverbSend, timbre.releaseMs,
+            voice(source, voiceGain * boost * mult[i], onset, Panner.forMidi(midi), reverbSend, timbre.releaseMs,
                 if (gate >= 0) gate + onset else -1)
         }
     }
