@@ -23,55 +23,6 @@ export class SessionPart {
   }
 }
 
-const LINE_SEP = "\n";
-const PART_SEP = "\u001E";
-const KEY_SEP = "\u001F";
-
-/** "key=value" lines. Values must not contain a newline (callers escape or avoid them). */
-export const Kv = {
-  encode(m: Readonly<Record<string, string>>): string {
-    return Object.entries(m).map(([k, v]) => `${k}=${v}`).join(LINE_SEP);
-  },
-
-  decode(raw: string): Map<string, string> {
-    const out = new Map<string, string>();
-    for (const l of raw.split(LINE_SEP)) {
-      const i = l.indexOf("=");
-      if (i > 0) out.set(l.substring(0, i), l.substring(i + 1));
-    }
-    return out;
-  },
-
-  /** All parts in one string: part key + U+001F + part text, parts joined by U+001E. */
-  encodeParts(parts: ReadonlyMap<string, string>): string {
-    return [...parts.entries()].map(([k, v]) => `${k}${KEY_SEP}${v}`).join(PART_SEP);
-  },
-
-  decodeParts(raw: string): Map<string, string> {
-    const out = new Map<string, string>();
-    if (!raw) return out;
-    for (const p of raw.split(PART_SEP)) {
-      const i = p.indexOf(KEY_SEP);
-      if (i > 0) out.set(p.substring(0, i), p.substring(i + 1));
-    }
-    return out;
-  },
-
-  bool(v: string | undefined): boolean | null {
-    return v === "1" ? true : v === "0" ? false : null;
-  },
-
-  b(v: boolean): string { return v ? "1" : "0"; },
-
-  /** Strict integer parse (like Kotlin toIntOrNull); null for anything else. */
-  int(v: string | undefined): number | null {
-    if (v === undefined || !/^-?\d+$/.test(v)) return null;
-    const n = Number(v);
-    return Number.isSafeInteger(n) ? n : null;
-  },
-
-  /** The member of a string set/enum whose value equals v, or null. */
-  oneOf<T extends string>(v: string | undefined, values: readonly T[]): T | null {
-    return v !== undefined && (values as readonly string[]).includes(v) ? (v as T) : null;
-  },
-};
+// The "key=value" line codec lives in the theory layer (sessionCodecs.ts) with the pure
+// session codecs it serves; re-exported here so the state holders keep one import.
+export { Kv } from "../theory";

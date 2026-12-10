@@ -51,6 +51,10 @@ File names are not 1:1. Several Kotlin files collapse into one TS file (`chords.
 | `RhythmPhrases.kt` | `rhythmPhrases.ts` | Multi-bar phrase generator built from rhythmic units. |
 | `StepSequencer.kt` | `stepSequencer.ts` | The one sequencer clock (review C6): exact frame schedule, ~150 ms horizon, stall guard. Drives drums, Blocks, metronome, rhythm phrases, chord loops. |
 | `ChordLoop.kt` | `chordLoop.ts` | Chord loops on the StepSequencer (review C5): exact bar/beat frames (`ChordTiming`), `ScriptSource` step-function source, Car-mode beeps-then-rounds timeline (`CarSchedule`). |
+| `EarQuiz.kt` | `earQuiz.ts` (`quiz*`, `QuizBarGrader`) | Pure ear-training quiz logic lifted out of EarTrainingState (review G1): challenge grading (skip = credit, harmonic-dominant key), answer options + degree keyboard, question draws (Drill-list weighted pick, interval / flavor / inversion / aug-dim), misses — the exact take heard (`missedTake`) and the drill that replays it verbatim (`drillResolve`, `drillBarMidis`). Tests: `EarQuizTest`; web: verify `goldensquiz`, `earstate`. |
+| `EarSettings.kt` | `earSettings.ts` | The ear-training settings line codec (`EarSettingsCodec.encode/decode` → patch); the state keeps only the field bindings. |
+| `SessionCodecs.kt` | `sessionCodecs.ts` | `Kv` (the saved-session "key=value" lines; `app/session.ts` re-exports it) + the drum looper / Blocks / cavaquinho-progression session codecs (validation, clamps). |
+| `DrumPlayback.kt` | `drumPlayback.ts` | Drum looper / block player scheduling rules (track-swing onset prefix, block opening + return-rule lanes, hit offsets, cell gain) and `CavaqProgVoicing` (the cavaquinho loop's voice-led grips). |
 | `Percussion.kt`, `PercussionPattern.kt` | `percussion.ts` | Percussion instruments/voices, the pattern model (meter, cells, accent/dyn encoding), built-in grooves and study rhythms, beat/phrase/block file formats, swing timing. |
 | `DrumBlocks.kt` | `drumBlocks.ts` | Blocks: tracks × phrase columns for the drum machine. |
 | `PercussionRender.kt`, `WavFile.kt` | `percussionRender.ts` | Offline mixdown of a loop + 16-bit WAV writer ("Export WAV"). |

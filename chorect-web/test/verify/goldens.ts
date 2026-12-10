@@ -27,13 +27,13 @@ import {
 } from "../../src/theory";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Golden = any;
+export type Golden = any;
 
-function load(name: string): Golden {
+export function load(name: string): Golden {
   return JSON.parse(readFileSync(new URL(`../../tools/goldens/${name}`, import.meta.url), "utf8"));
 }
 
-const show = (v: unknown): string => {
+export const show = (v: unknown): string => {
   const s = JSON.stringify(v);
   return s === undefined ? String(v) : s.length > 160 ? s.slice(0, 160) + "…" : s;
 };
@@ -64,7 +64,7 @@ function firstDiff(got: unknown, want: unknown, path: string): string | null {
 }
 
 /** One check per section: counts cases, reports the first few differences. */
-class Section {
+export class Section {
   private readonly fails: string[] = [];
   private n = 0;
   constructor(private readonly name: string) {}
@@ -85,11 +85,11 @@ class Section {
   }
 }
 
-const TUNINGS: Record<string, Tuning> = { standard, dropD, cavaqDgbd, cavaqDgbe };
+export const TUNINGS: Record<string, Tuning> = { standard, dropD, cavaqDgbd, cavaqDgbe };
 
-const shapeRow = (s: ChordShape): unknown[] => [s.chordName, [...s.frets], s.cagedShape, s.templateName];
+export const shapeRow = (s: ChordShape): unknown[] => [s.chordName, [...s.frets], s.cagedShape, s.templateName];
 
-const swingModel = (name: string): SwingModel => SwingModel[name as keyof typeof SwingModel];
+export const swingModel = (name: string): SwingModel => SwingModel[name as keyof typeof SwingModel];
 
 export function run(): void {
 

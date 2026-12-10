@@ -8,14 +8,14 @@ import app.guitar.audio.AudioEngine
 import app.guitar.audio.Timbre
 import app.guitar.theory.CavaqSequence
 import app.guitar.theory.CavaqSequences
+import app.guitar.theory.CavaqProgSession
+import app.guitar.theory.CavaqProgSessionCodec
+import app.guitar.theory.CavaqProgVoicing
 import app.guitar.theory.ChordLibrary
-import app.guitar.theory.ChordQuality
 import app.guitar.theory.ChordShape
-import app.guitar.theory.ChordShapeGenerator
 import app.guitar.theory.ChordTiming
 import app.guitar.theory.ScriptSource
 import app.guitar.theory.ScriptStep
-import app.guitar.theory.cavaquinhoVoicingPool
 import app.guitar.theory.NoteSpeller
 import app.guitar.theory.PitchClass
 import app.guitar.theory.ResolvedChord
@@ -63,7 +63,6 @@ class CavaqProgState(
         private set
 
     private var loopJob: Job? = null
-    private val gen = ChordShapeGenerator()
 
     /** The tuning this screen actually plays on — always a cavaquinho one, whatever
      *  the global instrument setting says. The neck must be drawn from THIS, not
@@ -77,26 +76,8 @@ class CavaqProgState(
     val resolved: List<ResolvedChord>
         get() = sequence.prog.resolve(key)
 
-    private fun minFret(sh: ChordShape) = sh.frets.filterNotNull().minOrNull() ?: 0
-
-    /** All candidate voicings for a chord. On the 4-string cavaquinho this is the
-     *  comprehensive pool (complete + rootless + no-5th shell) so the voice-leader
-     *  can pick smooth rootless/shell grips; other tunings use the CAGED generator. */
-    private fun voicings(root: PitchClass, q: ChordQuality, tuning: Tuning): List<ChordShape> =
-        if (tuning.stringCount == 4) cavaquinhoVoicingPool(root, q, tuning, maxFret = DISPLAY_FRETS)
-        else gen.shapesFor(root, q, tuning, frets = DISPLAY_FRETS)
-
-    /** Candidate starting voicings for the first chord, sorted low → high on the neck. */
-    private fun firstShapes(): List<ChordShape> {
-        val first = resolved.firstOrNull() ?: return emptyList()
-        val (root, q) = ChordLibrary.parse(first.symbol) ?: return emptyList()
-        // An open-string copy of another grip (Dm 0 2 3 3 vs 3 2 3 3) is not a new position.
-        return app.guitar.theory.CavaqForms.dropOpenStringCopies(
-            voicings(root, q, tuningProvider()).sortedBy { minFret(it) })
-    }
-
     /** How many neck-region positions the current sequence offers (>= 1 when playable). */
-    val positionCount: Int get() = firstShapes().size.coerceAtLeast(1)
+    val positionCount: Int get() = CavaqProgVoicing.positionCount(resolved, tuningProvider(), DISPLAY_FRETS)
 
     /** Voice-led shapes for the whole sequence, from the chosen [positionIndex]. Entries
      *  are null for any (rare) chord with no playable cavaquinho voicing.
@@ -104,28 +85,10 @@ class CavaqProgState(
      *  The whole loop is solved at once ([VoiceLeading.bestPath], Viterbi): the first bar
      *  is the chosen position, the wrap-around back to it is charged, and a chord that
      *  comes back (the first and last C, a second Dm) keeps the grip it had the first time
-     *  unless voice leading clearly wants another (Nadav, 2026-12-08). */
-    fun shapes(): List<ChordShape?> {
-        val tuning = tuningProvider()
-        val starts = firstShapes()
-        val parsed = resolved.map { ChordLibrary.parse(it.symbol) }
-        val cands: List<List<ChordShape>> = parsed.mapIndexed { i, p ->
-            when {
-                p == null -> emptyList()
-                // Bar 0 is the user's chosen position; a later bar uses the full pool.
-                i == 0 -> starts
-                else -> voicings(p.first, p.second, tuning)
-            }
-        }
-        val fixed = if (starts.isNotEmpty()) positionIndex.coerceIn(0, starts.size - 1) else null
-        val pick = VoiceLeading.bestPath(
-            cands, loop = true,
-            // Only pin the first bar when it is bar 0 (it may be unplayable).
-            fixedFirst = fixed.takeIf { cands.firstOrNull()?.isNotEmpty() == true },
-            keys = resolved.map { it.symbol },
-        )
-        return pick.mapIndexed { i, k -> k?.let { cands[i][it] } }
-    }
+     *  unless voice leading clearly wants another (Nadav, 2026-12-08). The pure logic is
+     *  [CavaqProgVoicing] (theory). */
+    fun shapes(): List<ChordShape?> =
+        CavaqProgVoicing.shapes(resolved, tuningProvider(), positionIndex, DISPLAY_FRETS)
 
     fun setSequence(id: String) {
         if (id == sequenceId) return
@@ -313,18 +276,24 @@ class CavaqProgState(
     }
 
     // ---- Saved session (see Session.kt) ----
-    fun exportSession(): String = Kv.encode(mapOf(
-        "seq" to sequenceId, "key" to "${key.value}", "transpose" to "$transpose", "bpm" to "$bpm",
-        "pos" to "$positionIndex", "formRoot" to "${formRoot.value}", "formQ" to formQuality))
+    fun exportSession(): String = CavaqProgSessionCodec.encode(CavaqProgSession(
+        sequenceId, key.value, transpose, bpm, positionIndex, formRoot.value, formQuality))
+
+    /** Restore [exportSession] output (validation/clamping: [CavaqProgSessionCodec]). A
+     *  running loop or "Play all" stops first, like the web twin. */
     fun importSession(raw: String) {
-        val m = Kv.decode(raw)
-        m["seq"]?.takeIf { CavaqSequences.byId(it) != null }?.let { sequenceId = it }
-        m["key"]?.toIntOrNull()?.takeIf { it in 0..11 }?.let { key = PitchClass.of(it) }
-        m["transpose"]?.toIntOrNull()?.let { transpose = it }
-        m["bpm"]?.toIntOrNull()?.let { bpm = it }
-        m["pos"]?.toIntOrNull()?.let { positionIndex = it }
-        m["formRoot"]?.toIntOrNull()?.takeIf { it in 0..11 }?.let { formRoot = PitchClass.of(it) }
-        m["formQ"]?.let { formQuality = it }
+        val p = CavaqProgSessionCodec.decode(raw)
+        if (isPlaying) stop()
+        stopForms()
+        p.sequenceId?.let { sequenceId = it }
+        p.key?.let { key = PitchClass.of(it) }
+        p.transpose?.let { transpose = it }
+        p.bpm?.let { bpm = it }
+        p.position?.let { positionIndex = CavaqProgSessionCodec.clampPosition(it, positionCount) }
+        p.formRoot?.let { formRoot = PitchClass.of(it) }
+        p.formQuality?.let { formQuality = it }
+        formPick = emptyMap()
+        resetPreview()
     }
 
 }

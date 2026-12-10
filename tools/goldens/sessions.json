@@ -1,0 +1,56 @@
+{
+  "kvInt": [
+    ["0",0],
+    ["-12",-12],
+    ["+12",null],
+    ["1.0",null],
+    ["",null],
+    [" 5",null],
+    ["99999999999",null],
+    ["2147483647",2147483647],
+    ["abc",null],
+    ["007",7]
+  ],
+  "sambaEncode": [
+    {
+      "in": ["BEAT|x","My groove",120,40,"Brazilian",true,[["pandeiro","Hemiola"],["surdo","Default"]]],
+      "out": "beat=BEAT|x\nname=My groove\nbpm=120\nswing=40\nswingModel=Brazilian\nmetro=1\ntrackModels=pandeiro:Hemiola,surdo:Default"
+    },
+    {"in": ["",null,10,0,"Default",false,[]], "out": "beat=\nname=\nbpm=10\nswing=0\nswingModel=Default\nmetro=0\ntrackModels="}
+  ],
+  "sambaDecode": [
+    {
+      "in": "beat=B\nname=n\nbpm=99\nswing=33\nswingModel=Static\nmetro=0\ntrackModels=a:Brazilian",
+      "out": ["B","n",99,33,"Static",false,[["a","Brazilian"]]]
+    },
+    {
+      "in": "bpm=5\nswing=150\nswingModel=Wobbly\nname=\ntrackModels=a:Static,:Default,b,c:Nope,d:Hemiola:x",
+      "out": [null,"",10,100,null,null,[["a","Static"]]]
+    },
+    {"in": "bpm=999\nswing=-3\nmetro=2\nbeat=xyz\ntrackModels=", "out": ["xyz",null,300,0,null,null,[]]},
+    {"in": "", "out": [null,null,null,null,null,null,null]}
+  ],
+  "blocksDecode": [
+    {"in": "bpm=132\nmetro=0\ncountIn=1", "out": [132,false,true]},
+    {"in": "bpm=1\nmetro=2", "out": [10,null,null]},
+    {"in": "bpm=301\ncountIn=0\nmetro=1", "out": [300,true,false]},
+    {"in": "", "out": [null,null,null]}
+  ],
+  "cavaqEncode": [
+    {
+      "in": ["sou_mais_o_samba_a",7,-3,100,4,2,"m7"],
+      "out": "seq=sou_mais_o_samba_a\nkey=7\ntranspose=-3\nbpm=100\npos=4\nformRoot=2\nformQ=m7"
+    },
+    {"in": ["quadradinho_maj",0,0,30,0,11,""], "out": "seq=quadradinho_maj\nkey=0\ntranspose=0\nbpm=30\npos=0\nformRoot=11\nformQ="}
+  ],
+  "cavaqDecode": [
+    {
+      "in": "seq=sou_mais_o_samba_b\nkey=5\ntranspose=17\nbpm=120\npos=2\nformRoot=9\nformQ=7b9",
+      "out": ["sou_mais_o_samba_b",5,17,120,2,9,"7b9"]
+    },
+    {"in": "seq=nope\nkey=12\nbpm=500\npos=-4\nformRoot=-1\nformQ=zz", "out": [null,null,null,240,-4,null,null]},
+    {"in": "bpm=3\nformQ=\ntranspose=x", "out": [null,null,null,30,null,null,""]},
+    {"in": "", "out": [null,null,null,null,null,null,null]}
+  ],
+  "cavaqClamp": [[-4,0,0],[-4,1,0],[-4,3,0],[0,0,0],[0,1,0],[0,3,0],[2,0,0],[2,1,0],[2,3,2],[99,0,0],[99,1,0],[99,3,2]]
+}

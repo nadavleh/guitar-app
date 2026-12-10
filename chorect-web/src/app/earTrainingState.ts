@@ -9,22 +9,26 @@ import {
   parseChord, QUALITIES, spellPc,
   TrainingMode, ChordTypeLevel, Progression, ResolvedChord, NamedProgression,
   EarTrainingDegrees, degreeRoot, degreeRefMidi, resolve as resolveDegree, resolveProgression, resolveProgressionMixed,
-  randomProgression, ProgFocus, CarMode, romanLabel, randomAdvanced, randomAdvanced2, randomSus, randomCircleOfFifths, resolveNamed,
-  MINOR_DOMINANT, DegreeInfo, joinRoman, romanSuffix, romanLabelForQuality, keyAccidental, romanModeTag, romanIsModeAmbiguous, progressionKey, progressionFromKey,
-  MissedTake, MissedBar, encodeMissedTake, decodeMissedTake,
-  majorRelativeDegree, degreeFromMajorRelative,
-  openingRelativeLabel, circleRun as findCircleRun, CircleRun,
+  randomProgression, ProgFocus, CarMode, randomAdvanced, randomAdvanced2, randomSus, randomCircleOfFifths, resolveNamed,
+  MINOR_DOMINANT, keyAccidental, romanModeTag, romanIsModeAmbiguous, progressionKey, progressionFromKey,
+  MissedTake, encodeMissedTake, majorRelativeDegree, openingRelativeLabel, circleRun as findCircleRun, CircleRun,
   SongExample, songsForDiatonic, songsForHarmonicMinor, songsForAdvanced, songsForCircleWindow, importedSongsForDiatonic, CIRCLE_WINDOWS, namedRomanLine,
-  N2cChallenge, randomN2c, n2cAnswerLabel, n2cChordSymbol, n2cTestNote, n2cLabel,
-  N2C_MAJOR_TEST_OFFSETS, N2C_MINOR_TEST_OFFSETS,
-  inversionCount, inversionMidis, inversionGuessCorrect,
-  bestPath, CagedShape, defaultRng,
+  N2cChallenge, randomN2c, n2cAnswerLabel, n2cChordSymbol, n2cTestNote, inversionMidis, bestPath, CagedShape, defaultRng,
   ChordTiming, ScriptSource, ScriptStep, CarSchedule, CarStep,
   IntervalDirection, INTERVAL_CHOICES, intervalTargetMidi, IntervalChoice, IntervalSource,
   melodyNotes, melodyNotesAnchored, INTERVAL_EIGHTH_MS,
-  INTERVAL_DEFAULT_STEPS, intervalBoxSteps, intervalStepSemitones, intervalStepAnswerSet, intervalStepMode, intervalChoiceFor,
-  randomOtherKey, drawAvoiding,
-  IntervalMiss, intervalMissStats, weightedIntervalMissPick,
+  INTERVAL_DEFAULT_STEPS, intervalBoxSteps, intervalStepAnswerSet, intervalStepMode, intervalChoiceFor,
+  randomOtherKey, IntervalMiss, intervalMissStats,
+  QuizBarGrader, quizNeedsExt, quizCombinedMode, quizBarIsDominant, quizDominantInPlay, quizExtOptions,
+  quizExtOptionsForDegree, quizCorrectExtLabel, quizScore, quizShouldRecordMiss, quizCanMarkWrong,
+  quizKeyboardKeys, quizKeyboardAnswer, quizFreshQuestionMode, quizQuestionKey, quizPickDrillProgression,
+  quizMissedTake, quizDrillTake, quizDrillTonic, quizDrillResolve, quizDrillBarMidis, quizInversionCountOf,
+  quizNextDrillInversion, quizClampDrillInversion, QuizIntervalQuestion, quizIntervalScore,
+  quizIntervalMissToRecord, quizIntervalTonicMidi, quizIntervalActiveSteps, quizDrawInterval,
+  quizFlavorQualityOptions, quizDrawFlavor, quizFlavorGuessCorrect, quizInvCount, quizDrawInversion,
+  quizInversionGuessCorrect, quizDrawAugDim, quizAugDimFamily, quizQualityMidis, quizN2cAnswerOptions,
+  quizNearestMidiAboveChord, quizPushHistory,
+  EAR_SETTING_BOOL_KEYS, encodeEarSettings, decodeEarSettings,
 } from "../theory";
 import { WebAudioEngine, Timbres, renderCueBeep, ChordGains } from "../audio";
 import { runActionSequencer, SeqAction } from "./sequencerDriver";
@@ -79,12 +83,6 @@ export interface EarDeps {
    *  string means "stop talking now". Injected rather than imported so this class stays
    *  testable and mirrors Android, where the Activity owns the TextToSpeech engine. */
   speak?: (text: string, volume: number) => void;
-}
-
-/** One asked interval question as it stands (Kotlin IntervalQ) — kept so ‹ Prev can revisit it. */
-interface IntervalQ {
-  key: PitchClass; questionMode: TrainingMode; semitones: number; ascending: boolean;
-  step: number | null; guess: number | null; answered: boolean; missRecorded: boolean;
 }
 
 /** Where Progression Challenge questions come from: the generator settings (normal), or
@@ -162,6 +160,8 @@ export class EarTrainingState {
   }
 
   constructor(private deps: EarDeps) {
+    // The bool-settings table must list the codec's keys in order (restore order).
+    if (this.settingBools.map(([k]) => k).join(",") !== EAR_SETTING_BOOL_KEYS.join(",")) throw new Error("ear setting keys out of sync");
     // Pre-seed a Note2Chord challenge so the UI never has to mutate during render.
     this.n2cChallenge = randomN2c(this.rng);
   }
@@ -238,13 +238,9 @@ export class EarTrainingState {
       });
       while (this.diatonicHistory.length > 20) this.diatonicHistory.shift();
     }
-    const candidates: TrainingMode[] = [];
-    if (this.includeMajor) candidates.push(TrainingMode.Major);
-    if (this.includeMinor) candidates.push(TrainingMode.Minor);
-    if (candidates.length === 0) candidates.push(TrainingMode.Major);
     // The I→iii drill is major-only; otherwise honor the Major/Minor include flags.
-    const mode = this.iiiFocusMode ? TrainingMode.Major : candidates[this.rng.int(candidates.length)];
-    const key = this.fixedKey ?? this.rng.int(12);
+    const mode = quizFreshQuestionMode(this.includeMajor, this.includeMinor, this.iiiFocusMode, this.rng);
+    const key = quizQuestionKey(this.fixedKey, this.rng);
     const prog = randomProgression(mode, this.rng, this.progFocus, this.earHarmonicMinor);
     this.progKey = key;
     this.progMode = mode;
@@ -589,11 +585,8 @@ export class EarTrainingState {
    *  through the challenge instead of all-at-the-end, so the drill list accumulates
    *  correctly (and early exits still count what was answered). */
   private recordCurrentMistakeIfWrong() {
-    if (this.specialProgMode) return;
-    const i = this.challengeIndex;
-    if (i < 0 || i >= this.challengeTotal) return;
-    if (this.challengeMistakesRecorded.has(i)) return;
-    if (this.challengeAnswers[i] === false) this.recordCurrentMistake();
+    if (quizShouldRecordMiss(this.specialProgMode, this.challengeIndex, this.challengeTotal,
+      this.challengeMistakesRecorded, this.challengeAnswers)) this.recordCurrentMistake();
   }
 
   /** The current question is already on the Drill list from this round. */
@@ -603,9 +596,8 @@ export class EarTrainingState {
    *  ends up correct — for when it took several tries to get there. It also costs the
    *  question its point in challengeScore(). Diatonic only, like misses. */
   markCurrentChallengeWrong() {
-    if (this.specialProgMode || !this.challengeActive) return;
-    const i = this.challengeIndex;
-    if (i < 0 || i >= this.challengeTotal || this.challengeMistakesRecorded.has(i)) return;
+    if (!quizCanMarkWrong(this.specialProgMode, this.challengeActive, this.challengeIndex, this.challengeTotal,
+      this.challengeMistakesRecorded)) return;
     this.recordCurrentMistake();
     this.notify();
   }
@@ -632,21 +624,8 @@ export class EarTrainingState {
   private currentTake(q: QState): MissedTake | null {
     if (this.progResolved.length !== q.resolved.length) return null;
     this.ensureProgShapes();
-    const bars: MissedBar[] = [];
-    for (let i = 0; i < this.progResolved.length; i++) {
-      const rc = this.progResolved[i];
-      const shape = this.progShapes[i] ?? null;
-      let midis: number[];
-      if (shape) midis = this.earMidis(shape);
-      else {
-        const parsed = parseChord(rc.symbol);
-        if (!parsed) return null;
-        const rootMidi = 52 + parsed[0];
-        midis = parsed[1].intervals.map((iv) => rootMidi + iv);
-      }
-      bars.push({ symbol: rc.symbol, midis });
-    }
-    return { keyPc: q.key, bars };
+    return quizMissedTake(q.key, this.progResolved.map((rc) => rc.symbol),
+      this.progResolved.map((_, i) => { const shape = this.progShapes[i] ?? null; return shape ? this.earMidis(shape) : null; }));
   }
 
   /** Start (or restart) looping the missed progression identified by [progKey].
@@ -661,24 +640,15 @@ export class EarTrainingState {
     if (!prog) return;
     this.stopLoop();
     this.stopDrill();
-    const raw = this.deps.progressionMistakeTakeProvider?.(progKey) ?? null;
-    const decoded = raw ? decodeMissedTake(raw) : null;
-    const take = decoded && decoded.bars.length === prog.degrees.length ? decoded : null;
-    const tonic: PitchClass = (take ? take.keyPc : (prog.mode === TrainingMode.Major ? 0 : 9)) as PitchClass;
+    const take = quizDrillTake(this.deps.progressionMistakeTakeProvider?.(progKey) ?? null, prog);
+    const tonic = quizDrillTonic(prog, take);
     this.drillKey = progKey;
     this.drillProg = prog;
     this.drillTake = take;
     // The SYMBOLS come from the take, so an extension the quiz rolled (Imaj7 vs I) is
     // drilled as heard — and the Roman labels are derived from those symbols, not from
     // today's chord-type level.
-    const fresh = resolveProgression(prog, tonic, this.chordTypeLevel, this.rng);
-    this.drillResolved = take === null ? fresh : fresh.map((rc, i) => {
-      const sym = take.bars[i].symbol;
-      const parsed = parseChord(sym);
-      return parsed
-        ? { ...rc, symbol: sym, root: parsed[0], romanLabel: romanLabelForQuality(prog, i, parsed[1].symbol) ?? rc.romanLabel }
-        : rc;
-    });
+    this.drillResolved = quizDrillResolve(resolveProgression(prog, tonic, this.chordTypeLevel, this.rng), prog, take);
     this.drillInversions = this.drillResolved.map(() => null);
     this.rebuildDrillVoicing();
     this.drillBar = 0;
@@ -713,24 +683,20 @@ export class EarTrainingState {
   /** Number of inversions of bar [i]'s chord (root..n-1); 0 if unresolvable. */
   drillInversionCount(i: number): number {
     const rc = this.drillResolved[i];
-    const parsed = rc ? parseChord(rc.symbol) : null;
-    return parsed ? inversionCount(parsed[1]) : 0;
+    return rc ? quizInversionCountOf(rc.symbol) : 0;
   }
 
   /** Cycle bar [i]'s override: auto → root → 1st → … → last → auto. */
   cycleDrillInversion(i: number) {
     if (i < 0 || i >= this.drillInversions.length) return;
-    const n = this.drillInversionCount(i);
-    const cur = this.drillInversions[i];
-    this.drillInversions[i] = cur === null ? 0 : (cur + 1 >= n ? null : cur + 1);
+    this.drillInversions[i] = quizNextDrillInversion(this.drillInversions[i], this.drillInversionCount(i));
     this.rebuildDrillVoicing();
     this.notify();
   }
 
   /** Force every bar to the same inversion (2 = 5th in bass), or null = auto. */
   setAllDrillInversions(inv: number | null) {
-    this.drillInversions = this.drillInversions.map((_, i) =>
-      inv === null ? null : Math.min(inv, Math.max(this.drillInversionCount(i) - 1, 0)));
+    this.drillInversions = this.drillInversions.map((_, i) => quizClampDrillInversion(inv, this.drillInversionCount(i)));
     this.rebuildDrillVoicing();
     this.notify();
   }
@@ -738,19 +704,9 @@ export class EarTrainingState {
   private rebuildDrillVoicing() {
     // The auto shapes are voice-led over the whole loop at once (Viterbi), regardless of
     // the overrides, so a bar the user forces back to auto still flows from its neighbours.
+    // "auto" means AS HEARD when a take exists (quizDrillBarMidis).
     const shapes = this.voiceLeadLoop(this.drillResolved.map((rc) => rc.symbol));
-    this.drillMidis = this.drillResolved.map((rc, i) => {
-      const parsed = parseChord(rc.symbol);
-      if (!parsed) return [];
-      const [root, q] = parsed;
-      const inv = this.drillInversions[i];
-      if (inv != null) return inversionMidis(48 + root, q, inv);   // forced close voicing (5th present)
-      const shape = shapes[i];
-      if (shape === null) { const rm = 52 + root; return q.intervals.map((iv) => rm + iv); }
-      // "auto" means AS HEARD when a take exists.
-      const heard = this.drillTake?.bars[i]?.midis;
-      return heard && heard.length > 0 ? heard : this.earMidis(shape);
-    });
+    this.drillMidis = quizDrillBarMidis(this.drillResolved, this.drillInversions, shapes, this.drillTake, (s) => this.earMidis(s));
   }
 
   // ---------- Note2Chord ----------
@@ -768,10 +724,7 @@ export class EarTrainingState {
   nextN2cChallenge() {
     const c = randomN2c(this.rng);
     this.n2cChallenge = c; this.n2cRevealed = false;
-    if (this.n2cHistIndex < this.n2cHistory.length - 1) this.n2cHistory.length = this.n2cHistIndex + 1;
-    this.n2cHistory.push(c);
-    if (this.n2cHistory.length > 32) this.n2cHistory.shift();
-    this.n2cHistIndex = this.n2cHistory.length - 1;
+    this.n2cHistIndex = quizPushHistory(this.n2cHistory, this.n2cHistIndex, c);
     this.notify();
   }
   n2cPrev() {
@@ -840,14 +793,7 @@ export class EarTrainingState {
   }
 
   private nearestMidiAboveChord(testPc: PitchClass, chordMidis: number[]): number {
-    const target = (chordMidis.length ? Math.max(...chordMidis) : 60) + 4;
-    for (let delta = 0; delta <= 12; delta++) {
-      for (const sign of [1, -1]) {
-        const cand = target + sign * delta;
-        if (cand >= 0 && cand <= 127 && (((cand % 12) + 12) % 12) === testPc) return cand;
-      }
-    }
-    return 60 + testPc;
+    return quizNearestMidiAboveChord(testPc, chordMidis);
   }
 
   // ---------- Note2Chord Challenge ----------
@@ -858,10 +804,7 @@ export class EarTrainingState {
   n2cChScore = 0;
   n2cChGuess: string | null = null;
 
-  n2cAnswerOptions(): string[] {
-    const set = new Set<number>([...N2C_MAJOR_TEST_OFFSETS, ...N2C_MINOR_TEST_OFFSETS]);
-    return [...set].sort((a, b) => a - b).map((o) => n2cLabel(o));
-  }
+  n2cAnswerOptions(): string[] { return quizN2cAnswerOptions(); }
   startN2cChallenge() { this.n2cChActive = true; this.n2cChIndex = 0; this.n2cChScore = 0; this.n2cChGuess = null; this.markChallengeStart("note2chord"); this.nextN2cChallenge(); this.playN2c(true); }
   guessN2c(label: string) {
     if (!this.n2cChActive || this.n2cChGuess !== null) return;
@@ -936,12 +879,7 @@ export class EarTrainingState {
   /** True once EVERY bar of the current question carries a verdict — i.e. the user has
    *  committed an answer everywhere, so naming the progression outright can no longer
    *  spoil it. Gates the relative-minor reading in the tonic banner. */
-  get challengeAllBarsAnswered(): boolean {
-    const n = this.progProgression?.degrees.length;
-    if (!n) return false;
-    for (let i = 0; i < n; i++) if (this.challengeBarCorrect(i) === null) return false;
-    return true;
-  }
+  get challengeAllBarsAnswered(): boolean { return this.challengeGrader().allAnswered(); }
 
   /** Answer-keyboard "shift": false shows the MAJOR Roman row, true the MINOR row.
    *  Both label the same seven shared diatonic chords. */
@@ -967,10 +905,8 @@ export class EarTrainingState {
     if (!this.challengeActive || this.challengeIndex >= this.challengeTotal) return;
     const degrees = this.progProgression?.degrees;
     if (!degrees) return;
-    let correctCount = 0;
-    degrees.forEach((_, i) => {
-      if (this.challengeBarCorrect(i) === true || this.challengeGuessDegree[i] == null) correctCount++;
-    });
+    const correctCount = this.challengeGrader().skipCreditCount();
+    if (correctCount === null) return;
     if (this.challengeIndex < this.challengeBarsCorrect.length) this.challengeBarsCorrect[this.challengeIndex] = correctCount;
     this.challengeAnswers[this.challengeIndex] = correctCount === degrees.length;
   }
@@ -1007,7 +943,7 @@ export class EarTrainingState {
    *  bar is right AND it was not sent to the Drill list ("Mark wrong" counts as a miss — it
    *  took several tries). Bars no longer score on their own. Mirror of Kotlin challengeScore. */
   challengeScore(): number {
-    return this.challengeAnswers.filter((a, i) => a === true && !this.challengeMistakesRecorded.has(i)).length;
+    return quizScore(this.challengeAnswers, this.challengeMistakesRecorded);
   }
 
   private resetChallengeGuesses() {
@@ -1032,19 +968,12 @@ export class EarTrainingState {
    *  likely as one missed once. Avoids the same progression twice in a row when the pool
    *  allows. Returns null when nothing is tracked (caller falls back to the generator). */
   private drillSourceQuestion(): QState | null {
-    const pool = Object.entries(this.deps.progressionMistakesProvider?.() ?? {})
-      .map(([k, count]) => ({ k, count, prog: progressionFromKey(k) }))
-      .filter((e) => e.prog !== null && e.count > 0);
-    if (!pool.length) return null;
     const last = this.challengeLog[this.challengeLog.length - 1];
     const lastKey = last ? progressionKey(last.prog) : null;
-    const usable = pool.length >= 2 ? pool.filter((e) => e.k !== lastKey) : pool;
-    const total = usable.reduce((a, e) => a + e.count, 0);
-    let r = this.rng.int(total);
-    let picked = usable[usable.length - 1];
-    for (const e of usable) { if (r < e.count) { picked = e; break; } r -= e.count; }
-    const prog = picked.prog!;
-    const key = this.fixedKey ?? this.rng.int(12);
+    const picked = quizPickDrillProgression(Object.entries(this.deps.progressionMistakesProvider?.() ?? {}), lastKey, this.rng);
+    if (!picked) return null;
+    const prog = picked[1];
+    const key = quizQuestionKey(this.fixedKey, this.rng);
     return {
       key, mode: prog.mode, prog, resolved: this.resolveCurrent(prog, key),
       guessDeg: [null, null, null, null],
@@ -1059,13 +988,9 @@ export class EarTrainingState {
       const q = this.drillSourceQuestion();
       if (q) return q;
     }
-    const candidates: TrainingMode[] = [];
-    if (this.includeMajor) candidates.push(TrainingMode.Major);
-    if (this.includeMinor) candidates.push(TrainingMode.Minor);
-    if (candidates.length === 0) candidates.push(TrainingMode.Major);
     // The I→iii drill is major-only; otherwise honor the Major/Minor include flags.
-    const mode = this.iiiFocusMode ? TrainingMode.Major : candidates[this.rng.int(candidates.length)];
-    const key = this.fixedKey ?? this.rng.int(12);
+    const mode = quizFreshQuestionMode(this.includeMajor, this.includeMinor, this.iiiFocusMode, this.rng);
+    const key = quizQuestionKey(this.fixedKey, this.rng);
     const prog = randomProgression(mode, this.rng, this.progFocus, this.earHarmonicMinor);
     return {
       key, mode, prog, resolved: this.resolveCurrent(prog, key),
@@ -1124,95 +1049,40 @@ export class EarTrainingState {
     this.applyChallengeQuestion(this.challengeLog[this.challengeIndex]);
   }
 
-  get challengeNeedsExt(): boolean { return this.earMixAll || this.chordTypeLevel !== ChordTypeLevel.Triads; }
+  get challengeNeedsExt(): boolean { return quizNeedsExt(this.earMixAll, this.chordTypeLevel); }
 
   /** The harmonic-minor dominant can be a bar: its suffixes (Extended "7b9") join the options. */
   private get dominantInPlay(): boolean {
-    return this.progMode === TrainingMode.Minor && (this.earHarmonicMinor || (this.progProgression?.dominantBars ?? []).length > 0);
+    return quizDominantInPlay(this.progMode, this.earHarmonicMinor, this.progProgression);
   }
 
-  /** Degree rows whose suffixes the extension row must cover (+ the harmonic dominant). */
-  private extDegreeInfos(): DegreeInfo[] {
-    const infos = [...EarTrainingDegrees(this.progMode).values()];
-    if (this.dominantInPlay) infos.push(MINOR_DOMINANT);
-    return infos;
-  }
-
-  /** The extension suffix `info`'s degree takes with `quality` ("7", "maj9", "ø7"…). */
-  private extSuffix(info: DegreeInfo, quality: string): string {
-    return romanSuffix(info.roman, romanLabel(info.roman, quality)) ?? "";
-  }
-
+  /** Distinct extension-label options for the current mode + level (quizExtOptions). */
   challengeExtOptions(): string[] {
-    if (!this.challengeNeedsExt) return [];
-    const infos = this.extDegreeInfos();
-    if (this.earMixAll) {
-      const labels = new Set<string>([""]);
-      for (const info of infos) {
-        labels.add(this.extSuffix(info, info.seventhQuality));
-        if (info.extendedOptions.length) info.extendedOptions.forEach(([, suffix]) => labels.add(suffix));
-        else labels.add(this.extSuffix(info, info.extendedQuality));
-      }
-      return [...labels].sort();
-    }
-    const out: string[] = [];
-    for (const info of infos) {
-      if (this.chordTypeLevel === ChordTypeLevel.Sevenths) {
-        out.push(this.extSuffix(info, info.seventhQuality));
-      } else if (this.chordTypeLevel === ChordTypeLevel.Extended) {
-        if (info.extendedOptions.length) info.extendedOptions.forEach(([, suffix]) => out.push(suffix));
-        else out.push(this.extSuffix(info, info.extendedQuality));
-      }
-    }
-    return [...new Set(out.filter((x) => x.length))].sort();
+    return quizExtOptions(this.progMode, this.chordTypeLevel, this.earMixAll, this.dominantInPlay);
   }
 
   /** Diatonic extension suffixes to offer for a keyboard key ([majorRel]) in
    *  Extended mode, in the actual key's mode — so after picking a degree the
    *  extension row shows only what's valid on THAT chord. Mix keeps the union. */
   challengeExtOptionsForDegree(majorRel: number): string[] {
-    if (this.earMixAll || this.chordTypeLevel !== ChordTypeLevel.Extended) return this.challengeExtOptions();
-    const deg = degreeFromMajorRelative(majorRel, this.progMode);
-    const info = EarTrainingDegrees(this.progMode).get(deg);
-    if (!info) return [];
-    const own = info.extendedOptions.length
-      ? [...new Set(info.extendedOptions.map(([, suffix]) => suffix))]
-      : [this.extSuffix(info, info.extendedQuality)];
-    // Degree 5 in minor may be the harmonic dominant (V7b9): offer its suffix too.
-    if (deg !== 5 || !this.dominantInPlay) return own;
-    const dom = MINOR_DOMINANT;
-    return [...new Set([...own, this.extSuffix(dom, dom.extendedQuality)])];
+    return quizExtOptionsForDegree(majorRel, this.progMode, this.chordTypeLevel, this.earMixAll, this.dominantInPlay);
+  }
+
+  /** The pure grader of the live question and its guesses. */
+  private challengeGrader(): QuizBarGrader {
+    return new QuizBarGrader(this.progProgression, this.progMode, this.progResolved, this.challengeNeedsExt,
+      this.challengeGuessDegree, this.challengeGuessExt, this.challengeGuessDominant);
   }
 
   correctExtLabel(i: number): string {
-    const deg = this.progProgression?.degrees[i];
-    if (deg == null) return "";
-    // A harmonic-minor dominant bar strips the "V" prefix ("" / "7" / "7b9").
-    const dominant = this.progMode === TrainingMode.Minor && (this.progProgression?.dominantBars ?? []).includes(i);
-    const info = dominant ? MINOR_DOMINANT : EarTrainingDegrees(this.progMode).get(deg);
-    if (!info) return "";
-    const label = this.progResolved[i]?.romanLabel;
-    return label === undefined ? "" : romanSuffix(info.roman, label) ?? "";
+    return quizCorrectExtLabel(this.progProgression, this.progMode, this.progResolved, i);
   }
 
-  challengeBarCorrect(i: number): boolean | null {
-    const deg = this.progProgression?.degrees[i];
-    if (deg == null) return null;
-    const g = this.challengeGuessDegree[i];
-    if (g == null) return null;
-    if (this.challengeNeedsExt && this.challengeGuessExt[i] == null) return null;
-    // Degree must match AND the major-V/natural-v choice must match: a harmonic-dominant
-    // bar is only correct via the "V7" key, a natural degree-5 bar only via plain "v".
-    const degOk = g === deg && (this.challengeGuessDominant[i] === true) === this.challengeBarIsDominant(i);
-    const extOk = !this.challengeNeedsExt || this.challengeGuessExt[i] === this.correctExtLabel(i);
-    return degOk && extOk;
-  }
+  challengeBarCorrect(i: number): boolean | null { return this.challengeGrader().barCorrect(i); }
 
   /** True when bar [i] of the current progression sounds the harmonic-minor dominant
    *  (a major V / V7 in a minor key) rather than a natural diatonic degree. */
-  challengeBarIsDominant(i: number): boolean {
-    return this.progMode === TrainingMode.Minor && (this.progProgression?.dominantBars ?? []).includes(i);
-  }
+  challengeBarIsDominant(i: number): boolean { return quizBarIsDominant(this.progProgression, this.progMode, i); }
 
   /** Bar [i]'s Roman as the ANSWER should read it: named from the relative tonic when the
    *  progression opens on it (a major vi7 opener is heard as i7, so its I chord is
@@ -1262,7 +1132,7 @@ export class EarTrainingState {
     return romanModeTag(this.challengeGuessDominant[i]);
   }
 
-  get challengeCombinedMode(): boolean { return !this.earMixAll && this.chordTypeLevel === ChordTypeLevel.Sevenths; }
+  get challengeCombinedMode(): boolean { return quizCombinedMode(this.earMixAll, this.chordTypeLevel); }
 
   /** Labels for the "hear the degrees" reference palette — PLAIN Arabic numbers
    *  1..7, never Roman numerals / qualities, so hearing a degree doesn't give away
@@ -1297,19 +1167,7 @@ export class EarTrainingState {
 
   /** Roman labels for the 7 keyboard keys in the currently-shown system, paired
    *  with the relative-major degree (1..7) each key represents. */
-  keyboardKeys(): [number, string][] {
-    const map = this.keyboardMinor ? EarTrainingDegrees(TrainingMode.Minor) : EarTrainingDegrees(TrainingMode.Major);
-    const mode = this.keyboardMinor ? TrainingMode.Minor : TrainingMode.Major;
-    const out: [number, string][] = [];
-    for (let pos = 1; pos <= 7; pos++) {
-      const info = map.get(pos);
-      const roman = info?.roman ?? String(pos);
-      // Fixed-7ths: the key IS the answer, so show the 7th (ii7, V7, Imaj7, viiø7).
-      const label = this.challengeCombinedMode && info ? romanLabel(info.roman, info.seventhQuality) : roman;
-      out.push([majorRelativeDegree(pos, mode), label]);
-    }
-    return out;
-  }
+  keyboardKeys(): [number, string][] { return quizKeyboardKeys(this.keyboardMinor, this.challengeCombinedMode); }
 
   toggleKeyboardShift() { this.keyboardMinor = !this.keyboardMinor; this.notify(); }
 
@@ -1330,21 +1188,13 @@ export class EarTrainingState {
    */
   guessChallengeKeyboard(bar: number, majorRel: number, roman: string, ext: string | null, dominant = false) {
     if (!this.challengeActive || bar < 0 || bar > 3) return;
-    const deg = degreeFromMajorRelative(majorRel, this.progMode);
-    this.challengeGuessDegree[bar] = deg;
+    // The harmonic dominant answers with MINOR_DOMINANT (major V) rather than natural `v`;
+    // the label is what shows in the square (quizKeyboardAnswer).
+    const a = quizKeyboardAnswer(majorRel, roman, ext, dominant, this.progMode, this.challengeCombinedMode, this.challengeNeedsExt);
+    this.challengeGuessDegree[bar] = a.degree;
     this.challengeGuessDominant[bar] = dominant;
-    // The harmonic dominant answers with MINOR_DOMINANT (major V) rather than natural `v`.
-    const info = dominant ? MINOR_DOMINANT : EarTrainingDegrees(this.progMode).get(deg);
-    // label = what shows in the square; roman already carries the 7th in combined
-    // mode (from keyboardKeys), so don't append the suffix again there.
-    let label = roman;
-    if (this.challengeCombinedMode) {
-      this.challengeGuessExt[bar] = info ? this.extSuffix(info, info.seventhQuality) : "";
-    } else if (this.challengeNeedsExt) {
-      this.challengeGuessExt[bar] = ext ?? "";
-      label = joinRoman(roman, ext ?? "");
-    }
-    this.challengeGuessLabel[bar] = label;
+    if (a.ext !== null) this.challengeGuessExt[bar] = a.ext;
+    this.challengeGuessLabel[bar] = a.label;
     this.maybeAutoMark();
     this.notify();
   }
@@ -1364,9 +1214,8 @@ export class EarTrainingState {
     if (this.challengeAnswers[this.challengeIndex] != null) return;
     const degrees = this.progProgression?.degrees;
     if (!degrees) return;
-    for (let i = 0; i < degrees.length; i++) if (this.challengeBarCorrect(i) === null) return;
-    let correctCount = 0;
-    degrees.forEach((_, i) => { if (this.challengeBarCorrect(i) === true) correctCount++; });
+    const correctCount = this.challengeGrader().autoMarkCount();
+    if (correctCount === null) return;
     if (this.challengeIndex < this.challengeBarsCorrect.length) this.challengeBarsCorrect[this.challengeIndex] = correctCount;
     this.challengeAnswers[this.challengeIndex] = correctCount === degrees.length;
   }
@@ -1396,12 +1245,7 @@ export class EarTrainingState {
    * diatonic for THAT degree. Falls back to the full enabled set if empty.
    */
   flavorQualityOptions(forDegree: number | null = null): string[] {
-    const candidates = this.diatonicFlavorCandidates(this.flavorMode, this.flavorAllowed);
-    const diatonic = new Set(
-      (forDegree != null ? candidates.filter(([d]) => d === forDegree) : candidates).map(([, q]) => q),
-    );
-    const ordered = this.flavorPalette.filter((q) => diatonic.has(q));
-    return ordered.length ? ordered : this.flavorPalette.filter((q) => this.flavorAllowed.has(q));
+    return quizFlavorQualityOptions(this.flavorPalette, this.flavorMode, this.flavorAllowed, forDegree);
   }
 
   toggleFlavorAllowed(sym: string) {
@@ -1413,30 +1257,13 @@ export class EarTrainingState {
   flavorDegreeRoman(): string { return EarTrainingDegrees(this.flavorMode).get(this.flavorDegree)?.roman ?? `${this.flavorDegree}`; }
   flavorCadenceLabel(): string { return this.flavorMode === TrainingMode.Major ? "I–V–I" : "i–V–i"; }
 
-  private diatonicFlavorCandidates(mode: TrainingMode, allowed: Set<string> | null): [number, string][] {
-    const map = EarTrainingDegrees(mode);
-    const out: [number, string][] = [];
-    for (const [deg, info] of map) {
-      const quals = new Set<string>([info.triadQuality, info.seventhQuality]);
-      if (info.extendedOptions.length) info.extendedOptions.forEach(([qual]) => quals.add(qual));
-      else quals.add(info.extendedQuality);
-      for (const q of quals) if (allowed === null || allowed.has(q)) out.push([deg, q]);
-    }
-    return out;
-  }
-
   newFlavorChallenge() {
-    this.flavorKey = this.fixedKey ?? this.rng.int(12);
-    const modes: TrainingMode[] = [];
-    if (this.flavorIncludeMajor) modes.push(TrainingMode.Major);
-    if (this.flavorIncludeMinor) modes.push(TrainingMode.Minor);
-    if (modes.length === 0) modes.push(TrainingMode.Major);
-    this.flavorMode = modes[this.rng.int(modes.length)];
-    let candidates = this.diatonicFlavorCandidates(this.flavorMode, this.flavorAllowed);
-    if (candidates.length === 0) candidates = this.diatonicFlavorCandidates(this.flavorMode, null);
-    const [deg, qual] = candidates[this.rng.int(candidates.length)];
-    this.flavorDegree = deg;
-    this.flavorQuality = qual;
+    // Only diatonic chords the user enabled (all diatonic when the palette excludes every one).
+    const draw = quizDrawFlavor(this.fixedKey, this.flavorIncludeMajor, this.flavorIncludeMinor, this.flavorAllowed, this.rng);
+    this.flavorKey = draw.key;
+    this.flavorMode = draw.mode;
+    this.flavorDegree = draw.degree;
+    this.flavorQuality = draw.quality;
     this.flavorRevealed = false;
     this.flavorGuessDegree = null;
     this.flavorGuessQuality = null;
@@ -1538,7 +1365,7 @@ export class EarTrainingState {
     if (this.flavorGuessDegree == null || this.flavorGuessQuality == null) return;
     this.flavorChAnswered = true;
     this.flavorRevealed = true;
-    if (this.flavorGuessDegree === this.flavorDegree && this.flavorGuessQuality === this.flavorQuality) this.flavorChScore++;
+    if (quizFlavorGuessCorrect(this.flavorGuessDegree, this.flavorGuessQuality, this.flavorDegree, this.flavorQuality)) this.flavorChScore++;
     this.notify();
   }
   advanceFlavorChallenge() {
@@ -2046,32 +1873,22 @@ export class EarTrainingState {
     if (this.invAllowed.has(sym)) this.invAllowed.delete(sym); else this.invAllowed.add(sym);
     this.notify();
   }
-  invCount(): number {
-    const q = QUALITIES.get(this.invQuality);
-    return q ? inversionCount(q) : 3;
-  }
+  invCount(): number { return quizInvCount(this.invQuality); }
   /** The current guess is right: exact, or any inversion of a symmetric chord (aug,
    *  dim7 — every inversion sounds the same). False with no guess. */
-  get invGuessCorrect(): boolean {
-    if (this.invGuess === null) return false;
-    const q = QUALITIES.get(this.invQuality);
-    return q ? inversionGuessCorrect(q, this.invGuess, this.invInversion) : this.invGuess === this.invInversion;
-  }
+  get invGuessCorrect(): boolean { return quizInversionGuessCorrect(this.invGuess, this.invQuality, this.invInversion); }
   private invMidis(inversion: number): number[] {
     const q = QUALITIES.get(this.invQuality);
     if (!q) return [];
     return inversionMidis(52 + this.invRoot, q, inversion);
   }
   newInversion() {
-    const pool = (this.invAllowed.size ? [...this.invAllowed] : [""]);
-    this.invQuality = pool[this.rng.int(pool.length)];
-    this.invRoot = this.rng.int(12);
-    this.invInversion = this.rng.int(this.invCount());
+    const draw = quizDrawInversion(this.invAllowed, this.rng);
+    this.invQuality = draw.quality;
+    this.invRoot = draw.root;
+    this.invInversion = draw.inversion;
     this.invRevealed = false; this.invGuess = null; this.invStarted = true;
-    if (this.invHistIndex < this.invHistory.length - 1) this.invHistory.length = this.invHistIndex + 1;
-    this.invHistory.push([this.invRoot, this.invQuality, this.invInversion]);
-    if (this.invHistory.length > 32) this.invHistory.shift();
-    this.invHistIndex = this.invHistory.length - 1;
+    this.invHistIndex = quizPushHistory(this.invHistory, this.invHistIndex, [this.invRoot, this.invQuality, this.invInversion]);
     this.playInversion();
   }
   inversionPrev() {
@@ -2150,23 +1967,14 @@ export class EarTrainingState {
     if (this.augDimAllowed.has(sym)) this.augDimAllowed.delete(sym); else this.augDimAllowed.add(sym);
     this.notify();
   }
-  augDimFamily(sym: string): string {
-    return sym.startsWith("aug") || sym === "7#5" || sym === "maj7#5" ? "Augmented" : "Diminished";
-  }
-  private adMidis(quality: string): number[] {
-    const q = QUALITIES.get(quality);
-    if (!q) return [];
-    return q.intervals.map((iv) => 52 + this.adRoot + iv);
-  }
+  augDimFamily(sym: string): string { return quizAugDimFamily(sym); }
+  private adMidis(quality: string): number[] { return quizQualityMidis(this.adRoot, quality); }
   newAugDim() {
-    const pool = (this.augDimAllowed.size ? [...this.augDimAllowed] : ["aug", "dim"]);
-    this.adQuality = pool[this.rng.int(pool.length)];
-    this.adRoot = this.rng.int(12);
+    const [root, quality] = quizDrawAugDim(this.augDimAllowed, this.rng);
+    this.adQuality = quality;
+    this.adRoot = root;
     this.adRevealed = false; this.adGuess = null; this.adStarted = true;
-    if (this.adHistIndex < this.adHistory.length - 1) this.adHistory.length = this.adHistIndex + 1;
-    this.adHistory.push([this.adRoot, this.adQuality]);
-    if (this.adHistory.length > 32) this.adHistory.shift();
-    this.adHistIndex = this.adHistory.length - 1;
+    this.adHistIndex = quizPushHistory(this.adHistory, this.adHistIndex, [this.adRoot, this.adQuality]);
     this.playAugDim();
     this.notify();   // re-render so the reveal card + fretboard refresh to the new chord
   }
@@ -2246,7 +2054,7 @@ export class EarTrainingState {
   intervalPlaying = false;
   private intervalToken = 0;
 
-  intervalTonicMidi(): number { return 60 + (((this.intervalKey + 6) % 12) - 6); }
+  intervalTonicMidi(): number { return quizIntervalTonicMidi(this.intervalKey); }
 
   setIntervalDirection(d: IntervalDirection) { this.intervalDirection = d; this.notify(); }
   /** Draw from the key's scale degrees (default) or from all 13 chromatic intervals. */
@@ -2265,9 +2073,7 @@ export class EarTrainingState {
   get intervalBoxSteps(): number[] { return intervalBoxSteps(this.intervalMode, this.intervalBoth); }
   /** The selected steps that actually apply to the current scale choice. */
   private get intervalActiveSteps(): Set<number> {
-    const shown = this.intervalBoxSteps;
-    const on = shown.filter((s) => this.intervalSteps.has(s));
-    return new Set(on.length > 0 ? on : shown.filter((s) => INTERVAL_DEFAULT_STEPS.includes(s)));
+    return quizIntervalActiveSteps(this.intervalSteps, this.intervalBoxSteps);
   }
   /** In Both, the scale the current question's cadence is played in. */
   private intervalQuestionMode: TrainingMode = TrainingMode.Major;
@@ -2482,27 +2288,10 @@ export class EarTrainingState {
     const oldMode = this.intervalKeyMode;
     if (this.intervalRandomKey) this.intervalKey = randomOtherKey(this.intervalKey, this.rng);
     const missStats = this.intervalFromMisses ? intervalMissStats(this.deps.intervalMissesProvider?.() ?? []) : [];
-    const d = drawAvoiding(this.lastIntervalSemitones, (x: { up: boolean; st: number; step: number | null }) => x.st, () => {
-      const m = weightedIntervalMissPick(missStats, this.rng.int(1_000_000) / 1_000_000);
-      if (m) {
-        // Diatonic keeps the key's scale step (so Both still picks major/minor);
-        // intervalStepSemitones is its own inverse.
-        const step = this.intervalSource === IntervalSource.Diatonic ? intervalStepSemitones(m.asked, m.ascending) : null;
-        return { up: m.ascending, st: m.asked, step };
-      }
-      const up = this.intervalDirection === IntervalDirection.Ascending ? true
-        : this.intervalDirection === IntervalDirection.Descending ? false
-        : this.rng.int(2) === 0;
-      if (this.intervalSource === IntervalSource.Diatonic) {
-        const pool = [...this.intervalActiveSteps].sort((x, y) => x - y);
-        const step = pool[this.rng.int(pool.length)];
-        return { up, st: intervalStepSemitones(step, up), step };
-      }
-      const lo = this.intervalIncludeUnison ? 0 : 1;
-      return { up, st: lo + this.rng.int(INTERVAL_CHOICES.length - lo), step: null };   // lo..12
-    });
-    this.intervalAscending = d.up;
-    this.intervalSemitones = d.st;
+    const d = quizDrawInterval(this.intervalSource, this.intervalDirection, this.intervalActiveSteps,
+      this.intervalIncludeUnison, missStats, this.lastIntervalSemitones, this.rng);
+    this.intervalAscending = d.ascending;
+    this.intervalSemitones = d.semitones;
     this.intervalStep = d.step;
     // Both: anchor the key in the scale the target belongs to (♭3 → minor, 3 → major);
     // a shared step (or the tritone) keeps whichever scale the last question used.
@@ -2510,7 +2299,7 @@ export class EarTrainingState {
       const m = intervalStepMode(d.step);
       if (m !== null) this.intervalQuestionMode = m;
     }
-    this.lastIntervalSemitones = d.st;
+    this.lastIntervalSemitones = d.semitones;
     this.intervalGuess = null;
     this.intervalChAnswered = false;
     return this.intervalKey !== oldKey || this.intervalKeyMode !== oldMode;
@@ -2518,18 +2307,18 @@ export class EarTrainingState {
 
   /** Every question of this challenge so far, index = intervalChIndex — kept so ‹ Prev
    *  can revisit one as it was. Mirrors Kotlin IntervalQ. */
-  private intervalLog: IntervalQ[] = [];
+  private intervalLog: QuizIntervalQuestion[] = [];
 
   /** Write the live question back into the log (keeping whether its miss was saved). */
   private saveIntervalQuestion(): void {
-    const q: IntervalQ = { key: this.intervalKey, questionMode: this.intervalQuestionMode, semitones: this.intervalSemitones,
+    const q: QuizIntervalQuestion = { key: this.intervalKey, questionMode: this.intervalQuestionMode, semitones: this.intervalSemitones,
       ascending: this.intervalAscending, step: this.intervalStep, guess: this.intervalGuess,
       answered: this.intervalChAnswered, missRecorded: this.intervalLog[this.intervalChIndex]?.missRecorded ?? false };
     if (this.intervalChIndex < this.intervalLog.length) this.intervalLog[this.intervalChIndex] = q; else this.intervalLog.push(q);
-    this.intervalChScore = this.intervalLog.filter((x) => x.answered && x.guess === x.semitones).length;
+    this.intervalChScore = quizIntervalScore(this.intervalLog);
   }
 
-  private applyIntervalQuestion(q: IntervalQ): void {
+  private applyIntervalQuestion(q: QuizIntervalQuestion): void {
     this.intervalKey = q.key; this.intervalQuestionMode = q.questionMode;
     this.intervalSemitones = q.semitones; this.intervalAscending = q.ascending; this.intervalStep = q.step;
     this.intervalGuess = q.guess; this.intervalChAnswered = q.answered;
@@ -2538,7 +2327,7 @@ export class EarTrainingState {
   /** Save the current question's miss on the device, once, if it was answered wrong. */
   private recordIntervalMissIfWrong(): void {
     const q = this.intervalLog[this.intervalChIndex];
-    if (!q || !q.answered || q.guess === null || q.guess === q.semitones || q.missRecorded) return;
+    if (!q || !quizIntervalMissToRecord(q) || q.guess === null) return;
     this.deps.onIntervalMiss?.({ asked: q.semitones, ascending: q.ascending, guess: q.guess,
       tonicMidi: this.intervalTonicMidi(), dateMillis: Date.now() });
     q.missRecorded = true;
@@ -2667,79 +2456,73 @@ export class EarTrainingState {
    *  Questions, scores and other per-run state are deliberately NOT here.
    *  Mirror of Kotlin EarTrainingState.exportSettings (same keys). */
   exportSettings(): string {
-    const strSet = (v: Set<string>) => [...v].map((x) => "~" + x).join("|");
-    const bools: Record<string, boolean> = {
-      shell: this.earShellVoicing, mix: this.earMixAll, harmMinor: this.earHarmonicMinor,
-      incMajor: this.includeMajor, incMinor: this.includeMinor, fret: this.showFretboard,
-      boostTonic: this.earBoostTonic, follow: this.challengeFollowPlayhead,
-      showAnsMiss: this.challengeShowAnswerOnMiss, kbMinor: this.keyboardMinor,
-      flMajor: this.flavorIncludeMajor, flMinor: this.flavorIncludeMinor, flFret: this.flavorShowFretboard,
-      refChords: this.degreeRefChords, carAuto: this.carAutoAdvance, carSpeak: this.carSpeakChords,
-      tapAudition: this.degreeKeyTapAuditions, lpCoach: this.auditionCoachSeen,
-      invFret: this.invShowFretboard, adFret: this.adShowFretboard,
-      ivCadence: this.intervalCadence, ivUnison: this.intervalIncludeUnison, ivBoth: this.intervalBoth,
-      ivFret: this.intervalShowFretboard, ivMisses: this.intervalFromMisses, ivHarm: this.intervalHarmonic,
-      ivRandKey: this.intervalRandomKey, adv: this.advancedMode, circle: this.circleMode,
-      iii: this.iiiFocusMode, t6: this.third6FocusMode,
-    };
-    const m: Record<string, string> = {};
-    for (const [k, v] of Object.entries(bools)) m[k] = v ? "1" : "0";
-    m.bpm = String(this.progBpm);
-    m.carVol = String(this.carSpeechVolume);
-    m.level = this.chordTypeLevel;
-    m.tab = this.progSubMode;
-    m.source = this.challengeSource;
-    m.ivDir = this.intervalDirection;
-    m.ivSource = this.intervalSource;
-    m.ivMode = this.intervalMode;
-    m.advCat = this.advCategory;
-    m.fixedKey = this.fixedKey === null ? "" : String(this.fixedKey);
-    m.flAllowed = strSet(this.flavorAllowed);
-    m.invAllowed = strSet(this.invAllowed);
-    m.adAllowed = strSet(this.augDimAllowed);
-    m.ivSteps = [...this.intervalSteps].sort((a, b) => a - b).join(",");
-    return Object.entries(m).map(([k, v]) => `${k}=${v}`).join("\n");
+    return encodeEarSettings({
+      bools: new Map(this.settingBools.map(([k, get]) => [k, get()] as [string, boolean])),
+      bpm: this.progBpm, carVolume: this.carSpeechVolume, level: this.chordTypeLevel,
+      tab: this.progSubMode, source: this.challengeSource,
+      intervalDirection: this.intervalDirection, intervalSource: this.intervalSource, intervalMode: this.intervalMode,
+      advCategory: this.advCategory, fixedKey: this.fixedKey,
+      flavorAllowed: this.flavorAllowed, invAllowed: this.invAllowed, augDimAllowed: this.augDimAllowed,
+      intervalSteps: this.intervalSteps,
+    });
   }
+
+  /** The on/off settings: saved key, getter, setter — in EAR_SETTING_BOOL_KEYS order
+   *  (restore applies them in that order). Checked against it at construction. */
+  private readonly settingBools: ReadonlyArray<readonly [string, () => boolean, (v: boolean) => void]> = [
+    ["shell", () => this.earShellVoicing, (v) => { this.earShellVoicing = v; }],
+    ["mix", () => this.earMixAll, (v) => { this.earMixAll = v; }],
+    ["harmMinor", () => this.earHarmonicMinor, (v) => { this.earHarmonicMinor = v; }],
+    ["incMajor", () => this.includeMajor, (v) => { this.includeMajor = v; }],
+    ["incMinor", () => this.includeMinor, (v) => { this.includeMinor = v; }],
+    ["fret", () => this.showFretboard, (v) => { this.showFretboard = v; }],
+    ["boostTonic", () => this.earBoostTonic, (v) => { this.earBoostTonic = v; }],
+    ["follow", () => this.challengeFollowPlayhead, (v) => { this.challengeFollowPlayhead = v; }],
+    ["showAnsMiss", () => this.challengeShowAnswerOnMiss, (v) => { this.challengeShowAnswerOnMiss = v; }],
+    ["kbMinor", () => this.keyboardMinor, (v) => { this.keyboardMinor = v; }],
+    ["flMajor", () => this.flavorIncludeMajor, (v) => { this.flavorIncludeMajor = v; }],
+    ["flMinor", () => this.flavorIncludeMinor, (v) => { this.flavorIncludeMinor = v; }],
+    ["flFret", () => this.flavorShowFretboard, (v) => { this.flavorShowFretboard = v; }],
+    ["refChords", () => this.degreeRefChords, (v) => { this.degreeRefChords = v; }],
+    ["carAuto", () => this.carAutoAdvance, (v) => { this.carAutoAdvance = v; }],
+    ["carSpeak", () => this.carSpeakChords, (v) => { this.carSpeakChords = v; }],
+    ["tapAudition", () => this.degreeKeyTapAuditions, (v) => { this.degreeKeyTapAuditions = v; }],
+    ["lpCoach", () => this.auditionCoachSeen, (v) => { this.auditionCoachSeen = v; }],
+    ["invFret", () => this.invShowFretboard, (v) => { this.invShowFretboard = v; }],
+    ["adFret", () => this.adShowFretboard, (v) => { this.adShowFretboard = v; }],
+    ["ivCadence", () => this.intervalCadence, (v) => { this.intervalCadence = v; }],
+    ["ivUnison", () => this.intervalIncludeUnison, (v) => { this.intervalIncludeUnison = v; }],
+    ["ivBoth", () => this.intervalBoth, (v) => { this.intervalBoth = v; }],
+    ["ivFret", () => this.intervalShowFretboard, (v) => { this.intervalShowFretboard = v; }],
+    ["ivMisses", () => this.intervalFromMisses, (v) => { this.intervalFromMisses = v; }],
+    ["ivHarm", () => this.intervalHarmonic, (v) => { this.intervalHarmonic = v; }],
+    ["ivRandKey", () => this.intervalRandomKey, (v) => { this.intervalRandomKey = v; }],
+    ["adv", () => this.advancedMode, (v) => { this.advancedMode = v; }],
+    ["circle", () => this.circleMode, (v) => { this.circleMode = v; }],
+    ["iii", () => this.iiiFocusMode, (v) => { this.iiiFocusMode = v; }],
+    ["t6", () => this.third6FocusMode, (v) => { this.third6FocusMode = v; }],
+  ];
 
   /** Restore exportSettings() output. Unknown keys and bad values are ignored (each field
    *  keeps its default), so an older or newer saved string never breaks launch. */
   importSettings(raw: string) {
-    const m = new Map<string, string>();
-    for (const l of raw.split("\n")) { const i = l.indexOf("="); if (i > 0) m.set(l.slice(0, i), l.slice(i + 1)); }
-    const bool = (k: string, apply: (v: boolean) => void) => { const v = m.get(k); if (v === "1") apply(true); else if (v === "0") apply(false); };
-    const strSet = (k: string): Set<string> | null => { const v = m.get(k); return v ? new Set(v.split("|").map((x) => x.replace(/^~/, ""))) : null; };
-    const oneOf = <T extends string>(k: string, values: readonly T[]): T | null => { const v = m.get(k); return v !== undefined && (values as readonly string[]).includes(v) ? v as T : null; };
-    bool("shell", (v) => { this.earShellVoicing = v; }); bool("mix", (v) => { this.earMixAll = v; }); bool("harmMinor", (v) => { this.earHarmonicMinor = v; });
-    bool("incMajor", (v) => { this.includeMajor = v; }); bool("incMinor", (v) => { this.includeMinor = v; }); bool("fret", (v) => { this.showFretboard = v; });
-    bool("boostTonic", (v) => { this.earBoostTonic = v; }); bool("follow", (v) => { this.challengeFollowPlayhead = v; });
-    bool("showAnsMiss", (v) => { this.challengeShowAnswerOnMiss = v; }); bool("kbMinor", (v) => { this.keyboardMinor = v; });
-    bool("flMajor", (v) => { this.flavorIncludeMajor = v; }); bool("flMinor", (v) => { this.flavorIncludeMinor = v; }); bool("flFret", (v) => { this.flavorShowFretboard = v; });
-    bool("refChords", (v) => { this.degreeRefChords = v; }); bool("carAuto", (v) => { this.carAutoAdvance = v; }); bool("carSpeak", (v) => { this.carSpeakChords = v; });
-    bool("tapAudition", (v) => { this.degreeKeyTapAuditions = v; }); bool("lpCoach", (v) => { this.auditionCoachSeen = v; });
-    bool("invFret", (v) => { this.invShowFretboard = v; }); bool("adFret", (v) => { this.adShowFretboard = v; });
-    bool("ivCadence", (v) => { this.intervalCadence = v; }); bool("ivUnison", (v) => { this.intervalIncludeUnison = v; }); bool("ivBoth", (v) => { this.intervalBoth = v; });
-    bool("ivFret", (v) => { this.intervalShowFretboard = v; }); bool("ivMisses", (v) => { this.intervalFromMisses = v; }); bool("ivHarm", (v) => { this.intervalHarmonic = v; });
-    bool("ivRandKey", (v) => { this.intervalRandomKey = v; }); bool("adv", (v) => { this.advancedMode = v; }); bool("circle", (v) => { this.circleMode = v; });
-    bool("iii", (v) => { this.iiiFocusMode = v; }); bool("t6", (v) => { this.third6FocusMode = v; });
-    const bpm = Number(m.get("bpm")); if (Number.isInteger(bpm) && bpm >= 40 && bpm <= 220) this.progBpm = bpm;
-    const vol = m.has("carVol") ? Number(m.get("carVol")) : NaN; if (vol >= 0 && vol <= 1) this.carSpeechVolume = vol;
-    const level = oneOf("level", Object.values(ChordTypeLevel)); if (level) this.chordTypeLevel = level as ChordTypeLevel;
-    const tab = oneOf("tab", Object.values(EarSubMode)); if (tab) this.switchTab(tab as EarSubMode);
-    const src = oneOf("source", ["generator", "drill"] as const); if (src) this.challengeSource = src;
-    const dir = oneOf("ivDir", Object.values(IntervalDirection)); if (dir) this.intervalDirection = dir as IntervalDirection;
-    const isrc = oneOf("ivSource", Object.values(IntervalSource)); if (isrc) this.intervalSource = isrc as IntervalSource;
-    const imode = oneOf("ivMode", Object.values(TrainingMode)); if (imode) this.intervalMode = imode as TrainingMode;
-    const cat = oneOf("advCat", ["advanced", "sus", "advanced2"] as const); if (cat) this.advCategory = cat;
-    if (m.has("fixedKey")) {
-      const k = m.get("fixedKey")!;
-      const v = Number(k);
-      this.fixedKey = k !== "" && Number.isInteger(v) && v >= 0 && v <= 11 ? v as PitchClass : null;
-    }
-    const fa = strSet("flAllowed"); if (fa) this.flavorAllowed = fa;
-    const ia = strSet("invAllowed"); if (ia) this.invAllowed = ia;
-    const aa = strSet("adAllowed"); if (aa) this.augDimAllowed = aa;
-    const steps = (m.get("ivSteps") ?? "").split(",").filter((x) => x !== "").map(Number).filter((v) => Number.isInteger(v) && v >= 0 && v <= 12);
-    if (steps.length) this.intervalSteps = new Set(steps);
+    const p = decodeEarSettings(raw);
+    for (const [k, , set] of this.settingBools) { const v = p.bools.get(k); if (v !== undefined) set(v); }
+    if (p.bpm !== null) this.progBpm = p.bpm;
+    if (p.carVolume !== null) this.carSpeechVolume = p.carVolume;
+    if (p.level !== null) this.chordTypeLevel = p.level;
+    const tab = (Object.values(EarSubMode) as string[]).includes(p.tab ?? "") ? p.tab as EarSubMode : null;
+    if (tab !== null) this.switchTab(tab);
+    if (p.source === "generator" || p.source === "drill") this.challengeSource = p.source;
+    if (p.intervalDirection !== null) this.intervalDirection = p.intervalDirection;
+    if (p.intervalSource !== null) this.intervalSource = p.intervalSource;
+    if (p.intervalMode !== null) this.intervalMode = p.intervalMode;
+    if (p.advCategory === "advanced" || p.advCategory === "sus" || p.advCategory === "advanced2") this.advCategory = p.advCategory;
+    if (p.fixedKeyPresent) this.fixedKey = p.fixedKey === null ? null : p.fixedKey as PitchClass;
+    if (p.flavorAllowed !== null) this.flavorAllowed = p.flavorAllowed;
+    if (p.invAllowed !== null) this.invAllowed = p.invAllowed;
+    if (p.augDimAllowed !== null) this.augDimAllowed = p.augDimAllowed;
+    if (p.intervalSteps !== null) this.intervalSteps = p.intervalSteps;
   }
 
   /** Stop every looping sound this screen owns (practice loop / car mode, drill, library

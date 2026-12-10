@@ -7,12 +7,12 @@ import {
   PercussionMeter, PercussionPattern, swungSlotMsExact, SwingModel, voiceCount, BUILTIN_PATTERNS,
   BEAT_UNITS, DIVISIONS, PERCUSSION_DYN_FACTORS, PERCUSSION_ACCENT,
   renderPercussion, encodeWavMono16, PercussionRenderResult, slotMsExact, StepSink, StepSource,
+  drumPlaybackTrackSwing, drumPlaybackOnsetDeltaPrefix, encodeSambaSession, decodeSambaSession,
 } from "../theory";
 import { WebAudioEngine, PercussionSynth } from "../audio";
 import { clickAt, ACCENT_CLICK_HZ, BEAT_CLICK_HZ } from "./woodClick";
 import { TapTempo } from "./metronomeState";
 import { pandeiroEq } from "./pandeiroEq";
-import { Kv } from "./session";
 import { runSequencer, SeqHit } from "./sequencerDriver";
 
 /** Playhead updates, applied at (onset − playheadLeadMs). Mirror of SambaLooperState.Cue. */
@@ -895,7 +895,7 @@ export class SambaLooperState {
 
   /** The swing a track actually plays with: global overrides when nonzero. */
   effectiveTrackSwing(snapshot: PercussionPattern, id: string): number {
-    return this.swing > 0 ? this.swing : snapshot.trackSwingOf(id);
+    return drumPlaybackTrackSwing(this.swing, snapshot.trackSwingOf(id));
   }
 
   /** Set one track's own swing (audible only while the global swing is 0).
@@ -919,11 +919,7 @@ export class SambaLooperState {
     let prefix = this.onsetDeltaCache.get(key);
     if (!prefix) {
       if (this.onsetDeltaCache.size > 64) this.onsetDeltaCache.clear();
-      const n = snapshot.slots;
-      prefix = new Float64Array(n + 1);
-      for (let k = 0; k < n; k++) {
-        prefix[k + 1] = prefix[k] + (swungSlotMsExact(k, this.bpm, s, m, tm) - swungSlotMsExact(k, this.bpm, this.swing, m, this.swingModel));
-      }
+      prefix = drumPlaybackOnsetDeltaPrefix(m, this.bpm, snapshot.slots, s, tm, this.swing, this.swingModel);
       this.onsetDeltaCache.set(key, prefix);
     }
     return prefix[Math.min(Math.max(slot, 0), prefix.length - 1)] / 1000;
@@ -942,44 +938,31 @@ export class SambaLooperState {
 
   // ---- Saved session (see session.ts): the beat on screen and its feel ----
   exportSession(): string {
-    const trackModels = [...this.trackSwingModel.entries()].map(([k, v]) => `${k}:${v}`).join(",");
-    return Kv.encode({
+    return encodeSambaSession({
       beat: encodeBeatPatterns(this.pattern, this.opening, this.beatNotes),
-      name: this.loadedName ?? "", bpm: `${this.bpm}`, swing: `${this.swing}`,
-      swingModel: this.swingModel, metro: Kv.b(this.metronomeOn), trackModels,
+      name: this.loadedName, bpm: this.bpm, swing: this.swing, swingModel: this.swingModel,
+      metronome: this.metronomeOn, lockLandscape: null, trackModels: this.trackSwingModel,
     });
   }
+  /** Restore exportSession() output (validation/clamping: decodeSambaSession). */
   importSession(raw: string): void {
-    const m = Kv.decode(raw);
-    const models = Object.values(SwingModel) as SwingModel[];
+    const p = decodeSambaSession(raw);
     if (this.isPlaying) this.stop();
-    const beatRaw = m.get("beat");
-    const beat = beatRaw !== undefined ? decodeBeatPatterns(beatRaw) : null;
+    const beat = p.beat !== null ? decodeBeatPatterns(p.beat) : null;
     if (beat) {
       this.pattern = beat.main;
       this.opening = beat.opening;
       this.beatNotes = beat.notes;
       this.editingOpening = false;
     }
-    const name = m.get("name");
-    if (name !== undefined) this.loadedName = name === "" ? null : name;
-    const bpm = Kv.int(m.get("bpm"));
-    if (bpm !== null) this.bpm = Math.min(Math.max(bpm, 10), 300);
-    const swing = Kv.int(m.get("swing"));
-    if (swing !== null) this.swing = Math.min(Math.max(swing, 0), 100);
-    const swingModel = Kv.oneOf(m.get("swingModel"), models);
-    if (swingModel !== null) this.swingModel = swingModel;
-    const metro = Kv.bool(m.get("metro"));
-    if (metro !== null) this.metronomeOn = metro;
-    const tm = m.get("trackModels");
-    if (tm !== undefined) {
+    if (p.name !== null) this.loadedName = p.name === "" ? null : p.name;
+    if (p.bpm !== null) this.bpm = p.bpm;
+    if (p.swing !== null) this.swing = p.swing;
+    if (p.swingModel !== null) this.swingModel = p.swingModel;
+    if (p.metronome !== null) this.metronomeOn = p.metronome;
+    if (p.trackModels !== null) {
       this.trackSwingModel.clear();
-      for (const e of tm.split(",")) {
-        const i = e.indexOf(":");
-        if (i <= 0) continue;
-        const v = Kv.oneOf(e.substring(i + 1), models);
-        if (v !== null) this.trackSwingModel.set(e.substring(0, i), v);
-      }
+      for (const [k, v] of p.trackModels) this.trackSwingModel.set(k, v);
     }
     this.ensureSamplesLoaded();
     this.notify();

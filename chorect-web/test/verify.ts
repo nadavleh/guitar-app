@@ -12,8 +12,9 @@
 import { stats } from "./verify/harness";
 // Areas are discovered, not listed: every test/verify/<area>.ts exporting `run` is an area
 // (harness.ts has none). Parallel branches adding areas therefore never conflict here.
-const MODULES = import.meta.glob<{ run?: () => void }>("./verify/*.ts", { eager: true });
-const AREAS: Record<string, () => void> = {};
+// An area's run() may be async (e.g. a state class driven on fake timers): it is awaited.
+const MODULES = import.meta.glob<{ run?: () => void | Promise<void> }>("./verify/*.ts", { eager: true });
+const AREAS: Record<string, () => void | Promise<void>> = {};
 for (const [path, mod] of Object.entries(MODULES).sort(([a], [b]) => a.localeCompare(b))) {
   const name = path.replace(/^.*\/(.*)\.ts$/, "$1");
   if (typeof mod.run === "function") AREAS[name] = mod.run;
@@ -30,15 +31,17 @@ if (unknown.length > 0) {
   process.exit(2);
 }
 
-for (const name of requested.length > 0 ? requested : Object.keys(AREAS)) {
-  stats.area = name;
-  try {
-    AREAS[name]();
-  } catch (e) {
-    stats.failed++;
-    console.error(`  ✗ [${name}] area crashed: ${e instanceof Error ? (e.stack ?? e.message) : String(e)}`);
+async function main(): Promise<void> {
+  for (const name of requested.length > 0 ? requested : Object.keys(AREAS)) {
+    stats.area = name;
+    try {
+      await AREAS[name]();
+    } catch (e) {
+      stats.failed++;
+      console.error(`  ✗ [${name}] area crashed: ${e instanceof Error ? (e.stack ?? e.message) : String(e)}`);
+    }
   }
+  console.log(`\n${stats.passed} passed, ${stats.failed} failed`);
+  process.exit(stats.failed === 0 ? 0 : 1);
 }
-
-console.log(`\n${stats.passed} passed, ${stats.failed} failed`);
-process.exit(stats.failed === 0 ? 0 : 1);
+void main();

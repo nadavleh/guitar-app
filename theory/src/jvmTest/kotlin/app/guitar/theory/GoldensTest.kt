@@ -52,5 +52,9 @@ class GoldensTest {
         assertEquals("0.1", Json.double(0.1))
         assertEquals("3", Json.double(3.0))
         assertEquals("0", Json.double(-0.0))
+        // The shortest decimal can be a NEIGHBOUR of the nearest rounding (16 digits here,
+        // where rounding the exact value to 16 gives ...801, which does not parse back):
+        // ECMAScript prints this one, so the JVM must too (kotlin-js goldens parity).
+        assertEquals("0.00000000000005684341886080802", Json.double(5.684341886080802e-14))
     }
 }

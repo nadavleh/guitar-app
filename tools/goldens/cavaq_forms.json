@@ -1,0 +1,3164 @@
+{
+  "frets": 14,
+  "forms": [
+    {
+      "in": ["cavaqDgbd",0,""],
+      "forms": [
+        [4,["C",[2,0,1,2],null,"3 in the bass"],[["C",[2,0,1,5],null,"3 in the bass"]]],
+        [7,["C",[5,5,5,5],null,"5 in the bass"],[]],
+        [0,["C",[10,9,8,10],null,"R in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",2,""],
+      "forms": [
+        [4,["D",[4,2,3,4],null,"3 in the bass"],[]],
+        [7,["D",[7,7,7,7],null,"5 in the bass"],[]],
+        [0,["D",[12,11,10,12],null,"R in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",5,""],
+      "forms": [
+        [0,["F",[3,2,1,3],null,"R in the bass"],[]],
+        [4,["F",[7,5,6,7],null,"3 in the bass"],[["F",[3,5,6,7],null,"R in the bass"]]],
+        [7,["F",[10,10,10,10],null,"5 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",7,""],
+      "forms": [
+        [
+          7,
+          ["G",[0,0,0,0],null,"5 in the bass"],
+          [
+            ["G",[9,0,0,0],null,"R in the bass"],
+            ["G",[12,0,0,0],null,"R in the bass"],
+            ["G",[0,12,0,0],null,"5 in the bass"],
+            ["G",[0,0,12,0],null,"5 in the bass"],
+            ["G",[0,0,0,5],null,"5 in the bass"],
+            ["G",[0,0,0,9],null,"5 in the bass"],
+            ["G",[0,0,0,12],null,"5 in the bass"]
+          ]
+        ],
+        [0,["G",[5,4,3,5],null,"R in the bass"],[]],
+        [4,["G",[9,7,8,9],null,"3 in the bass"],[["G",[5,7,8,9],null,"R in the bass"]]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",10,""],
+      "forms": [
+        [7,["A#",[3,3,3,3],null,"5 in the bass"],[]],
+        [0,["A#",[8,7,6,8],null,"R in the bass"],[]],
+        [4,["A#",[12,10,11,12],null,"3 in the bass"],[["A#",[8,10,11,12],null,"R in the bass"]]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",0,"m"],
+      "forms": [
+        [3,["Cm",[1,0,1,1],null,"♭3 in the bass"],[["Cm",[1,0,1,5],null,"♭3 in the bass"]]],
+        [7,["Cm",[5,5,4,5],null,"5 in the bass"],[["Cm",[1,5,4,5],null,"♭3 in the bass"]]],
+        [0,["Cm",[10,8,8,10],null,"R in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",2,"m"],
+      "forms": [
+        [3,["Dm",[3,2,3,3],null,"♭3 in the bass"],[]],
+        [7,["Dm",[7,7,6,7],null,"5 in the bass"],[["Dm",[3,7,6,7],null,"♭3 in the bass"]]],
+        [0,["Dm",[12,10,10,12],null,"R in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",5,"m"],
+      "forms": [
+        [0,["Fm",[3,1,1,3],null,"R in the bass"],[]],
+        [3,["Fm",[6,5,6,6],null,"♭3 in the bass"],[["Fm",[3,5,6,6],null,"R in the bass"]]],
+        [7,["Fm",[10,10,9,10],null,"5 in the bass"],[["Fm",[6,10,9,10],null,"♭3 in the bass"]]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",7,"m"],
+      "forms": [
+        [0,["Gm",[5,3,3,5],null,"R in the bass"],[]],
+        [3,["Gm",[8,7,8,8],null,"♭3 in the bass"],[["Gm",[5,7,8,8],null,"R in the bass"]]],
+        [7,["Gm",[12,12,11,12],null,"5 in the bass"],[["Gm",[8,12,11,12],null,"♭3 in the bass"]]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",10,"m"],
+      "forms": [
+        [7,["A#m",[3,3,2,3],null,"5 in the bass"],[]],
+        [0,["A#m",[8,6,6,8],null,"R in the bass"],[]],
+        [3,["A#m",[11,10,11,11],null,"♭3 in the bass"],[["A#m",[8,10,11,11],null,"R in the bass"]]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",0,"7"],
+      "forms": [
+        [4,["C7",[2,3,1,5],null,"3 in the bass"],[]],
+        [7,["C7",[5,5,5,8],null,"5 in the bass"],[]],
+        [0,["C7",[10,9,8,8],null,"R in the bass"],[]],
+        [10,["C7",[8,9,8,10],null,"♭7 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",2,"7"],
+      "forms": [
+        [4,["D7",[4,5,3,7],null,"3 in the bass"],[]],
+        [7,["D7",[7,7,7,10],null,"5 in the bass"],[]],
+        [0,["D7",[12,11,10,10],null,"R in the bass"],[]],
+        [10,["D7",[10,11,10,12],null,"♭7 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",5,"7"],
+      "forms": [
+        [0,["F7",[3,2,1,1],null,"R in the bass"],[]],
+        [10,["F7",[1,2,1,3],null,"♭7 in the bass"],[]],
+        [4,["F7",[7,5,4,3],null,"3 in the bass"],[]],
+        [7,["F7",[10,10,10,13],null,"5 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",7,"7"],
+      "forms": [
+        [0,["G7",[5,4,3,3],null,"R in the bass"],[]],
+        [10,["G7",[3,4,3,5],null,"♭7 in the bass"],[]],
+        [4,["G7",[9,7,6,5],null,"3 in the bass"],[]],
+        [7,["G7",[12,10,8,9],null,"5 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",10,"7"],
+      "forms": [
+        [7,["A#7",[3,3,3,6],null,"5 in the bass"],[]],
+        [0,["A#7",[8,7,6,6],null,"R in the bass"],[]],
+        [10,["A#7",[6,7,6,8],null,"♭7 in the bass"],[]],
+        [4,["A#7",[12,10,9,8],null,"3 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",0,"maj7"],
+      "forms": [
+        [4,["Cmaj7",[2,4,1,5],null,"3 in the bass"],[]],
+        [7,["Cmaj7",[5,4,1,2],null,"5 in the bass"],[]],
+        [0,["Cmaj7",[10,9,8,9],null,"R in the bass"],[]],
+        [11,["Cmaj7",[9,9,8,10],null,"7 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",2,"maj7"],
+      "forms": [
+        [4,["Dmaj7",[4,6,3,7],null,"3 in the bass"],[]],
+        [7,["Dmaj7",[7,6,3,4],null,"5 in the bass"],[]],
+        [0,["Dmaj7",[12,11,10,11],null,"R in the bass"],[]],
+        [11,["Dmaj7",[11,11,10,12],null,"7 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",5,"maj7"],
+      "forms": [
+        [0,["Fmaj7",[3,2,1,2],null,"R in the bass"],[]],
+        [11,["Fmaj7",[2,2,1,3],null,"7 in the bass"],[]],
+        [4,["Fmaj7",[7,5,5,3],null,"3 in the bass"],[]],
+        [7,["Fmaj7",[10,9,6,7],null,"5 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",7,"maj7"],
+      "forms": [
+        [0,["Gmaj7",[5,4,3,4],null,"R in the bass"],[]],
+        [11,["Gmaj7",[4,4,3,5],null,"7 in the bass"],[]],
+        [4,["Gmaj7",[9,7,7,5],null,"3 in the bass"],[]],
+        [7,["Gmaj7",[12,11,8,9],null,"5 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",10,"maj7"],
+      "forms": [
+        [7,["A#maj7",[3,3,3,7],null,"5 in the bass"],[]],
+        [0,["A#maj7",[8,7,6,7],null,"R in the bass"],[]],
+        [11,["A#maj7",[7,7,6,8],null,"7 in the bass"],[]],
+        [4,["A#maj7",[12,10,10,8],null,"3 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",0,"m7"],
+      "forms": [
+        [7,["Cm7",[5,3,1,1],null,"5 in the bass"],[]],
+        [0,["Cm7",[10,8,8,8],null,"R in the bass"],[]],
+        [10,["Cm7",[8,8,8,10],null,"♭7 in the bass"],[]],
+        [3,["Cm7",[13,12,11,10],null,"♭3 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",2,"m7"],
+      "forms": [
+        [3,["Dm7",[3,5,3,7],null,"♭3 in the bass"],[]],
+        [7,["Dm7",[7,5,3,3],null,"5 in the bass"],[]],
+        [0,["Dm7",[12,10,10,10],null,"R in the bass"],[]],
+        [10,["Dm7",[10,10,10,12],null,"♭7 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",5,"m7"],
+      "forms": [
+        [0,["Fm7",[3,1,1,1],null,"R in the bass"],[]],
+        [10,["Fm7",[1,1,1,3],null,"♭7 in the bass"],[]],
+        [3,["Fm7",[6,5,4,3],null,"♭3 in the bass"],[]],
+        [7,["Fm7",[10,8,6,6],null,"5 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",7,"m7"],
+      "forms": [
+        [0,["Gm7",[5,3,3,3],null,"R in the bass"],[]],
+        [10,["Gm7",[3,3,3,5],null,"♭7 in the bass"],[]],
+        [3,["Gm7",[8,7,6,5],null,"♭3 in the bass"],[]],
+        [7,["Gm7",[12,10,8,8],null,"5 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",10,"m7"],
+      "forms": [
+        [7,["A#m7",[3,3,2,6],null,"5 in the bass"],[]],
+        [0,["A#m7",[8,6,6,6],null,"R in the bass"],[]],
+        [10,["A#m7",[6,6,6,8],null,"♭7 in the bass"],[]],
+        [3,["A#m7",[11,10,9,8],null,"♭3 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",0,"6"],
+      "forms": [
+        [4,["C6",[2,2,1,5],null,"3 in the bass"],[]],
+        [7,["C6",[5,5,5,7],null,"5 in the bass"],[]],
+        [9,["C6",[7,5,5,5],null,"6 in the bass"],[]],
+        [0,["C6",[10,9,8,7],null,"R in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",2,"6"],
+      "forms": [
+        [4,["D6",[4,4,3,7],null,"3 in the bass"],[]],
+        [7,["D6",[7,7,7,9],null,"5 in the bass"],[]],
+        [9,["D6",[9,7,7,7],null,"6 in the bass"],[]],
+        [0,["D6",[12,11,10,9],null,"R in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",5,"6"],
+      "forms": [
+        [0,["F6",[3,5,3,7],null,"R in the bass"],[]],
+        [4,["F6",[7,5,3,3],null,"3 in the bass"],[]],
+        [7,["F6",[10,10,10,12],null,"5 in the bass"],[]],
+        [9,["F6",[12,10,10,10],null,"6 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",7,"6"],
+      "forms": [
+        [7,["G6",[0,0,0,2],null,"5 in the bass"],[["G6",[0,0,0,14],null,"5 in the bass"]]],
+        [9,["G6",[2,0,0,0],null,"6 in the bass"],[["G6",[14,0,0,0],null,"R in the bass"]]],
+        [0,["G6",[5,4,3,2],null,"R in the bass"],[]],
+        [4,["G6",[9,7,5,5],null,"3 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",10,"6"],
+      "forms": [
+        [7,["A#6",[3,3,3,5],null,"5 in the bass"],[]],
+        [9,["A#6",[5,3,3,3],null,"6 in the bass"],[]],
+        [0,["A#6",[8,7,6,5],null,"R in the bass"],[]],
+        [4,["A#6",[12,10,8,8],null,"3 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",0,"m6"],
+      "forms": [
+        [7,["Cm6",[5,5,4,7],null,"5 in the bass"],[]],
+        [9,["Cm6",[7,5,4,5],null,"6 in the bass"],[]],
+        [0,["Cm6",[10,8,8,7],null,"R in the bass"],[]],
+        [3,["Cm6",[13,12,10,10],null,"♭3 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",2,"m6"],
+      "forms": [
+        [3,["Dm6",[3,4,3,7],null,"♭3 in the bass"],[]],
+        [7,["Dm6",[7,7,6,9],null,"5 in the bass"],[]],
+        [9,["Dm6",[9,7,6,7],null,"6 in the bass"],[]],
+        [0,["Dm6",[12,10,10,9],null,"R in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",5,"m6"],
+      "forms": [
+        [0,["Fm6",[3,5,3,6],null,"R in the bass"],[]],
+        [3,["Fm6",[6,5,3,3],null,"♭3 in the bass"],[]],
+        [7,["Fm6",[10,10,9,12],null,"5 in the bass"],[]],
+        [9,["Fm6",[12,10,9,10],null,"6 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",7,"m6"],
+      "forms": [
+        [0,["Gm6",[5,3,3,2],null,"R in the bass"],[]],
+        [9,["Gm6",[2,3,3,5],null,"6 in the bass"],[]],
+        [3,["Gm6",[8,7,5,5],null,"♭3 in the bass"],[]],
+        [7,["Gm6",[12,12,11,14],null,"5 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",10,"m6"],
+      "forms": [
+        [7,["A#m6",[3,3,2,5],null,"5 in the bass"],[]],
+        [9,["A#m6",[5,3,2,3],null,"6 in the bass"],[]],
+        [0,["A#m6",[8,6,6,5],null,"R in the bass"],[]],
+        [3,["A#m6",[11,10,8,8],null,"♭3 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",0,"9"],
+      "forms": [
+        [10,["C9",[8,7,5,10],null,"♭7 in the bass"],[]],
+        [0,["C9",[10,9,11,12],null,"R in the bass"],[]],
+        [2,["C9",[12,9,11,10],null,"9 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",2,"9"],
+      "forms": [
+        [2,["D9",[2,5,3,4],null,"9 in the bass"],[]],
+        [4,["D9",[4,5,3,2],null,"3 in the bass"],[]],
+        [10,["D9",[10,9,7,12],null,"♭7 in the bass"],[]],
+        [0,["D9",[12,11,13,14],null,"R in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",5,"9"],
+      "forms": [
+        [10,["F9",[1,2,6,5],null,"♭7 in the bass"],[]],
+        [0,["F9",[3,2,4,5],null,"R in the bass"],[]],
+        [2,["F9",[5,2,4,3],null,"9 in the bass"],[]],
+        [4,["F9",[7,8,6,5],null,"3 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",7,"9"],
+      "forms": [
+        [10,["G9",[3,4,8,7],null,"♭7 in the bass"],[]],
+        [0,["G9",[5,4,6,7],null,"R in the bass"],[]],
+        [2,["G9",[7,4,6,5],null,"9 in the bass"],[]],
+        [4,["G9",[9,10,8,7],null,"3 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",10,"9"],
+      "forms": [
+        [10,["A#9",[6,5,3,8],null,"♭7 in the bass"],[]],
+        [0,["A#9",[8,7,9,10],null,"R in the bass"],[]],
+        [2,["A#9",[10,7,9,8],null,"9 in the bass"],[]],
+        [4,["A#9",[12,13,11,10],null,"3 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",0,"maj9"],
+      "forms": [
+        [0,["Cmaj9",[10,9,12,12],null,"R in the bass"],[]],
+        [2,["Cmaj9",[12,9,12,10],null,"9 in the bass"],[]],
+        [11,["Cmaj9",[9,9,13,12],null,"7 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",2,"maj9"],
+      "forms": [
+        [4,["Dmaj9",[4,6,3,2],null,"3 in the bass"],[]],
+        [11,["Dmaj9",[11,9,7,12],null,"7 in the bass"],[]],
+        [0,["Dmaj9",[12,11,14,14],null,"R in the bass"],[]],
+        [2,["Dmaj9",[14,11,14,12],null,"9 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",5,"maj9"],
+      "forms": [
+        [0,["Fmaj9",[3,2,5,5],null,"R in the bass"],[]],
+        [2,["Fmaj9",[5,2,5,3],null,"9 in the bass"],[]],
+        [11,["Fmaj9",[2,2,6,5],null,"7 in the bass"],[]],
+        [4,["Fmaj9",[7,9,6,5],null,"3 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",7,"maj9"],
+      "forms": [
+        [0,["Gmaj9",[5,4,7,7],null,"R in the bass"],[]],
+        [2,["Gmaj9",[7,4,7,5],null,"9 in the bass"],[]],
+        [11,["Gmaj9",[4,4,8,7],null,"7 in the bass"],[]],
+        [4,["Gmaj9",[9,11,8,7],null,"3 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",10,"maj9"],
+      "forms": [
+        [0,["A#maj9",[8,7,10,10],null,"R in the bass"],[]],
+        [2,["A#maj9",[10,7,10,8],null,"9 in the bass"],[]],
+        [11,["A#maj9",[7,7,11,10],null,"7 in the bass"],[]],
+        [4,["A#maj9",[12,14,11,10],null,"3 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",0,"m9"],
+      "forms": [
+        [0,["Cm9",[10,8,11,12],null,"R in the bass"],[]],
+        [2,["Cm9",[12,8,11,10],null,"9 in the bass"],[]],
+        [10,["Cm9",[8,8,13,12],null,"♭7 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",2,"m9"],
+      "forms": [
+        [2,["Dm9",[2,5,3,3],null,"9 in the bass"],[]],
+        [3,["Dm9",[3,5,3,2],null,"♭3 in the bass"],[]],
+        [0,["Dm9",[12,10,13,14],null,"R in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",5,"m9"],
+      "forms": [
+        [0,["Fm9",[3,1,4,5],null,"R in the bass"],[]],
+        [10,["Fm9",[1,1,6,5],null,"♭7 in the bass"],[]],
+        [2,["Fm9",[5,8,6,6],null,"9 in the bass"],[]],
+        [3,["Fm9",[6,8,6,5],null,"♭3 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",7,"m9"],
+      "forms": [
+        [0,["Gm9",[5,3,6,7],null,"R in the bass"],[]],
+        [10,["Gm9",[3,3,8,7],null,"♭7 in the bass"],[]],
+        [2,["Gm9",[7,10,8,8],null,"9 in the bass"],[]],
+        [3,["Gm9",[8,10,8,7],null,"♭3 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",10,"m9"],
+      "forms": [
+        [0,["A#m9",[8,6,9,10],null,"R in the bass"],[]],
+        [10,["A#m9",[6,6,11,10],null,"♭7 in the bass"],[]],
+        [2,["A#m9",[10,13,11,11],null,"9 in the bass"],[]],
+        [3,["A#m9",[11,13,11,10],null,"♭3 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",0,"13"],
+      "forms": [
+        [9,["C13",[7,5,5,8],null,"6 in the bass"],[]],
+        [0,["C13",[10,9,10,8],null,"R in the bass"],[]],
+        [10,["C13",[8,9,10,10],null,"♭7 in the bass"],[]],
+        [4,["C13",[14,14,11,10],null,"3 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",2,"13"],
+      "forms": [
+        [9,["D13",[9,7,7,10],null,"6 in the bass"],[]],
+        [0,["D13",[12,11,12,10],null,"R in the bass"],[]],
+        [10,["D13",[10,11,12,12],null,"♭7 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",5,"13"],
+      "forms": [
+        [0,["F13",[3,2,3,1],null,"R in the bass"],[]],
+        [10,["F13",[1,2,3,3],null,"♭7 in the bass"],[]],
+        [4,["F13",[7,7,4,3],null,"3 in the bass"],[]],
+        [9,["F13",[12,10,10,13],null,"6 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",7,"13"],
+      "forms": [
+        [9,["G13",[2,4,6,5],null,"6 in the bass"],[]],
+        [0,["G13",[5,4,5,3],null,"R in the bass"],[]],
+        [10,["G13",[3,4,5,5],null,"♭7 in the bass"],[]],
+        [4,["G13",[9,9,6,5],null,"3 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",10,"13"],
+      "forms": [
+        [9,["A#13",[5,3,3,6],null,"6 in the bass"],[]],
+        [0,["A#13",[8,7,8,6],null,"R in the bass"],[]],
+        [10,["A#13",[6,7,8,8],null,"♭7 in the bass"],[]],
+        [4,["A#13",[12,12,9,8],null,"3 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",0,"add9"],
+      "forms": [
+        [2,["Cadd9",[0,0,1,2],null,"9 in the bass"],[]],
+        [4,["Cadd9",[2,0,1,0],null,"3 in the bass"],[]],
+        [7,["Cadd9",[5,5,3,2],null,"5 in the bass"],[]],
+        [0,["Cadd9",[10,9,8,12],null,"R in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",2,"add9"],
+      "forms": [
+        [2,["Dadd9",[2,2,3,4],null,"9 in the bass"],[]],
+        [4,["Dadd9",[4,2,3,2],null,"3 in the bass"],[]],
+        [7,["Dadd9",[7,7,5,4],null,"5 in the bass"],[]],
+        [0,["Dadd9",[12,11,10,14],null,"R in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",5,"add9"],
+      "forms": [
+        [0,["Fadd9",[3,2,1,5],null,"R in the bass"],[]],
+        [2,["Fadd9",[5,5,6,7],null,"9 in the bass"],[]],
+        [4,["Fadd9",[7,5,6,5],null,"3 in the bass"],[]],
+        [7,["Fadd9",[10,10,8,7],null,"5 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",7,"add9"],
+      "forms": [
+        [0,["Gadd9",[5,4,3,7],null,"R in the bass"],[]],
+        [2,["Gadd9",[7,7,8,9],null,"9 in the bass"],[]],
+        [4,["Gadd9",[9,7,8,7],null,"3 in the bass"],[]],
+        [7,["Gadd9",[12,12,10,9],null,"5 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",10,"add9"],
+      "forms": [
+        [7,["A#add9",[3,5,3,8],null,"5 in the bass"],[]],
+        [0,["A#add9",[8,7,6,10],null,"R in the bass"],[]],
+        [2,["A#add9",[10,10,11,12],null,"9 in the bass"],[]],
+        [4,["A#add9",[12,10,11,10],null,"3 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",0,"sus4"],
+      "forms": [
+        [5,["Csus4",[3,5,6,5],null,"4 in the bass"],[]],
+        [7,["Csus4",[5,5,6,5],null,"5 in the bass"],[]],
+        [0,["Csus4",[10,10,8,10],null,"R in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",2,"sus4"],
+      "forms": [
+        [5,["Dsus4",[5,2,3,5],null,"4 in the bass"],[]],
+        [7,["Dsus4",[7,7,8,7],null,"5 in the bass"],[["Dsus4",[5,7,8,7],null,"4 in the bass"]]],
+        [0,["Dsus4",[12,12,10,12],null,"R in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",5,"sus4"],
+      "forms": [
+        [0,["Fsus4",[3,3,1,3],null,"R in the bass"],[]],
+        [5,["Fsus4",[8,5,6,8],null,"4 in the bass"],[]],
+        [7,["Fsus4",[10,10,11,10],null,"5 in the bass"],[["Fsus4",[8,10,11,10],null,"4 in the bass"]]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",7,"sus4"],
+      "forms": [
+        [7,["Gsus4",[0,0,1,0],null,"5 in the bass"],[["Gsus4",[0,0,13,0],null,"5 in the bass"],["Gsus4",[0,0,1,5],null,"5 in the bass"]]],
+        [0,["Gsus4",[5,5,3,5],null,"R in the bass"],[]],
+        [5,["Gsus4",[10,7,8,10],null,"4 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",10,"sus4"],
+      "forms": [
+        [5,["A#sus4",[1,3,4,3],null,"4 in the bass"],[]],
+        [7,["A#sus4",[3,3,4,3],null,"5 in the bass"],[]],
+        [0,["A#sus4",[8,8,6,8],null,"R in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",0,"sus2"],
+      "forms": [
+        [2,["Csus2",[0,0,1,0],null,"9 in the bass"],[["Csus2",[0,0,13,0],null,"9 in the bass"],["Csus2",[0,0,1,5],null,"9 in the bass"]]],
+        [7,["Csus2",[5,5,3,5],null,"5 in the bass"],[]],
+        [0,["Csus2",[10,7,8,10],null,"R in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",2,"sus2"],
+      "forms": [
+        [2,["Dsus2",[2,2,3,2],null,"9 in the bass"],[]],
+        [7,["Dsus2",[7,7,5,7],null,"5 in the bass"],[]],
+        [0,["Dsus2",[12,9,10,12],null,"R in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",5,"sus2"],
+      "forms": [
+        [0,["Fsus2",[3,5,6,5],null,"R in the bass"],[]],
+        [2,["Fsus2",[5,5,6,5],null,"9 in the bass"],[]],
+        [7,["Fsus2",[10,10,8,10],null,"5 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",7,"sus2"],
+      "forms": [
+        [0,["Gsus2",[5,2,3,5],null,"R in the bass"],[]],
+        [2,["Gsus2",[7,7,8,7],null,"9 in the bass"],[["Gsus2",[5,7,8,7],null,"R in the bass"]]],
+        [7,["Gsus2",[12,12,10,12],null,"5 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",10,"sus2"],
+      "forms": [
+        [7,["A#sus2",[3,3,1,3],null,"5 in the bass"],[]],
+        [0,["A#sus2",[8,5,6,8],null,"R in the bass"],[]],
+        [2,["A#sus2",[10,10,11,10],null,"9 in the bass"],[["A#sus2",[8,10,11,10],null,"R in the bass"]]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",0,"7sus4"],
+      "forms": [
+        [5,["C7sus4",[3,3,1,5],null,"4 in the bass"],[]],
+        [7,["C7sus4",[5,5,6,8],null,"5 in the bass"],[]],
+        [0,["C7sus4",[10,10,8,8],null,"R in the bass"],[]],
+        [10,["C7sus4",[8,10,8,10],null,"♭7 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",2,"7sus4"],
+      "forms": [
+        [5,["D7sus4",[5,5,3,7],null,"4 in the bass"],[]],
+        [7,["D7sus4",[7,7,8,10],null,"5 in the bass"],[]],
+        [0,["D7sus4",[12,12,10,10],null,"R in the bass"],[]],
+        [10,["D7sus4",[10,12,10,12],null,"♭7 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",5,"7sus4"],
+      "forms": [
+        [0,["F7sus4",[3,3,1,1],null,"R in the bass"],[]],
+        [10,["F7sus4",[1,3,1,3],null,"♭7 in the bass"],[]],
+        [5,["F7sus4",[8,8,6,10],null,"4 in the bass"],[]],
+        [7,["F7sus4",[10,10,11,13],null,"5 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",7,"7sus4"],
+      "forms": [
+        [0,["G7sus4",[5,5,3,3],null,"R in the bass"],[]],
+        [10,["G7sus4",[3,5,3,5],null,"♭7 in the bass"],[]],
+        [5,["G7sus4",[10,10,8,12],null,"4 in the bass"],[]],
+        [7,["G7sus4",[12,10,8,10],null,"5 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",10,"7sus4"],
+      "forms": [
+        [5,["A#7sus4",[1,3,6,6],null,"4 in the bass"],[]],
+        [7,["A#7sus4",[3,3,4,6],null,"5 in the bass"],[]],
+        [0,["A#7sus4",[8,8,6,6],null,"R in the bass"],[]],
+        [10,["A#7sus4",[6,8,6,8],null,"♭7 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",0,"mMaj7"],
+      "forms": [
+        [7,["CmMaj7",[5,4,1,1],null,"5 in the bass"],[]],
+        [0,["CmMaj7",[10,8,8,9],null,"R in the bass"],[]],
+        [11,["CmMaj7",[9,8,8,10],null,"7 in the bass"],[]],
+        [3,["CmMaj7",[13,12,12,10],null,"♭3 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",2,"mMaj7"],
+      "forms": [
+        [3,["DmMaj7",[3,6,3,7],null,"♭3 in the bass"],[]],
+        [7,["DmMaj7",[7,6,3,3],null,"5 in the bass"],[]],
+        [0,["DmMaj7",[12,10,10,11],null,"R in the bass"],[]],
+        [11,["DmMaj7",[11,10,10,12],null,"7 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",5,"mMaj7"],
+      "forms": [
+        [0,["FmMaj7",[3,1,1,2],null,"R in the bass"],[]],
+        [11,["FmMaj7",[2,1,1,3],null,"7 in the bass"],[]],
+        [3,["FmMaj7",[6,5,5,3],null,"♭3 in the bass"],[]],
+        [7,["FmMaj7",[10,9,6,6],null,"5 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",7,"mMaj7"],
+      "forms": [
+        [0,["GmMaj7",[5,3,3,4],null,"R in the bass"],[]],
+        [11,["GmMaj7",[4,3,3,5],null,"7 in the bass"],[]],
+        [3,["GmMaj7",[8,7,7,5],null,"♭3 in the bass"],[]],
+        [7,["GmMaj7",[12,11,8,8],null,"5 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",10,"mMaj7"],
+      "forms": [
+        [7,["A#mMaj7",[3,3,2,7],null,"5 in the bass"],[]],
+        [0,["A#mMaj7",[8,6,6,7],null,"R in the bass"],[]],
+        [11,["A#mMaj7",[7,6,6,8],null,"7 in the bass"],[]],
+        [3,["A#mMaj7",[11,10,10,8],null,"♭3 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",0,"dim"],
+      "forms": [
+        [6,["Cdim",[4,5,4,4],null,"♭5 in the bass"],[["Cdim",[1,5,4,4],null,"♭3 in the bass"]]],
+        [0,["Cdim",[10,8,7,10],null,"R in the bass"],[]],
+        [3,["Cdim",[13,11,13,13],null,"♭3 in the bass"],[["Cdim",[10,11,13,13],null,"R in the bass"]]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",2,"dim"],
+      "forms": [
+        [3,["Ddim",[3,1,3,3],null,"♭3 in the bass"],[]],
+        [6,["Ddim",[6,7,6,6],null,"♭5 in the bass"],[["Ddim",[3,7,6,6],null,"♭3 in the bass"]]],
+        [0,["Ddim",[12,10,9,12],null,"R in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",5,"dim"],
+      "forms": [
+        [0,["Fdim",[3,4,6,6],null,"R in the bass"],[]],
+        [3,["Fdim",[6,4,6,6],null,"♭3 in the bass"],[]],
+        [6,["Fdim",[9,10,9,9],null,"♭5 in the bass"],[["Fdim",[6,10,9,9],null,"♭3 in the bass"]]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",7,"dim"],
+      "forms": [
+        [0,["Gdim",[5,3,2,5],null,"R in the bass"],[]],
+        [3,["Gdim",[8,6,8,8],null,"♭3 in the bass"],[["Gdim",[5,6,8,8],null,"R in the bass"]]],
+        [6,["Gdim",[11,12,11,11],null,"♭5 in the bass"],[["Gdim",[8,12,11,11],null,"♭3 in the bass"]]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",10,"dim"],
+      "forms": [
+        [6,["A#dim",[2,3,2,2],null,"♭5 in the bass"],[]],
+        [0,["A#dim",[8,6,5,8],null,"R in the bass"],[]],
+        [3,["A#dim",[11,9,11,11],null,"♭3 in the bass"],[["A#dim",[8,9,11,11],null,"R in the bass"]]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",0,"dim7"],
+      "forms": [
+        [3,["Cdim7",[1,2,1,4],null,"♭3 in the bass"],[]],
+        [6,["Cdim7",[4,2,1,1],null,"♭5 in the bass"],[]],
+        [9,["Cdim7",[7,5,4,4],null,"6 in the bass"],[]],
+        [0,["Cdim7",[10,8,7,7],null,"R in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",2,"dim7"],
+      "forms": [
+        [3,["Ddim7",[3,4,3,6],null,"♭3 in the bass"],[]],
+        [6,["Ddim7",[6,4,3,3],null,"♭5 in the bass"],[]],
+        [9,["Ddim7",[9,7,6,6],null,"6 in the bass"],[]],
+        [0,["Ddim7",[12,10,9,9],null,"R in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",5,"dim7"],
+      "forms": [
+        [0,["Fdim7",[3,4,3,6],null,"R in the bass"],[]],
+        [3,["Fdim7",[6,4,3,3],null,"♭3 in the bass"],[]],
+        [6,["Fdim7",[9,7,6,6],null,"♭5 in the bass"],[]],
+        [9,["Fdim7",[12,10,9,9],null,"6 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",7,"dim7"],
+      "forms": [
+        [0,["Gdim7",[5,3,2,2],null,"R in the bass"],[]],
+        [9,["Gdim7",[2,3,2,5],null,"6 in the bass"],[]],
+        [3,["Gdim7",[8,6,5,5],null,"♭3 in the bass"],[]],
+        [6,["Gdim7",[11,9,8,8],null,"♭5 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",10,"dim7"],
+      "forms": [
+        [6,["A#dim7",[2,3,2,5],null,"♭5 in the bass"],[]],
+        [9,["A#dim7",[5,3,2,2],null,"6 in the bass"],[]],
+        [0,["A#dim7",[8,6,5,5],null,"R in the bass"],[]],
+        [3,["A#dim7",[11,9,8,8],null,"♭3 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",0,"m7b5"],
+      "forms": [
+        [3,["Cm7b5",[1,3,1,4],null,"♭3 in the bass"],[]],
+        [6,["Cm7b5",[4,3,1,1],null,"♭5 in the bass"],[]],
+        [0,["Cm7b5",[10,8,7,8],null,"R in the bass"],[]],
+        [10,["Cm7b5",[8,8,7,10],null,"♭7 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",2,"m7b5"],
+      "forms": [
+        [3,["Dm7b5",[3,5,3,6],null,"♭3 in the bass"],[]],
+        [6,["Dm7b5",[6,5,3,3],null,"♭5 in the bass"],[]],
+        [0,["Dm7b5",[12,10,9,10],null,"R in the bass"],[]],
+        [10,["Dm7b5",[10,10,9,12],null,"♭7 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",5,"m7b5"],
+      "forms": [
+        [0,["Fm7b5",[3,4,4,6],null,"R in the bass"],[]],
+        [3,["Fm7b5",[6,4,4,3],null,"♭3 in the bass"],[]],
+        [6,["Fm7b5",[9,8,6,6],null,"♭5 in the bass"],[]],
+        [10,["Fm7b5",[13,10,9,9],null,"♭7 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",7,"m7b5"],
+      "forms": [
+        [0,["Gm7b5",[5,3,2,3],null,"R in the bass"],[]],
+        [10,["Gm7b5",[3,3,2,5],null,"♭7 in the bass"],[]],
+        [3,["Gm7b5",[8,6,6,5],null,"♭3 in the bass"],[]],
+        [6,["Gm7b5",[11,10,8,8],null,"♭5 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",10,"m7b5"],
+      "forms": [
+        [0,["A#m7b5",[8,6,5,6],null,"R in the bass"],[]],
+        [10,["A#m7b5",[6,6,5,8],null,"♭7 in the bass"],[]],
+        [3,["A#m7b5",[11,9,9,8],null,"♭3 in the bass"],[]],
+        [6,["A#m7b5",[14,13,11,11],null,"♭5 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",0,"aug"],
+      "forms": [
+        [4,["Caug",[2,1,1,2],null,"3 in the bass"],[]],
+        [8,["Caug",[6,5,5,6],null,"♯5 in the bass"],[["Caug",[2,5,5,6],null,"3 in the bass"]]],
+        [0,["Caug",[10,9,9,10],null,"R in the bass"],[["Caug",[6,9,9,10],null,"♯5 in the bass"]]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",2,"aug"],
+      "forms": [
+        [4,["Daug",[4,3,3,4],null,"3 in the bass"],[]],
+        [8,["Daug",[8,7,7,8],null,"♯5 in the bass"],[["Daug",[4,7,7,8],null,"3 in the bass"]]],
+        [0,["Daug",[12,11,11,12],null,"R in the bass"],[["Daug",[8,11,11,12],null,"♯5 in the bass"]]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",5,"aug"],
+      "forms": [
+        [0,["Faug",[3,2,2,3],null,"R in the bass"],[]],
+        [4,["Faug",[7,6,6,7],null,"3 in the bass"],[["Faug",[3,6,6,7],null,"R in the bass"]]],
+        [8,["Faug",[11,10,10,11],null,"♯5 in the bass"],[["Faug",[7,10,10,11],null,"3 in the bass"]]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",7,"aug"],
+      "forms": [
+        [8,["Gaug",[1,0,0,1],null,"♯5 in the bass"],[["Gaug",[1,0,0,5],null,"♯5 in the bass"]]],
+        [0,["Gaug",[5,4,4,5],null,"R in the bass"],[["Gaug",[1,4,4,5],null,"♯5 in the bass"]]],
+        [4,["Gaug",[9,8,8,9],null,"3 in the bass"],[["Gaug",[5,8,8,9],null,"R in the bass"]]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",10,"aug"],
+      "forms": [
+        [8,["A#aug",[4,3,3,4],null,"♯5 in the bass"],[]],
+        [0,["A#aug",[8,7,7,8],null,"R in the bass"],[["A#aug",[4,7,7,8],null,"♯5 in the bass"]]],
+        [4,["A#aug",[12,11,11,12],null,"3 in the bass"],[["A#aug",[8,11,11,12],null,"R in the bass"]]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",0,"7#5"],
+      "forms": [
+        [8,["C7#5",[6,5,5,8],null,"♯5 in the bass"],[]],
+        [0,["C7#5",[10,9,9,8],null,"R in the bass"],[]],
+        [10,["C7#5",[8,9,9,10],null,"♭7 in the bass"],[]],
+        [4,["C7#5",[14,13,11,10],null,"3 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",2,"7#5"],
+      "forms": [
+        [4,["D7#5",[4,5,3,8],null,"3 in the bass"],[]],
+        [8,["D7#5",[8,7,7,10],null,"♯5 in the bass"],[]],
+        [0,["D7#5",[12,11,11,10],null,"R in the bass"],[]],
+        [10,["D7#5",[10,11,11,12],null,"♭7 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",5,"7#5"],
+      "forms": [
+        [0,["F7#5",[3,2,2,1],null,"R in the bass"],[]],
+        [10,["F7#5",[1,2,2,3],null,"♭7 in the bass"],[]],
+        [4,["F7#5",[7,6,4,3],null,"3 in the bass"],[]],
+        [8,["F7#5",[11,10,10,13],null,"♯5 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",7,"7#5"],
+      "forms": [
+        [8,["G7#5",[1,4,6,5],null,"♯5 in the bass"],[]],
+        [0,["G7#5",[5,4,4,3],null,"R in the bass"],[]],
+        [10,["G7#5",[3,4,4,5],null,"♭7 in the bass"],[]],
+        [4,["G7#5",[9,8,6,5],null,"3 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",10,"7#5"],
+      "forms": [
+        [8,["A#7#5",[4,3,3,6],null,"♯5 in the bass"],[]],
+        [0,["A#7#5",[8,7,7,6],null,"R in the bass"],[]],
+        [10,["A#7#5",[6,7,7,8],null,"♭7 in the bass"],[]],
+        [4,["A#7#5",[12,11,9,8],null,"3 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",0,"7b9"],
+      "forms": [
+        [10,["C7b9",[8,6,5,10],null,"♭7 in the bass"],[]],
+        [0,["C7b9",[10,9,11,11],null,"R in the bass"],[]],
+        [1,["C7b9",[11,9,11,10],null,"♭9 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",2,"7b9"],
+      "forms": [
+        [4,["D7b9",[4,5,3,1],null,"3 in the bass"],[]],
+        [10,["D7b9",[10,8,7,12],null,"♭7 in the bass"],[]],
+        [0,["D7b9",[12,11,13,13],null,"R in the bass"],[]],
+        [1,["D7b9",[13,11,13,12],null,"♭9 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",5,"7b9"],
+      "forms": [
+        [10,["F7b9",[1,2,6,4],null,"♭7 in the bass"],[]],
+        [0,["F7b9",[3,2,4,4],null,"R in the bass"],[]],
+        [1,["F7b9",[4,2,4,3],null,"♭9 in the bass"],[]],
+        [4,["F7b9",[7,8,6,4],null,"3 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",7,"7b9"],
+      "forms": [
+        [10,["G7b9",[3,4,8,6],null,"♭7 in the bass"],[]],
+        [0,["G7b9",[5,4,6,6],null,"R in the bass"],[]],
+        [1,["G7b9",[6,4,6,5],null,"♭9 in the bass"],[]],
+        [4,["G7b9",[9,10,8,6],null,"3 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",10,"7b9"],
+      "forms": [
+        [10,["A#7b9",[6,4,3,8],null,"♭7 in the bass"],[]],
+        [0,["A#7b9",[8,7,9,9],null,"R in the bass"],[]],
+        [1,["A#7b9",[9,7,9,8],null,"♭9 in the bass"],[]],
+        [4,["A#7b9",[12,13,11,9],null,"3 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",0,""],
+      "forms": [
+        [4,["C",[2,0,1,0],null,"3 in the bass"],[["C",[2,0,1,3],null,"3 in the bass"]]],
+        [7,["C",[5,5,5,3],null,"5 in the bass"],[["C",[2,5,5,3],null,"3 in the bass"],["C",[5,5,5,8],null,"5 in the bass"]]],
+        [0,["C",[10,9,8,8],null,"R in the bass"],[["C",[5,9,8,8],null,"5 in the bass"],["C",[10,9,8,12],null,"R in the bass"]]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",2,""],
+      "forms": [
+        [4,["D",[4,2,3,2],null,"3 in the bass"],[["D",[4,2,3,5],null,"3 in the bass"]]],
+        [7,["D",[7,7,7,5],null,"5 in the bass"],[["D",[4,7,7,5],null,"3 in the bass"],["D",[7,7,7,10],null,"5 in the bass"]]],
+        [0,["D",[12,11,10,10],null,"R in the bass"],[["D",[7,11,10,10],null,"5 in the bass"],["D",[12,11,10,14],null,"R in the bass"]]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",5,""],
+      "forms": [
+        [0,["F",[3,2,1,1],null,"R in the bass"],[["F",[3,2,1,5],null,"R in the bass"]]],
+        [4,["F",[7,5,6,5],null,"3 in the bass"],[["F",[3,5,6,5],null,"R in the bass"],["F",[7,5,6,8],null,"3 in the bass"]]],
+        [7,["F",[10,10,10,8],null,"5 in the bass"],[["F",[7,10,10,8],null,"3 in the bass"],["F",[10,10,10,13],null,"5 in the bass"]]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",7,""],
+      "forms": [
+        [0,["G",[5,4,3,3],null,"R in the bass"],[["G",[5,4,3,7],null,"R in the bass"]]],
+        [4,["G",[9,7,8,7],null,"3 in the bass"],[["G",[5,7,8,7],null,"R in the bass"],["G",[9,7,8,10],null,"3 in the bass"]]],
+        [7,["G",[12,12,12,10],null,"5 in the bass"],[["G",[9,12,12,10],null,"3 in the bass"]]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",10,""],
+      "forms": [
+        [7,["A#",[3,3,3,1],null,"5 in the bass"],[["A#",[3,3,3,6],null,"5 in the bass"]]],
+        [0,["A#",[8,7,6,6],null,"R in the bass"],[["A#",[3,7,6,6],null,"5 in the bass"],["A#",[8,7,6,10],null,"R in the bass"]]],
+        [4,["A#",[12,10,11,10],null,"3 in the bass"],[["A#",[8,10,11,10],null,"R in the bass"],["A#",[12,10,11,13],null,"3 in the bass"]]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",0,"m"],
+      "forms": [
+        [7,["Cm",[5,5,4,3],null,"5 in the bass"],[["Cm",[1,5,4,3],null,"♭3 in the bass"],["Cm",[5,5,4,8],null,"5 in the bass"]]],
+        [0,["Cm",[10,8,8,8],null,"R in the bass"],[["Cm",[10,8,8,11],null,"R in the bass"]]],
+        [3,["Cm",[13,12,13,11],null,"♭3 in the bass"],[["Cm",[10,12,13,11],null,"R in the bass"]]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",2,"m"],
+      "forms": [
+        [3,["Dm",[3,2,3,1],null,"♭3 in the bass"],[["Dm",[3,2,3,5],null,"♭3 in the bass"]]],
+        [7,["Dm",[7,7,6,5],null,"5 in the bass"],[["Dm",[3,7,6,5],null,"♭3 in the bass"],["Dm",[7,7,6,10],null,"5 in the bass"]]],
+        [0,["Dm",[12,10,10,10],null,"R in the bass"],[["Dm",[12,10,10,13],null,"R in the bass"]]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",5,"m"],
+      "forms": [
+        [0,["Fm",[3,1,1,1],null,"R in the bass"],[["Fm",[3,1,1,4],null,"R in the bass"]]],
+        [3,["Fm",[6,5,6,4],null,"♭3 in the bass"],[["Fm",[3,5,6,4],null,"R in the bass"],["Fm",[6,5,6,8],null,"♭3 in the bass"]]],
+        [7,["Fm",[10,10,9,8],null,"5 in the bass"],[["Fm",[6,10,9,8],null,"♭3 in the bass"],["Fm",[10,10,9,13],null,"5 in the bass"]]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",7,"m"],
+      "forms": [
+        [0,["Gm",[5,3,3,3],null,"R in the bass"],[["Gm",[5,3,3,6],null,"R in the bass"]]],
+        [3,["Gm",[8,7,8,6],null,"♭3 in the bass"],[["Gm",[5,7,8,6],null,"R in the bass"],["Gm",[8,7,8,10],null,"♭3 in the bass"]]],
+        [7,["Gm",[12,12,11,10],null,"5 in the bass"],[["Gm",[8,12,11,10],null,"♭3 in the bass"]]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",10,"m"],
+      "forms": [
+        [7,["A#m",[3,3,2,1],null,"5 in the bass"],[["A#m",[3,3,2,6],null,"5 in the bass"]]],
+        [0,["A#m",[8,6,6,6],null,"R in the bass"],[["A#m",[8,6,6,9],null,"R in the bass"]]],
+        [
+          3,
+          ["A#m",[11,10,11,9],null,"♭3 in the bass"],
+          [["A#m",[8,10,11,9],null,"R in the bass"],["A#m",[11,10,11,13],null,"♭3 in the bass"]]
+        ]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",0,"7"],
+      "forms": [
+        [4,["C7",[2,3,1,3],null,"3 in the bass"],[]],
+        [7,["C7",[5,5,5,6],null,"5 in the bass"],[]],
+        [10,["C7",[8,9,8,8],null,"♭7 in the bass"],[]],
+        [0,["C7",[10,12,11,12],null,"R in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",2,"7"],
+      "forms": [
+        [0,["D7",[0,2,1,2],null,"R in the bass"],[]],
+        [4,["D7",[4,5,3,5],null,"3 in the bass"],[]],
+        [7,["D7",[7,7,7,8],null,"5 in the bass"],[]],
+        [10,["D7",[10,11,10,10],null,"♭7 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",5,"7"],
+      "forms": [
+        [10,["F7",[1,2,1,1],null,"♭7 in the bass"],[]],
+        [0,["F7",[3,5,4,5],null,"R in the bass"],[]],
+        [4,["F7",[7,8,6,8],null,"3 in the bass"],[]],
+        [7,["F7",[10,10,10,11],null,"5 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",7,"7"],
+      "forms": [
+        [7,["G7",[0,0,0,1],null,"5 in the bass"],[["G7",[0,0,0,13],null,"5 in the bass"]]],
+        [10,["G7",[3,4,3,3],null,"♭7 in the bass"],[]],
+        [0,["G7",[5,7,6,7],null,"R in the bass"],[]],
+        [4,["G7",[9,10,8,10],null,"3 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",10,"7"],
+      "forms": [
+        [7,["A#7",[3,3,3,4],null,"5 in the bass"],[]],
+        [10,["A#7",[6,7,6,6],null,"♭7 in the bass"],[]],
+        [0,["A#7",[8,10,9,10],null,"R in the bass"],[]],
+        [4,["A#7",[12,13,11,13],null,"3 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",0,"maj7"],
+      "forms": [
+        [4,["Cmaj7",[2,4,1,3],null,"3 in the bass"],[]],
+        [7,["Cmaj7",[5,5,5,7],null,"5 in the bass"],[]],
+        [11,["Cmaj7",[9,9,8,8],null,"7 in the bass"],[]],
+        [0,["Cmaj7",[10,12,12,12],null,"R in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",2,"maj7"],
+      "forms": [
+        [0,["Dmaj7",[0,2,2,2],null,"R in the bass"],[]],
+        [4,["Dmaj7",[4,6,3,5],null,"3 in the bass"],[]],
+        [7,["Dmaj7",[7,7,7,9],null,"5 in the bass"],[]],
+        [11,["Dmaj7",[11,11,10,10],null,"7 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",5,"maj7"],
+      "forms": [
+        [11,["Fmaj7",[2,2,1,1],null,"7 in the bass"],[]],
+        [0,["Fmaj7",[3,5,5,5],null,"R in the bass"],[]],
+        [4,["Fmaj7",[7,9,6,8],null,"3 in the bass"],[]],
+        [7,["Fmaj7",[10,10,10,12],null,"5 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",7,"maj7"],
+      "forms": [
+        [7,["Gmaj7",[0,0,0,2],null,"5 in the bass"],[["Gmaj7",[0,0,0,14],null,"5 in the bass"]]],
+        [11,["Gmaj7",[4,4,3,3],null,"7 in the bass"],[]],
+        [0,["Gmaj7",[5,7,7,7],null,"R in the bass"],[]],
+        [4,["Gmaj7",[9,11,8,10],null,"3 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",10,"maj7"],
+      "forms": [
+        [7,["A#maj7",[3,3,3,5],null,"5 in the bass"],[]],
+        [11,["A#maj7",[7,7,6,6],null,"7 in the bass"],[]],
+        [0,["A#maj7",[8,10,10,10],null,"R in the bass"],[]],
+        [4,["A#maj7",[12,14,11,13],null,"3 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",0,"m7"],
+      "forms": [
+        [3,["Cm7",[1,3,1,3],null,"♭3 in the bass"],[]],
+        [7,["Cm7",[5,5,4,6],null,"5 in the bass"],[]],
+        [10,["Cm7",[8,8,8,8],null,"♭7 in the bass"],[]],
+        [0,["Cm7",[10,12,11,11],null,"R in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",2,"m7"],
+      "forms": [
+        [0,["Dm7",[0,2,1,1],null,"R in the bass"],[]],
+        [3,["Dm7",[3,5,3,5],null,"♭3 in the bass"],[]],
+        [7,["Dm7",[7,7,6,8],null,"5 in the bass"],[]],
+        [10,["Dm7",[10,10,10,10],null,"♭7 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",5,"m7"],
+      "forms": [
+        [10,["Fm7",[1,1,1,1],null,"♭7 in the bass"],[]],
+        [0,["Fm7",[3,5,4,4],null,"R in the bass"],[]],
+        [3,["Fm7",[6,8,6,8],null,"♭3 in the bass"],[]],
+        [7,["Fm7",[10,10,9,11],null,"5 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",7,"m7"],
+      "forms": [
+        [10,["Gm7",[3,3,3,3],null,"♭7 in the bass"],[]],
+        [0,["Gm7",[5,7,6,6],null,"R in the bass"],[]],
+        [3,["Gm7",[8,10,8,10],null,"♭3 in the bass"],[]],
+        [7,["Gm7",[12,12,11,13],null,"5 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",10,"m7"],
+      "forms": [
+        [7,["A#m7",[3,3,2,4],null,"5 in the bass"],[]],
+        [10,["A#m7",[6,6,6,6],null,"♭7 in the bass"],[]],
+        [0,["A#m7",[8,10,9,9],null,"R in the bass"],[]],
+        [3,["A#m7",[11,13,11,13],null,"♭3 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",0,"6"],
+      "forms": [
+        [4,["C6",[2,2,1,3],null,"3 in the bass"],[]],
+        [7,["C6",[5,5,5,5],null,"5 in the bass"],[]],
+        [9,["C6",[7,9,8,8],null,"6 in the bass"],[]],
+        [0,["C6",[10,12,10,12],null,"R in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",2,"6"],
+      "forms": [
+        [0,["D6",[0,2,0,2],null,"R in the bass"],[]],
+        [4,["D6",[4,4,3,5],null,"3 in the bass"],[]],
+        [7,["D6",[7,7,7,7],null,"5 in the bass"],[]],
+        [9,["D6",[9,11,10,10],null,"6 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",5,"6"],
+      "forms": [
+        [9,["F6",[0,2,1,1],null,"6 in the bass"],[]],
+        [0,["F6",[3,5,3,5],null,"R in the bass"],[]],
+        [4,["F6",[7,7,6,8],null,"3 in the bass"],[]],
+        [7,["F6",[10,10,10,10],null,"5 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",7,"6"],
+      "forms": [
+        [
+          7,
+          ["G6",[0,0,0,0],null,"5 in the bass"],
+          [
+            ["G6",[12,0,0,0],null,"R in the bass"],
+            ["G6",[0,12,0,0],null,"5 in the bass"],
+            ["G6",[0,0,12,0],null,"5 in the bass"],
+            ["G6",[0,0,0,12],null,"5 in the bass"]
+          ]
+        ],
+        [9,["G6",[2,4,3,3],null,"6 in the bass"],[]],
+        [0,["G6",[5,7,5,7],null,"R in the bass"],[]],
+        [4,["G6",[9,9,8,10],null,"3 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",10,"6"],
+      "forms": [
+        [7,["A#6",[3,3,3,3],null,"5 in the bass"],[]],
+        [9,["A#6",[5,7,6,6],null,"6 in the bass"],[]],
+        [0,["A#6",[8,10,8,10],null,"R in the bass"],[]],
+        [4,["A#6",[12,12,11,13],null,"3 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",0,"m6"],
+      "forms": [
+        [3,["Cm6",[1,2,1,3],null,"♭3 in the bass"],[]],
+        [7,["Cm6",[5,5,4,5],null,"5 in the bass"],[]],
+        [9,["Cm6",[7,8,8,8],null,"6 in the bass"],[]],
+        [0,["Cm6",[10,12,10,11],null,"R in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",2,"m6"],
+      "forms": [
+        [0,["Dm6",[0,2,0,1],null,"R in the bass"],[]],
+        [3,["Dm6",[3,4,3,5],null,"♭3 in the bass"],[]],
+        [7,["Dm6",[7,7,6,7],null,"5 in the bass"],[]],
+        [9,["Dm6",[9,10,10,10],null,"6 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",5,"m6"],
+      "forms": [
+        [9,["Fm6",[0,1,1,1],null,"6 in the bass"],[]],
+        [0,["Fm6",[3,5,3,4],null,"R in the bass"],[]],
+        [3,["Fm6",[6,7,6,8],null,"♭3 in the bass"],[]],
+        [7,["Fm6",[10,10,9,10],null,"5 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",7,"m6"],
+      "forms": [
+        [9,["Gm6",[2,3,3,3],null,"6 in the bass"],[]],
+        [0,["Gm6",[5,7,5,6],null,"R in the bass"],[]],
+        [3,["Gm6",[8,9,8,10],null,"♭3 in the bass"],[]],
+        [7,["Gm6",[12,12,11,12],null,"5 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",10,"m6"],
+      "forms": [
+        [7,["A#m6",[3,3,2,3],null,"5 in the bass"],[]],
+        [9,["A#m6",[5,6,6,6],null,"6 in the bass"],[]],
+        [0,["A#m6",[8,10,8,9],null,"R in the bass"],[]],
+        [3,["A#m6",[11,12,11,13],null,"♭3 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",0,"9"],
+      "forms": [
+        [4,["C9",[2,5,3,6],null,"3 in the bass"],[]],
+        [10,["C9",[8,7,5,8],null,"♭7 in the bass"],[]],
+        [2,["C9",[12,9,11,8],null,"9 in the bass"],[]],
+        [0,["C9",[10,9,11,10],null,"R in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",2,"9"],
+      "forms": [
+        [2,["D9",[2,5,3,2],null,"9 in the bass"],[]],
+        [4,["D9",[4,7,5,8],null,"3 in the bass"],[]],
+        [10,["D9",[10,9,7,10],null,"♭7 in the bass"],[]],
+        [0,["D9",[12,11,13,12],null,"R in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",5,"9"],
+      "forms": [
+        [0,["F9",[3,2,4,3],null,"R in the bass"],[]],
+        [2,["F9",[5,8,6,5],null,"9 in the bass"],[]],
+        [4,["F9",[7,10,8,11],null,"3 in the bass"],[]],
+        [10,["F9",[13,12,10,13],null,"♭7 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",7,"9"],
+      "forms": [
+        [10,["G9",[3,4,8,5],null,"♭7 in the bass"],[]],
+        [0,["G9",[5,4,6,5],null,"R in the bass"],[]],
+        [2,["G9",[7,10,8,7],null,"9 in the bass"],[]],
+        [4,["G9",[9,12,10,13],null,"3 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",10,"9"],
+      "forms": [
+        [10,["A#9",[6,5,3,6],null,"♭7 in the bass"],[]],
+        [0,["A#9",[8,7,9,8],null,"R in the bass"],[]],
+        [4,["A#9",[12,13,11,8],null,"3 in the bass"],[]],
+        [2,["A#9",[10,13,11,10],null,"9 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",0,"maj9"],
+      "forms": [
+        [4,["Cmaj9",[2,5,3,7],null,"3 in the bass"],[]],
+        [11,["Cmaj9",[9,7,5,8],null,"7 in the bass"],[]],
+        [2,["Cmaj9",[12,9,12,8],null,"9 in the bass"],[]],
+        [0,["Cmaj9",[10,9,12,10],null,"R in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",2,"maj9"],
+      "forms": [
+        [2,["Dmaj9",[2,6,3,2],null,"9 in the bass"],[]],
+        [4,["Dmaj9",[4,7,5,9],null,"3 in the bass"],[]],
+        [11,["Dmaj9",[11,9,7,10],null,"7 in the bass"],[]],
+        [0,["Dmaj9",[12,11,14,12],null,"R in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",5,"maj9"],
+      "forms": [
+        [2,["Fmaj9",[5,2,5,1],null,"9 in the bass"],[]],
+        [0,["Fmaj9",[3,2,5,3],null,"R in the bass"],[]],
+        [11,["Fmaj9",[2,2,6,3],null,"7 in the bass"],[]],
+        [4,["Fmaj9",[7,10,8,12],null,"3 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",7,"maj9"],
+      "forms": [
+        [2,["Gmaj9",[7,4,7,3],null,"9 in the bass"],[]],
+        [0,["Gmaj9",[5,4,7,5],null,"R in the bass"],[]],
+        [11,["Gmaj9",[4,4,8,5],null,"7 in the bass"],[]],
+        [4,["Gmaj9",[9,12,10,14],null,"3 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",10,"maj9"],
+      "forms": [
+        [11,["A#maj9",[7,5,3,6],null,"7 in the bass"],[]],
+        [2,["A#maj9",[10,7,10,6],null,"9 in the bass"],[]],
+        [0,["A#maj9",[8,7,10,8],null,"R in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",0,"m9"],
+      "forms": [
+        [3,["Cm9",[1,5,3,6],null,"♭3 in the bass"],[]],
+        [10,["Cm9",[8,7,4,8],null,"♭7 in the bass"],[]],
+        [0,["Cm9",[10,8,11,10],null,"R in the bass"],[]],
+        [2,["Cm9",[12,8,11,8],null,"9 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",2,"m9"],
+      "forms": [
+        [2,["Dm9",[2,5,3,1],null,"9 in the bass"],[]],
+        [3,["Dm9",[3,7,5,8],null,"♭3 in the bass"],[]],
+        [10,["Dm9",[10,9,6,10],null,"♭7 in the bass"],[]],
+        [0,["Dm9",[12,10,13,12],null,"R in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",5,"m9"],
+      "forms": [
+        [0,["Fm9",[3,1,4,3],null,"R in the bass"],[]],
+        [2,["Fm9",[5,1,4,1],null,"9 in the bass"],[]],
+        [3,["Fm9",[6,8,6,3],null,"♭3 in the bass"],[]],
+        [10,["Fm9",[13,12,9,13],null,"♭7 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",7,"m9"],
+      "forms": [
+        [0,["Gm9",[5,3,6,5],null,"R in the bass"],[]],
+        [2,["Gm9",[7,3,6,3],null,"9 in the bass"],[]],
+        [10,["Gm9",[3,3,8,5],null,"♭7 in the bass"],[]],
+        [3,["Gm9",[8,10,8,5],null,"♭3 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",10,"m9"],
+      "forms": [
+        [10,["A#m9",[6,5,2,6],null,"♭7 in the bass"],[]],
+        [0,["A#m9",[8,6,9,8],null,"R in the bass"],[]],
+        [2,["A#m9",[10,6,9,6],null,"9 in the bass"],[]],
+        [3,["A#m9",[11,13,11,8],null,"♭3 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",0,"13"],
+      "forms": [
+        [4,["C13",[2,3,1,5],null,"3 in the bass"],[]],
+        [9,["C13",[7,5,5,6],null,"6 in the bass"],[]],
+        [0,["C13",[10,9,10,6],null,"R in the bass"],[]],
+        [10,["C13",[8,9,10,8],null,"♭7 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",2,"13"],
+      "forms": [
+        [4,["D13",[4,5,3,7],null,"3 in the bass"],[]],
+        [9,["D13",[9,7,7,8],null,"6 in the bass"],[]],
+        [0,["D13",[12,11,12,8],null,"R in the bass"],[]],
+        [10,["D13",[10,11,12,10],null,"♭7 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",5,"13"],
+      "forms": [
+        [10,["F13",[1,2,3,1],null,"♭7 in the bass"],[]],
+        [0,["F13",[3,7,4,5],null,"R in the bass"],[]],
+        [4,["F13",[7,8,6,10],null,"3 in the bass"],[]],
+        [9,["F13",[12,10,10,11],null,"6 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",7,"13"],
+      "forms": [
+        [9,["G13",[2,0,0,1],null,"6 in the bass"],[]],
+        [0,["G13",[5,4,5,1],null,"R in the bass"],[]],
+        [10,["G13",[3,4,5,3],null,"♭7 in the bass"],[]],
+        [4,["G13",[9,10,8,12],null,"3 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",10,"13"],
+      "forms": [
+        [9,["A#13",[5,3,3,4],null,"6 in the bass"],[]],
+        [0,["A#13",[8,7,8,4],null,"R in the bass"],[]],
+        [10,["A#13",[6,7,8,6],null,"♭7 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",0,"add9"],
+      "forms": [
+        [2,["Cadd9",[0,0,1,0],null,"9 in the bass"],[["Cadd9",[0,0,13,0],null,"9 in the bass"]]],
+        [4,["Cadd9",[2,5,3,3],null,"3 in the bass"],[]],
+        [7,["Cadd9",[5,7,5,8],null,"5 in the bass"],[]],
+        [0,["Cadd9",[10,9,8,10],null,"R in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",2,"add9"],
+      "forms": [
+        [2,["Dadd9",[2,2,3,2],null,"9 in the bass"],[]],
+        [4,["Dadd9",[4,7,5,5],null,"3 in the bass"],[]],
+        [7,["Dadd9",[7,9,7,10],null,"5 in the bass"],[]],
+        [0,["Dadd9",[12,11,10,12],null,"R in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",5,"add9"],
+      "forms": [
+        [0,["Fadd9",[3,2,1,3],null,"R in the bass"],[]],
+        [2,["Fadd9",[5,5,6,5],null,"9 in the bass"],[]],
+        [4,["Fadd9",[7,10,8,8],null,"3 in the bass"],[]],
+        [7,["Fadd9",[10,12,10,13],null,"5 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",7,"add9"],
+      "forms": [
+        [0,["Gadd9",[5,4,3,5],null,"R in the bass"],[]],
+        [2,["Gadd9",[7,7,8,7],null,"9 in the bass"],[]],
+        [7,["Gadd9",[12,12,10,7],null,"5 in the bass"],[]],
+        [4,["Gadd9",[9,12,10,10],null,"3 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",10,"add9"],
+      "forms": [
+        [7,["A#add9",[3,5,3,6],null,"5 in the bass"],[]],
+        [0,["A#add9",[8,7,6,8],null,"R in the bass"],[]],
+        [4,["A#add9",[12,10,11,8],null,"3 in the bass"],[]],
+        [2,["A#add9",[10,10,11,10],null,"9 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",0,"sus4"],
+      "forms": [
+        [5,["Csus4",[3,5,6,3],null,"4 in the bass"],[]],
+        [7,["Csus4",[5,5,6,3],null,"5 in the bass"],[["Csus4",[5,5,6,8],null,"5 in the bass"]]],
+        [0,["Csus4",[10,10,8,8],null,"R in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",2,"sus4"],
+      "forms": [
+        [5,["Dsus4",[5,2,3,3],null,"4 in the bass"],[["Dsus4",[5,2,3,5],null,"4 in the bass"]]],
+        [7,["Dsus4",[7,7,8,5],null,"5 in the bass"],[["Dsus4",[5,7,8,5],null,"4 in the bass"],["Dsus4",[7,7,8,10],null,"5 in the bass"]]],
+        [0,["Dsus4",[12,12,10,10],null,"R in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",5,"sus4"],
+      "forms": [
+        [0,["Fsus4",[3,3,1,1],null,"R in the bass"],[]],
+        [5,["Fsus4",[8,5,6,6],null,"4 in the bass"],[["Fsus4",[3,5,6,6],null,"R in the bass"],["Fsus4",[8,5,6,8],null,"4 in the bass"]]],
+        [
+          7,
+          ["Fsus4",[10,10,11,8],null,"5 in the bass"],
+          [["Fsus4",[8,10,11,8],null,"4 in the bass"],["Fsus4",[10,10,11,13],null,"5 in the bass"]]
+        ]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",7,"sus4"],
+      "forms": [
+        [0,["Gsus4",[5,5,3,3],null,"R in the bass"],[]],
+        [5,["Gsus4",[10,7,8,8],null,"4 in the bass"],[["Gsus4",[5,7,8,8],null,"R in the bass"],["Gsus4",[10,7,8,10],null,"4 in the bass"]]],
+        [7,["Gsus4",[12,12,13,10],null,"5 in the bass"],[["Gsus4",[10,12,13,10],null,"4 in the bass"]]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",10,"sus4"],
+      "forms": [
+        [5,["A#sus4",[1,3,4,1],null,"4 in the bass"],[]],
+        [7,["A#sus4",[3,3,4,1],null,"5 in the bass"],[["A#sus4",[3,3,4,6],null,"5 in the bass"]]],
+        [0,["A#sus4",[8,8,6,6],null,"R in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",0,"sus2"],
+      "forms": [
+        [7,["Csus2",[5,5,3,3],null,"5 in the bass"],[]],
+        [0,["Csus2",[10,7,8,8],null,"R in the bass"],[["Csus2",[5,7,8,8],null,"5 in the bass"],["Csus2",[10,7,8,10],null,"R in the bass"]]],
+        [2,["Csus2",[12,12,13,10],null,"9 in the bass"],[["Csus2",[10,12,13,10],null,"R in the bass"]]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",2,"sus2"],
+      "forms": [
+        [2,["Dsus2",[2,2,3,5],null,"9 in the bass"],[]],
+        [7,["Dsus2",[7,7,5,5],null,"5 in the bass"],[]],
+        [
+          0,
+          ["Dsus2",[12,9,10,10],null,"R in the bass"],
+          [["Dsus2",[7,9,10,10],null,"5 in the bass"],["Dsus2",[12,9,10,12],null,"R in the bass"]]
+        ]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",5,"sus2"],
+      "forms": [
+        [0,["Fsus2",[3,5,6,3],null,"R in the bass"],[]],
+        [2,["Fsus2",[5,5,6,3],null,"9 in the bass"],[["Fsus2",[5,5,6,8],null,"9 in the bass"]]],
+        [7,["Fsus2",[10,10,8,8],null,"5 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",7,"sus2"],
+      "forms": [
+        [0,["Gsus2",[5,2,3,3],null,"R in the bass"],[["Gsus2",[5,2,3,5],null,"R in the bass"]]],
+        [2,["Gsus2",[7,7,8,5],null,"9 in the bass"],[["Gsus2",[5,7,8,5],null,"R in the bass"],["Gsus2",[7,7,8,10],null,"9 in the bass"]]],
+        [7,["Gsus2",[12,12,10,10],null,"5 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",10,"sus2"],
+      "forms": [
+        [7,["A#sus2",[3,3,1,1],null,"5 in the bass"],[]],
+        [0,["A#sus2",[8,5,6,6],null,"R in the bass"],[["A#sus2",[3,5,6,6],null,"5 in the bass"],["A#sus2",[8,5,6,8],null,"R in the bass"]]],
+        [
+          2,
+          ["A#sus2",[10,10,11,8],null,"9 in the bass"],
+          [["A#sus2",[8,10,11,8],null,"R in the bass"],["A#sus2",[10,10,11,13],null,"9 in the bass"]]
+        ]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",0,"7sus4"],
+      "forms": [
+        [5,["C7sus4",[3,3,1,3],null,"4 in the bass"],[]],
+        [7,["C7sus4",[5,5,6,6],null,"5 in the bass"],[]],
+        [10,["C7sus4",[8,10,8,8],null,"♭7 in the bass"],[]],
+        [0,["C7sus4",[10,12,11,13],null,"R in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",2,"7sus4"],
+      "forms": [
+        [5,["D7sus4",[5,5,3,5],null,"4 in the bass"],[]],
+        [7,["D7sus4",[7,7,8,8],null,"5 in the bass"],[]],
+        [0,["D7sus4",[12,12,10,8],null,"R in the bass"],[]],
+        [10,["D7sus4",[10,12,10,10],null,"♭7 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",5,"7sus4"],
+      "forms": [
+        [10,["F7sus4",[1,3,1,1],null,"♭7 in the bass"],[]],
+        [0,["F7sus4",[3,5,4,6],null,"R in the bass"],[]],
+        [5,["F7sus4",[8,8,6,8],null,"4 in the bass"],[]],
+        [7,["F7sus4",[10,10,11,11],null,"5 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",7,"7sus4"],
+      "forms": [
+        [7,["G7sus4",[0,0,1,1],null,"5 in the bass"],[]],
+        [10,["G7sus4",[3,5,3,3],null,"♭7 in the bass"],[]],
+        [0,["G7sus4",[5,7,6,8],null,"R in the bass"],[]],
+        [5,["G7sus4",[10,10,8,10],null,"4 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",10,"7sus4"],
+      "forms": [
+        [7,["A#7sus4",[3,3,4,4],null,"5 in the bass"],[]],
+        [10,["A#7sus4",[6,8,6,6],null,"♭7 in the bass"],[]],
+        [0,["A#7sus4",[8,10,9,11],null,"R in the bass"],[]],
+        [5,["A#7sus4",[13,13,11,13],null,"4 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",0,"mMaj7"],
+      "forms": [
+        [3,["CmMaj7",[1,4,1,3],null,"♭3 in the bass"],[]],
+        [7,["CmMaj7",[5,5,4,7],null,"5 in the bass"],[]],
+        [11,["CmMaj7",[9,8,8,8],null,"7 in the bass"],[]],
+        [0,["CmMaj7",[10,12,12,11],null,"R in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",2,"mMaj7"],
+      "forms": [
+        [0,["DmMaj7",[0,2,2,1],null,"R in the bass"],[]],
+        [3,["DmMaj7",[3,6,3,5],null,"♭3 in the bass"],[]],
+        [7,["DmMaj7",[7,7,6,9],null,"5 in the bass"],[]],
+        [11,["DmMaj7",[11,10,10,10],null,"7 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",5,"mMaj7"],
+      "forms": [
+        [11,["FmMaj7",[2,1,1,1],null,"7 in the bass"],[]],
+        [0,["FmMaj7",[3,5,5,4],null,"R in the bass"],[]],
+        [3,["FmMaj7",[6,9,6,8],null,"♭3 in the bass"],[]],
+        [7,["FmMaj7",[10,10,9,12],null,"5 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",7,"mMaj7"],
+      "forms": [
+        [11,["GmMaj7",[4,3,3,3],null,"7 in the bass"],[]],
+        [0,["GmMaj7",[5,7,7,6],null,"R in the bass"],[]],
+        [3,["GmMaj7",[8,11,8,10],null,"♭3 in the bass"],[]],
+        [7,["GmMaj7",[12,12,11,14],null,"5 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",10,"mMaj7"],
+      "forms": [
+        [7,["A#mMaj7",[3,3,2,5],null,"5 in the bass"],[]],
+        [11,["A#mMaj7",[7,6,6,6],null,"7 in the bass"],[]],
+        [0,["A#mMaj7",[8,10,10,9],null,"R in the bass"],[]],
+        [3,["A#mMaj7",[11,14,11,13],null,"♭3 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",0,"dim"],
+      "forms": [
+        [6,["Cdim",[4,5,4,2],null,"♭5 in the bass"],[["Cdim",[1,5,4,2],null,"♭3 in the bass"],["Cdim",[4,5,4,8],null,"♭5 in the bass"]]],
+        [0,["Cdim",[10,8,7,8],null,"R in the bass"],[["Cdim",[4,8,7,8],null,"♭5 in the bass"],["Cdim",[10,8,7,11],null,"R in the bass"]]],
+        [
+          3,
+          ["Cdim",[13,11,13,11],null,"♭3 in the bass"],
+          [["Cdim",[10,11,13,11],null,"R in the bass"],["Cdim",[13,11,13,14],null,"♭3 in the bass"]]
+        ]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",2,"dim"],
+      "forms": [
+        [3,["Ddim",[3,1,3,1],null,"♭3 in the bass"],[["Ddim",[3,1,3,4],null,"♭3 in the bass"]]],
+        [6,["Ddim",[6,7,6,4],null,"♭5 in the bass"],[["Ddim",[3,7,6,4],null,"♭3 in the bass"],["Ddim",[6,7,6,10],null,"♭5 in the bass"]]],
+        [
+          0,
+          ["Ddim",[12,10,9,10],null,"R in the bass"],
+          [["Ddim",[6,10,9,10],null,"♭5 in the bass"],["Ddim",[12,10,9,13],null,"R in the bass"]]
+        ]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",5,"dim"],
+      "forms": [
+        [0,["Fdim",[3,4,6,4],null,"R in the bass"],[]],
+        [3,["Fdim",[6,4,6,4],null,"♭3 in the bass"],[["Fdim",[6,4,6,7],null,"♭3 in the bass"]]],
+        [6,["Fdim",[9,10,9,7],null,"♭5 in the bass"],[["Fdim",[6,10,9,7],null,"♭3 in the bass"],["Fdim",[9,10,9,13],null,"♭5 in the bass"]]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",7,"dim"],
+      "forms": [
+        [0,["Gdim",[5,3,2,3],null,"R in the bass"],[["Gdim",[5,3,2,6],null,"R in the bass"]]],
+        [3,["Gdim",[8,6,8,6],null,"♭3 in the bass"],[["Gdim",[5,6,8,6],null,"R in the bass"],["Gdim",[8,6,8,9],null,"♭3 in the bass"]]],
+        [6,["Gdim",[11,12,11,9],null,"♭5 in the bass"],[["Gdim",[8,12,11,9],null,"♭3 in the bass"]]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",10,"dim"],
+      "forms": [
+        [6,["A#dim",[2,3,2,6],null,"♭5 in the bass"],[]],
+        [0,["A#dim",[8,6,5,6],null,"R in the bass"],[["A#dim",[2,6,5,6],null,"♭5 in the bass"],["A#dim",[8,6,5,9],null,"R in the bass"]]],
+        [
+          3,
+          ["A#dim",[11,9,11,9],null,"♭3 in the bass"],
+          [["A#dim",[8,9,11,9],null,"R in the bass"],["A#dim",[11,9,11,12],null,"♭3 in the bass"]]
+        ]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",0,"dim7"],
+      "forms": [
+        [3,["Cdim7",[1,2,1,2],null,"♭3 in the bass"],[]],
+        [6,["Cdim7",[4,5,4,5],null,"♭5 in the bass"],[]],
+        [9,["Cdim7",[7,8,7,8],null,"6 in the bass"],[]],
+        [0,["Cdim7",[10,11,10,11],null,"R in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",2,"dim7"],
+      "forms": [
+        [0,["Ddim7",[0,1,0,1],null,"R in the bass"],[]],
+        [3,["Ddim7",[3,4,3,4],null,"♭3 in the bass"],[]],
+        [6,["Ddim7",[6,7,6,7],null,"♭5 in the bass"],[]],
+        [9,["Ddim7",[9,10,9,10],null,"6 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",5,"dim7"],
+      "forms": [
+        [9,["Fdim7",[0,1,0,1],null,"6 in the bass"],[]],
+        [0,["Fdim7",[3,4,3,4],null,"R in the bass"],[]],
+        [3,["Fdim7",[6,7,6,7],null,"♭3 in the bass"],[]],
+        [6,["Fdim7",[9,10,9,10],null,"♭5 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",7,"dim7"],
+      "forms": [
+        [9,["Gdim7",[2,3,2,3],null,"6 in the bass"],[]],
+        [0,["Gdim7",[5,6,5,6],null,"R in the bass"],[]],
+        [3,["Gdim7",[8,9,8,9],null,"♭3 in the bass"],[]],
+        [6,["Gdim7",[11,12,11,12],null,"♭5 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",10,"dim7"],
+      "forms": [
+        [6,["A#dim7",[2,3,2,3],null,"♭5 in the bass"],[]],
+        [9,["A#dim7",[5,6,5,6],null,"6 in the bass"],[]],
+        [0,["A#dim7",[8,9,8,9],null,"R in the bass"],[]],
+        [3,["A#dim7",[11,12,11,12],null,"♭3 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",0,"m7b5"],
+      "forms": [
+        [3,["Cm7b5",[1,3,1,2],null,"♭3 in the bass"],[]],
+        [6,["Cm7b5",[4,5,4,6],null,"♭5 in the bass"],[]],
+        [10,["Cm7b5",[8,8,7,8],null,"♭7 in the bass"],[]],
+        [0,["Cm7b5",[10,11,11,11],null,"R in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",2,"m7b5"],
+      "forms": [
+        [0,["Dm7b5",[0,1,1,1],null,"R in the bass"],[]],
+        [3,["Dm7b5",[3,5,3,4],null,"♭3 in the bass"],[]],
+        [6,["Dm7b5",[6,7,6,8],null,"♭5 in the bass"],[]],
+        [10,["Dm7b5",[10,10,9,10],null,"♭7 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",5,"m7b5"],
+      "forms": [
+        [10,["Fm7b5",[1,1,0,1],null,"♭7 in the bass"],[]],
+        [0,["Fm7b5",[3,4,4,4],null,"R in the bass"],[]],
+        [3,["Fm7b5",[6,8,6,7],null,"♭3 in the bass"],[]],
+        [6,["Fm7b5",[9,10,9,11],null,"♭5 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",7,"m7b5"],
+      "forms": [
+        [10,["Gm7b5",[3,3,2,3],null,"♭7 in the bass"],[]],
+        [0,["Gm7b5",[5,6,6,6],null,"R in the bass"],[]],
+        [3,["Gm7b5",[8,10,8,9],null,"♭3 in the bass"],[]],
+        [6,["Gm7b5",[11,12,11,13],null,"♭5 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",10,"m7b5"],
+      "forms": [
+        [6,["A#m7b5",[2,3,2,4],null,"♭5 in the bass"],[]],
+        [10,["A#m7b5",[6,6,5,6],null,"♭7 in the bass"],[]],
+        [0,["A#m7b5",[8,9,9,9],null,"R in the bass"],[]],
+        [3,["A#m7b5",[11,13,11,12],null,"♭3 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",0,"aug"],
+      "forms": [
+        [4,["Caug",[2,1,1,0],null,"3 in the bass"],[["Caug",[2,1,1,4],null,"3 in the bass"]]],
+        [8,["Caug",[6,5,5,4],null,"♯5 in the bass"],[["Caug",[2,5,5,4],null,"3 in the bass"],["Caug",[6,5,5,8],null,"♯5 in the bass"]]],
+        [0,["Caug",[10,9,9,8],null,"R in the bass"],[["Caug",[6,9,9,8],null,"♯5 in the bass"],["Caug",[10,9,9,12],null,"R in the bass"]]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",2,"aug"],
+      "forms": [
+        [4,["Daug",[4,3,3,2],null,"3 in the bass"],[["Daug",[4,3,3,6],null,"3 in the bass"]]],
+        [8,["Daug",[8,7,7,6],null,"♯5 in the bass"],[["Daug",[4,7,7,6],null,"3 in the bass"],["Daug",[8,7,7,10],null,"♯5 in the bass"]]],
+        [
+          0,
+          ["Daug",[12,11,11,10],null,"R in the bass"],
+          [["Daug",[8,11,11,10],null,"♯5 in the bass"],["Daug",[12,11,11,14],null,"R in the bass"]]
+        ]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",5,"aug"],
+      "forms": [
+        [0,["Faug",[3,2,2,1],null,"R in the bass"],[["Faug",[3,2,2,5],null,"R in the bass"]]],
+        [4,["Faug",[7,6,6,5],null,"3 in the bass"],[["Faug",[3,6,6,5],null,"R in the bass"],["Faug",[7,6,6,9],null,"3 in the bass"]]],
+        [
+          8,
+          ["Faug",[11,10,10,9],null,"♯5 in the bass"],
+          [["Faug",[7,10,10,9],null,"3 in the bass"],["Faug",[11,10,10,13],null,"♯5 in the bass"]]
+        ]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",7,"aug"],
+      "forms": [
+        [0,["Gaug",[5,4,4,3],null,"R in the bass"],[["Gaug",[1,4,4,3],null,"♯5 in the bass"],["Gaug",[5,4,4,7],null,"R in the bass"]]],
+        [4,["Gaug",[9,8,8,7],null,"3 in the bass"],[["Gaug",[5,8,8,7],null,"R in the bass"],["Gaug",[9,8,8,11],null,"3 in the bass"]]],
+        [8,["Gaug",[13,12,12,11],null,"♯5 in the bass"],[["Gaug",[9,12,12,11],null,"3 in the bass"]]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",10,"aug"],
+      "forms": [
+        [8,["A#aug",[4,3,3,2],null,"♯5 in the bass"],[["A#aug",[4,3,3,6],null,"♯5 in the bass"]]],
+        [0,["A#aug",[8,7,7,6],null,"R in the bass"],[["A#aug",[4,7,7,6],null,"♯5 in the bass"],["A#aug",[8,7,7,10],null,"R in the bass"]]],
+        [
+          4,
+          ["A#aug",[12,11,11,10],null,"3 in the bass"],
+          [["A#aug",[8,11,11,10],null,"R in the bass"],["A#aug",[12,11,11,14],null,"3 in the bass"]]
+        ]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",0,"7#5"],
+      "forms": [
+        [4,["C7#5",[2,3,1,4],null,"3 in the bass"],[]],
+        [8,["C7#5",[6,5,5,6],null,"♯5 in the bass"],[]],
+        [10,["C7#5",[8,9,9,8],null,"♭7 in the bass"],[]],
+        [0,["C7#5",[10,13,11,12],null,"R in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",2,"7#5"],
+      "forms": [
+        [4,["D7#5",[4,5,3,6],null,"3 in the bass"],[]],
+        [8,["D7#5",[8,7,7,8],null,"♯5 in the bass"],[]],
+        [0,["D7#5",[12,11,11,8],null,"R in the bass"],[]],
+        [10,["D7#5",[10,11,11,10],null,"♭7 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",5,"7#5"],
+      "forms": [
+        [10,["F7#5",[1,2,2,1],null,"♭7 in the bass"],[]],
+        [0,["F7#5",[3,6,4,5],null,"R in the bass"],[]],
+        [4,["F7#5",[7,8,6,9],null,"3 in the bass"],[]],
+        [8,["F7#5",[11,10,10,11],null,"♯5 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",7,"7#5"],
+      "forms": [
+        [8,["G7#5",[1,0,0,1],null,"♯5 in the bass"],[]],
+        [10,["G7#5",[3,4,4,3],null,"♭7 in the bass"],[]],
+        [0,["G7#5",[5,8,6,7],null,"R in the bass"],[]],
+        [4,["G7#5",[9,10,8,11],null,"3 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",10,"7#5"],
+      "forms": [
+        [8,["A#7#5",[4,3,3,4],null,"♯5 in the bass"],[]],
+        [10,["A#7#5",[6,7,7,6],null,"♭7 in the bass"],[]],
+        [0,["A#7#5",[8,11,9,10],null,"R in the bass"],[]],
+        [4,["A#7#5",[12,13,11,14],null,"3 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",0,"7b9"],
+      "forms": [
+        [4,["C7b9",[2,5,2,6],null,"3 in the bass"],[]],
+        [10,["C7b9",[8,6,5,8],null,"♭7 in the bass"],[]],
+        [1,["C7b9",[11,9,11,8],null,"♭9 in the bass"],[]],
+        [0,["C7b9",[10,9,11,9],null,"R in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",2,"7b9"],
+      "forms": [
+        [4,["D7b9",[4,7,4,8],null,"3 in the bass"],[]],
+        [10,["D7b9",[10,8,7,10],null,"♭7 in the bass"],[]],
+        [1,["D7b9",[13,11,13,10],null,"♭9 in the bass"],[]],
+        [0,["D7b9",[12,11,13,11],null,"R in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",5,"7b9"],
+      "forms": [
+        [1,["F7b9",[4,2,4,1],null,"♭9 in the bass"],[]],
+        [0,["F7b9",[3,2,4,2],null,"R in the bass"],[]],
+        [4,["F7b9",[7,10,7,11],null,"3 in the bass"],[]],
+        [10,["F7b9",[13,11,10,13],null,"♭7 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",7,"7b9"],
+      "forms": [
+        [1,["G7b9",[6,4,6,3],null,"♭9 in the bass"],[]],
+        [10,["G7b9",[3,4,8,4],null,"♭7 in the bass"],[]],
+        [0,["G7b9",[5,4,6,4],null,"R in the bass"],[]],
+        [4,["G7b9",[9,12,9,13],null,"3 in the bass"],[]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",10,"7b9"],
+      "forms": [
+        [10,["A#7b9",[6,4,3,6],null,"♭7 in the bass"],[]],
+        [1,["A#7b9",[9,7,9,6],null,"♭9 in the bass"],[]],
+        [0,["A#7b9",[8,7,9,7],null,"R in the bass"],[]]
+      ]
+    }
+  ],
+  "progVoicing": [
+    {
+      "in": ["cavaqDgbd","quadradinho_maj",7],
+      "positionCount": 2,
+      "positions": [
+        [[5,4,3,5],[6,4,3,6],[7,5,5,7],[7,5,7,7]],
+        [[9,7,8,9],[6,7,9,9],[7,9,10,10],[7,7,7,10]],
+        [[9,7,8,9],[6,7,9,9],[7,9,10,10],[7,7,7,10]],
+        [[9,7,8,9],[6,7,9,9],[7,9,10,10],[7,7,7,10]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","quadradinho_maj",0],
+      "positionCount": 3,
+      "positions": [
+        [[2,0,1,2],[2,0,2,2],[3,2,3,3],[3,0,0,3]],
+        [[5,5,5,5],[5,6,5,5],[3,2,3,3],[3,4,3,5]],
+        [[10,9,8,10],[11,9,8,11],[12,10,10,12],[9,10,12,12]],
+        [[10,9,8,10],[11,9,8,11],[12,10,10,12],[9,10,12,12]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","quadradinho_maj",2],
+      "positionCount": 3,
+      "positions": [
+        [[4,2,3,4],[4,2,4,4],[5,4,5,5],[5,2,2,5]],
+        [[7,7,7,7],[7,8,7,7],[5,4,5,5],[5,6,5,7]],
+        [[12,11,10,12],[7,8,7,9],[9,9,8,9],[11,9,8,11]],
+        [[12,11,10,12],[7,8,7,9],[9,9,8,9],[11,9,8,11]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","sou_mais_o_samba_a",7],
+      "positionCount": 4,
+      "positions": [
+        [[2,2,1,2],[4,2,1,4],[0,0,0,0],[0,1,0,2],[2,2,1,2],[4,2,1,4],[0,0,0,0],[4,2,1,4]],
+        [[7,5,5,7],[7,5,7,7],[5,4,3,5],[6,4,3,6],[7,5,5,7],[7,5,7,7],[9,7,8,9],[7,5,7,7]],
+        [[7,9,10,10],[7,7,7,10],[9,7,8,9],[6,7,9,9],[7,9,10,10],[7,7,7,10],[9,7,8,9],[7,7,7,10]],
+        [[10,9,10,10],[10,7,7,10],[9,7,8,9],[9,9,9,12],[10,9,10,10],[10,7,7,10],[9,7,8,9],[10,7,7,10]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","sou_mais_o_samba_a",0],
+      "positionCount": 3,
+      "positions": [
+        [[3,2,3,3],[3,0,0,3],[2,0,1,2],[2,0,2,2],[3,2,3,3],[3,0,0,3],[2,0,1,2],[3,0,0,3]],
+        [[7,7,6,7],[3,4,6,5],[5,5,5,5],[5,6,5,7],[7,7,6,7],[3,4,6,5],[5,5,5,5],[3,4,6,5]],
+        [[12,10,10,12],[9,10,12,12],[10,9,8,10],[11,9,8,11],[12,10,10,12],[9,10,12,12],[10,9,8,10],[9,10,12,12]],
+        [[12,10,10,12],[9,10,12,12],[10,9,8,10],[11,9,8,11],[12,10,10,12],[9,10,12,12],[10,9,8,10],[9,10,12,12]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","sou_mais_o_samba_a",2],
+      "positionCount": 4,
+      "positions": [
+        [[2,0,0,2],[2,0,2,2],[4,2,3,4],[4,2,4,4],[2,0,0,2],[2,0,2,2],[4,2,3,4],[2,0,2,2]],
+        [[2,4,5,5],[2,2,2,5],[4,2,3,4],[4,2,4,4],[2,4,5,5],[2,2,2,5],[4,2,3,4],[2,2,2,5]],
+        [[5,4,5,5],[5,2,2,5],[4,2,3,4],[4,2,4,4],[5,4,5,5],[5,2,2,5],[4,2,3,4],[5,2,2,5]],
+        [[9,9,8,9],[5,6,8,7],[7,7,7,7],[7,8,7,9],[9,9,8,9],[5,6,8,7],[7,7,7,7],[5,6,8,7]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","sou_mais_o_samba_b",7],
+      "positionCount": 2,
+      "positions": [
+        [[5,4,3,5],[7,5,5,7],[7,5,7,7],[5,4,3,5]],
+        [[9,7,8,9],[10,9,10,10],[10,7,7,10],[9,7,8,9]],
+        [[9,7,8,9],[10,9,10,10],[10,7,7,10],[9,7,8,9]],
+        [[9,7,8,9],[10,9,10,10],[10,7,7,10],[9,7,8,9]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","sou_mais_o_samba_b",0],
+      "positionCount": 3,
+      "positions": [
+        [[2,0,1,2],[3,2,3,3],[3,0,0,3],[2,0,1,2]],
+        [[5,5,5,5],[3,2,3,3],[3,4,3,5],[5,5,5,5]],
+        [[10,9,8,10],[7,7,6,7],[9,7,6,9],[10,9,8,10]],
+        [[10,9,8,10],[7,7,6,7],[9,7,6,9],[10,9,8,10]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","sou_mais_o_samba_b",2],
+      "positionCount": 3,
+      "positions": [
+        [[4,2,3,4],[5,4,5,5],[5,2,2,5],[4,2,3,4]],
+        [[7,7,7,7],[5,4,5,5],[5,6,5,7],[7,7,7,7]],
+        [[12,11,10,12],[9,9,8,9],[11,9,8,11],[12,11,10,12]],
+        [[12,11,10,12],[9,9,8,9],[11,9,8,11],[12,11,10,12]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","sou_mais_o_samba_a_6",7],
+      "positionCount": 4,
+      "positions": [
+        [[2,2,1,2],[4,2,1,4],[0,0,0,2],[0,1,0,2],[2,2,1,2],[4,2,1,4],[0,0,0,2],[4,2,1,4]],
+        [[7,5,5,7],[7,5,7,7],[0,0,0,2],[0,1,0,2],[2,2,1,2],[4,2,1,4],[0,0,0,2],[7,5,7,7]],
+        [[7,9,10,10],[10,11,10,12],[9,9,12,12],[9,9,9,12],[10,9,10,10],[10,11,10,12],[9,9,12,12],[10,11,10,12]],
+        [[10,9,10,10],[10,11,10,12],[9,9,12,12],[9,9,9,12],[10,9,10,10],[10,11,10,12],[9,9,12,12],[10,11,10,12]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","sou_mais_o_samba_a_6",0],
+      "positionCount": 3,
+      "positions": [
+        [[3,2,3,3],[3,4,3,5],[2,2,5,5],[2,2,2,5],[3,2,3,3],[3,4,3,5],[2,2,5,5],[3,4,3,5]],
+        [[7,7,6,7],[9,7,6,9],[5,5,5,7],[5,6,5,7],[7,7,6,7],[9,7,6,9],[7,9,8,10],[9,7,6,9]],
+        [[12,10,10,12],[9,7,6,9],[5,5,5,7],[5,6,5,7],[7,7,6,7],[9,7,6,9],[7,9,8,10],[9,10,12,12]],
+        [[12,10,10,12],[9,7,6,9],[5,5,5,7],[5,6,5,7],[7,7,6,7],[9,7,6,9],[7,9,8,10],[9,10,12,12]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","sou_mais_o_samba_a_6",2],
+      "positionCount": 4,
+      "positions": [
+        [[2,0,0,2],[2,0,2,2],[4,4,3,4],[4,2,4,4],[2,0,0,2],[2,0,2,2],[4,4,3,4],[2,0,2,2]],
+        [[2,4,5,5],[5,6,5,7],[4,4,7,7],[4,4,4,7],[5,4,5,5],[5,6,5,7],[4,4,7,7],[5,6,5,7]],
+        [[5,4,5,5],[5,6,5,7],[4,4,7,7],[4,4,4,7],[5,4,5,5],[5,6,5,7],[4,4,7,7],[5,6,5,7]],
+        [[9,9,8,9],[11,9,8,11],[7,7,7,9],[7,8,7,9],[9,9,8,9],[11,9,8,11],[9,11,10,12],[11,9,8,11]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","sou_mais_o_samba_b_6",7],
+      "positionCount": 5,
+      "positions": [
+        [[2,4,3,5],[2,2,1,2],[4,2,1,4],[2,4,3,5]],
+        [[5,4,3,2],[2,2,1,2],[4,2,1,4],[5,4,3,2]],
+        [[2,4,3,2],[2,2,1,2],[4,2,1,4],[2,4,3,2]],
+        [[9,9,12,12],[10,9,10,10],[10,11,10,12],[9,9,12,12]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","sou_mais_o_samba_b_6",0],
+      "positionCount": 8,
+      "positions": [
+        [[2,2,1,2],[3,2,3,3],[3,4,3,3],[2,2,1,2]],
+        [[2,2,5,5],[3,2,3,3],[3,4,3,5],[2,2,5,5]],
+        [[5,5,5,7],[7,7,6,7],[9,7,6,9],[5,5,5,7]],
+        [[7,9,8,7],[7,7,6,7],[9,7,6,9],[7,9,8,7]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","sou_mais_o_samba_b_6",2],
+      "positionCount": 8,
+      "positions": [
+        [[4,4,3,4],[5,4,5,5],[5,6,5,5],[4,4,3,4]],
+        [[4,4,7,7],[5,4,5,5],[5,6,5,7],[4,4,7,7]],
+        [[7,7,7,9],[9,9,8,9],[11,9,8,11],[7,7,7,9]],
+        [[9,11,10,9],[9,9,8,9],[11,9,8,11],[9,11,10,9]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","basic_min",7],
+      "positionCount": 4,
+      "positions": [
+        [[5,3,3,5],[3,4,3,5],[5,5,4,5],[4,5,3,4]],
+        [[5,7,8,8],[9,7,6,9],[10,8,8,10],[7,7,7,10]],
+        [[8,7,8,8],[9,7,6,9],[10,8,8,10],[10,7,7,10]],
+        [[12,12,11,12],[9,10,12,12],[10,12,13,13],[10,11,10,12]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","basic_min",0],
+      "positionCount": 4,
+      "positions": [
+        [[1,0,1,1],[2,3,1,2],[3,1,1,3],[3,0,0,3]],
+        [[5,5,4,5],[5,5,5,8],[3,5,6,6],[3,4,6,5]],
+        [[10,8,8,10],[8,9,8,10],[10,10,9,10],[9,7,6,9]],
+        [[10,12,13,13],[8,9,8,10],[10,10,9,10],[9,10,12,12]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","basic_min",2],
+      "positionCount": 3,
+      "positions": [
+        [[3,2,3,3],[4,2,1,4],[5,3,3,5],[5,2,2,5]],
+        [[7,7,6,7],[7,7,7,10],[5,7,8,8],[5,6,8,7]],
+        [[12,10,10,12],[10,11,10,12],[12,12,11,12],[11,9,8,11]],
+        [[12,10,10,12],[10,11,10,12],[12,12,11,12],[11,9,8,11]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","medio_maj",7],
+      "positionCount": 2,
+      "positions": [
+        [[5,4,3,5],[6,4,3,6],[7,5,5,7],[7,5,7,7],[7,7,6,7],[3,4,6,5],[5,5,5,5],[5,5,4,5],[4,4,3,4],[6,4,3,6],[7,5,5,7],[7,5,7,7],[5,4,3,5]],
+        [
+          [9,7,8,9],
+          [6,7,9,9],
+          [7,9,10,10],
+          [7,7,7,10],
+          [7,7,6,7],
+          [9,7,6,9],
+          [10,9,8,10],
+          [10,8,8,10],
+          [9,7,7,9],
+          [6,7,9,9],
+          [7,9,10,10],
+          [7,7,7,10],
+          [9,7,8,9]
+        ],
+        [
+          [9,7,8,9],
+          [6,7,9,9],
+          [7,9,10,10],
+          [7,7,7,10],
+          [7,7,6,7],
+          [9,7,6,9],
+          [10,9,8,10],
+          [10,8,8,10],
+          [9,7,7,9],
+          [6,7,9,9],
+          [7,9,10,10],
+          [7,7,7,10],
+          [9,7,8,9]
+        ],
+        [
+          [9,7,8,9],
+          [6,7,9,9],
+          [7,9,10,10],
+          [7,7,7,10],
+          [7,7,6,7],
+          [9,7,6,9],
+          [10,9,8,10],
+          [10,8,8,10],
+          [9,7,7,9],
+          [6,7,9,9],
+          [7,9,10,10],
+          [7,7,7,10],
+          [9,7,8,9]
+        ]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","medio_maj",0],
+      "positionCount": 3,
+      "positions": [
+        [[2,0,1,2],[2,0,2,2],[3,2,3,3],[3,4,3,5],[5,3,3,5],[5,3,5,5],[3,2,1,3],[3,1,1,3],[2,0,0,2],[2,0,2,2],[3,2,3,3],[3,0,0,3],[2,0,1,2]],
+        [[5,5,5,5],[5,6,5,7],[7,7,6,7],[9,7,6,9],[8,7,8,8],[8,5,5,8],[7,5,6,7],[6,5,6,6],[5,4,5,5],[5,6,5,7],[7,7,6,7],[9,7,6,9],[5,5,5,5]],
+        [
+          [10,9,8,10],
+          [11,9,8,11],
+          [7,7,6,7],
+          [9,7,6,9],
+          [8,7,8,8],
+          [8,5,5,8],
+          [7,5,6,7],
+          [6,5,6,6],
+          [5,4,5,5],
+          [5,6,5,7],
+          [7,7,6,7],
+          [9,7,6,9],
+          [10,9,8,10]
+        ],
+        [
+          [10,9,8,10],
+          [11,9,8,11],
+          [7,7,6,7],
+          [9,7,6,9],
+          [8,7,8,8],
+          [8,5,5,8],
+          [7,5,6,7],
+          [6,5,6,6],
+          [5,4,5,5],
+          [5,6,5,7],
+          [7,7,6,7],
+          [9,7,6,9],
+          [10,9,8,10]
+        ]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","medio_maj",2],
+      "positionCount": 3,
+      "positions": [
+        [[4,2,3,4],[4,2,4,4],[2,0,0,2],[2,0,2,2],[2,2,1,2],[4,2,1,4],[5,4,3,5],[5,3,3,5],[4,2,2,4],[4,2,4,4],[2,0,0,2],[2,0,2,2],[4,2,3,4]],
+        [
+          [7,7,7,7],
+          [7,8,7,9],
+          [9,9,8,9],
+          [11,9,8,11],
+          [10,9,10,10],
+          [10,7,7,10],
+          [9,7,8,9],
+          [8,7,8,8],
+          [7,6,7,7],
+          [7,8,7,9],
+          [9,9,8,9],
+          [11,9,8,11],
+          [7,7,7,7]
+        ],
+        [
+          [12,11,10,12],
+          [7,8,7,9],
+          [9,9,8,9],
+          [11,9,8,11],
+          [10,9,10,10],
+          [10,7,7,10],
+          [9,7,8,9],
+          [8,7,8,8],
+          [7,6,7,7],
+          [7,8,7,9],
+          [9,9,8,9],
+          [11,9,8,11],
+          [12,11,10,12]
+        ],
+        [
+          [12,11,10,12],
+          [7,8,7,9],
+          [9,9,8,9],
+          [11,9,8,11],
+          [10,9,10,10],
+          [10,7,7,10],
+          [9,7,8,9],
+          [8,7,8,8],
+          [7,6,7,7],
+          [7,8,7,9],
+          [9,9,8,9],
+          [11,9,8,11],
+          [12,11,10,12]
+        ]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","medio_min",7],
+      "positionCount": 4,
+      "positions": [
+        [[5,3,3,5],[3,4,3,5],[5,5,4,5],[3,2,4,3],[3,3,3,3],[5,3,4,5],[5,5,4,5],[4,5,3,4],[5,3,3,5]],
+        [[5,7,8,8],[3,4,6,5],[5,5,4,5],[7,5,4,7],[8,7,6,8],[8,8,8,8],[7,8,8,10],[7,7,7,10],[5,7,8,8]],
+        [[8,7,8,8],[9,7,6,9],[10,8,8,10],[7,8,10,10],[8,7,6,8],[8,8,8,8],[7,8,8,10],[7,7,7,10],[8,7,8,8]],
+        [[12,12,11,12],[9,10,12,12],[10,12,13,13],[10,10,10,13],[12,10,11,12],[13,12,11,13],[10,12,10,13],[10,11,10,12],[12,12,11,12]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","medio_min",0],
+      "positionCount": 4,
+      "positions": [
+        [[1,0,1,1],[2,3,1,2],[3,1,1,3],[3,1,3,3],[5,3,4,5],[6,5,4,6],[6,5,3,3],[0,0,0,3],[1,0,1,1]],
+        [[5,5,4,5],[5,5,5,8],[6,5,6,6],[6,3,3,6],[5,3,4,5],[6,5,4,6],[3,5,3,6],[3,4,3,5],[5,5,4,5]],
+        [[10,8,8,10],[8,9,8,10],[6,5,6,6],[6,3,3,6],[5,3,4,5],[6,5,4,6],[6,5,6,6],[9,7,6,9],[10,8,8,10]],
+        [[10,12,13,13],[8,9,8,10],[10,10,9,10],[6,7,9,8],[8,8,8,8],[10,8,9,10],[10,10,9,12],[9,10,12,12],[10,12,13,13]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","medio_min",2],
+      "positionCount": 3,
+      "positions": [
+        [[3,2,3,3],[4,2,1,4],[5,3,3,5],[5,3,5,5],[3,2,1,3],[3,3,3,3],[2,3,3,5],[2,2,2,5],[3,2,3,3]],
+        [[7,7,6,7],[7,7,7,10],[8,7,8,8],[8,5,5,8],[7,5,6,7],[8,7,6,8],[5,7,5,8],[5,6,5,7],[7,7,6,7]],
+        [[12,10,10,12],[10,11,10,12],[8,7,8,8],[8,5,5,8],[7,5,6,7],[8,7,6,8],[8,7,8,8],[11,9,8,11],[12,10,10,12]],
+        [[12,10,10,12],[10,11,10,12],[8,7,8,8],[8,5,5,8],[7,5,6,7],[8,7,6,8],[8,7,8,8],[11,9,8,11],[12,10,10,12]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","campo_maj",7],
+      "positionCount": 2,
+      "positions": [
+        [[5,4,3,5],[7,5,5,7],[4,4,3,4],[5,5,5,5],[4,2,3,4],[5,4,5,5],[4,2,1,4]],
+        [[9,7,8,9],[10,9,10,10],[9,7,7,9],[10,9,8,10],[7,7,7,7],[9,9,8,9],[10,11,10,10]],
+        [[9,7,8,9],[10,9,10,10],[9,7,7,9],[10,9,8,10],[7,7,7,7],[9,9,8,9],[10,11,10,10]],
+        [[9,7,8,9],[10,9,10,10],[9,7,7,9],[10,9,8,10],[7,7,7,7],[9,9,8,9],[10,11,10,10]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","campo_maj",0],
+      "positionCount": 3,
+      "positions": [
+        [[2,0,1,2],[3,2,3,3],[2,0,0,2],[3,2,1,3],[0,0,0,0],[2,2,1,2],[3,4,3,3]],
+        [[5,5,5,5],[3,2,3,3],[2,0,0,2],[3,2,1,3],[0,0,0,0],[2,2,1,2],[3,4,3,3]],
+        [[10,9,8,10],[12,10,10,12],[9,9,8,9],[10,10,10,10],[9,7,8,9],[10,9,10,10],[9,7,6,9]],
+        [[10,9,8,10],[12,10,10,12],[9,9,8,9],[10,10,10,10],[9,7,8,9],[10,9,10,10],[9,7,6,9]]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","campo_maj",2],
+      "positionCount": 3,
+      "positions": [
+        [[4,2,3,4],[5,4,5,5],[4,2,2,4],[5,4,3,5],[2,2,2,2],[4,4,3,4],[2,0,2,2]],
+        [[7,7,7,7],[5,4,5,5],[4,2,2,4],[5,4,3,5],[2,2,2,2],[4,4,3,4],[5,6,5,5]],
+        [[12,11,10,12],[9,9,8,9],[7,6,7,7],[9,7,8,9],[7,6,5,7],[9,7,7,9],[11,9,8,11]],
+        [[12,11,10,12],[9,9,8,9],[7,6,7,7],[9,7,8,9],[7,6,5,7],[9,7,7,9],[11,9,8,11]]
+      ]
+    },
+    {
+      "in": ["standard","quadradinho_maj",7],
+      "positionCount": 5,
+      "positions": [
+        [[3,2,0,0,0,3],[0,2,0,1,0,0],[null,0,2,2,1,0],[null,null,0,2,1,2]],
+        [[3,5,5,4,3,3],[null,null,2,4,3,4],[null,0,2,2,1,0],[null,5,4,5,3,2]],
+        [[null,null,5,7,8,7],[null,7,6,7,5,4],[5,7,7,5,5,5],[null,5,7,5,7,5]],
+        [[null,10,12,12,12,10],[12,11,9,9,9,10],[null,12,10,9,10,null],[10,12,10,11,10,10]]
+      ]
+    },
+    {
+      "in": ["standard","quadradinho_maj",0],
+      "positionCount": 5,
+      "positions": [
+        [[null,3,2,0,1,0],[null,0,2,0,2,0],[null,null,0,2,3,1],[3,2,0,0,0,1]],
+        [[null,3,5,5,5,3],[5,7,5,6,5,5],[null,5,7,7,6,5],[null,null,5,7,6,7]],
+        [[8,7,5,5,5,8],[5,7,5,6,5,5],[null,5,7,7,6,5],[null,null,5,7,6,7]],
+        [[null,null,10,12,13,12],[null,12,11,12,10,9],[10,12,12,10,10,10],[null,10,12,10,12,10]]
+      ]
+    },
+    {
+      "in": ["standard","quadradinho_maj",2],
+      "positionCount": 4,
+      "positions": [
+        [[null,5,4,2,3,2],[null,2,4,2,4,2],[0,2,2,0,0,0],[null,0,2,0,2,0]],
+        [[null,5,7,7,7,5],[7,9,7,8,7,7],[null,7,9,9,8,7],[null,null,7,9,8,9]],
+        [[10,9,7,7,7,10],[7,9,7,8,7,7],[null,7,9,9,8,7],[null,null,7,9,8,9]],
+        [[10,12,12,11,10,10],[null,null,9,11,10,11],[null,7,9,9,8,7],[null,12,11,12,10,9]]
+      ]
+    },
+    {
+      "in": ["standard","sou_mais_o_samba_a",7],
+      "positionCount": 5,
+      "positions": [
+        [
+          [null,0,2,2,1,0],
+          [null,null,0,2,1,2],
+          [3,2,0,0,0,3],
+          [0,2,0,1,0,0],
+          [null,0,2,2,1,0],
+          [null,null,0,2,1,2],
+          [3,2,0,0,0,3],
+          [null,null,0,2,1,2]
+        ],
+        [
+          [5,3,2,2,null,5],
+          [null,null,0,2,1,2],
+          [3,2,0,0,0,3],
+          [0,2,0,1,0,0],
+          [null,0,2,2,1,0],
+          [null,null,0,2,1,2],
+          [3,2,0,0,0,3],
+          [null,null,0,2,1,2]
+        ],
+        [
+          [5,7,7,5,5,5],
+          [null,5,7,5,7,5],
+          [null,null,5,7,8,7],
+          [null,7,6,7,5,4],
+          [5,7,7,5,5,5],
+          [null,5,7,5,7,5],
+          [null,null,5,7,8,7],
+          [null,5,7,5,7,5]
+        ],
+        [
+          [null,12,10,9,10,null],
+          [10,12,10,11,10,10],
+          [null,10,9,7,8,7],
+          [null,7,9,7,9,7],
+          [null,12,10,9,10,null],
+          [10,12,10,11,10,10],
+          [null,10,12,12,12,10],
+          [10,12,10,11,10,10]
+        ]
+      ]
+    },
+    {
+      "in": ["standard","sou_mais_o_samba_a",0],
+      "positionCount": 5,
+      "positions": [
+        [
+          [null,null,0,2,3,1],
+          [3,2,0,0,0,1],
+          [null,3,2,0,1,0],
+          [null,0,2,0,2,0],
+          [null,null,0,2,3,1],
+          [3,2,0,0,0,1],
+          [null,3,2,0,1,0],
+          [3,2,0,0,0,1]
+        ],
+        [
+          [null,5,3,2,3,null],
+          [3,5,3,4,3,3],
+          [null,3,2,0,1,0],
+          [null,0,2,0,2,0],
+          [null,5,3,2,3,null],
+          [3,5,3,4,3,3],
+          [null,3,5,5,5,3],
+          [3,5,3,4,3,3]
+        ],
+        [
+          [null,5,7,7,6,5],
+          [null,null,5,7,6,7],
+          [8,7,5,5,5,8],
+          [5,7,5,6,5,5],
+          [null,5,7,7,6,5],
+          [null,null,5,7,6,7],
+          [8,7,5,5,5,8],
+          [null,null,5,7,6,7]
+        ],
+        [
+          [10,12,12,10,10,10],
+          [null,10,12,10,12,10],
+          [null,null,10,12,13,12],
+          [null,12,11,12,10,9],
+          [10,12,12,10,10,10],
+          [null,10,12,10,12,10],
+          [null,null,10,12,13,12],
+          [null,10,12,10,12,10]
+        ]
+      ]
+    },
+    {
+      "in": ["standard","sou_mais_o_samba_a",2],
+      "positionCount": 5,
+      "positions": [
+        [[0,2,2,0,0,0],[null,0,2,0,2,0],[null,5,4,2,3,2],[null,2,4,2,4,2],[0,2,2,0,0,0],[null,0,2,0,2,0],[null,5,4,2,3,2],[null,0,2,0,2,0]],
+        [
+          [null,null,2,4,5,3],
+          [null,0,2,0,2,0],
+          [null,5,4,2,3,2],
+          [null,2,4,2,4,2],
+          [null,null,2,4,5,3],
+          [null,0,2,0,2,0],
+          [null,5,4,2,3,2],
+          [null,0,2,0,2,0]
+        ],
+        [
+          [null,7,5,4,5,null],
+          [null,0,2,0,2,0],
+          [null,5,4,2,3,2],
+          [null,2,4,2,4,2],
+          [0,2,2,0,0,0],
+          [null,0,2,0,2,0],
+          [null,5,4,2,3,2],
+          [null,0,2,0,2,0]
+        ],
+        [
+          [12,10,9,9,null,12],
+          [null,null,7,9,8,9],
+          [10,9,7,7,7,10],
+          [7,9,7,8,7,7],
+          [null,7,9,9,8,7],
+          [null,null,7,9,8,9],
+          [10,9,7,7,7,10],
+          [null,null,7,9,8,9]
+        ]
+      ]
+    },
+    {
+      "in": ["standard","sou_mais_o_samba_b",7],
+      "positionCount": 5,
+      "positions": [
+        [[3,2,0,0,0,3],[null,0,2,2,1,0],[null,null,0,2,1,2],[3,2,0,0,0,3]],
+        [[3,5,5,4,3,3],[5,7,7,5,5,5],[null,5,4,5,3,2],[3,5,5,4,3,3]],
+        [[null,null,5,7,8,7],[null,null,7,9,10,8],[10,9,7,7,7,8],[null,null,5,7,8,7]],
+        [[null,10,12,12,12,10],[null,12,10,9,10,null],[10,12,10,11,10,10],[null,10,12,12,12,10]]
+      ]
+    },
+    {
+      "in": ["standard","sou_mais_o_samba_b",0],
+      "positionCount": 5,
+      "positions": [
+        [[null,3,2,0,1,0],[null,null,0,2,3,1],[3,2,0,0,0,1],[null,3,2,0,1,0]],
+        [[null,3,5,5,5,3],[null,5,7,7,6,5],[null,null,5,7,6,7],[null,3,5,5,5,3]],
+        [[8,7,5,5,5,8],[null,5,7,7,6,5],[null,null,5,7,6,7],[8,7,5,5,5,8]],
+        [[null,null,10,12,13,12],[10,12,12,10,10,10],[null,10,12,10,12,10],[null,null,10,12,13,12]]
+      ]
+    },
+    {
+      "in": ["standard","sou_mais_o_samba_b",2],
+      "positionCount": 4,
+      "positions": [
+        [[null,5,4,2,3,2],[null,null,2,4,5,3],[null,0,2,0,2,0],[null,5,4,2,3,2]],
+        [[null,5,7,7,7,5],[null,7,9,9,8,7],[null,null,7,9,8,9],[null,5,7,7,7,5]],
+        [[10,9,7,7,7,10],[null,7,9,9,8,7],[null,null,7,9,8,9],[10,9,7,7,7,10]],
+        [[10,12,12,11,10,10],[12,10,9,9,null,12],[null,12,11,12,10,9],[10,12,12,11,10,10]]
+      ]
+    },
+    {
+      "in": ["standard","sou_mais_o_samba_a_6",7],
+      "positionCount": 5,
+      "positions": [
+        [
+          [null,0,2,2,1,0],
+          [null,null,0,2,1,2],
+          [3,2,0,0,0,0],
+          [0,2,0,1,0,0],
+          [null,0,2,2,1,0],
+          [null,null,0,2,1,2],
+          [3,2,0,0,0,0],
+          [null,null,0,2,1,2]
+        ],
+        [
+          [5,3,2,2,null,5],
+          [null,null,0,2,1,2],
+          [3,2,0,0,0,0],
+          [0,2,0,1,0,0],
+          [null,0,2,2,1,0],
+          [null,null,0,2,1,2],
+          [3,2,0,0,0,0],
+          [null,null,0,2,1,2]
+        ],
+        [
+          [5,7,7,5,5,5],
+          [null,5,7,5,7,5],
+          [null,null,5,7,5,7],
+          [null,7,6,7,5,4],
+          [5,7,7,5,5,5],
+          [null,5,7,5,7,5],
+          [null,null,5,7,5,7],
+          [null,5,7,5,7,5]
+        ],
+        [
+          [null,12,10,9,10,null],
+          [10,12,10,11,10,10],
+          [null,10,9,9,8,7],
+          [12,11,9,9,9,10],
+          [null,12,10,9,10,null],
+          [10,12,10,11,10,10],
+          [null,10,9,9,8,7],
+          [10,12,10,11,10,10]
+        ]
+      ]
+    },
+    {
+      "in": ["standard","sou_mais_o_samba_a_6",0],
+      "positionCount": 5,
+      "positions": [
+        [
+          [null,null,0,2,3,1],
+          [3,2,0,0,0,1],
+          [null,3,2,2,1,0],
+          [null,0,2,0,2,0],
+          [null,null,0,2,3,1],
+          [3,2,0,0,0,1],
+          [null,3,2,2,1,0],
+          [3,2,0,0,0,1]
+        ],
+        [
+          [null,5,3,2,3,null],
+          [3,5,3,4,3,3],
+          [null,3,2,2,1,0],
+          [null,0,2,0,2,0],
+          [null,5,3,2,3,null],
+          [3,5,3,4,3,3],
+          [null,3,2,2,1,0],
+          [3,5,3,4,3,3]
+        ],
+        [
+          [null,5,7,7,6,5],
+          [null,null,5,7,6,7],
+          [8,7,5,5,5,5],
+          [5,7,5,6,5,5],
+          [null,5,7,7,6,5],
+          [null,null,5,7,6,7],
+          [null,3,5,5,5,5],
+          [null,null,5,7,6,7]
+        ],
+        [
+          [10,12,12,10,10,10],
+          [null,10,12,10,12,10],
+          [null,null,10,12,10,12],
+          [null,12,11,12,10,9],
+          [10,12,12,10,10,10],
+          [null,10,12,10,12,10],
+          [null,null,10,12,10,12],
+          [null,10,12,10,12,10]
+        ]
+      ]
+    },
+    {
+      "in": ["standard","sou_mais_o_samba_a_6",2],
+      "positionCount": 5,
+      "positions": [
+        [[0,2,2,0,0,0],[null,0,2,0,2,0],[null,5,4,4,3,2],[null,2,4,2,4,2],[0,2,2,0,0,0],[null,0,2,0,2,0],[null,5,4,4,3,2],[null,0,2,0,2,0]],
+        [
+          [null,null,2,4,5,3],
+          [null,0,2,0,2,0],
+          [null,5,4,4,3,2],
+          [null,2,4,2,4,2],
+          [null,null,2,4,5,3],
+          [null,0,2,0,2,0],
+          [null,5,4,4,3,2],
+          [null,0,2,0,2,0]
+        ],
+        [[null,7,5,4,5,null],[5,7,5,6,5,5],[10,9,7,7,7,7],[7,9,7,8,7,7],[null,7,9,9,8,7],[null,null,7,9,8,9],[null,5,7,7,7,7],[5,7,5,6,5,5]],
+        [
+          [12,10,9,9,null,12],
+          [null,null,7,9,8,9],
+          [10,9,7,7,7,7],
+          [7,9,7,8,7,7],
+          [null,7,9,9,8,7],
+          [null,null,7,9,8,9],
+          [null,5,7,7,7,7],
+          [null,null,7,9,8,9]
+        ]
+      ]
+    },
+    {
+      "in": ["standard","sou_mais_o_samba_b_6",7],
+      "positionCount": 5,
+      "positions": [
+        [[3,2,0,0,0,0],[null,0,2,2,1,0],[null,null,0,2,1,2],[3,2,0,0,0,0]],
+        [[3,5,5,4,5,3],[5,7,7,5,5,5],[null,5,7,5,7,5],[3,5,5,4,5,3]],
+        [[null,null,5,7,5,7],[5,7,7,5,5,5],[null,5,7,5,7,5],[null,null,5,7,5,7]],
+        [[null,10,12,12,12,12],[null,12,10,9,10,null],[10,12,10,11,10,10],[null,10,12,12,12,12]]
+      ]
+    },
+    {
+      "in": ["standard","sou_mais_o_samba_b_6",0],
+      "positionCount": 5,
+      "positions": [
+        [[null,3,2,2,1,0],[null,null,0,2,3,1],[3,2,0,0,0,1],[null,3,2,2,1,0]],
+        [[null,3,5,5,5,5],[null,5,7,7,6,5],[null,null,5,7,6,7],[null,3,5,5,5,5]],
+        [[8,7,5,5,5,5],[null,5,7,7,6,5],[null,null,5,7,6,7],[8,7,5,5,5,5]],
+        [[null,null,10,12,10,12],[10,12,12,10,10,10],[null,10,12,10,12,10],[null,null,10,12,10,12]]
+      ]
+    },
+    {
+      "in": ["standard","sou_mais_o_samba_b_6",2],
+      "positionCount": 5,
+      "positions": [
+        [[null,null,0,2,0,2],[null,null,2,4,5,3],[null,0,2,0,2,0],[null,null,0,2,0,2]],
+        [[null,5,4,4,3,2],[null,null,2,4,5,3],[null,0,2,0,2,0],[null,5,4,4,3,2]],
+        [[null,5,7,7,7,7],[null,7,9,9,8,7],[null,null,7,9,8,9],[null,5,7,7,7,7]],
+        [[10,12,12,11,12,10],[12,10,9,9,null,12],[null,12,11,12,10,9],[10,12,12,11,12,10]]
+      ]
+    },
+    {
+      "in": ["standard","basic_min",7],
+      "positionCount": 5,
+      "positions": [
+        [[3,1,0,0,null,3],[3,2,0,0,0,1],[null,3,1,0,1,null],[null,null,0,2,1,2]],
+        [[3,5,5,3,3,3],[3,5,3,4,3,3],[null,3,5,5,4,3],[null,5,4,5,3,2]],
+        [[null,null,5,7,8,6],[null,null,5,7,6,7],[null,3,5,5,4,3],[null,5,7,5,7,5]],
+        [[null,10,12,12,11,10],[null,10,12,10,12,10],[null,null,10,12,13,11],[10,12,10,11,10,10]]
+      ]
+    },
+    {
+      "in": ["standard","basic_min",0],
+      "positionCount": 5,
+      "positions": [
+        [[null,3,1,0,1,null],[null,3,2,3,1,0],[1,3,3,1,1,1],[3,2,0,0,0,1]],
+        [[null,3,5,5,4,3],[null,3,5,3,5,3],[null,null,3,5,6,4],[null,null,5,7,6,7]],
+        [[8,6,5,5,null,8],[8,7,5,5,5,6],[null,null,3,5,6,4],[null,null,5,7,6,7]],
+        [[null,null,10,12,13,11],[null,null,10,12,11,12],[null,8,10,10,9,8],[null,10,12,10,12,10]]
+      ]
+    },
+    {
+      "in": ["standard","basic_min",2],
+      "positionCount": 5,
+      "positions": [
+        [[null,null,0,2,3,1],[null,null,0,2,1,2],[3,5,5,3,3,3],[5,4,2,2,2,3]],
+        [[null,5,3,2,3,null],[null,5,4,5,3,2],[3,5,5,3,3,3],[5,4,2,2,2,3]],
+        [[null,5,7,7,6,5],[null,5,7,5,7,5],[null,null,5,7,8,6],[null,null,7,9,8,9]],
+        [[10,12,12,10,10,10],[10,12,10,11,10,10],[null,10,12,12,11,10],[null,12,11,12,10,9]]
+      ]
+    },
+    {
+      "in": ["standard","medio_maj",7],
+      "positionCount": 5,
+      "positions": [
+        [
+          [3,2,0,0,0,3],
+          [0,2,0,1,0,0],
+          [null,0,2,2,1,0],
+          [null,null,0,2,1,2],
+          [null,null,0,2,3,1],
+          [3,2,0,0,0,1],
+          [null,3,5,5,5,3],
+          [null,3,5,5,4,3],
+          [null,2,4,4,3,2],
+          [null,null,2,4,3,4],
+          [null,0,2,2,1,0],
+          [null,null,0,2,1,2],
+          [3,2,0,0,0,3]
+        ],
+        [
+          [3,5,5,4,3,3],
+          [null,7,6,7,5,4],
+          [5,7,7,5,5,5],
+          [null,5,7,5,7,5],
+          [null,5,7,7,6,5],
+          [null,null,5,7,6,7],
+          [null,3,5,5,5,3],
+          [null,3,5,5,4,3],
+          [null,2,4,4,3,2],
+          [null,7,6,7,5,4],
+          [5,7,7,5,5,5],
+          [null,5,7,5,7,5],
+          [3,5,5,4,3,3]
+        ],
+        [
+          [null,null,5,7,8,7],
+          [null,7,6,7,5,4],
+          [5,7,7,5,5,5],
+          [null,5,7,5,7,5],
+          [null,5,7,7,6,5],
+          [null,null,5,7,6,7],
+          [null,3,5,5,5,3],
+          [null,3,5,5,4,3],
+          [null,2,4,4,3,2],
+          [null,7,6,7,5,4],
+          [5,7,7,5,5,5],
+          [null,5,7,5,7,5],
+          [null,null,5,7,8,7]
+        ],
+        [
+          [null,10,12,12,12,10],
+          [12,11,9,9,9,10],
+          [null,12,10,9,10,null],
+          [10,12,10,11,10,10],
+          [10,12,12,10,10,10],
+          [null,10,12,10,12,10],
+          [null,null,10,12,13,12],
+          [null,null,10,12,13,11],
+          [null,null,9,11,12,10],
+          [12,11,9,9,9,10],
+          [null,12,10,9,10,null],
+          [10,12,10,11,10,10],
+          [null,10,12,12,12,10]
+        ]
+      ]
+    },
+    {
+      "in": ["standard","medio_maj",0],
+      "positionCount": 5,
+      "positions": [
+        [
+          [null,3,2,0,1,0],
+          [null,0,2,0,2,0],
+          [null,5,3,2,3,null],
+          [3,5,3,4,3,3],
+          [3,5,5,3,3,3],
+          [null,3,2,3,1,0],
+          [1,3,3,2,1,1],
+          [1,3,3,1,1,1],
+          [0,2,2,0,0,0],
+          [null,0,2,0,2,0],
+          [null,5,3,2,3,null],
+          [3,5,3,4,3,3],
+          [null,3,2,0,1,0]
+        ],
+        [
+          [null,3,5,5,5,3],
+          [5,7,5,6,5,5],
+          [null,5,7,7,6,5],
+          [null,null,5,7,6,7],
+          [null,null,5,7,8,6],
+          [8,7,5,5,5,6],
+          [null,8,7,5,6,5],
+          [null,8,6,5,6,null],
+          [null,7,5,4,5,null],
+          [5,7,5,6,5,5],
+          [null,5,7,7,6,5],
+          [null,null,5,7,6,7],
+          [null,3,5,5,5,3]
+        ],
+        [
+          [8,7,5,5,5,8],
+          [5,7,5,6,5,5],
+          [null,5,7,7,6,5],
+          [null,null,5,7,6,7],
+          [null,null,5,7,8,6],
+          [8,7,5,5,5,6],
+          [null,8,7,5,6,5],
+          [null,8,6,5,6,null],
+          [null,7,5,4,5,null],
+          [5,7,5,6,5,5],
+          [null,5,7,7,6,5],
+          [null,null,5,7,6,7],
+          [8,7,5,5,5,8]
+        ],
+        [
+          [null,null,10,12,13,12],
+          [null,12,11,12,10,9],
+          [10,12,12,10,10,10],
+          [null,10,12,10,12,10],
+          [null,10,12,12,11,10],
+          [null,null,10,12,11,12],
+          [null,8,10,10,10,8],
+          [null,8,10,10,9,8],
+          [null,7,9,9,8,7],
+          [null,12,11,12,10,9],
+          [10,12,12,10,10,10],
+          [null,10,12,10,12,10],
+          [null,null,10,12,13,12]
+        ]
+      ]
+    },
+    {
+      "in": ["standard","medio_maj",2],
+      "positionCount": 4,
+      "positions": [
+        [
+          [null,5,4,2,3,2],
+          [null,2,4,2,4,2],
+          [0,2,2,0,0,0],
+          [null,0,2,0,2,0],
+          [null,0,2,2,1,0],
+          [null,5,4,5,3,2],
+          [3,5,5,4,3,3],
+          [3,5,5,3,3,3],
+          [2,4,4,2,2,2],
+          [null,2,4,2,4,2],
+          [0,2,2,0,0,0],
+          [null,0,2,0,2,0],
+          [null,5,4,2,3,2]
+        ],
+        [
+          [null,5,7,7,7,5],
+          [7,9,7,8,7,7],
+          [null,7,9,9,8,7],
+          [null,null,7,9,8,9],
+          [null,null,7,9,10,8],
+          [10,9,7,7,7,8],
+          [null,10,9,7,8,7],
+          [null,10,8,7,8,null],
+          [null,9,7,6,7,null],
+          [7,9,7,8,7,7],
+          [null,7,9,9,8,7],
+          [null,null,7,9,8,9],
+          [null,5,7,7,7,5]
+        ],
+        [
+          [10,9,7,7,7,10],
+          [7,9,7,8,7,7],
+          [null,7,9,9,8,7],
+          [null,null,7,9,8,9],
+          [null,null,7,9,10,8],
+          [10,9,7,7,7,8],
+          [null,10,9,7,8,7],
+          [null,10,8,7,8,null],
+          [null,9,7,6,7,null],
+          [7,9,7,8,7,7],
+          [null,7,9,9,8,7],
+          [null,null,7,9,8,9],
+          [10,9,7,7,7,10]
+        ],
+        [
+          [10,12,12,11,10,10],
+          [null,null,9,11,10,11],
+          [null,7,9,9,8,7],
+          [null,null,7,9,8,9],
+          [null,null,7,9,10,8],
+          [10,9,7,7,7,8],
+          [null,10,9,7,8,7],
+          [null,10,8,7,8,null],
+          [null,9,7,6,7,null],
+          [7,9,7,8,7,7],
+          [null,7,9,9,8,7],
+          [null,12,11,12,10,9],
+          [10,12,12,11,10,10]
+        ]
+      ]
+    },
+    {
+      "in": ["standard","medio_min",7],
+      "positionCount": 5,
+      "positions": [
+        [
+          [3,1,0,0,null,3],
+          [3,2,0,0,0,1],
+          [null,3,1,0,1,null],
+          [1,3,1,2,1,1],
+          [null,1,3,3,3,1],
+          [null,null,1,3,4,3],
+          [null,0,1,0,1,null],
+          [null,null,0,2,1,2],
+          [3,1,0,0,null,3]
+        ],
+        [
+          [3,5,5,3,3,3],
+          [3,5,3,4,3,3],
+          [null,3,5,5,4,3],
+          [null,null,3,5,4,5],
+          [null,1,3,3,3,1],
+          [null,6,5,3,4,3],
+          [5,3,5,5,4,5],
+          [null,5,4,5,3,2],
+          [3,5,5,3,3,3]
+        ],
+        [
+          [null,null,5,7,8,6],
+          [null,null,5,7,6,7],
+          [null,3,5,5,4,3],
+          [null,8,7,8,6,5],
+          [6,8,8,7,6,6],
+          [null,6,8,8,8,6],
+          [null,null,7,8,8,8],
+          [null,5,7,5,7,5],
+          [null,null,5,7,8,6]
+        ],
+        [
+          [null,10,12,12,11,10],
+          [null,10,12,10,12,10],
+          [null,null,10,12,13,11],
+          [13,12,10,10,10,11],
+          [null,13,12,10,11,10],
+          [11,13,13,12,11,11],
+          [null,12,10,12,13,11],
+          [10,12,10,11,10,10],
+          [null,10,12,12,11,10]
+        ]
+      ]
+    },
+    {
+      "in": ["standard","medio_min",0],
+      "positionCount": 5,
+      "positions": [
+        [
+          [null,3,1,0,1,null],
+          [null,3,2,3,1,0],
+          [1,3,3,1,1,1],
+          [null,1,3,1,3,1],
+          [null,null,1,3,4,3],
+          [4,3,1,1,1,4],
+          [null,null,0,1,1,1],
+          [3,2,0,0,0,1],
+          [null,3,1,0,1,null]
+        ],
+        [
+          [null,3,5,5,4,3],
+          [null,3,5,3,5,3],
+          [null,null,3,5,6,4],
+          [6,5,3,3,3,4],
+          [null,6,5,3,4,3],
+          [4,6,6,5,4,4],
+          [null,5,3,5,6,4],
+          [3,5,3,4,3,3],
+          [null,3,5,5,4,3]
+        ],
+        [
+          [8,6,5,5,null,8],
+          [8,7,5,5,5,6],
+          [null,null,3,5,6,4],
+          [6,5,3,3,3,4],
+          [null,6,5,3,4,3],
+          [4,6,6,5,4,4],
+          [null,5,6,5,6,null],
+          [null,null,5,7,6,7],
+          [8,6,5,5,null,8]
+        ],
+        [
+          [null,null,10,12,13,11],
+          [null,null,10,12,11,12],
+          [null,8,10,10,9,8],
+          [null,null,8,10,9,10],
+          [null,6,8,8,8,6],
+          [null,11,10,8,9,8],
+          [10,8,10,10,9,10],
+          [null,10,12,10,12,10],
+          [null,null,10,12,13,11]
+        ]
+      ]
+    },
+    {
+      "in": ["standard","medio_min",2],
+      "positionCount": 5,
+      "positions": [
+        [
+          [null,null,0,2,3,1],
+          [null,null,0,2,1,2],
+          [3,5,5,3,3,3],
+          [null,3,2,3,1,0],
+          [1,3,3,2,1,1],
+          [null,1,3,3,3,1],
+          [null,null,2,3,3,3],
+          [null,0,2,0,2,0],
+          [null,null,0,2,3,1]
+        ],
+        [
+          [null,5,3,2,3,null],
+          [null,5,4,5,3,2],
+          [3,5,5,3,3,3],
+          [null,3,2,3,1,0],
+          [1,3,3,2,1,1],
+          [null,1,3,3,3,1],
+          [null,null,2,3,3,3],
+          [null,0,2,0,2,0],
+          [null,5,3,2,3,null]
+        ],
+        [
+          [null,5,7,7,6,5],
+          [null,5,7,5,7,5],
+          [null,null,5,7,8,6],
+          [8,7,5,5,5,6],
+          [null,8,7,5,6,5],
+          [6,8,8,7,6,6],
+          [null,7,5,7,8,6],
+          [5,7,5,6,5,5],
+          [null,5,7,7,6,5]
+        ],
+        [
+          [10,12,12,10,10,10],
+          [10,12,10,11,10,10],
+          [null,10,12,12,11,10],
+          [null,null,10,12,11,12],
+          [null,8,10,10,10,8],
+          [null,13,12,10,11,10],
+          [12,10,12,12,11,12],
+          [null,12,11,12,10,9],
+          [10,12,12,10,10,10]
+        ]
+      ]
+    },
+    {
+      "in": ["standard","campo_maj",7],
+      "positionCount": 5,
+      "positions": [
+        [[3,2,0,0,0,3],[null,0,2,2,1,0],[null,2,4,4,3,2],[null,3,5,5,5,3],[null,null,0,2,3,2],[null,null,2,4,5,3],[null,null,4,5,null,5]],
+        [[3,5,5,4,3,3],[null,0,2,2,1,0],[null,2,4,4,3,2],[null,3,5,5,5,3],[null,null,0,2,3,2],[null,null,2,4,5,3],[null,null,4,5,null,5]],
+        [
+          [null,null,5,7,8,7],
+          [null,0,2,2,1,0],
+          [null,2,4,4,3,2],
+          [null,3,5,5,5,3],
+          [null,null,0,2,3,2],
+          [null,null,2,4,5,3],
+          [null,null,4,5,null,5]
+        ],
+        [[null,10,12,12,12,10],[null,12,10,9,10,null],[7,9,9,7,7,7],[8,10,10,9,8,8],[10,9,7,7,7,10],[null,7,9,9,8,7],[null,9,10,11,10,null]]
+      ]
+    },
+    {
+      "in": ["standard","campo_maj",0],
+      "positionCount": 5,
+      "positions": [
+        [
+          [null,3,2,0,1,0],
+          [null,null,0,2,3,1],
+          [null,null,2,4,5,3],
+          [null,null,3,5,6,5],
+          [null,null,5,7,8,7],
+          [null,null,7,9,10,8],
+          [null,null,9,10,null,10]
+        ],
+        [[null,3,5,5,5,3],[null,null,0,2,3,1],[null,null,2,4,5,3],[null,null,3,5,6,5],[3,2,0,0,0,3],[null,0,2,2,1,0],[null,2,3,4,3,null]],
+        [
+          [8,7,5,5,5,8],
+          [null,5,3,2,3,null],
+          [null,null,2,4,5,3],
+          [null,null,3,5,6,5],
+          [null,null,5,7,8,7],
+          [null,null,7,9,10,8],
+          [null,null,9,10,null,10]
+        ],
+        [
+          [null,null,10,12,13,12],
+          [10,12,12,10,10,10],
+          [null,7,9,9,8,7],
+          [null,8,10,10,10,8],
+          [null,10,9,7,8,7],
+          [null,null,7,9,10,8],
+          [null,null,9,10,null,10]
+        ]
+      ]
+    },
+    {
+      "in": ["standard","campo_maj",2],
+      "positionCount": 4,
+      "positions": [
+        [[null,5,4,2,3,2],[null,null,2,4,5,3],[null,null,4,6,7,5],[null,null,5,7,8,7],[null,0,2,2,2,0],[null,2,4,4,3,2],[null,4,2,0,2,null]],
+        [
+          [null,5,7,7,7,5],
+          [null,null,2,4,5,3],
+          [null,null,4,6,7,5],
+          [null,null,5,7,8,7],
+          [null,null,7,9,10,9],
+          [null,null,9,11,12,10],
+          [null,null,11,12,null,12]
+        ],
+        [
+          [10,9,7,7,7,10],
+          [null,7,5,4,5,null],
+          [null,null,4,6,7,5],
+          [null,null,5,7,8,7],
+          [null,null,7,9,10,9],
+          [null,null,9,11,12,10],
+          [null,null,11,12,null,12]
+        ],
+        [
+          [10,12,12,11,10,10],
+          [null,7,9,9,8,7],
+          [null,null,4,6,7,5],
+          [null,null,5,7,8,7],
+          [null,null,7,9,10,9],
+          [null,null,9,11,12,10],
+          [null,null,11,12,null,12]
+        ]
+      ]
+    }
+  ]
+}

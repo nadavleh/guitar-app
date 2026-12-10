@@ -1,5 +1,8 @@
 package app.guitar.app
 
+import app.guitar.theory.DrumPlayback
+import app.guitar.theory.SambaSession
+import app.guitar.theory.SambaSessionCodec
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -569,7 +572,7 @@ class SambaLooperState(
 
     /** The swing a track actually plays with: global overrides when nonzero. */
     fun effectiveTrackSwing(snapshot: PercussionPattern, id: String): Int =
-        if (swing > 0) swing else snapshot.trackSwing[id] ?: 0
+        DrumPlayback.effectiveTrackSwing(swing, snapshot.trackSwing[id] ?: 0)
 
     /** Set one track's own swing (audible only while the global swing is 0).
      *  Part of the pattern → undo/save/export carry it. */
@@ -591,12 +594,7 @@ class SambaLooperState(
         var prefix = onsetDeltaCache[key]
         if (prefix == null) {
             if (onsetDeltaCache.size > 64) onsetDeltaCache.clear()
-            val n = snapshot.slots
-            prefix = DoubleArray(n + 1)
-            for (k in 0 until n) {
-                prefix[k + 1] = prefix[k] + (PercussionTiming.swungSlotMsExact(k, bpm, s, snapshot.meter, tm) -
-                    PercussionTiming.swungSlotMsExact(k, bpm, swing, snapshot.meter, swingModel))
-            }
+            prefix = DrumPlayback.trackOnsetDeltaPrefix(snapshot.meter, bpm, snapshot.slots, s, tm, swing, swingModel)
             onsetDeltaCache[key] = prefix
         }
         return prefix[slot.coerceIn(0, prefix.size - 1)]
@@ -861,30 +859,25 @@ class SambaLooperState(
     }
 
     // ---- Saved session (see Session.kt): the beat on screen and its feel ----
-    fun exportSession(): String = Kv.encode(mapOf(
-        "beat" to app.guitar.theory.SavedBeat(pattern, opening, beatNotes).encode(),
-        "name" to (loadedName ?: ""), "bpm" to "$bpm", "swing" to "$swing",
-        "swingModel" to swingModel.name, "metro" to Kv.b(metronomeOn), "land" to Kv.b(lockLandscape),
-        "trackModels" to trackSwingModel.entries.joinToString(",") { "${it.key}:${it.value.name}" }))
+    fun exportSession(): String = SambaSessionCodec.encode(SambaSession(
+        beat = app.guitar.theory.SavedBeat(pattern, opening, beatNotes).encode(),
+        name = loadedName, bpm = bpm, swing = swing, swingModel = swingModel,
+        metronome = metronomeOn, lockLandscape = lockLandscape, trackModels = trackSwingModel.toMap()))
+
+    /** Restore [exportSession] output (validation/clamping: [SambaSessionCodec]). */
     fun importSession(raw: String) {
-        val m = Kv.decode(raw)
-        m["beat"]?.let { app.guitar.theory.SavedBeat.decode(it) }?.let { b ->
+        val p = SambaSessionCodec.decode(raw)
+        p.beat?.let { app.guitar.theory.SavedBeat.decode(it) }?.let { b ->
             pattern = b.main; opening = b.opening; beatNotes = b.notes; editingOpening = false
             preloadKit()
         }
-        m["name"]?.let { loadedName = it.ifEmpty { null } }
-        m["bpm"]?.toIntOrNull()?.let { bpm = it.coerceIn(10, 300) }
-        m["swing"]?.toIntOrNull()?.let { swing = it.coerceIn(0, 100) }
-        Kv.enumOf(m["swingModel"], app.guitar.theory.SwingModel.entries.toTypedArray())?.let { swingModel = it }
-        Kv.bool(m["metro"])?.let { metronomeOn = it }
-        Kv.bool(m["land"])?.let { lockLandscape = it }
-        m["trackModels"]?.let { tm ->
-            trackSwingModel.clear()
-            for (e in tm.split(",")) {
-                val k = e.substringBefore(':', ""); val v = e.substringAfter(':', "")
-                Kv.enumOf(v, app.guitar.theory.SwingModel.entries.toTypedArray())?.let { if (k.isNotEmpty()) trackSwingModel[k] = it }
-            }
-        }
+        p.name?.let { loadedName = it.ifEmpty { null } }
+        p.bpm?.let { bpm = it }
+        p.swing?.let { swing = it }
+        p.swingModel?.let { swingModel = it }
+        p.metronome?.let { metronomeOn = it }
+        p.lockLandscape?.let { lockLandscape = it }
+        p.trackModels?.let { tm -> trackSwingModel.clear(); trackSwingModel.putAll(tm) }
     }
 
 }

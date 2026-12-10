@@ -8,16 +8,15 @@ import app.guitar.audio.AudioEngine
 import app.guitar.audio.PercussionSynth
 import app.guitar.theory.BlockFile
 import app.guitar.theory.DrumBlock
+import app.guitar.theory.DrumPlayback
+import app.guitar.theory.BlocksSession
+import app.guitar.theory.BlocksSessionCodec
 import app.guitar.theory.PercussionBuiltins
 import app.guitar.theory.PercussionBuiltins.PresetTrack
 import app.guitar.theory.PercussionCatalog
 import app.guitar.theory.PercussionInstrument
 import app.guitar.theory.PercussionMeter
 import app.guitar.theory.PercussionTiming
-import app.guitar.theory.PERCUSSION_ACCENT
-import app.guitar.theory.PERCUSSION_DYN
-import app.guitar.theory.PERCUSSION_DYN_FACTORS
-import app.guitar.theory.materializedTemplate
 import app.guitar.theory.mergedPresets
 import app.guitar.theory.encodePresetTrack
 import app.guitar.theory.StepSink
@@ -297,28 +296,19 @@ class BlocksState(
                 // its cells afterwards — so `prev` (the return rule's input) tracks what
                 // actually sounded, and no return rule fires before anything played.
                 column = snapshot.tracks.map { t ->
-                    fun playedAt(ci: Int): PresetTrack? = when {
-                        ci < 0 -> null
-                        ci == 0 && t.opening != null -> t.opening
-                        else -> t.cells[ci % cols]
-                    }
-                    val phrase = playedAt(colIndex)
-                    Lane(t, materializedTemplate(phrase, playedAt(colIndex - 1)), phrase?.swing ?: 0)
+                    Lane(t, DrumPlayback.blockLaneTemplate(t, colIndex, cols),
+                        DrumPlayback.blockPhraseAt(t, colIndex, cols)?.swing ?: 0)
                 }
             }
             for ((ti, lane) in column.withIndex()) {
                 val t = lane.track
                 val raw = lane.template?.getOrNull(sl) ?: continue
                 val swing = lane.swing
-                val voice = raw % PERCUSSION_ACCENT
-                val accented = (raw / PERCUSSION_ACCENT) % 10 == 1
-                val dyn = raw / PERCUSSION_DYN
-                val gain = masterVolume() * (if (accented) 1.4f else 1f) * PERCUSSION_DYN_FACTORS[dyn]
+                val voice = DrumPlayback.cellVoice(raw)
+                val gain = DrumPlayback.cellGain(raw, masterVolume())
                 // This phrase's own swung onset, relative to the column start, minus the
                 // straight slot's: the hit's offset from this step.
-                val offMs = PercussionTiming.swungOnsetMsExact(sl, bpm, swing, meter) -
-                    PercussionTiming.swungOnsetMsExact(0, bpm, swing, meter) -
-                    sl * PercussionTiming.slotMsExact(bpm, meter.division)
+                val offMs = DrumPlayback.blockHitOffsetMs(sl, bpm, swing, meter)
                 // Self-choke per TRACK (blocks may repeat an instrument — two pandeiro
                 // players don't damp each other).
                 val chokeKey = if (t.instrument.selfChoke) "${t.instrument.id}@$ti" else null
@@ -349,13 +339,12 @@ class BlocksState(
     private companion object { val SILENT = FloatArray(0) }
 
     // ---- Saved session (see Session.kt) ----
-    fun exportSession(): String = Kv.encode(mapOf(
-        "bpm" to "$bpm", "metro" to Kv.b(metronomeOn), "countIn" to Kv.b(countIn)))
+    fun exportSession(): String = BlocksSessionCodec.encode(BlocksSession(bpm, metronomeOn, countIn))
     fun importSession(raw: String) {
-        val m = Kv.decode(raw)
-        m["bpm"]?.toIntOrNull()?.let { bpm = it }
-        Kv.bool(m["metro"])?.let { metronomeOn = it }
-        Kv.bool(m["countIn"])?.let { countIn = it }
+        val p = BlocksSessionCodec.decode(raw)
+        p.bpm?.let { bpm = it }
+        p.metronome?.let { metronomeOn = it }
+        p.countIn?.let { countIn = it }
     }
 
 }
