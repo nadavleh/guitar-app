@@ -101,3 +101,17 @@ tasks.register<JavaExec>("emitGoldens") {
     classpath = jvmToolClasspath
     args(rootDir.resolve("tools/goldens").absolutePath)
 }
+
+// Guard (2026-12-10, after the KMP move): files left in the old JVM-only source dirs would be
+// silently ignored by the multiplatform build. Fail loudly instead.
+val guardLegacySourceDirs by tasks.registering {
+    val legacy = listOf("src/main", "src/test").map { layout.projectDirectory.dir(it).asFile }
+    doLast {
+        val bad = legacy.filter { d -> d.exists() && d.walkTopDown().any { it.isFile } }
+        if (bad.isNotEmpty()) throw GradleException(
+            "theory is Kotlin Multiplatform: move ${bad.joinToString()} to src/commonMain (engine), " +
+                "src/jvmMain (JVM tools) or src/jvmTest (tests)."
+        )
+    }
+}
+tasks.matching { it.name == "compileKotlinJvm" || it.name == "jvmTest" }.configureEach { dependsOn(guardLegacySourceDirs) }
