@@ -64,6 +64,10 @@ import kotlin.math.roundToInt
 
 // ---------- Transport dock ----------
 
+/** A small chip in the tall (drum) dock for transport-adjacent functions: Tap tempo,
+ *  the metronome click, Count-in. [on] = null for a plain action (Tap). */
+data class DockChip(val label: String, val on: Boolean?, val onClick: () -> Unit)
+
 /**
  * Persistent pill: round act-colored Play/Stop button, an optional BPM readout
  * (tap opens a slider popover; the whole BPM block is omitted when [bpm] is
@@ -86,10 +90,13 @@ fun TransportDock(
      *  dock (drum machine only — every other screen leaves them null). */
     volume: Float? = null,
     onVolume: ((Float) -> Unit)? = null,
+    /** Tall dock only: chips after the ±5 steppers (Drums: Tap, Click; Blocks: Click,
+     *  Count-in), so transport functions live in the dock, not under the grid. */
+    chips: List<DockChip> = emptyList(),
 ) {
     val palette = LocalSignal.current
     if (inlineBpm && bpm != null && onBpm != null) {
-        TallDock(playing, onPlayStop, bpm, onBpm, toneLabel, onTone, modifier, volume, onVolume)
+        TallDock(playing, onPlayStop, bpm, onBpm, toneLabel, onTone, modifier, volume, onVolume, chips)
         return
     }
     Row(
@@ -245,6 +252,7 @@ private fun TallDock(
     modifier: Modifier,
     volume: Float?,
     onVolume: ((Float) -> Unit)?,
+    chips: List<DockChip>,
 ) {
     val palette = LocalSignal.current
     val shape = RoundedCornerShape(22.dp)
@@ -286,6 +294,25 @@ private fun TallDock(
             BpmStep("−") { onBpm((bpm - 5).coerceAtLeast(10)) }
             Spacer(Modifier.width(6.dp))
             BpmStep("+") { onBpm((bpm + 5).coerceAtMost(300)) }
+            for (c in chips) {
+                Spacer(Modifier.width(6.dp))
+                val on = c.on == true
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(if (on) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent)
+                        .border(1.dp, if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                            RoundedCornerShape(999.dp))
+                        .clickable(onClick = c.onClick)
+                        .padding(horizontal = 9.dp, vertical = 6.dp),
+                ) {
+                    Text(
+                        c.label, style = MaterialTheme.typography.labelMedium, maxLines = 1,
+                        fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
+                        color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+            }
             Spacer(Modifier.weight(1f))
             Row(
                 modifier = Modifier

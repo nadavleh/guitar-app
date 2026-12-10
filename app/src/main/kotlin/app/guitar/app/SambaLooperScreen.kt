@@ -32,6 +32,9 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.automirrored.rounded.Undo
+import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -92,17 +95,18 @@ import app.guitar.theory.PercussionVoices
 fun SambaLooperScreen(state: AppState) {
     val samba = state.sambaLooper
     val blocks = state.drumBlocks
-    val activity = LocalContext.current.findActivity()
+    val context = LocalContext.current
+    val activity = context.findActivity()
     // The drum machine does NOT auto-rotate (too easy to flip by accident while
-    // playing on a stand). Orientation is driven ONLY by the manual rotate button.
-    var landscape by remember { mutableStateOf(false) }
-    fun applyOrientation() {
+    // playing on a stand). Orientation follows ONLY the persistent "Lock landscape"
+    // toggle in the ⋮ menu (saved with the drums session).
+    val landscape = samba.lockLandscape
+    DisposableEffect(landscape) {
         activity?.requestedOrientation =
             if (landscape) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
             else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        onDispose { }
     }
-    // Lock to portrait on entry (no auto-rotate); the rotate button drives it after.
-    DisposableEffect(Unit) { applyOrientation(); onDispose { } }
     // Guard on currentSheet so a rotation (which disposes+recreates this composable
     // when the portrait/landscape layout swaps) doesn't stop playback — only a real
     // navigation away does. Also hand orientation control back to the system on exit.
@@ -115,12 +119,6 @@ fun SambaLooperScreen(state: AppState) {
 
     // [Beat | Blocks]: the step-grid editor vs. the phrase sequencer.
     var blocksMode by remember { mutableStateOf(false) }
-    // Eraser tool: when on, tapping a cell clears it instead of cycling its voice.
-    var eraseMode by remember { mutableStateOf(false) }
-    // Accent tool: when on, tapping a non-silent cell toggles its accent (louder hit).
-    var accentMode by remember { mutableStateOf(false) }
-    // Dyn tool: tap a hit to cycle its per-slot volume 100 → 75 → 50 → 25 %.
-    var dynMode by remember { mutableStateOf(false) }
     // Free-transform state for the drum-loop grid (#6). scaleX/scaleY are INDEPENDENT so
     // you can stretch just the width (widen narrow cells) or just the height. Two-finger
     // pinch zooms + pans; single-finger drag pans once zoomed. Pure render-layer effect
@@ -139,171 +137,25 @@ fun SambaLooperScreen(state: AppState) {
 
     var toneSheetOpen by remember { mutableStateOf(false) }
     // Which track's mixer popup (volumes/remove) is open — triggered from the
-    // palette's Mixer chip, anchored at that track's row label.
+    // tool row's Mixer chip, anchored at that track's row label.
     var mixerFor by remember { mutableStateOf<String?>(null) }
-    // Track whose row is being saved as a named phrase (palette 💾 chip).
+    // Track whose row is being saved as a named phrase (tool row 💾 chip).
     var phraseSaveFor by remember { mutableStateOf<PercussionInstrument?>(null) }
     var phraseName by remember { mutableStateOf("") }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .padding(8.dp),
-    ) {
-        // ----- Shared app bar. [Beat | Blocks] rides in the bar's middle slot so it
-        // costs no vertical space of its own; manual rotate (no auto-rotate on this
-        // screen) is a bar action. No Back button: leaving (system Back / tab bar) stops
-        // both loops via the DisposableEffect above. -----
-        AppBar(
-            title = "Drums",
-            middle = {
-                SegmentedRow(
-                    options = listOf(false, true),
-                    selected = blocksMode,
-                    onSelect = { b ->
-                        blocksMode = b
-                        if (b) samba.stop() else blocks.stop()
-                    },
-                    label = { if (it) "Blocks" else "Beat" },
-                    modifier = Modifier.weight(1f).height(36.dp),
-                )
-            },
-            actions = listOf(
-                AppBarAction(ShellIcons.Rotate, if (landscape) "Portrait" else "Rotate") {
-                    landscape = !landscape; applyOrientation()
-                },
-            ),
-        )
-        Spacer(Modifier.height(4.dp))
-
-        // ----- Scrollable body: the pattern grid + its controls. (On the phone a
-        // permanent side panel squeezes the grid, so beats load from a scrolling
-        // popup — with remembered scroll position — unlike web's side panel.) -----
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState()),
-        ) {
-            if (blocksMode) {
-                BlocksSection(blocks)
-            } else {
-                PatternSection(
-                    samba = samba,
-                    blocks = blocks,
-                    eraseMode = eraseMode,
-                    onEraseMode = { eraseMode = it },
-                    accentMode = accentMode,
-                    onAccentMode = { accentMode = it },
-                    dynMode = dynMode,
-                    onDynMode = { dynMode = it },
-                    scaleX = scaleX, scaleY = scaleY, offsetX = offsetX, offsetY = offsetY,
-                    mixerFor = mixerFor,
-                    onMixerDismiss = { mixerFor = null },
-                    onMixerOpen = { mixerFor = it },
-                    onBlockImported = { blocksMode = true; samba.stop() },
-                )
-            }
-        }
-
-        // Voice palette for the selected track — pinned above the transport dock so
-        // it stays visible while the grid scrolls (mirrors chorect-web).
-        val selInst = samba.editPattern.instruments.firstOrNull { it.id == samba.selectedTrackId }
-        if (selInst != null) {
-            Spacer(Modifier.height(6.dp))
-            PaletteBar(
-                samba, selInst,
-                onMixer = { mixerFor = selInst.id },
-                onSavePhrase = { phraseSaveFor = selInst },
-            )
-        }
-
-        Spacer(Modifier.height(8.dp))
-        TransportDock(
-            playing = if (blocksMode) blocks.isPlaying else samba.isPlaying,
-            onPlayStop = {
-                if (blocksMode) blocks.toggle()
-                else if (samba.isPlaying) samba.stop() else samba.start()
-            },
-            bpm = if (blocksMode) blocks.bpm else samba.bpm,
-            // both playback loops re-read `bpm` live, so no restart is needed here.
-            onBpm = { if (blocksMode) blocks.bpm = it else samba.bpm = it },
-            toneLabel = state.sound.name,
-            onTone = { toneSheetOpen = true },
-            inlineBpm = true,
-            // Master fader: one output level for the step editor, Blocks and the click.
-            volume = samba.masterVolume,
-            onVolume = { samba.setMasterVolume(it) },
-        )
-        if (toneSheetOpen) ToneSheet(state, onDismiss = { toneSheetOpen = false })
-
-        // Save-as-phrase dialog: names the selected track's row into the phrase
-        // library (accents + dynamics included). Same name as a preset replaces it.
-        phraseSaveFor?.let { inst ->
-            AlertDialog(
-                onDismissRequest = { phraseSaveFor = null },
-                title = { Text("Save track as phrase") },
-                text = {
-                    OutlinedTextField(
-                        value = phraseName,
-                        onValueChange = { phraseName = it },
-                        label = { Text("Phrase name (same name replaces a preset)") },
-                        singleLine = true,
-                    )
-                },
-                confirmButton = {
-                    TextButton(
-                        enabled = phraseName.isNotBlank(),
-                        onClick = {
-                            val row = samba.editPattern.grid[inst.id] ?: emptyList()
-                            if (blocks.saveTrackAsPreset(inst, row, phraseName)) {
-                                phraseSaveFor = null
-                                phraseName = ""
-                            }
-                        },
-                    ) { Text("Save") }
-                },
-                dismissButton = { TextButton(onClick = { phraseSaveFor = null }) { Text("Cancel") } },
-            )
-        }
-    }
-}
-
-// ---------- PATTERN section ----------
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun PatternSection(
-    samba: SambaLooperState,
-    blocks: BlocksState,
-    eraseMode: Boolean,
-    onEraseMode: (Boolean) -> Unit,
-    accentMode: Boolean,
-    onAccentMode: (Boolean) -> Unit,
-    dynMode: Boolean = false,
-    onDynMode: (Boolean) -> Unit = {},
-    scaleX: androidx.compose.runtime.MutableFloatState,
-    scaleY: androidx.compose.runtime.MutableFloatState,
-    offsetX: androidx.compose.runtime.MutableFloatState,
-    offsetY: androidx.compose.runtime.MutableFloatState,
-    mixerFor: String? = null,
-    onMixerDismiss: () -> Unit = {},
-    onMixerOpen: (String) -> Unit = {},
-    onBlockImported: () -> Unit = {},
-) {
-    // ----- Section header: Save / Clear / Erase / Accent / Notes -----
+    // App-bar driven popups / dialogs (GUI review §3.4: beat chip = Load / Save /
+    // Rename; ⋮ = file operations only).
+    var loadOpen by remember { mutableStateOf(false) }
     var saveDialog by remember { mutableStateOf(false) }
+    var renameDialog by remember { mutableStateOf(false) }
     var wavDialog by remember { mutableStateOf(false) }
-    var saveName by remember { mutableStateOf("") }
     var notesOpen by remember { mutableStateOf(false) }
-    // Redesign: keep the toolbar to a single compact row so the GRID gets the space.
-    // Secondary actions live behind a "⋯" overflow; loop-setup + the gesture legend
-    // are collapsed by default (they used to permanently push the grid off-screen).
     var legendShown by remember { mutableStateOf(false) }
-    var loopOpen by remember { mutableStateOf(false) }
-    var moreMenu by remember { mutableStateOf(false) }
-    val context = LocalContext.current
+    var blockLoadOpen by remember { mutableStateOf(false) }
+    var blockRenameDialog by remember { mutableStateOf(false) }
+    // Blocks Grid view: render each cell's phrase as a mini 16-step strip.
+    var miniGrid by remember { mutableStateOf(false) }
+    val savedBeats by samba.savedPatterns.collectAsState(initial = emptyMap())
 
     // Export the current beat to a JSON file (Storage Access Framework "create
     // document"); Import picks one back and loads it. Same JSON shape as chorect-web.
@@ -339,62 +191,320 @@ private fun PatternSection(
                 samba.loadPattern(beat.pattern, beat.name, beat.bpm, beat.swing, beat.opening, beat.notes)
             } else if (blocks.importBlockFile(text)) {
                 // A block file loads into the Blocks view.
-                onBlockImported()
+                blocksMode = true; samba.stop()
             } else {
                 // A phrase file joins the track-preset library instead.
                 app.guitar.theory.PhraseFile.decode(text)?.let { blocks.savePhrase(it) }
             }
         }
     }
-
-    // ----- Beat header: current beat name + tempo (set by Load / Save / Import) -----
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp),
-        ) {
-            Text(
-                samba.loadedName ?: "Untitled beat",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            // (Tempo lives in the dock below — repeating it here collided with long names.)
-            Spacer(Modifier.width(8.dp))
-            // The opening (when present) renders as its own grid section above the
-            // loop; "＋ Opening ▾" starts one empty or pre-filled with a preset chunk.
-            if (samba.opening == null) {
-                var openingMenu by remember { mutableStateOf(false) }
-                Box {
-                    OutlinedButton(onClick = { openingMenu = true }, contentPadding = STEP_PAD,
-                        modifier = STEP_MOD) { Text("＋ Opening ▾") }
-                    DropdownMenu(expanded = openingMenu, onDismissRequest = { openingMenu = false }) {
-                        DropdownMenuItem(
-                            text = { Text("(empty opening)") },
-                            onClick = { openingMenu = false; samba.addOpening() },
-                        )
-                        DropdownMenuItem(text = { Text("From a preset track",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant) }, enabled = false, onClick = {})
-                        for (p in blocks.allPresets()) {
-                            DropdownMenuItem(
-                                text = { Text("★ ${p.label}") },
-                                onClick = { openingMenu = false; samba.addOpeningFromPreset(p) },
-                            )
-                        }
-                    }
-                }
+    // Export the block to a JSON file (embeds the custom phrases it references,
+    // so it's portable); Import reads one back. Same shape as chorect-web.
+    val exportBlockLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        if (uri != null) runCatching {
+            context.contentResolver.openOutputStream(uri)?.use { os ->
+                os.write(blocks.exportBlockFile().toByteArray())
             }
         }
     }
-    Spacer(Modifier.height(6.dp))
+    val importBlockLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) runCatching {
+            val text = context.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() }
+                ?: return@runCatching
+            blocks.importBlockFile(text)
+        }
+    }
+    val jsonTypes = arrayOf("application/json", "text/plain", "*/*")
 
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .padding(8.dp),
+    ) {
+        // ----- Shared app bar. [Beat | Blocks] rides in the bar's middle slot; the
+        // context chip is the beat (or block) name and opens Load / Save / Rename;
+        // Undo (long-press = Redo) is always one tap away; ⋮ holds file operations
+        // only. No Back button: leaving (system Back / tab bar) stops both loops via
+        // the DisposableEffect above. -----
+        val modeSwitch: @Composable RowScope.() -> Unit = {
+            SegmentedRow(
+                options = listOf(false, true),
+                selected = blocksMode,
+                onSelect = { b ->
+                    blocksMode = b
+                    if (b) samba.stop() else blocks.stop()
+                },
+                label = { if (it) "Blocks" else "Beat" },
+                modifier = Modifier.weight(1f).height(36.dp),
+            )
+        }
+        if (blocksMode) {
+            val blk = blocks.block
+            AppBar(
+                title = "Drums",
+                chip = blk.name,
+                chipMenu = listOf(
+                    AppBarMenuItem("Load block…") { blockLoadOpen = true },
+                    AppBarMenuItem("Save block") { blocks.saveCurrent() },
+                    AppBarMenuItem("Rename…") { blockRenameDialog = true },
+                ),
+                middle = modeSwitch,
+                actions = listOf(
+                    AppBarAction(Icons.Outlined.GridView, if (miniGrid) "Hide phrase grids" else "Show phrase grids") {
+                        miniGrid = !miniGrid
+                    },
+                ),
+                overflow = listOf(
+                    AppBarMenuItem("Export block…") {
+                        exportBlockLauncher.launch(blk.name.replace(Regex("[^\\w-]+"), "_") + ".chorect-block.json")
+                    },
+                    AppBarMenuItem("Import…") { importBlockLauncher.launch(jsonTypes) },
+                    AppBarMenuItem("Clear block") { blocks.clear() },
+                ),
+            )
+        } else {
+            val name = samba.loadedName
+            AppBar(
+                title = "Drums",
+                chip = name ?: "Untitled beat",
+                chipMenu = listOf(
+                    AppBarMenuItem("Load…") { loadOpen = true },
+                    AppBarMenuItem("Save…") { saveDialog = true },
+                    AppBarMenuItem("Rename…", enabled = name != null) { renameDialog = true },
+                ),
+                middle = modeSwitch,
+                actions = listOf(
+                    AppBarAction(
+                        Icons.AutoMirrored.Rounded.Undo, "Undo (long-press: Redo)",
+                        enabled = samba.canUndo,
+                        onLongClick = { samba.redo() },
+                    ) { samba.undo() },
+                ),
+                overflow = listOf(
+                    AppBarMenuItem("Save as…") { saveDialog = true },
+                    AppBarMenuItem("Export beat…") {
+                        exportLauncher.launch("${(name ?: "beat").replace(Regex("[^\\w-]+"), "_")}.chorect.json")
+                    },
+                    AppBarMenuItem("Export audio (WAV)…") { wavDialog = true },
+                    AppBarMenuItem("Import…") { importLauncher.launch(jsonTypes) },
+                    AppBarMenuItem("Clear cells") { samba.clearAll() },
+                    AppBarMenuItem("Remove all tracks") { samba.removeAllTracks() },
+                    AppBarMenuItem(if (notesOpen || samba.beatNotes.isNotEmpty()) "Hide notes" else "Notes") {
+                        notesOpen = !notesOpen
+                    },
+                    AppBarMenuItem(if (legendShown) "Hide gesture help" else "Gesture help") { legendShown = !legendShown },
+                    AppBarMenuItem(if (landscape) "Lock landscape ✓" else "Lock landscape") {
+                        samba.lockLandscape = !landscape
+                    },
+                ),
+            )
+        }
+        // Anchor for the chip's Load lists (they drop down just under the app bar).
+        Box {
+            LoadBeatsMenu(
+                samba, blocks, expanded = loadOpen, onDismiss = { loadOpen = false },
+                onExportPhrase = { p ->
+                    phraseToExport = p
+                    phraseExportLauncher.launch(p.label.replace(Regex("[^\\w-]+"), "_") + ".chorect-phrase.json")
+                },
+            )
+            BlockLoadMenu(blocks, expanded = blockLoadOpen, onDismiss = { blockLoadOpen = false })
+        }
+        Spacer(Modifier.height(4.dp))
+
+        // ----- Scrollable body: the pattern grid + its controls. -----
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState()),
+        ) {
+            if (blocksMode) {
+                BlocksSection(blocks, miniGrid)
+            } else {
+                PatternSection(
+                    samba = samba,
+                    blocks = blocks,
+                    notesOpen = notesOpen,
+                    legendShown = legendShown,
+                    onLegendDismiss = { legendShown = false },
+                    scaleX = scaleX, scaleY = scaleY, offsetX = offsetX, offsetY = offsetY,
+                    mixerFor = mixerFor,
+                    onMixerDismiss = { mixerFor = null },
+                    onMixerOpen = { mixerFor = it },
+                )
+            }
+        }
+
+        // The ONE tool row (Draw | Accent | Dynamics | Erase, + the selected track's
+        // voices), pinned above the dock so it stays visible while the grid scrolls.
+        if (!blocksMode) {
+            val selInst = samba.editPattern.instruments.firstOrNull { it.id == samba.selectedTrackId }
+            Spacer(Modifier.height(6.dp))
+            ToolRow(
+                samba, selInst,
+                onMixer = { selInst?.let { mixerFor = it.id } },
+                onSavePhrase = { phraseSaveFor = selInst },
+            )
+        }
+
+        Spacer(Modifier.height(8.dp))
+        TransportDock(
+            playing = if (blocksMode) blocks.isPlaying else samba.isPlaying,
+            onPlayStop = {
+                if (blocksMode) blocks.toggle()
+                else if (samba.isPlaying) samba.stop() else samba.start()
+            },
+            bpm = if (blocksMode) blocks.bpm else samba.bpm,
+            // both playback loops re-read `bpm` live, so no restart is needed here.
+            onBpm = { if (blocksMode) blocks.bpm = it else samba.bpm = it },
+            toneLabel = state.sound.name,
+            onTone = { toneSheetOpen = true },
+            inlineBpm = true,
+            // Master fader: one output level for the step editor, Blocks and the click.
+            volume = samba.masterVolume,
+            onVolume = { samba.setMasterVolume(it) },
+            // Transport functions live in the dock (GUI review §3.4): Tap tempo + the
+            // metronome click (Beat); click + Count-in (Blocks).
+            chips = if (blocksMode) listOf(
+                DockChip("Click", blocks.metronomeOn) { blocks.toggleMetronome() },
+                DockChip("Count-in", blocks.countIn) { blocks.toggleCountIn() },
+            ) else listOf(
+                DockChip("Tap", null) { samba.tapTempo() },
+                DockChip("Click", samba.metronomeOn) { samba.toggleMetronome() },
+            ),
+        )
+        if (toneSheetOpen) ToneSheet(state, onDismiss = { toneSheetOpen = false })
+        if (wavDialog) ExportWavDialog(samba) { wavDialog = false }
+
+        val beatNameOk = { n: String -> n.trim().isNotEmpty() && n.none { it in "=;|," } }
+        if (saveDialog) {
+            NameDialog(
+                title = "Save beat", label = "Beat name", initial = samba.loadedName ?: "",
+                isValid = beatNameOk,
+                onConfirm = { samba.saveCurrent(it.trim()); saveDialog = false },
+                onDismiss = { saveDialog = false },
+            )
+        }
+        if (renameDialog) {
+            val old = samba.loadedName
+            NameDialog(
+                title = "Rename beat", label = "New name", initial = old ?: "", confirm = "Rename",
+                isValid = beatNameOk,
+                onConfirm = { n ->
+                    // Save under the new name; drop the old saved copy (a built-in stays).
+                    val nn = n.trim()
+                    samba.saveCurrent(nn)
+                    if (old != null && old != nn && savedBeats.containsKey(old)) samba.deleteSaved(old)
+                    renameDialog = false
+                },
+                onDismiss = { renameDialog = false },
+            )
+        }
+        if (blockRenameDialog) {
+            NameDialog(
+                title = "Rename block", label = "Block name", initial = blocks.block.name, confirm = "Rename",
+                isValid = { it.isNotBlank() },
+                onConfirm = { blocks.rename(it.trim()); blockRenameDialog = false },
+                onDismiss = { blockRenameDialog = false },
+            )
+        }
+
+        // Save-as-phrase dialog: names the selected track's row into the phrase
+        // library (accents + dynamics included). Same name as a preset replaces it.
+        phraseSaveFor?.let { inst ->
+            AlertDialog(
+                onDismissRequest = { phraseSaveFor = null },
+                title = { Text("Save track as phrase") },
+                text = {
+                    OutlinedTextField(
+                        value = phraseName,
+                        onValueChange = { phraseName = it },
+                        label = { Text("Phrase name (same name replaces a preset)") },
+                        singleLine = true,
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = phraseName.isNotBlank(),
+                        onClick = {
+                            val row = samba.editPattern.grid[inst.id] ?: emptyList()
+                            if (blocks.saveTrackAsPreset(inst, row, phraseName)) {
+                                phraseSaveFor = null
+                                phraseName = ""
+                            }
+                        },
+                    ) { Text("Save") }
+                },
+                dismissButton = { TextButton(onClick = { phraseSaveFor = null }) { Text("Cancel") } },
+            )
+        }
+    }
+}
+
+/** One-field name dialog (Save beat / Rename beat / Rename block). */
+@Composable
+private fun NameDialog(
+    title: String,
+    label: String,
+    initial: String,
+    isValid: (String) -> Boolean,
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit,
+    confirm: String = "Save",
+) {
+    var text by remember { mutableStateOf(initial) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            OutlinedTextField(value = text, onValueChange = { text = it }, label = { Text(label) }, singleLine = true)
+        },
+        confirmButton = { TextButton(enabled = isValid(text), onClick = { onConfirm(text) }) { Text(confirm) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}
+
+/** Meter chip label: "2 bars · 2/4 · 16ths" (mirrors web meterChipLabel). */
+internal fun meterChipLabel(m: PercussionMeter): String {
+    val div = when (m.division) {
+        4 -> "quarters"; 8 -> "8ths"; 16 -> "16ths"; 32 -> "32nds"; else -> "1/${m.division}"
+    }
+    return "${m.bars} bar${if (m.bars == 1) "" else "s"} · ${m.beatsPerBar}/${m.beatUnit} · $div"
+}
+
+/** One-line hint under the grid; changes with the tool (replaces the legend card). */
+internal fun toolHint(tool: DrumTool, voiceName: String?): String = when (tool) {
+    DrumTool.Draw -> if (voiceName != null) "Draw: tap a cell to place $voiceName · tap it again to clear · hold 1.5 s = clear"
+        else "Draw: tap a cell to cycle its voices · hold 1.5 s = clear · tap a track name for its voices"
+    DrumTool.Accent -> "Accent: tap a hit to make it louder (teal ring) · tap again to undo"
+    DrumTool.Dynamics -> "Dynamics: tap a hit to cycle its volume 100 → 75 → 50 → 25 %"
+    DrumTool.Erase -> "Erase: tap any cell to clear it"
+}
+
+// ---------- PATTERN section ----------
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PatternSection(
+    samba: SambaLooperState,
+    blocks: BlocksState,
+    notesOpen: Boolean,
+    legendShown: Boolean,
+    onLegendDismiss: () -> Unit,
+    scaleX: androidx.compose.runtime.MutableFloatState,
+    scaleY: androidx.compose.runtime.MutableFloatState,
+    offsetX: androidx.compose.runtime.MutableFloatState,
+    offsetY: androidx.compose.runtime.MutableFloatState,
+    mixerFor: String? = null,
+    onMixerDismiss: () -> Unit = {},
+    onMixerOpen: (String) -> Unit = {},
+) {
     // ----- Notes: free text saved + exported with the beat; auto-shown when the
     // loaded beat carries notes. -----
     if (notesOpen || samba.beatNotes.isNotEmpty()) {
@@ -405,115 +515,14 @@ private fun PatternSection(
             modifier = Modifier.fillMaxWidth(),
             minLines = 2,
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(6.dp))
     }
 
-    // ----- Compact single-row toolbar -----
-    // Left: the three cell-editing tools (Erase/Accent/Dyn) as small toggles.
-    // Right: the two things you reach for constantly — Load and + Add — then a "⋯"
-    // overflow holding everything else (Save/Clear/Undo/Notes/Export/Import/Help).
-    // One row that never wraps (it used to spill "More" onto a second line on a
-    // phone); horizontally scrollable as a last resort on very narrow screens.
-    Row(
-        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        ToolToggle("Erase", eraseMode) { onEraseMode(!eraseMode); onAccentMode(false); onDynMode(false) }
-        ToolToggle("Accent", accentMode) { onAccentMode(!accentMode); onEraseMode(false); onDynMode(false) }
-        ToolToggle("Dyn", dynMode) { onDynMode(!dynMode); onEraseMode(false); onAccentMode(false) }
+    // ----- Meter + swing line: the two most important hidden facts, one line,
+    // each chip opens a small popover (GUI review §3.4). -----
+    MeterSwingLine(samba, blocks)
 
-        LoadBeatsControl(samba, blocks, onExportPhrase = { p ->
-            phraseToExport = p
-            phraseExportLauncher.launch(p.label.replace(Regex("[^\\w-]+"), "_") + ".chorect-phrase.json")
-        })
-
-        // Add an instrument / preset track to the kit.
-        var addMenu by remember { mutableStateOf(false) }
-        Box {
-            Button(onClick = { addMenu = true }, contentPadding = STEP_PAD, modifier = STEP_MOD) { Text("＋ Add ▾") }
-            DropdownMenu(expanded = addMenu, onDismissRequest = { addMenu = false }) {
-                DropdownMenuItem(text = { Text("Track presets",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant) }, enabled = false, onClick = {})
-                for (p in blocks.allPresets()) {
-                    DropdownMenuItem(
-                        text = { Text("★ ${p.label}") },
-                        onClick = { samba.addPresetTrack(p); addMenu = false },
-                    )
-                }
-                HorizontalDivider()
-                val toAdd = samba.instrumentsToAdd()
-                if (toAdd.isEmpty()) {
-                    DropdownMenuItem(text = { Text("(all instruments added)") }, enabled = false, onClick = {})
-                }
-                for (inst in toAdd) {
-                    DropdownMenuItem(
-                        text = { Text(inst.displayName) },
-                        onClick = { samba.addInstrument(inst); addMenu = false },
-                    )
-                }
-            }
-        }
-
-        // Overflow: everything secondary, so the toolbar stays one line.
-        Box {
-            OutlinedButton(onClick = { moreMenu = true }, contentPadding = STEP_PAD, modifier = STEP_MOD) { Text("⋯") }
-            DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
-                DropdownMenuItem(text = { Text("💾 Save beat…") },
-                    onClick = { saveName = samba.loadedName ?: ""; saveDialog = true; moreMenu = false })
-                DropdownMenuItem(text = { Text(if (samba.beatNotes.isNotEmpty() || notesOpen) "📝 Hide notes" else "📝 Notes") },
-                    onClick = { notesOpen = !notesOpen; moreMenu = false })
-                DropdownMenuItem(text = { Text(if (loopOpen) "⚙ Hide loop settings" else "⚙ Loop settings") },
-                    onClick = { loopOpen = !loopOpen; moreMenu = false })
-                DropdownMenuItem(text = { Text(if (legendShown) "Hide gesture help" else "Show gesture help") },
-                    onClick = { legendShown = !legendShown; moreMenu = false })
-                HorizontalDivider()
-                DropdownMenuItem(text = { Text("↶ Undo") }, enabled = samba.canUndo,
-                    onClick = { samba.undo(); moreMenu = false })
-                DropdownMenuItem(text = { Text("Clear all cells") },
-                    onClick = { samba.clearAll(); moreMenu = false })
-                DropdownMenuItem(text = { Text("✕ Remove all tracks") },
-                    onClick = { samba.removeAllTracks(); moreMenu = false })
-                HorizontalDivider()
-                DropdownMenuItem(text = { Text("🎧 Export audio (WAV)…") },
-                    onClick = { wavDialog = true; moreMenu = false })
-                DropdownMenuItem(text = { Text("⤓ Export beat…") },
-                    onClick = {
-                        exportLauncher.launch("${(samba.loadedName ?: "beat").replace(Regex("[^\\w-]+"), "_")}.chorect.json")
-                        moreMenu = false
-                    })
-                DropdownMenuItem(text = { Text("⤒ Import…") },
-                    onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")); moreMenu = false })
-            }
-        }
-    }
-
-    if (wavDialog) ExportWavDialog(samba) { wavDialog = false }
-
-    if (saveDialog) {
-        AlertDialog(
-            onDismissRequest = { saveDialog = false },
-            title = { Text("Save beat") },
-            text = {
-                OutlinedTextField(
-                    value = saveName,
-                    onValueChange = { saveName = it },
-                    label = { Text("Beat name") },
-                    singleLine = true,
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    enabled = saveName.trim().isNotEmpty() && saveName.none { it in "=;|," },
-                    onClick = { samba.saveCurrent(saveName.trim()); saveDialog = false },
-                ) { Text("Save") }
-            },
-            dismissButton = { TextButton(onClick = { saveDialog = false }) { Text("Cancel") } },
-        )
-    }
-
-    // ----- Gesture legend (hidden by default — "Show gesture help" in ⋯ More) -----
+    // ----- Gesture legend (hidden by default — "Gesture help" in ⋮) -----
     if (legendShown) {
         Spacer(Modifier.height(8.dp))
         Card(
@@ -536,24 +545,17 @@ private fun PatternSection(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    legendLine("Grid:  ", "tap a cell = cycle its voice · long-press = clear it")
-                    legendLine("Accent tool:  ", "turn it on, then tap a hit → the hit plays louder (teal ring)")
-                    legendLine("Dyn tool:  ", "turn it on, then tap a hit → its volume cycles 100 → 75 → 50 → 25 % (faded)")
-                    legendLine("Erase tool:  ", "turn it on, then tap any cell → cleared")
+                    legendLine("Draw:  ", "tap a cell = cycle its voice; with a track selected, pick a voice chip to place that voice · hold 1.5 s = clear")
+                    legendLine("Accent:  ", "tap a hit → it plays louder (teal ring)")
+                    legendLine("Dynamics:  ", "tap a hit → its volume cycles 100 → 75 → 50 → 25 % (faded)")
+                    legendLine("Erase:  ", "tap any cell → cleared")
+                    legendLine("Grid:  ", "pinch = zoom (width and height apart) · drag = pan once zoomed")
                 }
-                IconButton(onClick = { legendShown = false }) {
+                IconButton(onClick = onLegendDismiss) {
                     Icon(Icons.Rounded.Close, contentDescription = "Dismiss", modifier = Modifier.size(18.dp))
                 }
             }
         }
-        Spacer(Modifier.height(8.dp))
-    }
-
-    // ----- Loop setup: bars / time signature / division + translate — collapsed by
-    // default (toggle via "⚙ Loop settings" in ⋯ More) so the grid gets the space. -----
-    if (loopOpen) {
-        Spacer(Modifier.height(8.dp))
-        LoopSetupControls(samba)
     }
 
     Spacer(Modifier.height(8.dp))
@@ -688,9 +690,6 @@ private fun PatternSection(
                         instrument = inst,
                         index = i,
                         kitSize = kit.size,
-                        eraseMode = eraseMode,
-                        accentMode = accentMode,
-                        dynMode = dynMode,
                         pat = pat,
                         inOpening = inOpening,
                         mixerOpen = mixerFor == inst.id && samba.editingOpening == inOpening,
@@ -704,7 +703,7 @@ private fun PatternSection(
                 }
                 if (kit.isEmpty() && !inOpening) {
                     Text(
-                        "Clean slate — add a track with ＋ Add ▾, or load a groove / track preset from Load…",
+                        "Clean slate — add a track with ＋ Track ▾ below, or load a groove / track preset from the beat name ▾ (Load…)",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(vertical = 10.dp),
@@ -730,100 +729,178 @@ private fun PatternSection(
         }
     }
 
-    Spacer(Modifier.height(8.dp))
-
-    // ----- Compact card: swing / tap-tempo / zoom -----
-    val swingActive = samba.meter.beatUnit == 4 && samba.meter.division == 16
+    // ----- Under the grid: + Track, Reset zoom, and the one-line tool hint -----
+    Spacer(Modifier.height(6.dp))
     val zoomed = scaleX.floatValue > 1.001f || scaleY.floatValue > 1.001f ||
         offsetX.floatValue != 0f || offsetY.floatValue != 0f
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-    ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                // Tap-tempo: tap along; BPM follows the average tap interval.
-                OutlinedButton(onClick = { samba.tapTempo() }, contentPadding = STEP_PAD, modifier = STEP_MOD) { Text("Tap tempo") }
-                Spacer(Modifier.width(8.dp))
-                // Metronome: overlay a wood click on the loop (higher click on beat 1).
-                if (samba.metronomeOn) {
-                    Button(onClick = { samba.toggleMetronome() }, contentPadding = STEP_PAD, modifier = STEP_MOD) { Text("Metronome ✓") }
-                } else {
-                    OutlinedButton(onClick = { samba.toggleMetronome() }, contentPadding = STEP_PAD, modifier = STEP_MOD) { Text("Metronome") }
-                }
-                Spacer(Modifier.weight(1f))
-                if (zoomed) {
-                    TextButton(onClick = {
-                        scaleX.floatValue = 1f; scaleY.floatValue = 1f
-                        offsetX.floatValue = 0f; offsetY.floatValue = 0f
-                    }) { Text("Reset zoom") }
-                }
-            }
-            Spacer(Modifier.height(4.dp))
-            // ----- Swing (Brazilian 16th-note swing; 0 = straight) -----
-            // Only meaningful on a 1/16 grid (a quarter-note beat split into four 16ths):
-            // it keeps the 1st & 2nd 16ths on the grid and pulls the 3rd and (more so)
-            // the 4th early — the samba anticipation feel. On any other division it does
-            // nothing, so the slider is disabled and the label says why.
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                NumericValueText(
-                    when {
-                        !swingActive -> "Swing: 1/16 grid only"
-                        samba.swing == 0 -> "Swing: straight"
-                        else -> "Swing: ${samba.swing}% (16ths)"
-                    },
-                    value = samba.swing.toFloat(), min = 0f, max = 100f,
-                    onSet = { samba.swing = it.toInt() },
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 2,
-                    modifier = Modifier.width(140.dp))
-                Slider(
-                    value = samba.swing.toFloat(),
-                    onValueChange = { samba.swing = it.toInt() },
-                    valueRange = 0f..100f,
-                    enabled = swingActive,
-                    modifier = Modifier.weight(1f),
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        AddTrackControl(samba, blocks)
+        Spacer(Modifier.weight(1f))
+        if (zoomed) {
+            TextButton(onClick = {
+                scaleX.floatValue = 1f; scaleY.floatValue = 1f
+                offsetX.floatValue = 0f; offsetY.floatValue = 0f
+            }) { Text("Reset zoom") }
+        }
+    }
+    val selInst = samba.selectedInstrument
+    val voiceName = samba.drawVoice?.let { v -> selInst?.let { PercussionVoices.voice(it, v).displayName } }
+    Text(
+        toolHint(samba.tool, voiceName),
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 2,
+        modifier = Modifier.padding(top = 2.dp, bottom = 4.dp),
+    )
+}
+
+/** "＋ Track ▾": add an instrument / preset track to the kit (moved under the grid). */
+@Composable
+private fun AddTrackControl(samba: SambaLooperState, blocks: BlocksState) {
+    var addMenu by remember { mutableStateOf(false) }
+    Box {
+        OutlinedButton(onClick = { addMenu = true }, contentPadding = STEP_PAD, modifier = STEP_MOD) { Text("＋ Track ▾") }
+        DropdownMenu(expanded = addMenu, onDismissRequest = { addMenu = false }) {
+            DropdownMenuItem(text = { Text("Track presets",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant) }, enabled = false, onClick = {})
+            for (p in blocks.allPresets()) {
+                DropdownMenuItem(
+                    text = { Text("★ ${p.label}") },
+                    onClick = { samba.addPresetTrack(p); addMenu = false },
                 )
             }
-            // ----- Playhead lead: how far the highlight runs ahead of the sound -----
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                NumericValueText(
-                    "Playhead lead: ${samba.playheadLeadMs} ms",
-                    value = samba.playheadLeadMs.toFloat(), min = 0f,
-                    max = SambaLooperState.PLAYHEAD_LEAD_MAX_MS.toFloat(),
-                    onSet = { samba.setPlayheadLeadMs(it.toInt()) },
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 2,
-                    modifier = Modifier.width(140.dp))
-                Slider(
-                    value = samba.playheadLeadMs.toFloat(),
-                    onValueChange = { samba.setPlayheadLeadMs((it / 10).roundToInt() * 10) },
-                    valueRange = 0f..SambaLooperState.PLAYHEAD_LEAD_MAX_MS.toFloat(),
-                    modifier = Modifier.weight(1f),
-                )
+            HorizontalDivider()
+            val toAdd = samba.instrumentsToAdd()
+            if (toAdd.isEmpty()) {
+                DropdownMenuItem(text = { Text("(all instruments added)") }, enabled = false, onClick = {})
             }
-            // ----- Swing MODEL selector (hemiola-based; p = swing%/100) -----
-            if (swingActive) {
-                Spacer(Modifier.height(4.dp))
-                Text("Swing model  ·  p = swing%/100", style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    for (m in app.guitar.theory.SwingModel.entries) {
-                        FilterChip(
-                            selected = samba.swingModel == m,
-                            onClick = { samba.swingModel = m },
-                            label = { Text(m.name) },
-                        )
-                    }
-                }
-                Text(
-                    app.guitar.theory.SWING_MODEL_FORMULA[samba.swingModel] ?: "",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 2.dp),
+            for (inst in toAdd) {
+                DropdownMenuItem(
+                    text = { Text(inst.displayName) },
+                    onClick = { samba.addInstrument(inst); addMenu = false },
                 )
             }
         }
+    }
+}
+
+/** Meter chip ("2 bars · 2/4 · 16ths ▾" → bars / time / division / Shift, plus
+ *  "＋ Opening" when there is none) and swing chip ("Swing 35% ▾" → amount slider +
+ *  model) on one line above the grid. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MeterSwingLine(samba: SambaLooperState, blocks: BlocksState) {
+    val swingActive = samba.meter.beatUnit == 4 && samba.meter.division == 16
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        var meterOpen by remember { mutableStateOf(false) }
+        Box {
+            LineChip(meterChipLabel(samba.meter) + " ▾") { meterOpen = true }
+            DropdownMenu(expanded = meterOpen, onDismissRequest = { meterOpen = false }) {
+                Column(Modifier.width(320.dp).padding(horizontal = 12.dp, vertical = 6.dp)) {
+                    Text(
+                        if (samba.editingOpening) "Opening meter" else "Loop meter",
+                        style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    LoopSetupControls(samba)
+                    if (samba.opening == null) {
+                        Spacer(Modifier.height(8.dp))
+                        HorizontalDivider()
+                        Spacer(Modifier.height(6.dp))
+                        // The opening (intro, plays once) renders as its own grid section
+                        // above the loop; start one empty or pre-filled with a preset chunk.
+                        var openingMenu by remember { mutableStateOf(false) }
+                        Box {
+                            OutlinedButton(onClick = { openingMenu = true }, contentPadding = STEP_PAD,
+                                modifier = STEP_MOD) { Text("＋ Opening ▾") }
+                            DropdownMenu(expanded = openingMenu, onDismissRequest = { openingMenu = false }) {
+                                DropdownMenuItem(
+                                    text = { Text("(empty opening)") },
+                                    onClick = { openingMenu = false; meterOpen = false; samba.addOpening() },
+                                )
+                                DropdownMenuItem(text = { Text("From a preset track",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant) }, enabled = false, onClick = {})
+                                for (p in blocks.allPresets()) {
+                                    DropdownMenuItem(
+                                        text = { Text("★ ${p.label}") },
+                                        onClick = { openingMenu = false; meterOpen = false; samba.addOpeningFromPreset(p) },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        var swingOpen by remember { mutableStateOf(false) }
+        Box {
+            LineChip(
+                when {
+                    !swingActive -> "Swing –"
+                    samba.swing == 0 -> "Swing off ▾"
+                    else -> "Swing ${samba.swing}% ▾"
+                },
+            ) { swingOpen = true }
+            DropdownMenu(expanded = swingOpen, onDismissRequest = { swingOpen = false }) {
+                Column(Modifier.width(300.dp).padding(horizontal = 12.dp, vertical = 6.dp)) {
+                    // Brazilian 16th-note swing (0 = straight). Only meaningful on a 1/16
+                    // grid: it keeps the 1st & 2nd 16ths on the grid and pulls the 3rd and
+                    // (more so) the 4th early. On any other division it does nothing.
+                    NumericValueText(
+                        when {
+                            !swingActive -> "Swing: 1/16 grid only"
+                            samba.swing == 0 -> "Swing: straight"
+                            else -> "Swing: ${samba.swing}% (16ths)"
+                        },
+                        value = samba.swing.toFloat(), min = 0f, max = 100f,
+                        onSet = { samba.swing = it.toInt() },
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Slider(
+                        value = samba.swing.toFloat(),
+                        onValueChange = { samba.swing = it.toInt() },
+                        valueRange = 0f..100f,
+                        enabled = swingActive,
+                    )
+                    if (swingActive) {
+                        Text("Swing model  ·  p = swing%/100", style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            for (m in app.guitar.theory.SwingModel.entries) {
+                                FilterChip(
+                                    selected = samba.swingModel == m,
+                                    onClick = { samba.swingModel = m },
+                                    label = { Text(m.name) },
+                                )
+                            }
+                        }
+                        Text(
+                            app.guitar.theory.SWING_MODEL_FORMULA[samba.swingModel] ?: "",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 2.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Outlined pill used by the meter / swing chips above the grid. */
+@Composable
+private fun LineChip(label: String, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(999.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(999.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+    ) {
+        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
     }
 }
 
@@ -847,13 +924,6 @@ private tailrec fun android.content.Context.findActivity(): android.app.Activity
     is android.app.Activity -> this
     is android.content.ContextWrapper -> baseContext.findActivity()
     else -> null
-}
-
-/** Compact filled(on)/outlined(off) toggle for the Erase / Accent / Dyn cell tools. */
-@Composable
-private fun ToolToggle(label: String, on: Boolean, onToggle: () -> Unit) {
-    if (on) Button(onClick = onToggle, contentPadding = STEP_PAD, modifier = STEP_MOD) { Text("$label ✓") }
-    else OutlinedButton(onClick = onToggle, contentPadding = STEP_PAD, modifier = STEP_MOD) { Text(label) }
 }
 
 /** Bars / time-signature / division pickers plus the loop-translate control. */
@@ -956,95 +1026,30 @@ private fun TranslateControl(samba: SambaLooperState) {
  *  the playing column highlighted, and the used phrases' rule notes. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun BlocksSection(blocks: BlocksState) {
+private fun BlocksSection(blocks: BlocksState, miniGrid: Boolean) {
     val blk = blocks.block
     val saved = blocks.savedBlocks
     // Picked cell: (track, col); col == -1 is the track's OPENING cell.
     var pick by remember { mutableStateOf<Pair<Int, Int>?>(null) }
-    // Grid toggle: render each cell's phrase as a mini 16-step strip.
-    var miniGrid by remember { mutableStateOf(false) }
-    val context = LocalContext.current
-
-    // Export the block to a JSON file (embeds the custom phrases it references,
-    // so it's portable); Import reads one back. Same shape as chorect-web.
-    val exportBlockLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/json"),
-    ) { uri ->
-        if (uri != null) runCatching {
-            context.contentResolver.openOutputStream(uri)?.use { os ->
-                os.write(blocks.exportBlockFile().toByteArray())
-            }
-        }
-    }
-    val importBlockLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri != null) runCatching {
-            val text = context.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() }
-                ?: return@runCatching
-            blocks.importBlockFile(text)
-        }
-    }
-
-    // Header: name + phrase-count stepper.
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-        OutlinedTextField(
-            value = blk.name,
-            onValueChange = { blocks.rename(it) },
-            label = { Text("Block name") },
-            singleLine = true,
-            modifier = Modifier.width(170.dp),
-        )
-        Spacer(Modifier.width(12.dp))
-        Text("Phrases", style = MaterialTheme.typography.labelMedium)
-        Spacer(Modifier.width(4.dp))
-        OutlinedButton(onClick = { blocks.setPhraseCount(blk.phraseCount - 1) },
-            enabled = blk.phraseCount > 1, contentPadding = STEP_PAD) { Text("−") }
-        Text("  ${blk.phraseCount}  ", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-        OutlinedButton(onClick = { blocks.setPhraseCount(blk.phraseCount + 1) },
-            enabled = blk.phraseCount < 8, contentPadding = STEP_PAD) { Text("+") }
-    }
-    Spacer(Modifier.height(6.dp))
-
-    // Actions.
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        OutlinedButton(onClick = { blocks.saveCurrent() }) { Text("Save block") }
-        var loadOpen by remember { mutableStateOf(false) }
-        Box {
-            OutlinedButton(onClick = { loadOpen = true }) { Text("Load…") }
-            DropdownMenu(expanded = loadOpen, onDismissRequest = { loadOpen = false }) {
-                // Built-in blocks first (not deletable), then the user's saved blocks.
-                DropdownMenuItem(text = { Text("Built-in",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant) }, enabled = false, onClick = {})
-                for (b in blocks.builtinBlocks) {
-                    DropdownMenuItem(
-                        text = { Text("★ ${b.name}") },
-                        onClick = { blocks.loadBlock(b); loadOpen = false },
-                    )
-                }
-                DropdownMenuItem(text = { Text("Saved",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant) }, enabled = false, onClick = {})
-                for ((name, b) in saved) {
-                    DropdownMenuItem(
-                        text = {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(name, modifier = Modifier.weight(1f))
-                                TextButton(onClick = { blocks.deleteSaved(name) }) { Text("✕") }
-                            }
-                        },
-                        onClick = { blocks.loadBlock(b); loadOpen = false },
-                    )
-                }
-                if (saved.isEmpty()) {
-                    DropdownMenuItem(text = { Text("(no saved blocks yet)") }, enabled = false, onClick = {})
-                }
-            }
+    // Header: phrase-count stepper, Merge with…, + Track. (The block name, Load / Save /
+    // Rename live in the app-bar chip; Export / Import / Clear in ⋮; Metronome and
+    // Count-in in the dock; Grid is the app-bar view toggle — GUI review §3.4.)
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Phrases", style = MaterialTheme.typography.labelMedium)
+            Spacer(Modifier.width(4.dp))
+            OutlinedButton(onClick = { blocks.setPhraseCount(blk.phraseCount - 1) },
+                enabled = blk.phraseCount > 1, contentPadding = STEP_PAD, modifier = STEP_MOD) { Text("−") }
+            Text("  ${blk.phraseCount}  ", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+            OutlinedButton(onClick = { blocks.setPhraseCount(blk.phraseCount + 1) },
+                enabled = blk.phraseCount < 8, contentPadding = STEP_PAD, modifier = STEP_MOD) { Text("+") }
         }
         var mergeOpen by remember { mutableStateOf(false) }
         Box {
-            OutlinedButton(onClick = { mergeOpen = true }) { Text("Merge with…") }
+            OutlinedButton(onClick = { mergeOpen = true }, contentPadding = STEP_PAD, modifier = STEP_MOD) { Text("Merge with…") }
             DropdownMenu(expanded = mergeOpen, onDismissRequest = { mergeOpen = false }) {
                 val candidates =
                     blocks.builtinBlocks.filter { it.phraseCount == blk.phraseCount && it.name != blk.name }
@@ -1058,32 +1063,9 @@ private fun BlocksSection(blocks: BlocksState) {
                 }
             }
         }
-        OutlinedButton(onClick = {
-            exportBlockLauncher.launch(blk.name.replace(Regex("[^\\w-]+"), "_") + ".chorect-block.json")
-        }) { Text("Export") }
-        OutlinedButton(onClick = { importBlockLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) }) { Text("Import") }
-        OutlinedButton(onClick = { pick = null; blocks.clear() }) { Text("Clear") }
-        // Metronome: overlay a wood click on the block (higher on each bar's "1").
-        if (blocks.metronomeOn) {
-            Button(onClick = { blocks.toggleMetronome() }) { Text("Metronome ✓") }
-        } else {
-            OutlinedButton(onClick = { blocks.toggleMetronome() }) { Text("Metronome") }
-        }
-        // Count-in: 2-beat 16th-tick count before the loop starts.
-        if (blocks.countIn) {
-            Button(onClick = { blocks.toggleCountIn() }) { Text("Count-in ✓") }
-        } else {
-            OutlinedButton(onClick = { blocks.toggleCountIn() }) { Text("Count-in") }
-        }
-        // Grid: show each phrase as a mini 16-step strip inside its cell.
-        if (miniGrid) {
-            Button(onClick = { miniGrid = false }) { Text("Grid ✓") }
-        } else {
-            OutlinedButton(onClick = { miniGrid = true }) { Text("Grid") }
-        }
         var addOpen by remember { mutableStateOf(false) }
         Box {
-            Button(onClick = { addOpen = true }) { Text("+ Track ▾") }
+            Button(onClick = { addOpen = true }, contentPadding = STEP_PAD, modifier = STEP_MOD) { Text("+ Track ▾") }
             DropdownMenu(expanded = addOpen, onDismissRequest = { addOpen = false }) {
                 for (inst in blocks.instrumentsToAdd()) {
                     DropdownMenuItem(text = { Text(inst.displayName) },
@@ -1394,27 +1376,61 @@ private fun ExportWavDialog(samba: SambaLooperState, onDismiss: () -> Unit) {
     )
 }
 
-/** Load… control: a scrolling beats popup (Track presets + Compound grooves + Saved) whose scroll
- *  position is REMEMBERED across openings — the phone keeps the grid full-width
- *  (web uses a constantly-open side panel with the same content). */
+/** Load… list (opened from the beat-name chip): a scrolling beats popup (Track
+ *  presets + Compound grooves + Saved) whose scroll position is REMEMBERED across
+ *  openings — the phone keeps the grid full-width (web uses a constantly-open side
+ *  panel with the same content). */
 @Composable
-private fun LoadBeatsControl(
+private fun LoadBeatsMenu(
     samba: SambaLooperState,
     blocks: BlocksState,
+    expanded: Boolean,
+    onDismiss: () -> Unit,
     onExportPhrase: (app.guitar.theory.PercussionBuiltins.PresetTrack) -> Unit = {},
 ) {
     val saved by samba.savedPatterns.collectAsState(initial = emptyMap())
-    var open by remember { mutableStateOf(false) }
     // Hoisted above the menu so closing/reopening keeps the scroll position and folds.
     val listScroll = rememberScrollState()
     var presetsOpen by remember { mutableStateOf(false) }
     var groovesOpen by remember { mutableStateOf(false) }
-    Box {
-        OutlinedButton(onClick = { open = true }, contentPadding = STEP_PAD, modifier = STEP_MOD) { Text("Load…") }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            BeatList(samba, blocks, saved, listScroll, onLoaded = { open = false }, onExportPhrase = onExportPhrase,
-                presetsOpen = presetsOpen, onTogglePresets = { presetsOpen = !presetsOpen },
-                groovesOpen = groovesOpen, onToggleGrooves = { groovesOpen = !groovesOpen })
+    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
+        BeatList(samba, blocks, saved, listScroll, onLoaded = onDismiss, onExportPhrase = onExportPhrase,
+            presetsOpen = presetsOpen, onTogglePresets = { presetsOpen = !presetsOpen },
+            groovesOpen = groovesOpen, onToggleGrooves = { groovesOpen = !groovesOpen })
+    }
+}
+
+/** Blocks Load… list (opened from the block-name chip): built-ins, then saved. */
+@Composable
+private fun BlockLoadMenu(blocks: BlocksState, expanded: Boolean, onDismiss: () -> Unit) {
+    val saved = blocks.savedBlocks
+    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
+        // Built-in blocks first (not deletable), then the user's saved blocks.
+        DropdownMenuItem(text = { Text("Built-in",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant) }, enabled = false, onClick = {})
+        for (b in blocks.builtinBlocks) {
+            DropdownMenuItem(
+                text = { Text("★ ${b.name}") },
+                onClick = { blocks.loadBlock(b); onDismiss() },
+            )
+        }
+        DropdownMenuItem(text = { Text("Saved",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant) }, enabled = false, onClick = {})
+        for ((name, b) in saved) {
+            DropdownMenuItem(
+                text = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(name, modifier = Modifier.weight(1f))
+                        TextButton(onClick = { blocks.deleteSaved(name) }) { Text("✕") }
+                    }
+                },
+                onClick = { blocks.loadBlock(b); onDismiss() },
+            )
+        }
+        if (saved.isEmpty()) {
+            DropdownMenuItem(text = { Text("(no saved blocks yet)") }, enabled = false, onClick = {})
         }
     }
 }
@@ -1610,11 +1626,8 @@ private fun InstrumentRow(
     instrument: PercussionInstrument,
     index: Int,
     kitSize: Int,
-    eraseMode: Boolean,
-    accentMode: Boolean,
     pat: app.guitar.theory.PercussionPattern,
     inOpening: Boolean,
-    dynMode: Boolean = false,
     mixerOpen: Boolean = false,
     onMixerDismiss: () -> Unit = {},
     onMixerOpen: () -> Unit = {},
@@ -1806,9 +1819,6 @@ private fun InstrumentRow(
                     slot = slot,
                     beatIndex = slot / slotsPerBeat,
                     isBeatStart = slot % slotsPerBeat == 0,
-                    eraseMode = eraseMode,
-                    accentMode = accentMode,
-                    dynMode = dynMode,
                     pat = pat,
                     inOpening = inOpening,
                     modifier = Modifier.weight(1f).fillMaxHeight().padding(1.dp),
@@ -1839,59 +1849,57 @@ private fun InstrumentRow(
     }
 }
 
-/** Bottom voice palette for the selected track (mirrors chorect-web): pick the
- *  "brush" a cell tap paints — Cycle (default, classic behavior), one chip per
- *  voice (tapping also previews the sound), or Erase. Mixer opens the volume
- *  popup at the track's row; ✕ deselects. */
+/** The ONE tool row (GUI review §3.4): a single radio `Draw | Accent | Dynamics |
+ *  Erase`; with a track selected, its voice chips follow (↻ cycle + one chip per
+ *  voice — tapping one also previews it and switches to Draw), then the track's
+ *  Mixer / Dup / save-as-phrase / deselect chips (until the track long-press menu,
+ *  review item 13, replaces them). Replaces the three toolbar toggles and the old
+ *  palette's separate Cycle / voice / Erase brush. */
 @Composable
-private fun PaletteBar(
+private fun ToolRow(
     samba: SambaLooperState,
-    inst: PercussionInstrument,
+    inst: PercussionInstrument?,
     onMixer: () -> Unit,
     onSavePhrase: () -> Unit = {},
 ) {
-    val brush = samba.brush
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(12.dp))
+            .horizontalScroll(rememberScrollState())
             .padding(horizontal = 8.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            inst.displayName,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary,
-            maxLines = 1,
-        )
-        Spacer(Modifier.width(8.dp))
-        Row(
-            modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            PalChip("↻ Cycle", brush is SambaLooperState.Brush.Cycle) { samba.changeBrush(SambaLooperState.Brush.Cycle) }
+        for (t in DrumTool.entries) {
+            PalChip(t.name, samba.tool == t) { samba.changeTool(t) }
+        }
+        if (inst != null) {
+            Box(Modifier.width(1.dp).height(22.dp).background(MaterialTheme.colorScheme.outline))
+            Text(
+                inst.displayName,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+            )
+            val drawing = samba.tool == DrumTool.Draw
+            PalChip("↻", drawing && samba.drawVoice == null) { samba.changeDrawVoice(null) }
             PercussionVoices.voicesFor(inst).forEachIndexed { idx, v ->
-                PalChip("${v.glyph} ${v.displayName}", brush == SambaLooperState.Brush.Voice(idx)) {
-                    samba.changeBrush(SambaLooperState.Brush.Voice(idx))
+                PalChip("${v.glyph} ${v.displayName}", drawing && samba.drawVoice == idx) {
+                    samba.changeDrawVoice(idx)
                     samba.preview(inst, idx)   // hear what you're about to paint
                 }
             }
-            PalChip("⌫ Erase", brush is SambaLooperState.Brush.Erase) { samba.changeBrush(SambaLooperState.Brush.Erase) }
+            PalChip("Mixer", selected = false, tool = true, onTap = onMixer)
+            PalChip("⧉ Dup", selected = false, tool = true) { samba.duplicateTrack(inst) }
+            // Save this track's row as a named PHRASE (custom preset): joins the
+            // library everywhere; a built-in's name REPLACES it (edit-and-resave).
+            PalChip("💾", selected = false, tool = true, onTap = onSavePhrase)
+            PalChip("✕", selected = false, tool = true) { samba.selectTrack(inst.id) }
         }
-        Spacer(Modifier.width(8.dp))
-        PalChip("Mixer", selected = false, tool = true, onTap = onMixer)
-        Spacer(Modifier.width(6.dp))
-        PalChip("⧉ Dup", selected = false, tool = true) { samba.duplicateTrack(inst) }
-        Spacer(Modifier.width(6.dp))
-        // Save this track's row as a named PHRASE (custom preset): joins the
-        // library everywhere; a built-in's name REPLACES it (edit-and-resave).
-        PalChip("💾", selected = false, tool = true, onTap = onSavePhrase)
-        Spacer(Modifier.width(6.dp))
-        PalChip("✕", selected = false, tool = true) { samba.selectTrack(inst.id) }
     }
 }
 
@@ -1960,11 +1968,8 @@ private fun Cell(
     slot: Int,
     beatIndex: Int,
     isBeatStart: Boolean,
-    eraseMode: Boolean,
-    accentMode: Boolean,
     pat: app.guitar.theory.PercussionPattern,
     inOpening: Boolean,
-    dynMode: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalSignal.current
@@ -2008,8 +2013,8 @@ private fun Cell(
             .clip(RoundedCornerShape(4.dp))
             .background(fill)
             .border(borderWidth, borderColor, RoundedCornerShape(4.dp))
-            .pointerInput(instrument, slot, eraseMode, accentMode, dynMode) {
-                // Tap = cycle/erase/accent. A DELIBERATE long press (≥1.5 s) clears the
+            .pointerInput(instrument, slot) {
+                // Tap = the current tool (samba.tapCell reads it live). A DELIBERATE long press (≥1.5 s) clears the
                 // cell — long enough that it won't fire by accident while tapping.
                 awaitEachGesture {
                     awaitFirstDown()
@@ -2026,14 +2031,7 @@ private fun Cell(
                         waitForUpOrCancellation()   // swallow the eventual release
                     } else if (up != null) {
                         samba.editOpening(inOpening)   // edits target this cell's section
-                        when {
-                            eraseMode -> samba.clearCell(instrument, slot)
-                            accentMode -> samba.toggleAccent(instrument, slot)
-                            dynMode -> samba.dynCycle(instrument, slot)
-                            // Selected track follows the palette brush; others keep cycling.
-                            samba.selectedTrackId == instrument.id -> samba.applyBrush(instrument, slot)
-                            else -> samba.toggleSlot(instrument, slot)
-                        }
+                        samba.tapCell(instrument, slot)
                     }
                     // up == null && !heldLongEnough → gesture cancelled; do nothing.
                 }

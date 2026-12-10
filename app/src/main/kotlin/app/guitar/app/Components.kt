@@ -1,7 +1,12 @@
 package app.guitar.app
 
 import android.content.res.Configuration
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -44,11 +49,14 @@ import androidx.compose.ui.unit.dp
 data class AppBarAction(
     val icon: ImageVector,
     val label: String,
+    val enabled: Boolean = true,
+    /** Optional secondary action on long-press (e.g. Drums: Undo, long-press = Redo). */
+    val onLongClick: (() -> Unit)? = null,
     val onClick: () -> Unit,
 )
 
-/** One ⋮ overflow row. */
-data class AppBarMenuItem(val label: String, val onClick: () -> Unit)
+/** One ⋮ overflow row (also a context-chip menu row). */
+data class AppBarMenuItem(val label: String, val enabled: Boolean = true, val onClick: () -> Unit)
 
 /** At most this many icon actions sit in the bar; the rest move into ⋮. */
 const val APP_BAR_MAX_ACTIONS = 3
@@ -63,6 +71,7 @@ const val APP_BAR_MAX_ACTIONS = 3
  * navigation (GUI_DESIGN.md §3.3). 48 dp tall in portrait, 40 dp in landscape (a
  * minimum, so large font scales still fit).
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun AppBar(
     title: String,
@@ -71,10 +80,13 @@ fun AppBar(
     actions: List<AppBarAction> = emptyList(),
     overflow: List<AppBarMenuItem> = emptyList(),
     middle: (@Composable RowScope.() -> Unit)? = null,
+    /** When non-empty the context chip becomes a button (with ▾) opening these rows —
+     *  e.g. Drums' beat-name chip: Load / Save / Rename. */
+    chipMenu: List<AppBarMenuItem> = emptyList(),
 ) {
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val shown = actions.take(APP_BAR_MAX_ACTIONS)
-    val menu = actions.drop(APP_BAR_MAX_ACTIONS).map { AppBarMenuItem(it.label, it.onClick) } + overflow
+    val menu = actions.drop(APP_BAR_MAX_ACTIONS).map { AppBarMenuItem(it.label, it.enabled, it.onClick) } + overflow
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier.fillMaxWidth().heightIn(min = if (landscape) 40.dp else 48.dp),
@@ -92,20 +104,34 @@ fun AppBar(
             Spacer(Modifier.width(8.dp))
             // The chip hugs its text and ellipsizes when space runs out; the wrapper takes
             // the free width (unless a middle slot wants it) so the actions sit flush right.
-            Box(modifier = if (middle == null) Modifier.weight(1f) else Modifier) {
+            // Beside a middle control the chip is capped so a long name can't squeeze it.
+            Box(modifier = if (middle == null) Modifier.weight(1f) else Modifier.widthIn(max = 150.dp)) {
+                var chipOpen by remember { mutableStateOf(false) }
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(999.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .then(if (chipMenu.isNotEmpty()) Modifier.clickable { chipOpen = true } else Modifier)
                         .padding(horizontal = 10.dp, vertical = 4.dp),
                 ) {
                     Text(
-                        chip,
+                        if (chipMenu.isNotEmpty()) "$chip ▾" else chip,
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                }
+                if (chipMenu.isNotEmpty()) {
+                    DropdownMenu(expanded = chipOpen, onDismissRequest = { chipOpen = false }) {
+                        for (m in chipMenu) {
+                            DropdownMenuItem(
+                                text = { Text(m.label) },
+                                enabled = m.enabled,
+                                onClick = { chipOpen = false; m.onClick() },
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -118,8 +144,31 @@ fun AppBar(
             )
         }
         for (a in shown) {
-            IconButton(onClick = a.onClick, modifier = Modifier.size(40.dp)) {
-                Icon(a.icon, contentDescription = a.label)
+            val longClick = a.onLongClick
+            if (longClick == null) {
+                IconButton(onClick = a.onClick, enabled = a.enabled, modifier = Modifier.size(40.dp)) {
+                    Icon(a.icon, contentDescription = a.label)
+                }
+            } else {
+                // IconButton has no long-press: same 40 dp round target via combinedClickable.
+                // Long-press stays live while the tap is disabled (Redo with nothing to undo).
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .combinedClickable(
+                            onClick = { if (a.enabled) a.onClick() },
+                            onLongClick = longClick,
+                            onClickLabel = a.label,
+                        ),
+                ) {
+                    Icon(
+                        a.icon, contentDescription = a.label,
+                        tint = if (a.enabled) MaterialTheme.colorScheme.onBackground
+                        else MaterialTheme.colorScheme.onBackground.copy(alpha = 0.38f),
+                    )
+                }
             }
         }
         if (menu.isNotEmpty()) {
@@ -132,6 +181,7 @@ fun AppBar(
                     for (m in menu) {
                         DropdownMenuItem(
                             text = { Text(m.label) },
+                            enabled = m.enabled,
                             onClick = { open = false; m.onClick() },
                         )
                     }

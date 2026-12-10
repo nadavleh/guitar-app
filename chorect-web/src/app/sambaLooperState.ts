@@ -77,6 +77,10 @@ export const MASTER_VOLUME_KEY = "~master";
 /** Per-device PLAYHEAD LEAD, stored in the volume map (seconds, 0..0.25) under a
  *  reserved key. Mirror of Kotlin SambaLooperState.PLAYHEAD_LEAD_KEY. */
 export const PLAYHEAD_LEAD_KEY = "~playheadLead";
+
+/** The drum grid's one cell tool (GUI review §3.4): a single radio in the tool row.
+ *  Mirrors Kotlin `DrumTool`. */
+export type DrumTool = "draw" | "accent" | "dynamics" | "erase";
 export const PLAYHEAD_LEAD_DEFAULT_MS = 80;
 export const PLAYHEAD_LEAD_MAX_MS = 250;
 
@@ -135,14 +139,14 @@ export class SambaLooperState {
   /** Switch which section (loop or opening) edits target. Both grids are always
    *  visible; interacting with a section's rows calls this first, so header
    *  tools (meter, palette, add) follow the section you touched last. Clears the
-   *  track selection on a switch so the brush can't leak across sections. */
+   *  track selection on a switch so the draw voice can't leak across sections. */
   editOpening(on: boolean) {
     if (on && !this.opening) { this.addOpening(); return; }
     const target = on && this.opening !== null;
     if (this.editingOpening === target) return;
     this.editingOpening = target;
     this.selectedTrackId = null;
-    this.brush = "cycle";
+    this.drawVoice = null;
     this.notify();
   }
   /** Overlay a wood-click metronome on the loop (higher click on each bar's "1"). */
@@ -152,44 +156,61 @@ export class SambaLooperState {
   private get mAccent(): Float32Array { return clickAt(ACCENT_CLICK_HZ, 45, this.deps.audio.sampleRate); }
   toggleMetronome() { this.metronomeOn = !this.metronomeOn; this.notify(); }
 
-  // ---- track selection + voice brush (the bottom palette) ----
+  // ---- track selection + the ONE cell tool (GUI review §3.4) ----
 
   /** Id of the selected track (tap its name), or null. Selecting shows the voice
-   *  palette; cells of the selected track follow [brush] instead of cycling. */
+   *  chips in the tool row; with `tool` = "draw", cells of the selected track paint
+   *  `drawVoice` instead of cycling. */
   selectedTrackId: string | null = null;
-  /** What a tap paints on the selected track: "cycle" (default, classic behavior),
-   *  "erase", or a voice index to place directly (tap a same-voice cell to clear). */
-  brush: number | "cycle" | "erase" = "cycle";
+  /** What a cell tap does. Replaces the three hand-kept-exclusive toolbar booleans
+   *  (Erase / Accent / Dyn) and the palette's own Cycle / voice / Erase brush. Not
+   *  persisted (a fresh screen starts on Draw). */
+  tool: DrumTool = "draw";
+  setTool(t: DrumTool) { this.tool = t; this.notify(); }
+  /** Draw's voice on the SELECTED track: null = cycle the voices (the classic tap),
+   *  else place this voice (tapping a same-voice cell clears it). Other tracks
+   *  always cycle. Reset to null whenever the selection changes. */
+  drawVoice: number | null = null;
+  /** Pick the draw voice (null = cycle); also switches the tool to Draw. */
+  setDrawVoice(v: number | null) { this.drawVoice = v; this.tool = "draw"; this.notify(); }
 
-  /** Toggle track selection; a fresh selection resets the brush to Cycle. */
+  /** Toggle track selection; a fresh selection resets the draw voice to cycle. */
   selectTrack(id: string) {
     if (this.selectedTrackId === id) { this.selectedTrackId = null; }
-    else { this.selectedTrackId = id; this.brush = "cycle"; }
+    else { this.selectedTrackId = id; this.drawVoice = null; }
     this.notify();
   }
-  setBrush(b: number | "cycle" | "erase") { this.brush = b; this.notify(); }
 
-  /** Apply the current brush to a cell of the selected track. Voice brush paints
-   *  that voice (tapping a cell already holding it clears — quick-clear). */
-  applyBrush(instrument: PercussionInstrument, slot: number) {
-    if (this.brush === "cycle") { this.toggleSlot(instrument, slot); return; }
-    if (this.brush === "erase") { this.clearCell(instrument, slot); return; }
-    const v = this.brush;
-    const cur = this.editPattern.voiceAt(instrument, slot);
-    if (cur === v) { this.clearCell(instrument, slot); return; }
-    this.ensureSamplesLoaded();
-    this.commit(this.editPattern.withCell(instrument, slot, v));
-    if (!this.isPlaying) this.deps.audio.playSamples(this.buffer(instrument, v), this.effectiveGain(instrument, v));
+  /** Apply the current tool to one cell: the grid's single tap handler. */
+  tapCell(instrument: PercussionInstrument, slot: number) {
+    switch (this.tool) {
+      case "erase": this.clearCell(instrument, slot); return;
+      case "accent": this.toggleAccent(instrument, slot); return;
+      case "dynamics": this.dynCycle(instrument, slot); return;
+      case "draw": {
+        const v = this.drawVoice;
+        if (v === null || this.selectedTrackId !== instrument.id) { this.toggleSlot(instrument, slot); return; }
+        if (this.editPattern.voiceAt(instrument, slot) === v) { this.clearCell(instrument, slot); return; }
+        this.ensureSamplesLoaded();
+        this.commit(this.editPattern.withCell(instrument, slot, v));
+        if (!this.isPlaying) this.deps.audio.playSamples(this.buffer(instrument, v), this.effectiveGain(instrument, v));
+        return;
+      }
+    }
   }
 
   // Undo stack (Ctrl-Z / Undo). Every edit pushes a snapshot of BOTH patterns via
   // commit(), so undo restores loop + opening together.
   private undoStack: { main: PercussionPattern; opening: PercussionPattern | null }[] = [];
   get canUndo(): boolean { return this.undoStack.length > 0; }
+  // Redo: filled by undo(), emptied by any new edit (pushUndo).
+  private redoStack: { main: PercussionPattern; opening: PercussionPattern | null }[] = [];
+  get canRedo(): boolean { return this.redoStack.length > 0; }
 
   private pushUndo() {
     this.undoStack.push({ main: this.pattern, opening: this.opening });
     while (this.undoStack.length > 50) this.undoStack.shift();
+    this.redoStack = [];
   }
 
   /** Apply an edit to whichever pattern the grid is editing (loop or opening),
@@ -207,8 +228,20 @@ export class SambaLooperState {
   undo() {
     const prev = this.undoStack.pop();
     if (!prev) return;
+    this.redoStack.push({ main: this.pattern, opening: this.opening });
     this.pattern = prev.main;
     this.opening = prev.opening;
+    if (!this.opening) this.editingOpening = false;
+    this.notify();
+  }
+
+  /** Re-apply the last undone edit (app-bar Undo, long-press). */
+  redo() {
+    const next = this.redoStack.pop();
+    if (!next) return;
+    this.undoStack.push({ main: this.pattern, opening: this.opening });
+    this.pattern = next.main;
+    this.opening = next.opening;
     if (!this.opening) this.editingOpening = false;
     this.notify();
   }
@@ -614,7 +647,7 @@ export class SambaLooperState {
     this.muted.clear();
     this.soloed.clear();
     this.selectedTrackId = null;
-    this.brush = "cycle";
+    this.drawVoice = null;
     this.notify();
   }
 
@@ -623,7 +656,7 @@ export class SambaLooperState {
     this.commit(this.editPattern.removeInstrument(inst));
     this.muted.delete(inst.id);
     this.soloed.delete(inst.id);
-    if (this.selectedTrackId === inst.id) { this.selectedTrackId = null; this.brush = "cycle"; }
+    if (this.selectedTrackId === inst.id) { this.selectedTrackId = null; this.drawVoice = null; }
     this.notify();
   }
 

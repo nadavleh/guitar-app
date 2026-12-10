@@ -195,12 +195,18 @@ export interface AppBarAction {
   readonly icon: IconName;
   readonly label: string;
   readonly onClick: () => void;
+  /** Greyed tap (default true). A long-press action stays live while disabled. */
+  readonly enabled?: boolean;
+  /** Optional secondary action on long-press / right-click (Drums: Undo → Redo). */
+  readonly onLongClick?: () => void;
 }
 
-/** One ⋮ overflow row. */
+/** One ⋮ overflow row (also a context-chip menu row). */
 export interface AppBarMenuItem {
   readonly label: string;
   readonly onClick: () => void;
+  /** Greyed, non-clickable row (default true). */
+  readonly enabled?: boolean;
 }
 
 /** At most this many icon actions sit in the bar; the rest move into ⋮. */
@@ -210,6 +216,9 @@ export interface AppBarOptions {
   readonly title: string;
   /** The one piece of state the user always wants (e.g. `Q 3/10 · 2 right`). */
   readonly chip?: string | null;
+  /** When non-empty the chip becomes a button (with ▾) opening these rows — e.g.
+   *  Drums' beat-name chip: Load / Save / Rename. */
+  readonly chipMenu?: readonly AppBarMenuItem[];
   readonly actions?: readonly AppBarAction[];
   readonly overflow?: readonly AppBarMenuItem[];
   /** A compact in-bar control (e.g. Drums' Beat|Blocks pill), placed after the chip. */
@@ -220,6 +229,64 @@ export interface AppBarOptions {
 export function iconBtn(name: IconName, label: string, onClick: () => void): HTMLButtonElement {
   const b = el("button", { class: "app-bar-btn", "aria-label": label, title: label }, [icon(name, 20)]);
   b.addEventListener("click", onClick);
+  return b;
+}
+
+/** Open a dropdown of `items` under `anchor` (a backdrop closes it). `alignLeft`
+ *  hangs it from the anchor's left edge instead of its right. */
+export function openMenuAt(anchor: HTMLElement, items: readonly AppBarMenuItem[], alignLeft = false): void {
+  const r = anchor.getBoundingClientRect();
+  const backdrop = el("div", { class: "ctx-backdrop" });
+  const side = alignLeft
+    ? `left:${Math.max(4, Math.round(r.left))}px`
+    : `right:${Math.max(4, Math.round(window.innerWidth - r.right))}px`;
+  const list = el("div", { class: "ctx-menu", role: "menu", style: `top:${Math.round(r.bottom + 4)}px;${side}` });
+  const close = (): void => { backdrop.remove(); };
+  for (const m of items) {
+    const enabled = m.enabled ?? true;
+    const item = el("div", {
+      class: enabled ? "ctx-item" : "ctx-item disabled", role: "menuitem", tabindex: enabled ? "0" : "-1",
+    }, [m.label]);
+    if (enabled) {
+      const run = (e: Event): void => { e.stopPropagation(); close(); m.onClick(); };
+      item.addEventListener("click", run);
+      item.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") run(e); });
+    }
+    list.appendChild(item);
+  }
+  // Presses inside the menu must not reach the backdrop's dismiss.
+  list.addEventListener("pointerdown", (e) => { e.stopPropagation(); });
+  backdrop.addEventListener("pointerdown", close);
+  backdrop.addEventListener("contextmenu", (e) => { e.preventDefault(); close(); });
+  backdrop.appendChild(list);
+  document.body.appendChild(backdrop);
+}
+
+/** An app-bar action button: plain tap, plus an optional long-press (500 ms) or
+ *  right-click secondary action. */
+function actionBtn(a: AppBarAction): HTMLButtonElement {
+  const enabled = a.enabled ?? true;
+  const long = a.onLongClick;
+  if (!long) {
+    const b = iconBtn(a.icon, a.label, a.onClick);
+    b.disabled = !enabled;
+    return b;
+  }
+  const b = el("button", {
+    class: enabled ? "app-bar-btn" : "app-bar-btn dim", "aria-label": a.label, title: a.label,
+  }, [icon(a.icon, 20)]);
+  let timer: number | undefined;
+  let fired = false;
+  b.addEventListener("pointerdown", () => {
+    fired = false;
+    timer = window.setTimeout(() => { fired = true; timer = undefined; long(); }, 500);
+  });
+  const cancel = (): void => { if (timer !== undefined) { clearTimeout(timer); timer = undefined; } };
+  b.addEventListener("pointerup", cancel);
+  b.addEventListener("pointerleave", cancel);
+  b.addEventListener("pointercancel", cancel);
+  b.addEventListener("click", () => { if (!fired && enabled) a.onClick(); fired = false; });
+  b.addEventListener("contextmenu", (e) => { e.preventDefault(); cancel(); if (!fired) long(); fired = false; });
   return b;
 }
 
@@ -235,37 +302,23 @@ export function appBar(o: AppBarOptions): HTMLElement {
   const actions = o.actions ?? [];
   const shown = actions.slice(0, APP_BAR_MAX_ACTIONS);
   const menu: AppBarMenuItem[] = [
-    ...actions.slice(APP_BAR_MAX_ACTIONS).map((a) => ({ label: a.label, onClick: a.onClick })),
+    ...actions.slice(APP_BAR_MAX_ACTIONS).map((a) => ({ label: a.label, onClick: a.onClick, enabled: a.enabled ?? true })),
     ...(o.overflow ?? []),
   ];
   const bar = el("div", { class: "app-bar" }, [el("h1", { class: "app-bar-title" }, [o.title])]);
-  if (o.chip) bar.appendChild(el("span", { class: "app-bar-chip" }, [o.chip]));
+  const chipMenu = o.chipMenu ?? [];
+  if (o.chip && chipMenu.length > 0) {
+    const chip = el("button", { class: "app-bar-chip app-bar-chip-btn", title: o.chip }, [`${o.chip} ▾`]);
+    chip.addEventListener("click", () => openMenuAt(chip, chipMenu, true));
+    bar.appendChild(chip);
+  } else if (o.chip) {
+    bar.appendChild(el("span", { class: "app-bar-chip" }, [o.chip]));
+  }
   if (o.middle) bar.appendChild(el("div", { class: "app-bar-middle" }, [o.middle]));
   else bar.appendChild(el("span", { class: "app-bar-spacer" }));
-  for (const a of shown) bar.appendChild(iconBtn(a.icon, a.label, a.onClick));
+  for (const a of shown) bar.appendChild(actionBtn(a));
   if (menu.length > 0) {
-    const more = iconBtn("moreVert", "More options", () => {
-      const r = more.getBoundingClientRect();
-      const backdrop = el("div", { class: "ctx-backdrop" });
-      const list = el("div", {
-        class: "ctx-menu", role: "menu",
-        style: `top:${Math.round(r.bottom + 4)}px;right:${Math.max(4, Math.round(window.innerWidth - r.right))}px`,
-      });
-      const close = (): void => { backdrop.remove(); };
-      for (const m of menu) {
-        const item = el("div", { class: "ctx-item", role: "menuitem", tabindex: "0" }, [m.label]);
-        const run = (e: Event): void => { e.stopPropagation(); close(); m.onClick(); };
-        item.addEventListener("click", run);
-        item.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") run(e); });
-        list.appendChild(item);
-      }
-      // Presses inside the menu must not reach the backdrop's dismiss.
-      list.addEventListener("pointerdown", (e) => { e.stopPropagation(); });
-      backdrop.addEventListener("pointerdown", close);
-      backdrop.addEventListener("contextmenu", (e) => { e.preventDefault(); close(); });
-      backdrop.appendChild(list);
-      document.body.appendChild(backdrop);
-    });
+    const more = iconBtn("moreVert", "More options", () => openMenuAt(more, menu));
     bar.appendChild(more);
   }
   return bar;
