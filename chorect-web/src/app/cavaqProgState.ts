@@ -14,12 +14,13 @@ import {
   ResolvedChord, resolveNamed, parseChord, spellPc, stringCount, cavaquinhoVoicingPool,
   CavaqSequence, CAVAQ_SEQUENCES, cavaqSequenceById, bestPath,
   CavaqForm, cavaqFormsFor, cavaqDropOpenStringCopies, QUALITIES, pcOf,
+  ChordTiming, ScriptSource,
 } from "../theory";
 import { WebAudioEngine, Timbre } from "../audio";
 import { Kv } from "./session";
+import { runActionSequencer, SeqAction } from "./sequencerDriver";
 
 const DISPLAY_FRETS = 14;
-const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 export interface CavaqProgDeps {
   audio: WebAudioEngine;
@@ -179,28 +180,36 @@ export class CavaqProgState {
     this.loopToken++;
     const token = this.loopToken;
     this.notify();
-    void (async () => {
-      while (this.isPlaying && token === this.loopToken) {
-        const shs = this.shapes();
-        for (let i = 0; i < shs.length; i++) {
-          if (!this.isPlaying || token !== this.loopToken) break;
-          // One strum (one beat) per chord — a whole 4/4 bar each was far too
-          // slow to hear the progression as a whole. Tempo is read live.
-          const beatMs = 60000 / Math.max(this.bpm, 10);
-          const sustain = Math.max(Math.floor(beatMs * 0.9), 200);
-          this.currentBar = i;
-          const sh = shs[i];
-          this.currentShape = sh;
-          const midis = sh ? sh.midis : [];
-          if (midis.length) {
-            this.deps.audio.chokeChords();   // one bar's chord must not ring into the next
-            this.deps.audio.playChord(midis, this.deps.strumProvider(), sustain, this.deps.timbreProvider());
+    // On the shared StepSequencer (review C5): one strum (one beat) per chord — a whole
+    // 4/4 bar each was far too slow to hear the progression as a whole — at an exact
+    // fractional-frame beat (tempo read per chord), each strum on the audio clock.
+    const audio = this.deps.audio;
+    const sr = audio.sampleRate;
+    const live = () => this.isPlaying && token === this.loopToken;
+    const source = new ScriptSource<SeqAction, number>(null, (index) => {
+      const shs = this.shapes();
+      if (shs.length === 0) return null;
+      const i = index % shs.length;
+      const len = ChordTiming.beatFrames(Math.max(this.bpm, 10), sr);
+      const sustain = ChordTiming.sustainMillis(len, sr);
+      const sh = shs[i];
+      const midis = sh ? sh.midis : [];
+      return {
+        lengthFrames: len,
+        events: [(when: number) => {
+          if (live() && midis.length) {
+            audio.chokeChords(when);   // one bar's chord must not ring into the next
+            audio.playChord(midis, this.deps.strumProvider(), sustain, this.deps.timbreProvider(), 0, when);
           }
-          this.notify();
-          await sleep(beatMs);
-        }
-      }
-    })();
+        }],
+        cue: i,
+      };
+    });
+    runActionSequencer(audio, source, {
+      playing: live,
+      onCue: (i) => { this.currentBar = i; this.currentShape = this.shapes()[i] ?? null; this.notify(); },
+      onFinished: () => this.stop(),
+    });
   }
 
   stop() {
@@ -288,25 +297,41 @@ export class CavaqProgState {
     const sh = this.formShape(i);
     if (!sh) return;
     this.formPlaying = i;
-    const midis = sh.midis;
-    this.deps.audio.chokeChords();
-    this.deps.audio.playChord(midis, this.deps.strumProvider(), this.deps.sustainProvider(), this.deps.timbreProvider());
+    this.playFormAt(sh);
     this.notify();
   }
 
-  /** Strum each form in turn, up the neck (two beats each at the screen tempo). */
+  private playFormAt(sh: ChordShape, when?: number) {
+    this.deps.audio.chokeChords(when);
+    this.deps.audio.playChord(sh.midis, this.deps.strumProvider(), this.deps.sustainProvider(), this.deps.timbreProvider(), 0, when);
+  }
+
+  /** Strum each form in turn, up the neck, two beats apart at the screen tempo (exact,
+   *  on the audio clock — C5), then stop. */
   playAllForms() {
     const token = ++this.formsToken;
     this.formsRunning = true;
-    void (async () => {
-      const n = this.forms().length;
-      for (let i = 0; i < n; i++) {
-        if (token !== this.formsToken) return;
-        this.playForm(i);
-        await sleep((60_000 / Math.max(this.bpm, 10)) * 2);
-      }
-      if (token === this.formsToken) { this.formsRunning = false; this.formPlaying = -1; this.notify(); }
-    })();
+    const audio = this.deps.audio;
+    const sr = audio.sampleRate;
+    const n = this.forms().length;
+    const live = () => token === this.formsToken;
+    const source = new ScriptSource<SeqAction, number>(-1, (i) => {
+      if (i >= n) return null;
+      const sh = this.formShape(i);
+      return {
+        lengthFrames: ChordTiming.barFrames(Math.max(this.bpm, 10), sr, 2),
+        events: [(when: number) => { if (live() && sh) this.playFormAt(sh, when); }],
+        cue: i,
+      };
+    });
+    runActionSequencer(audio, source, {
+      playing: live,
+      onCue: (i) => {
+        if (i < 0) { this.formsRunning = false; this.formPlaying = -1; }
+        else this.formPlaying = i;
+        this.notify();
+      },
+    });
   }
 
   // ---- Saved session (see session.ts) ----

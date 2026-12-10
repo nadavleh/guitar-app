@@ -12,6 +12,9 @@ import app.guitar.theory.ChordLibrary
 import app.guitar.theory.ChordQuality
 import app.guitar.theory.ChordShape
 import app.guitar.theory.ChordShapeGenerator
+import app.guitar.theory.ChordTiming
+import app.guitar.theory.ScriptSource
+import app.guitar.theory.ScriptStep
 import app.guitar.theory.cavaquinhoVoicingPool
 import app.guitar.theory.NoteSpeller
 import app.guitar.theory.PitchClass
@@ -20,8 +23,6 @@ import app.guitar.theory.Tuning
 import app.guitar.theory.VoiceLeading
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 /**
  * State + looper for the cavaquinho **Progressions** screen. Plays a functional
@@ -175,28 +176,28 @@ class CavaqProgState(
     fun play() {
         if (isPlaying) return
         isPlaying = true
-        loopJob = scope.launch {
-            while (isPlaying) {
-                val shs = shapes()
-                for (i in shs.indices) {
-                    if (!isPlaying) break
-                    // One strum (one beat) per chord — a whole 4/4 bar each was far too
-                    // slow to hear the progression as a whole. Tempo is read live.
-                    val beatMs = (60_000L / bpm.coerceAtLeast(10))
-                    val sustain = (beatMs * 0.9).toInt().coerceAtLeast(200)
-                    currentBar = i
-                    val sh = shs[i]
-                    currentShape = sh
-                    val midis = sh?.notes?.mapNotNull { it?.midi?.value } ?: emptyList()
-                    if (midis.isNotEmpty()) {
-                        audio.chokeChords()   // one bar's chord must not ring into the next
-                        audio.playChord(midis, strumDelayMillis = strumProvider(),
-                            sustainMillis = sustain, timbre = timbreProvider())
-                    }
-                    delay(beatMs)
+        // On the shared StepSequencer (review C5): one strum (one beat) per chord — a whole
+        // 4/4 bar each was far too slow to hear the progression as a whole — at an exact
+        // fractional-frame beat (tempo read per chord), each strum on the audio clock.
+        val sr = audio.sampleRate
+        val source = ScriptSource<SeqAction, Int> { index ->
+            val shs = shapes()
+            if (shs.isEmpty()) return@ScriptSource null
+            val i = (index % shs.size).toInt()
+            val len = ChordTiming.beatFrames(bpm.coerceAtLeast(10), sr)
+            val sustain = ChordTiming.sustainMillis(len, sr)
+            val midis = shs[i]?.notes?.mapNotNull { it?.midi?.value } ?: emptyList()
+            ScriptStep(len, listOf(SeqAction { f ->
+                if (isPlaying && midis.isNotEmpty()) {
+                    audio.chokeChordsAt(f)   // one bar's chord must not ring into the next
+                    audio.playChordAt(midis, strumDelayMillis = strumProvider(),
+                        sustainMillis = sustain, timbre = timbreProvider(), atFrame = f)
                 }
-            }
+            }), i)
         }
+        loopJob = scope.launchActionSequencer(audio, source, playing = { isPlaying },
+            onCue = { i -> currentBar = i; currentShape = shapes().getOrNull(i) },
+            onFinished = { if (isPlaying) stop() })
     }
 
     fun stop() {
@@ -216,11 +217,9 @@ class CavaqProgState(
         currentShape = sh
         val midis = sh.midis
         if (midis.isEmpty()) return
-        scope.launch {
-            audio.chokeChords()
-            audio.playChord(midis, strumDelayMillis = strumProvider(),
-                sustainMillis = sustainProvider(), timbre = timbreProvider())
-        }
+        audio.chokeChords()   // D6: direct, no fire-and-forget coroutine
+        audio.playChord(midis, strumDelayMillis = strumProvider(),
+            sustainMillis = sustainProvider(), timbre = timbreProvider())
     }
 
     /** Label like "C" / "A♭" for the current key. */
@@ -261,10 +260,12 @@ class CavaqProgState(
 
     /** Cancel a running "Play all" (stop, tab switch, new root/quality, leaving the screen). */
     private fun stopForms() {
+        formsGen++
         formsJob?.cancel()
         formsJob = null
         formPlaying = -1
     }
+    private var formsGen = 0
     fun shiftFormRoot(d: Int) = chooseFormRoot(PitchClass.of(formRoot.value + d))
 
     /** The grip shown for form [i] (main or the picked branch-out). */
@@ -283,25 +284,32 @@ class CavaqProgState(
     fun playForm(i: Int) {
         val sh = formShape(i) ?: return
         formPlaying = i
-        val midis = sh.midis
-        scope.launch {
-            audio.chokeChords()
-            audio.playChord(midis, strumDelayMillis = strumProvider(),
-                sustainMillis = sustainProvider(), timbre = timbreProvider())
-        }
+        playFormAt(sh, AudioEngine.NOW)
     }
 
-    /** Strum each form in turn, up the neck (at the screen tempo), then stop. */
+    private fun playFormAt(sh: ChordShape, atFrame: Long) {
+        val midis = sh.midis
+        if (atFrame == AudioEngine.NOW) audio.chokeChords() else audio.chokeChordsAt(atFrame)
+        audio.playChordAt(midis, strumDelayMillis = strumProvider(),
+            sustainMillis = sustainProvider(), timbre = timbreProvider(), atFrame = atFrame)
+    }
+
+    /** Strum each form in turn, up the neck, two beats apart at the screen tempo (exact,
+     *  on the audio clock — C5), then stop. */
     fun playAllForms() {
         formsJob?.cancel()
-        formsJob = scope.launch {
-            val n = forms().size
-            for (i in 0 until n) {
-                playForm(i)
-                delay(60_000L / bpm.coerceAtLeast(10) * 2)
-            }
-            formPlaying = -1
+        val gen = ++formsGen
+        val sr = audio.sampleRate
+        val n = forms().size
+        val source = ScriptSource<SeqAction, Int>(endCue = -1) { index ->
+            val i = index.toInt()
+            if (i >= n) return@ScriptSource null
+            val sh = formShape(i)
+            ScriptStep(ChordTiming.barFrames(bpm.coerceAtLeast(10), sr, beats = 2),
+                listOf(SeqAction { f -> if (formsGen == gen && sh != null) playFormAt(sh, f) }), i)
         }
+        formsJob = scope.launchActionSequencer(audio, source, playing = { formsGen == gen },
+            onCue = { i -> formPlaying = i })
     }
 
     // ---- Saved session (see Session.kt) ----

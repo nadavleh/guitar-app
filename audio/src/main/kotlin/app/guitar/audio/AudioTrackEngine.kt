@@ -260,14 +260,22 @@ class AudioTrackEngine(
         )
     }
 
-    override fun playChord(midiNotes: List<Int>, strumDelayMillis: Int, sustainMillis: Int, timbre: Timbre, bassBoost: Float) {
+    override fun playChord(midiNotes: List<Int>, strumDelayMillis: Int, sustainMillis: Int, timbre: Timbre, bassBoost: Float) =
+        playChordAt(midiNotes, strumDelayMillis, sustainMillis, timbre, bassBoost, null, AudioEngine.NOW)
+
+    override fun playChordAt(
+        midiNotes: List<Int>, strumDelayMillis: Int, sustainMillis: Int, timbre: Timbre, bassBoost: Float,
+        noteGains: List<Float>?, atFrame: Long,
+    ) {
         if (midiNotes.isEmpty() || sustainMillis <= 0 || !running.get()) return
         val tStart = System.nanoTime()
         val chord = voices.chord(midiNotes, strumDelayMillis, sustainMillis, timbre, bassBoost,
-            voiceInstrument, voiceLevel, sendFor(timbre), seedBase = tStart)
+            voiceInstrument, voiceLevel, sendFor(timbre), seedBase = tStart, noteGains = noteGains)
         // ONE mixer command: every string is inserted before the same block, so string i
-        // sounds exactly strumFrames * i frames after string 0 (sample-accurate strum).
-        mixer.addAllAndCap(chord, MAX_VOICES)
+        // sounds exactly strumFrames * i frames after string 0 (sample-accurate strum) —
+        // and with [atFrame], string 0 itself sits on the audio clock (C5).
+        if (atFrame == AudioEngine.NOW) mixer.addAllAndCap(chord, MAX_VOICES)
+        else mixer.addAllAtFrame(chord, atFrame, MAX_VOICES)
         if (chord.isNotEmpty()) traceNote(midiNotes.first(), tStart)
     }
 
@@ -323,6 +331,13 @@ class AudioTrackEngine(
     override fun stop() { mixer.releaseAll() }
 
     override fun cutReverb() { mixer.clearReverb() }
+
+    override fun cutReverbAt(frame: Long) { mixer.clearReverbAtFrame(frame) }
+
+    override fun chokeChordsAt(frame: Long) {
+        if (!running.get()) return
+        mixer.releaseGroupAtFrame(AudioEngine.PITCHED_GROUP, frame)
+    }
 
     // Damp the pitched bus only: drums, the metronome and cue beeps carry no group tag
     // and keep ringing. Voices now enter the mixer's FIFO command queue directly (A4), so a

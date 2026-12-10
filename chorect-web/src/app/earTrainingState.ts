@@ -18,14 +18,16 @@ import {
   N2cChallenge, randomN2c, n2cAnswerLabel, n2cChordSymbol, n2cTestNote, n2cLabel,
   N2C_MAJOR_TEST_OFFSETS, N2C_MINOR_TEST_OFFSETS,
   inversionCount, inversionMidis, inversionGuessCorrect,
-  pickMinMovement, defaultRng,
+  bestPath, CagedShape, defaultRng,
+  ChordTiming, ScriptSource, ScriptStep, CarSchedule, CarStep,
   IntervalDirection, INTERVAL_CHOICES, intervalTargetMidi, IntervalChoice, IntervalSource,
   melodyNotes, melodyNotesAnchored, INTERVAL_EIGHTH_MS,
   INTERVAL_DEFAULT_STEPS, intervalBoxSteps, intervalStepSemitones, intervalStepAnswerSet, intervalStepMode, intervalChoiceFor,
   randomOtherKey, drawAvoiding,
   IntervalMiss, intervalMissStats, weightedIntervalMissPick,
 } from "../theory";
-import { WebAudioEngine, Timbres, renderCueBeep } from "../audio";
+import { WebAudioEngine, Timbres, renderCueBeep, ChordGains } from "../audio";
+import { runActionSequencer, SeqAction } from "./sequencerDriver";
 
 const DISPLAY_FRETS = 14;
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -34,6 +36,8 @@ const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 // earBoostTonic root-emphasis toggle): the lowest note of a voicing is ~40% louder,
 // tapering to none at the top, so chords sit on a fuller low end.
 const EAR_BASS_BOOST = 0.4;
+/** The boosted tonic's level: a lone note at this synth amplitude (was a separate playNote). */
+const EAR_TONIC_AMP = 0.95;
 
 /** Interval-trainer note length (ms) — short so the two pitches stay distinct. */
 const INTERVAL_NOTE_MS = 600;
@@ -300,39 +304,83 @@ export class EarTrainingState {
   }
 
   private buildProgShapes() {
+    this.progShapes = this.voiceLeadLoop(this.progResolved.map((rc) => rc.symbol));
+  }
+
+  /** Voice-led ear-training shapes for a WHOLE looped progression, chosen together
+   *  (bestPath, Viterbi, wrap-around charged) instead of greedily bar by bar: the first
+   *  voiceable bar takes the E-shape grip (or the first candidate), a chord that comes
+   *  back keeps its grip. null = unparsable / no voicing. Mirrors Kotlin voiceLeadLoop. */
+  private voiceLeadLoop(symbols: ReadonlyArray<string>): (ChordShape | null)[] {
     const style = this.earStyle();
     const tuning = this.deps.tuningProvider();
-    let prev: ChordShape | null = null;
-    this.progShapes = this.progResolved.map((rc) => {
-      const parsed = parseChord(rc.symbol);
-      if (!parsed) return null;
-      const [root, q] = parsed;
-      const shapes = this.earShapes(this.gen(style).shapesFor(root, q, tuning, DISPLAY_FRETS));
-      if (shapes.length === 0) return null;
-      const shape = prev == null
-        ? eShapeOrFirst(shapes)
-        : shapes[pickMinMovement(prev, shapes)];
-      prev = shape;
-      return shape;
+    const cands: ChordShape[][] = symbols.map((sym) => {
+      const parsed = parseChord(sym);
+      if (!parsed) return [];
+      return this.earShapes(this.gen(style).shapesFor(parsed[0], parsed[1], tuning, DISPLAY_FRETS));
     });
+    const first = cands.find((c) => c.length > 0);
+    const e = first ? first.findIndex((sh) => sh.cagedShape === CagedShape.E) : -1;
+    const pick = bestPath(cands, true, e >= 0 ? e : 0, symbols);
+    return cands.map((c, i) => { const k = pick[i]; return k === null ? null : c[k]; });
   }
 
   /** Sound bar [idx] using its precomputed voice-led shape (block-tone fallback). Shared
    *  by the loop and every slot/chord button so they always sound the same voicing. */
   private soundBar(idx: number, sustainMs: number) {
+    if (!this.progResolved[idx]) return;
+    this.showBarShape(idx);
+    this.playBarAt(idx, sustainMs);
+  }
+
+  /** UI half of soundBar: the fretboard follows bar idx's shape. */
+  private showBarShape(idx: number) {
+    const shape = this.progShapes[idx] ?? null;
+    this.currentPlayingShape = shape;
+    if (shape) this.lastShownShape = shape;
+  }
+
+  /** Audio half of soundBar: sound bar idx at `when` (AudioContext s; undefined = now). */
+  private playBarAt(idx: number, sustainMs: number, when?: number) {
     const rc = this.progResolved[idx];
     if (!rc) return;
     const parsed = parseChord(rc.symbol);
     const root = parsed ? parsed[0] : 0;
     const shape = this.progShapes[idx] ?? null;
-    this.currentPlayingShape = shape;
     if (shape) {
-      this.lastShownShape = shape;
-      this.playEarChord(this.earMidis(shape), root, sustainMs);
+      this.playEarChord(this.earMidis(shape), root, sustainMs, when);
     } else if (parsed) {
       const rootMidi = 52 + root;
-      this.playEarChord(parsed[1].intervals.map((iv) => rootMidi + iv), root, sustainMs);
+      this.playEarChord(parsed[1].intervals.map((iv) => rootMidi + iv), root, sustainMs, when);
     }
+  }
+
+  /** Loop bars on the shared StepSequencer (review C5): every bar on the audio clock at an
+   *  exact fractional-frame onset (no `60000 / bpm` truncation, no accumulated timer
+   *  overshoot). Bar length read from progBpm as each bar is queued. `sound` plays bar i at
+   *  its time; `onBar` runs when bar i starts sounding. Mirrors Kotlin launchBarLoop. */
+  private runBarLoop(
+    barCount: () => number,
+    playing: () => boolean,
+    sound: (i: number, sustain: number, when: number) => void,
+    onBar: (i: number) => void,
+  ): void {
+    const audio = this.deps.audio;
+    const sr = audio.sampleRate;
+    const source = new ScriptSource<SeqAction, number>(null, (index) => {
+      const n = barCount();
+      if (n <= 0) return null;
+      const i = index % n;
+      const len = ChordTiming.barFrames(Math.max(this.progBpm, 10), sr);
+      const sustain = ChordTiming.sustainMillis(len, sr);
+      const step: ScriptStep<SeqAction, number> = {
+        lengthFrames: len,
+        events: [(when: number) => { if (playing()) { audio.cutReverb(when); sound(i, sustain, when); } }],
+        cue: i,
+      };
+      return step;
+    });
+    runActionSequencer(audio, source, { playing, onCue: (i) => { if (playing()) onBar(i); } });
   }
 
   playBarOnce(idx: number) {
@@ -375,21 +423,14 @@ export class EarTrainingState {
     this.loopToken++;
     const token = this.loopToken;
     this.notify();
-    void (async () => {
-      const beatMs = 60000 / Math.max(this.progBpm, 10);
-      const barMs = beatMs * 4;
-      const sustain = Math.max(Math.floor(barMs * 0.9), 200);
-      while (this.isLooping && token === this.loopToken) {
-        for (let i = 0; i < this.progResolved.length; i++) {
-          if (!this.isLooping || token !== this.loopToken) break;
-          this.currentBar = i;
-          this.notify();
-          this.deps.audio.cutReverb();   // don't let the previous chord's reverb ring over this one
-          this.soundBar(i, sustain);
-          await sleep(barMs);
-        }
-      }
-    })();
+    // One chord per 4-beat bar on the audio clock (C5); cutReverb(when) keeps the previous
+    // chord's reverb from ringing over this one.
+    this.runBarLoop(
+      () => this.progResolved.length,
+      () => this.isLooping && token === this.loopToken,
+      (i, sustain, when) => this.playBarAt(i, sustain, when),
+      (i) => { this.currentBar = i; this.showBarShape(i); this.notify(); },
+    );
   }
 
   /** The SINGLE cancellation point for both the practice looper and the Car-mode
@@ -426,27 +467,28 @@ export class EarTrainingState {
     return [...new Set(midis)].sort((a, b) => a - b);
   }
 
-  /** Sound midis as an ear-training chord. When earBoostTonic is on, the lowest note
-   *  matching rootPc plays separately and louder (and is left out of the strummed
-   *  chord) so the root is clearly audible above the other strings. */
-  private playEarChord(midis: number[], rootPc: number, sustainMs: number) {
+  /** Sound midis as an ear-training chord at `when` (AudioContext s; undefined = now —
+   *  the loops pass their exact bar onset, C5). When earBoostTonic is on, the lowest note
+   *  matching rootPc is lifted to a lone note's level INSIDE the one strummed chord (D5:
+   *  it used to be a separate playNote, sounding together with the next string). */
+  private playEarChord(midis: ReadonlyArray<number>, rootPc: number, sustainMs: number, when?: number) {
     if (midis.length === 0) return;
     // Damp the previous chord first. `sustainMs` is honoured only by the synthesized
     // voices — a sampled instrument rings its whole buffer out — so without this the
     // last chord of a progression bleeds into the next one and smears the very harmony
     // the drill asks you to name.
-    this.deps.audio.chokeChords();
-    if (this.earBoostTonic) {
-      const tonics = midis.filter((m) => ((m % 12) + 12) % 12 === rootPc);
-      if (tonics.length > 0) {
-        const tonic = Math.min(...tonics);
-        this.deps.audio.playNote(tonic, sustainMs, { ...Timbres.Clarity, amplitude: 0.95 });
-        const rest = midis.filter((m) => m !== tonic);
-        if (rest.length > 0) this.deps.audio.playChord(rest, this.deps.strumProvider(), sustainMs, Timbres.Clarity, EAR_BASS_BOOST);
-        return;
-      }
-    }
-    this.deps.audio.playChord(midis, this.deps.strumProvider(), sustainMs, Timbres.Clarity, EAR_BASS_BOOST);
+    this.deps.audio.chokeChords(when);
+    this.deps.audio.playChord(midis, this.deps.strumProvider(), sustainMs, Timbres.Clarity, EAR_BASS_BOOST,
+      when, this.earChordGains(midis, rootPc));
+  }
+
+  /** Per-note gains for the tonic boost (undefined = off, or no note of rootPc). */
+  private earChordGains(midis: ReadonlyArray<number>, rootPc: number): number[] | undefined {
+    if (!this.earBoostTonic) return undefined;
+    let idx = -1;
+    midis.forEach((m, i) => { if (((m % 12) + 12) % 12 === rootPc && (idx < 0 || m < midis[idx])) idx = i; });
+    if (idx < 0) return undefined;
+    return ChordGains.tonicEmphasis(midis, idx, EAR_BASS_BOOST, EAR_TONIC_AMP, Timbres.Clarity.amplitude);
   }
 
   /** Play bar [idx] as a one-shot — same voice-led shape the loop uses for that bar. */
@@ -468,7 +510,6 @@ export class EarTrainingState {
    *  full-screen rerender (which would flash the whole overlay on every chord change). */
   libOnBar: (() => void) | null = null;
   private libToken = 0;
-  private libPrevShape: ChordShape | null = null;
 
   /** Loop `chords` as a library preview tagged `id` (fixed key baked into the chords).
    *  Voice-leads like the quiz looper with a block-tone fallback, on its own state.
@@ -477,26 +518,19 @@ export class EarTrainingState {
     this.libraryStop();
     if (chords.length === 0) return;
     this.libPlayingId = id;
-    this.libPrevShape = null;
     this.libBar = 0;
     this.libToken++;
     const token = this.libToken;
+    // The whole preview is known up front: voice-lead it as one loop (Viterbi).
+    const shapes = this.voiceLeadLoop(chords.map((c) => c.symbol));
     this.notify();
-    void (async () => {
-      const beatMs = 60000 / Math.max(this.progBpm, 10);
-      const barMs = beatMs * 4;
-      while (this.libPlayingId === id && token === this.libToken) {
-        for (let i = 0; i < chords.length; i++) {
-          if (this.libPlayingId !== id || token !== this.libToken) break;
-          this.libBar = i;
-          this.deps.audio.cutReverb();   // clear the previous chord's reverb tail first
-          this.libPlayChordOnce(chords[i].symbol, barMs);
-          // Per-bar: nudge ONLY the fretboard canvas (no full rerender → no flash).
-          this.libOnBar?.();
-          await sleep(barMs);
-        }
-      }
-    })();
+    this.runBarLoop(
+      () => chords.length,
+      () => this.libPlayingId === id && token === this.libToken,
+      (i, sustain, when) => this.libPlayChordAt(chords[i].symbol, shapes[i], sustain, when),
+      // Per-bar: nudge ONLY the fretboard canvas (no full rerender → no flash).
+      (i) => { this.libBar = i; this.libShape = shapes[i]; this.libOnBar?.(); },
+    );
   }
 
   /** Stop the library preview loop and silence its notes. */
@@ -505,32 +539,23 @@ export class EarTrainingState {
     this.libPlayingId = null;
     this.libToken++;
     this.libShape = null;
-    this.libPrevShape = null;
     this.deps.audio.stop();
     this.notify();
   }
 
-  private libPlayChordOnce(symbol: string, barMs: number) {
+  /** Sound one library chord at `when`: its voice-led shape, or — an exotic chord with no
+   *  playable guitar voicing — the chord tones as a block. */
+  private libPlayChordAt(symbol: string, shape: ChordShape | null, sustain: number, when: number) {
     const parsed = parseChord(symbol);
     if (!parsed) return;
     const [root, q] = parsed;
-    const tuning = this.deps.tuningProvider();
-    const shapes = this.earShapes(this.gen(this.earStyle()).shapesFor(root, q, tuning, DISPLAY_FRETS));
-    const sustain = Math.max(Math.floor(barMs * 0.9), 200);
-    if (shapes.length === 0) {
-      this.libShape = null;
+    if (shape === null) {
       const rootMidi = 52 + root;
-      const midis = q.intervals.map((iv) => rootMidi + iv);
-      this.playEarChord(midis, root, sustain);
+      this.playEarChord(q.intervals.map((iv) => rootMidi + iv), root, sustain, when);
       return;
     }
-    const shape = this.libPrevShape == null
-      ? eShapeOrFirst(shapes)
-      : shapes[pickMinMovement(this.libPrevShape, shapes)];
-    this.libPrevShape = shape;
-    this.libShape = shape;
     // Deduped voicing (never a full barre) + optional root boost.
-    this.playEarChord(this.earMidis(shape), root, sustain);
+    this.playEarChord(this.earMidis(shape), root, sustain, when);
   }
 
   // ---------- Mistake Drill ----------
@@ -660,23 +685,19 @@ export class EarTrainingState {
     this.drillToken++;
     const token = this.drillToken;
     this.notify();
-    void (async () => {
-      while (this.drillKey === progKey && token === this.drillToken) {
-        for (let i = 0; i < this.drillResolved.length; i++) {
-          if (this.drillKey !== progKey || token !== this.drillToken) break;
-          const barMs = (60000 / Math.max(this.progBpm, 10)) * 4;   // read live so BPM edits apply next bar
-          const sustain = Math.max(Math.floor(barMs * 0.9), 200);
-          this.drillBar = i;
-          this.deps.audio.cutReverb();
-          const rc = this.drillResolved[i];
-          const parsed = rc ? parseChord(rc.symbol) : null;
-          const midis = this.drillMidis[i] ?? [];
-          if (midis.length) this.playEarChord(midis, parsed ? parsed[0] : 0, sustain);
-          this.notify();
-          await sleep(barMs);
-        }
-      }
-    })();
+    // BPM and drillMidis are read per bar: a tempo edit or an inversion override applies
+    // from the next bar.
+    this.runBarLoop(
+      () => this.drillResolved.length,
+      () => this.drillKey === progKey && token === this.drillToken,
+      (i, sustain, when) => {
+        const rc = this.drillResolved[i];
+        const parsed = rc ? parseChord(rc.symbol) : null;
+        const midis = this.drillMidis[i] ?? [];
+        if (midis.length) this.playEarChord(midis, parsed ? parsed[0] : 0, sustain, when);
+      },
+      (i) => { this.drillBar = i; this.notify(); },
+    );
   }
 
   stopDrill() {
@@ -715,23 +736,18 @@ export class EarTrainingState {
   }
 
   private rebuildDrillVoicing() {
-    const style = this.earStyle();
-    const tuning = this.deps.tuningProvider();
-    let prev: ChordShape | null = null;
+    // The auto shapes are voice-led over the whole loop at once (Viterbi), regardless of
+    // the overrides, so a bar the user forces back to auto still flows from its neighbours.
+    const shapes = this.voiceLeadLoop(this.drillResolved.map((rc) => rc.symbol));
     this.drillMidis = this.drillResolved.map((rc, i) => {
       const parsed = parseChord(rc.symbol);
       if (!parsed) return [];
       const [root, q] = parsed;
       const inv = this.drillInversions[i];
       if (inv != null) return inversionMidis(48 + root, q, inv);   // forced close voicing (5th present)
-      const shapes = this.earShapes(this.gen(style).shapesFor(root, q, tuning, DISPLAY_FRETS));
-      if (shapes.length === 0) { const rm = 52 + root; return q.intervals.map((iv) => rm + iv); }
-      const shape = prev == null
-        ? eShapeOrFirst(shapes)
-        : shapes[pickMinMovement(prev, shapes)];
-      prev = shape;
-      // "auto" means AS HEARD when a take exists — the shape chain above still runs so that
-      // any bar the user forces back to auto keeps voice-leading from its neighbour.
+      const shape = shapes[i];
+      if (shape === null) { const rm = 52 + root; return q.intervals.map((iv) => rm + iv); }
+      // "auto" means AS HEARD when a take exists.
       const heard = this.drillTake?.bars[i]?.midis;
       return heard && heard.length > 0 ? heard : this.earMidis(shape);
     });
@@ -1646,9 +1662,9 @@ export class EarTrainingState {
   playCarSlot(i: number) {
     if (i < 0 || i >= this.progResolved.length) return;
     this.ensureProgShapes();
-    const barMs = (60000 / Math.max(this.progBpm, 10)) * 4;
+    const sr = this.deps.audio.sampleRate;
     this.deps.audio.cutReverb();
-    this.soundBar(i, Math.max(Math.floor(barMs * 0.9), 200));
+    this.soundBar(i, ChordTiming.sustainMillis(ChordTiming.barFrames(Math.max(this.progBpm, 10), sr), sr));
   }
 
   /** DOUBLE-TAP a slot to peek at its function before the schedule gets there. Doing it
@@ -1867,44 +1883,59 @@ export class EarTrainingState {
     const slots = this.progResolved.length;
     if (slots === 0) { this.carPhase = CarPhase.Idle; this.isLooping = false; this.notify(); return; }
 
-    // Lead-in: the beeps are scheduled on the AUDIO clock, not with three sleeps, so
-    // the 500 ms spacing is sample-accurate and immune to render jitter.
+    // ONE sequence on the audio clock (C5, CarSchedule): the three lead-in beeps and every
+    // chord are sequencer steps, so chord 1 lands exactly one gap after beep 3 (both
+    // sample-scheduled) and no bar drifts. Every cue checks the token, so a Stop can
+    // never stamp carRound/carPhase afterwards (a stale reveal).
     const beep = this.cachedCarBeep();
-    const t0 = this.deps.audio.now();
-    for (let k = 0; k < CarMode.BEEPS; k++) {
-      this.deps.audio.playSamples(beep, 0.9, t0 + k * CarMode.BEEP_GAP_MS / 1000);
-    }
-    await sleep(CarMode.LEAD_IN_MS);   // chord 1 lands one gap after beep 3
-    if (this.carCancelled(token)) return;
-
-    for (let round = 1; round <= CarMode.ROUNDS; round++) {
-      // Checked HERE, not just inside the bar loop: a stale frame resuming from the last
-      // `sleep` of a round would otherwise increment `round` and stamp carRound/carPhase
-      // after a Stop — revealing one more slot than the freeze is supposed to show, and
-      // on the final round handing over the complete answer. Android is immune because
-      // coroutine cancellation unwinds at `delay`; the web token model must check.
-      if (this.carCancelled(token)) return;
-      this.carRound = round;            // round 1 → 0 revealed … round 5 → 4 revealed
-      this.carPhase = CarPhase.Playing;
-      this.notify();
-      // Re-read the tempo each round so a BPM edit applies from the next round.
-      const barMs = (60000 / Math.max(this.progBpm, 10)) * 4;
-      const sustain = Math.max(Math.floor(barMs * 0.9), 200);
-      for (let i = 0; i < slots; i++) {
-        if (this.carCancelled(token)) return;
-        this.currentBar = i;
-        this.deps.audio.cutReverb();
-        this.soundBar(i, sustain);       // the SAME voicing path the looper uses
-        // AFTER currentBar moves: carSlotRevealed reads the playhead, so the schedule has
-        // only just uncovered this slot. Spoken over the chord, not instead of it — the
-        // voice is mixed well under it (CarMode.SPEECH_VOLUME).
-        this.speakCarSlot(i);
-        this.notify();
-        await sleep(barMs);
+    const audio = this.deps.audio;
+    const sr = audio.sampleRate;
+    const live = () => !this.carCancelled(token);
+    let roundLen = 0;
+    let roundSustain = 0;
+    const endCue: CarStep = { kind: "end" };
+    const source = new ScriptSource<SeqAction, CarStep>(endCue, (index) => {
+      const st = CarSchedule.stepAt(index, slots);
+      if (st.kind === "beep") {
+        return { lengthFrames: ChordTiming.msFrames(CarMode.BEEP_GAP_MS, sr), events: [(when: number) => audio.playSamples(beep, 0.9, when)], cue: null };
       }
-    }
-
-    if (this.carCancelled(token)) return;   // a Stop in the last bar must not reveal all
+      if (st.kind === "end") return null;
+      // Re-read the tempo each round so a BPM edit applies from the next round.
+      if (st.slot === 0 || roundLen <= 0) {
+        roundLen = ChordTiming.barFrames(Math.max(this.progBpm, 10), sr);
+        roundSustain = ChordTiming.sustainMillis(roundLen, sr);
+      }
+      const sustain = roundSustain;
+      return {
+        lengthFrames: roundLen,
+        // the SAME voicing path the looper uses
+        events: [(when: number) => { if (live()) { audio.cutReverb(when); this.playBarAt(st.slot, sustain, when); } }],
+        cue: st,
+      };
+    });
+    const ended = await new Promise<boolean>((resolveRaw) => {
+      let settled = false;
+      const resolve = (v: boolean) => { if (!settled) { settled = true; resolveRaw(v); } };
+      runActionSequencer(audio, source, {
+        playing: live,
+        onCue: (st) => {
+          if (st.kind !== "bar") return;
+          this.carRound = st.round;          // round 1 → 0 revealed … round 5 → 4 revealed
+          this.carPhase = CarPhase.Playing;
+          this.currentBar = st.slot;
+          this.showBarShape(st.slot);
+          // AFTER currentBar moves: carSlotRevealed reads the playhead, so the schedule
+          // has only just uncovered this slot. Spoken over the chord, not instead of it.
+          this.speakCarSlot(st.slot);
+          this.notify();
+        },
+        onFinished: () => resolve(true),
+      });
+      // A stop/cancel ends the run without onFinished: poll the token so the promise settles.
+      const poll = () => { if (settled) return; if (!live()) resolve(false); else setTimeout(poll, 100); };
+      setTimeout(poll, 100);
+    });
+    if (!ended || this.carCancelled(token)) return;   // a Stop in the last bar must not reveal all
     this.carRound = CarMode.ROUNDS;      // keep the full reveal on screen
     this.carPhase = CarPhase.Between;
     this.isLooping = false;
@@ -2062,15 +2093,11 @@ export class EarTrainingState {
     const midis = this.invMidis(this.invInversion);
     if (midis.length === 0) return;
     this.invToken++;
-    this.invPlaying = true;
+    // D6: two synchronous engine calls — no async wrapper.
+    this.deps.audio.chokeChords();
+    this.deps.audio.playChord(midis, this.deps.strumProvider(), this.deps.sustainProvider(), Timbres.Clarity);
+    this.invPlaying = false;
     this.notify();
-    void (async () => {
-      try {
-        this.deps.audio.chokeChords();
-        this.deps.audio.playChord(midis, this.deps.strumProvider(), this.deps.sustainProvider(), Timbres.Clarity);
-      }
-      finally { this.invPlaying = false; this.notify(); }
-    })();
   }
   auditionInversion(k: number) {
     const midis = this.invMidis(k);
@@ -2738,10 +2765,14 @@ export class EarTrainingState {
       || this.libPlayingId !== null || this.intervalPreviewId !== null;
   }
 
+  /** Leaving the screen: stop every sound it owns — loops, library preview, drill,
+   *  interval preview — then cancel the one-shot runs (D4; Kotlin release() runs the
+   *  same list). */
   release() {
     this.stopLoop();
     this.libraryStop();
     this.stopDrill();
+    if (this.intervalPreviewId !== null) this.stopIntervalPreview();
     this.cadenceToken++; this.flavorToken++; this.n2cToken++; this.invToken++; this.adToken++;
     this.intervalToken++;
     // The bumped tokens stop the runs' finally blocks from clearing these.

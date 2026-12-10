@@ -102,9 +102,11 @@ export class WebAudioEngine {
    *  next one — without a click: the busy convolver's input and return ramp to 0 over
    *  ~15 ms while the send moves to the other (clean) convolver, whose return ramps up.
    *  Mirrors VoiceMixer.clearReverb (duck the return, flush, ramp back). */
-  cutReverb(): void {
+  cutReverb(when?: number): void {
     if (!this.ctx || this.reverbs.length < 2) return;
-    const t = this.ctx.currentTime;
+    // `when` (C5): duck so the old tail is gone by a scheduled chord onset.
+    const now = this.ctx.currentTime;
+    const t = when !== undefined && when - REVERB_DUCK_S > now ? when - REVERB_DUCK_S : now;
     const old = this.activeReverb;
     const next = 1 - old;
     this.activeReverb = next;
@@ -393,9 +395,19 @@ export class WebAudioEngine {
   // bassBoost (0 = off): the lowest-pitched note is scaled by (1 + bassBoost),
   // tapering linearly to no boost at the top note, so a voicing's low strings sit
   // fuller.
-  playChord(midiNotes: number[], strumDelayMillis = 40, sustainMillis = 2000, timbre: Timbre = Timbres.Guitar, bassBoost = 0): void {
+  // `when` (AudioContext seconds, review C5): onset of string 0 on the audio clock — a
+  // chord loop places every bar sample-accurately; omitted/past = now. `noteGains`
+  // (index-aligned with midiNotes, D5): per-note level multipliers, e.g. the ear
+  // trainer's tonic lift inside the one strummed chord. Mirrors Kotlin playChordAt.
+  playChord(
+    midiNotes: ReadonlyArray<number>, strumDelayMillis = 40, sustainMillis = 2000, timbre: Timbre = Timbres.Guitar,
+    bassBoost = 0, when?: number, noteGains?: ReadonlyArray<number>,
+  ): void {
     const synth = this.ensureSynth();
-    const notes = midiNotes.filter((m) => m >= 0 && m <= 127);
+    const keep: number[] = [];
+    midiNotes.forEach((m, i) => { if (m >= 0 && m <= 127) keep.push(i); });
+    const notes = keep.map((i) => midiNotes[i]);
+    const mult = keep.map((i) => noteGains?.[i] ?? 1);
     if (notes.length === 0) return;
     const ctx = this.ensure();
     const strumDelaySeconds = strumDelayMillis / 1000;
@@ -412,10 +424,11 @@ export class WebAudioEngine {
     // synthesis time while later strings kept their absolute times, shortening the first gap.
     const synthBuffers: (Float32Array | undefined)[] = notes.map((midi, i) => bank ? undefined
       : synth.synthesize(midi, sustainMillis / 1000, seedBase + i, timbre.damping, timbre.amplitude, brightnessFor(timbre), brightnessTauFor(timbre)));
-    const starts = strumStartTimes(ctx.currentTime, notes.length, strumDelaySeconds);
+    const t0 = when !== undefined && when > ctx.currentTime ? when : ctx.currentTime;
+    const starts = strumStartTimes(t0, notes.length, strumDelaySeconds);
     notes.forEach((midi, i) => {
       const startAt = starts[i];
-      const boost = 1 + bassBoost * ((maxMidi - midi) / span);
+      const boost = (1 + bassBoost * ((maxMidi - midi) / span)) * mult[i];
       const samples = synthBuffers[i];
       if (samples === undefined) {
         const [buffer, rate] = this.bankVoice(bank!, midi);
@@ -528,13 +541,29 @@ export class WebAudioEngine {
    *
    *  Fades out, never hard-cuts. Mirrors AudioTrackEngine.chokeChords() ->
    *  VoiceMixer.releaseGroup(PITCHED_GROUP). */
-  chokeChords(): void {
+  chokeChords(when?: number): void {
     const now = this.ctx ? this.ctx.currentTime : 0;
+    // `when` (C5): a scheduled chord loop damps the previous chord exactly at the next
+    // one's onset; only voices already started or queued now are affected.
+    const t = when !== undefined && when > now ? when : now;
     for (const v of this.active) {
       if (!v.pitched) continue;
-      this.silenceVoice(v, now);
+      if (t > now) this.silenceVoiceAt(v, t);
+      else this.silenceVoice(v, now);
       this.active.delete(v);
     }
+  }
+
+  /** Release a MODERN voice at a FUTURE time `t` (its gain at `t` is not known yet, so
+   *  glide from whatever it is then toward 0 with a ~releaseMs/3 time constant). */
+  private silenceVoiceAt(v: ActiveVoice, t: number): void {
+    if (!v.env) { try { v.src.stop(t); } catch { /* already stopped */ } return; }
+    const rel = (v.releaseMs ?? 20) / 1000;
+    try {
+      v.env.gain.cancelScheduledValues(t);
+      v.env.gain.setTargetAtTime(0, t, rel / 3);
+    } catch { /* already stopped */ }
+    try { v.src.stop(t + 2 * rel + 0.005); } catch { /* already stopped */ }   // e^-6: inaudible
   }
 
   /** Ramp one voice to silence: MODERN voices (which carry an envelope) get a short

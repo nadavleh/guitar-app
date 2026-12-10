@@ -26,3 +26,4 @@ export * from "./carMode";
 export * from "./cavaqForms";
 export * from "./audioSessionPolicy";
 export * from "./stepSequencer";
+export * from "./chordLoop";

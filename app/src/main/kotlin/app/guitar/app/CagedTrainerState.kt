@@ -10,18 +10,19 @@ import app.guitar.theory.CagedMode
 import app.guitar.theory.CagedNote
 import app.guitar.theory.CagedScales
 import app.guitar.theory.CagedShapeTable
+import app.guitar.theory.ChordTiming
 import app.guitar.theory.DrillStep
 import app.guitar.theory.ExplorePosition
 import app.guitar.theory.Fretboard
 import app.guitar.theory.FretPosition
 import app.guitar.theory.PitchClass
 import app.guitar.theory.ScaleSubset
+import app.guitar.theory.ScriptSource
+import app.guitar.theory.ScriptStep
 import app.guitar.theory.TriadShape
 import app.guitar.theory.Tunings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlin.random.Random
 
 /**
@@ -82,8 +83,13 @@ class CagedTrainerState(
     val drillIndex: Int get() = stepIndex - run.indexOfFirst { it.box == step.box }
     val drillCount: Int get() = run.count { it.box == step.box }
 
-    fun practiceNotes(): List<CagedNote> =
-        CagedScales.resolve(key, step.box, step.mode, step.subset, tuning, pattern = step.pattern)
+    fun practiceNotes(): List<CagedNote> = practiceNotesFor(stepIndex.coerceIn(0, stepCount - 1))
+
+    /** The notes of drill step [d] of the run (the play loop queues a step ahead). */
+    private fun practiceNotesFor(d: Int): List<CagedNote> {
+        val st = run[d]
+        return CagedScales.resolve(key, st.box, st.mode, st.subset, tuning, pattern = st.pattern)
+    }
 
     /** The fret span the current shape occupies, for the label under the neck. */
     fun practiceWindow(): IntRange =
@@ -150,9 +156,26 @@ class CagedTrainerState(
     }
     fun nudgeExplorePos(d: Int) = setExploreIndex(explorePos + d)
 
-    private fun pluckTriad(shape: TriadShape) {
+    private fun pluckTriad(shape: TriadShape, atFrame: Long = AudioEngine.NOW) {
         val midis = shape.strings.mapIndexed { k, s -> Fretboard.noteAt(tuning, FretPosition(s, shape.frets[k])).midi.value }
-        audio.playChord(midis, strumDelayMillis = 18, sustainMillis = 800)
+        audio.playChordAt(midis, strumDelayMillis = 18, sustainMillis = 800, atFrame = atFrame)
+    }
+
+    /** Playhead cue of the play loop (delivered on Main as each beat sounds). */
+    private sealed class Cue {
+        class Triad(val i: Int) : Cue()
+        class Note(val drill: Int, val pos: FretPosition?) : Cue()
+    }
+
+    /** One beat of a Practice drill: a note of the up+down sweep (or a count-in click). */
+    private class Beat(val midi: Int, val pos: FretPosition?, val choke: Boolean, val click: Boolean)
+
+    private fun drillBeats(d: Int): List<Beat> {
+        if (!audioDemo) return (0 until 4).map { b -> Beat(if (b == 0) 96 else 91, null, choke = false, click = true) }
+        val notes = practiceNotesFor(d).sortedBy { Fretboard.noteAt(tuning, it.position).midi.value }
+        val sweep = notes + notes.dropLast(1).reversed()
+        // A guided-run sweep is one note at a time: each note damps the previous pluck.
+        return sweep.map { Beat(Fretboard.noteAt(tuning, it.position).midi.value, it.position, choke = true, click = false) }
     }
 
     fun toggle() { if (isPlaying) stop() else play() }
@@ -164,55 +187,66 @@ class CagedTrainerState(
         audio.stop()
     }
 
+    /**
+     * Play loop on the shared StepSequencer (review C5): one step per beat at an exact
+     * fractional-frame length (tempo read per beat), every pluck placed on the audio clock.
+     * Triads: the 24 inversions once, then stop. Practice: the current drill (up+down
+     * once), then the next step — triad → scale → pentatonic of the leading mode, then the
+     * other mode, across every box — and stop after the last.
+     */
     fun play() {
         if (isPlaying) return
-        isPlaying = true
-        job = scope.launch {
-            while (isPlaying) {
-                val beat = (60_000L / bpm.coerceAtLeast(20))
-                if (section == TrainerSection.Triads) {
-                    val seq = triadSequence()
-                    for (i in seq.indices) {
-                        if (!isPlaying) break
-                        activeTriad = i
-                        pluckTriad(seq[i].second)
-                        delay(beat)
-                    }
-                    if (isPlaying) { stop(); break }
-                    continue
-                }
-                when (tab) {
-                    TrainerTab.Practice -> {
-                        // Play the current drill (up+down once), then advance to the next
-                        // step — triad → scale → pentatonic of the leading mode, then the
-                        // other mode, across every box — and stop after the last.
-                        if (audioDemo) {
-                            val notes = practiceNotes().sortedBy { Fretboard.noteAt(tuning, it.position).midi.value }
-                            val sweep = notes + notes.dropLast(1).reversed()
-                            for (n in sweep) {
-                                if (!isPlaying) break
-                                activeNote = n.position
-                                audio.chokeChords()   // a guided-run sweep is one note at a time: damp the previous pluck
-                                audio.playNote(Fretboard.noteAt(tuning, n.position).midi.value, durationMillis = (beat * 0.95).toInt().coerceAtLeast(150))
-                                delay(beat)
-                            }
-                        } else {
-                            for (b in 0 until 4) {
-                                if (!isPlaying) break
-                                audio.playNote(if (b == 0) 96 else 91, durationMillis = 30)
-                                delay(beat)
-                            }
-                        }
-                        if (!isPlaying) break
-                        if (stepIndex >= stepCount - 1) { stop(); break }
-                        stepIndex += 1
-                        activeNote = null
-                    }
-                    TrainerTab.Challenge -> { isPlaying = false }
-                    TrainerTab.Explore -> { isPlaying = false }
+        val sr = audio.sampleRate
+        val beatLen = { ChordTiming.beatFrames(bpm.coerceAtLeast(20), sr) }
+        val source: ScriptSource<SeqAction, Cue> = when {
+            section == TrainerSection.Triads -> {
+                val seq = triadSequence()
+                ScriptSource { index ->
+                    val i = index.toInt()
+                    if (i >= seq.size) return@ScriptSource null
+                    ScriptStep(beatLen(), listOf(SeqAction { f -> if (isPlaying) pluckTriad(seq[i].second, f) }), Cue.Triad(i))
                 }
             }
+            tab == TrainerTab.Practice -> {
+                var drill = stepIndex.coerceIn(0, stepCount - 1)
+                var pos = 0
+                var beats: List<Beat>? = null
+                ScriptSource { _ ->
+                    var out: ScriptStep<SeqAction, Cue>? = null
+                    var done = false
+                    while (out == null && !done) {
+                        val cur = beats ?: drillBeats(drill).also { beats = it }
+                        if (pos < cur.size) {
+                            val b = cur[pos++]
+                            val len = beatLen()
+                            val dur = if (b.click) 30 else ChordTiming.sustainMillis(len, sr, fraction = 0.95, minMs = 150)
+                            out = ScriptStep(len, listOf(SeqAction { f ->
+                                if (isPlaying) {
+                                    if (b.choke) audio.chokeChordsAt(f)
+                                    audio.playChordAt(listOf(b.midi), strumDelayMillis = 0, sustainMillis = dur, atFrame = f)
+                                }
+                            }), Cue.Note(drill, b.pos))
+                        } else if (drill >= stepCount - 1) done = true
+                        else { drill++; pos = 0; beats = null }
+                    }
+                    out
+                }
+            }
+            else -> return   // Challenge / Explore have no play loop
         }
+        isPlaying = true
+        job = scope.launchActionSequencer(audio, source, playing = { isPlaying },
+            onCue = { c ->
+                when (c) {
+                    is Cue.Triad -> activeTriad = c.i
+                    is Cue.Note -> {
+                        if (stepIndex != c.drill) { stepIndex = c.drill; activeNote = null }
+                        if (c.pos != null) activeNote = c.pos
+                    }
+                }
+            },
+            onFinished = { if (isPlaying) stop() },
+        )
     }
 
     // ---- Saved session (see Session.kt) ----

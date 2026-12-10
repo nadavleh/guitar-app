@@ -6,7 +6,7 @@ import { synthClick, clickAt } from "../../src/app/woodClick";
 import { PluckedSynth, midiToFreq, loopTuning, loopGainFor, DECAY_REF_HZ, MAX_LOOP_GAIN, PitchDetector, analyzePitch, PercussionSynth, panGains, nearestRoot, pitchRate, renderCueBeep,
   frequencyRate, nearestMidiForFreq, softClip, fillSoftClipCurve,
   SOFT_CLIP_KNEE, SOFT_CLIP_CEILING, SOFT_CLIP_RANGE,
-  Timbres, SOFT_BRIGHTNESS_TAU_SEC, DEFAULT_BRIGHTNESS_TAU_SEC, brightnessFor, brightnessTauFor, strumStartTimes } from "../../src/audio";
+  Timbres, SOFT_BRIGHTNESS_TAU_SEC, DEFAULT_BRIGHTNESS_TAU_SEC, brightnessFor, brightnessTauFor, strumStartTimes, ChordGains } from "../../src/audio";
 import { check } from "./harness";
 
 export function run(): void {
@@ -209,6 +209,18 @@ export function run(): void {
     clickAt(2000, 45, 48000) !== clickAt(2000, 45, 44100));
   check("PercussionSynth defaults to Kotlin's FALLBACK_RATE, not 44100",
     new PercussionSynth().sampleRate === 48000);
+
+  // --- D5: tonic emphasis inside ONE strummed chord reproduces the old note+chord levels ---
+  // Mirror of Kotlin ChordAtFrameTest.
+  {
+    const midis = [48, 52, 55, 60];
+    const g = ChordGains.tonicEmphasis(midis, 0, 0.4, 0.95, 0.62);
+    const lvl = (i: number) => 0.62 / Math.sqrt(4) * ChordGains.bassBoost(midis[i], 48, 60, 0.4) * g[i];
+    check("tonicEmphasis: tonic as loud as a lone 0.95 note", Math.abs(lvl(0) - 0.95) < 1e-9);
+    check("tonicEmphasis: the rest as in the old 3-note chord",
+      [1, 2, 3].every((i) => Math.abs(lvl(i) - 0.62 / Math.sqrt(3) * ChordGains.bassBoost(midis[i], 52, 60, 0.4)) < 1e-9));
+    check("tonicEmphasis: no tonic = all 1", ChordGains.tonicEmphasis(midis, -1, 0.4, 0.95, 0.62).every((x) => x === 1));
+  }
 }
 
 /** Complex Hann-windowed DFT of x at `freq` over `win` samples from `start` (absolute phase). */
