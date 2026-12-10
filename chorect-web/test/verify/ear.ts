@@ -275,7 +275,7 @@ export function run(): void {
   check("speechFor speaks every Roman the diatonic library can print",
     [...Object.values(MAJOR_DEGREES), ...Object.values(MINOR_DEGREES)].every((info) =>
       [info.roman, romanLabel(info.roman, info.seventhQuality), romanLabel(info.roman, info.extendedQuality),
-        ...info.extendedOptions.map(([, suffix]) => joinRoman(info.roman, suffix))]
+        ...info.extendedOptions.map(([, suffix]: [string, string]) => joinRoman(info.roman, suffix))]
         .every((r) => CarMode.speechFor(r).length > 0)));
 
   check("the spoken level defaults high and clamps into the slider range",

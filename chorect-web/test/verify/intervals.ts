@@ -25,7 +25,7 @@ export function run(): void {
   {
     let prev: number | null = null, ok = true;
     for (let i = 0; i < 300; i++) {
-      const st = drawAvoiding(prev, (x: number) => x, () => Math.floor(Math.random() * 3));
+      const st: number = drawAvoiding<number>(prev, (x: number) => x, () => Math.floor(Math.random() * 3));
       if (st === prev) ok = false;
       prev = st;
     }

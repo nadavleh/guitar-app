@@ -188,7 +188,7 @@ export function run(): void {
   {
     const opening: PresetTrack = { label: "Op", encoded: "x" } as unknown as PresetTrack;
     const cellA: PresetTrack = { label: "A", encoded: "y" } as unknown as PresetTrack;
-    let blk = new DrumBlock("t", [{ instrument: "tamborim", cells: [null, null], opening }], 2);
+    let blk = new DrumBlock("t", [{ instrument: PercussionCatalog.byId("tamborim")!, cells: [null, null], opening }], 2);
     check("withCell keeps the track's opening", blk.withCell(0, 0, cellA).tracks[0].opening === opening);
     check("withCell still sets the cell", blk.withCell(0, 1, cellA).tracks[0].cells[1] === cellA);
     check("withPhraseCount keeps the opening", blk.withPhraseCount(4).tracks[0].opening === opening);
