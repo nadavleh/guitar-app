@@ -4,7 +4,7 @@
 import { LoopState, StrumPattern, StrumGlyph, StrumName } from "./loopState";
 import { AppState } from "./appState";
 import { EarTrainingState } from "./earTrainingState";
-import { el, btn, segmented, labelSm, appBar } from "./dom";
+import { el, btn, segmented, labelSm, appBar, iconTextButton } from "./dom";
 import { icon } from "./icons";
 import { transportDock, toneSheet } from "./transport";
 import {
@@ -205,7 +205,7 @@ export class LoopUI {
     const panel = el("div", { class: "build-panel" });
     panel.appendChild(el("div", { class: "row" }, [
       el("div", { style: "flex:1;font-weight:600" }, ["Build by degree"]),
-      btn(L.buildExpanded ? "Collapse ▲" : "Expand ▼", () => { L.buildExpanded = !L.buildExpanded; (L as unknown as { notify?: () => void }); this.rerender(); }, "btn text"),
+      iconTextButton(L.buildExpanded ? "chevronUp" : "chevronDown", L.buildExpanded ? "Collapse" : "Expand", () => { L.buildExpanded = !L.buildExpanded; (L as unknown as { notify?: () => void }); this.rerender(); }, "btn text", true),
     ]));
     if (!L.buildExpanded) return panel;
 

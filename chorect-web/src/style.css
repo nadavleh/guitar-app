@@ -344,15 +344,28 @@ button:active,
 }
 button:disabled:active { filter: none; }
 
+/* `.btn` = the TONAL secondary button (surface2 fill, GUI_DESIGN.md §4); outlined is
+   reserved for destructive actions (`.btn.danger`). */
 .btn {
-  background: transparent;
-  border: 1px solid var(--divider);
+  background: var(--surface2);
+  border: 1px solid transparent;
   color: var(--text-primary);
   border-radius: 8px;
   padding: 6px 14px;
   font-size: 14px;
 }
-.btn:hover { background: rgba(255, 255, 255, 0.05); }
+.btn:hover { filter: brightness(1.12); }
+.btn.danger { background: transparent; border-color: var(--error, #e5484d); color: var(--error, #e5484d); }
+.btn.text:hover { filter: none; background: rgba(255, 255, 255, 0.05); }
+/* Icon + label buttons (prevButton / nextButton / playStopButton / pickerButton). */
+.btn.icon-text { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.btn.icon-text .glyph, .btn.icon-only .glyph { display: inline-flex; }
+.btn.icon-only { display: inline-flex; align-items: center; justify-content: center; padding: 6px 9px; min-width: 40px; }
+.chip.check-chip { display: inline-flex; align-items: center; gap: 4px; }
+.chip.check-chip .glyph { display: inline-flex; }
+/* Choice chips in a fixed grid (pick 1 of 5–12): stable positions, no reflow. */
+.choice-grid { display: grid; gap: 4px 6px; width: 100%; }
+.choice-grid .chip { width: 100%; text-align: center; padding-left: 4px; padding-right: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .btn:disabled { color: var(--text-disabled); border-color: var(--divider); cursor: default; opacity: 0.5; }
 .btn.primary {
   background: var(--primary);
@@ -362,6 +375,7 @@ button:disabled:active { filter: none; }
 }
 .btn.primary:disabled { background: var(--surface-elev); color: var(--text-disabled); border-color: var(--divider); }
 .btn.text {
+  background: transparent;
   border-color: transparent;
   color: var(--primary);
   padding: 6px 10px;

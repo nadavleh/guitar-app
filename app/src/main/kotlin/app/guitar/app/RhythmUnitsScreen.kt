@@ -25,7 +25,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -75,13 +74,15 @@ fun RhythmUnitsScreen(state: AppState) {
         modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 12.dp),
     ) {
         // Sub-mode toggle
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = subMode == RhythmSubMode.Units,
-                onClick = { rp.stop(); subMode = RhythmSubMode.Units }, label = { Text("Units") })
-            FilterChip(selected = subMode == RhythmSubMode.Phrases,
-                onClick = { ru.stop(); if (rp.phrase == null) rp.generate(); subMode = RhythmSubMode.Phrases },
-                label = { Text("Phrases") })
-        }
+        SegmentedRow(
+            options = listOf(RhythmSubMode.Units, RhythmSubMode.Phrases),
+            selected = subMode,
+            onSelect = { m ->
+                if (m == RhythmSubMode.Units) { rp.stop(); subMode = RhythmSubMode.Units }
+                else { ru.stop(); if (rp.phrase == null) rp.generate(); subMode = RhythmSubMode.Phrases }
+            },
+            label = { if (it == RhythmSubMode.Units) "Units" else "Phrases" },
+        )
         Spacer(Modifier.height(10.dp))
 
         if (subMode == RhythmSubMode.Units) RhythmUnitsBody(ru) else RhythmPhrasesBody(rp)
@@ -97,7 +98,7 @@ private fun RhythmUnitsBody(ru: RhythmUnitState) {
     Spacer(Modifier.height(10.dp))
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
         Button(onClick = { ru.toggle() }, enabled = ru.selectedId != null) {
-            Text(if (ru.isPlaying) "Stop ■" else "Play ▶")
+            IconLabel(if (ru.isPlaying) "Stop" else "Play", leading = if (ru.isPlaying) UiIcons.Stop else UiIcons.Play)
         }
         Spacer(Modifier.weight(1f))
         NumericValueText("${ru.bpm} BPM", value = ru.bpm.toFloat(), min = 10f, max = 300f,
@@ -179,18 +180,17 @@ private fun RhythmPhrasesBody(rp: RhythmPhraseState) {
     }
     Spacer(Modifier.height(8.dp))
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-        OutlinedButton(onClick = { rp.generate() }) { Text("Generate ↻") }
+        TonalButton(onClick = { rp.generate() }) { IconLabel("Generate", leading = UiIcons.Refresh) }
         Spacer(Modifier.width(8.dp))
         Button(onClick = { rp.toggle() }, enabled = rp.phrase != null) {
-            Text(if (rp.isPlaying) "Stop ■" else "Play ▶")
+            IconLabel(if (rp.isPlaying) "Stop" else "Play", leading = if (rp.isPlaying) UiIcons.Stop else UiIcons.Play)
         }
         Spacer(Modifier.width(8.dp))
         // Background metronome under the phrase (soft lower click on the beats).
-        if (rp.metronomeOn) {
-            Button(onClick = { rp.toggleMetronome() }) { Text("Metronome ✓") }
-        } else {
-            OutlinedButton(onClick = { rp.toggleMetronome() }) { Text("Metronome") }
-        }
+        // On/off setting: a labelled switch, not a tick-in-label button (GUI_DESIGN.md §4).
+        Text("Metronome", style = MaterialTheme.typography.bodyMedium)
+        Spacer(Modifier.width(6.dp))
+        androidx.compose.material3.Switch(checked = rp.metronomeOn, onCheckedChange = { rp.toggleMetronome() })
         Spacer(Modifier.weight(1f))
         NumericValueText("${rp.bpm} BPM", value = rp.bpm.toFloat(), min = 10f, max = 300f,
             onSet = { rp.changeBpm(it.toInt()) },
@@ -215,9 +215,9 @@ private fun RhythmPhrasesBody(rp: RhythmPhraseState) {
 private fun Stepper(value: Int, min: Int, max: Int, onChange: (Int) -> Unit) {
     val pad = PaddingValues(horizontal = 10.dp, vertical = 0.dp)
     Row(verticalAlignment = Alignment.CenterVertically) {
-        OutlinedButton(onClick = { onChange(value - 1) }, enabled = value > min, contentPadding = pad) { Text("−") }
+        TonalButton(onClick = { onChange(value - 1) }, enabled = value > min, contentPadding = pad) { Text("−") }
         Text("$value", modifier = Modifier.padding(horizontal = 10.dp), fontWeight = FontWeight.SemiBold)
-        OutlinedButton(onClick = { onChange(value + 1) }, enabled = value < max, contentPadding = pad) { Text("+") }
+        TonalButton(onClick = { onChange(value + 1) }, enabled = value < max, contentPadding = pad) { Text("+") }
     }
 }
 

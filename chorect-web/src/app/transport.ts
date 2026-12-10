@@ -82,7 +82,7 @@ export function transportDock(opts: TransportDockOpts): HTMLElement {
         el("div", { class: "spacer" }),
       ]);
       const bottom = el("div", { class: "transport-row" }, [
-        el("span", { class: "transport-vol-icon", title: "Tempo" }, ["⏱"]), vs.input,
+        el("span", { class: "transport-vol-icon", title: "Tempo" }, [icon("timer", 16)]), vs.input,
       ]);
       if (opts.volume !== undefined && opts.onVolume) {
         const onVolume = opts.onVolume;
@@ -91,7 +91,7 @@ export function transportDock(opts: TransportDockOpts): HTMLElement {
         vvs.label.className = "transport-vol-val";
         vvs.input.classList.add("transport-vol-slider");
         bottom.appendChild(el("div", { class: "transport-vol" }, [
-          el("span", { class: "transport-vol-icon", title: "Master volume" }, ["🔊"]),
+          el("span", { class: "transport-vol-icon", title: "Master volume" }, [icon("volume", 16)]),
           vvs.input,
           vvs.label,
         ]));
@@ -158,7 +158,7 @@ export function transportDock(opts: TransportDockOpts): HTMLElement {
     vvs.label.className = "transport-vol-val";
     vvs.input.classList.add("transport-vol-slider");
     children.push(el("div", { class: "transport-vol" }, [
-      el("span", { class: "transport-vol-icon", title: "Master volume" }, ["🔊"]),
+      el("span", { class: "transport-vol-icon", title: "Master volume" }, [icon("volume", 16)]),
       vvs.input,
       vvs.label,
     ]));
@@ -275,7 +275,7 @@ function eqRow(state: AppState): HTMLElement {
 export function toneSheet(state: AppState, ear: EarTrainingState, onClose: () => void): HTMLElement {
   const sheet = el("div", { class: "sheet tone-sheet" });
   sheet.appendChild(el("div", { class: "sheet-grabber" }));
-  const closeBtn = el("button", { class: "btn text" }, ["✕"]);
+  const closeBtn = el("button", { class: "btn text icon-only", "aria-label": "Close", title: "Close" }, [icon("close", 18)]);
   closeBtn.addEventListener("click", onClose);
   sheet.appendChild(el("div", { class: "sheet-header" }, [el("h2", {}, ["TONE"]), closeBtn]));
 

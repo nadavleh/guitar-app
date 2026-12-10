@@ -7,7 +7,7 @@ import { AppState } from "./appState";
 import { CagedTrainerState, TrainerSection, TrainerTab, ExploreScale } from "./cagedTrainerState";
 import { FretboardCanvas } from "./fretboardCanvas";
 import { FretMark, MarkKind, intervalName } from "./marks";
-import { el, btn, valueSlider, labelSm, appBar } from "./dom";
+import { el, btn, valueSlider, labelSm, appBar, iconTextButton, playStopButton, stepButton } from "./dom";
 import {
   spellPc, noteAt, fpKey, fpFromKey, midiPitchClass,
   CagedBox, CAGED_BOXES, CAGED_SHAPE_LETTER, boxNumber, CagedMode, ScaleSubset,
@@ -66,7 +66,7 @@ export class CagedTrainerUI {
       el("span", { class: "mono", style: "min-width:70px" }, [`Key: ${spellPc(t.key)}`]),
       btn("−", () => t.setKey((t.key + 11) as number), "btn"),
       btn("+", () => t.setKey((t.key + 1) as number), "btn"),
-      btn("🎲 Random", () => t.randomKey(), "btn text"),
+      iconTextButton("dice", "Random", () => t.randomKey(), "btn text"),
     ]));
     const bpmVS = valueSlider((v) => `Tempo: ${Math.round(v)} BPM`, 30, 200, t.bpm, (v) => t.setBpm(v));
     bpmVS.label.className = "label-sm";
@@ -95,12 +95,12 @@ export class CagedTrainerUI {
     const t = this.t;
     const st = t.step;
     screen.appendChild(el("div", { class: "row", style: "margin-top:10px;align-items:center;gap:8px" }, [
-      btn(t.isPlaying ? "Stop ■" : "Play ▶", () => t.toggle(), "btn primary"),
+      playStopButton(t.isPlaying, () => t.toggle()),
       el("span", { style: "flex:1" }),
       labelSm("Step"),
-      this.navBtn("◀", () => t.nudgeStep(-1), t.stepIndex <= 0),
+      stepButton("chevronLeft", "Previous", () => t.nudgeStep(-1), t.stepIndex <= 0),
       el("span", { class: "mono" }, [`${t.stepIndex + 1}/${t.stepCount}`]),
-      this.navBtn("▶", () => t.nudgeStep(+1), t.stepIndex >= t.stepCount - 1),
+      stepButton("chevronRight", "Next", () => t.nudgeStep(+1), t.stepIndex >= t.stepCount - 1),
     ]));
     const patName = patternCount(st.box, st.mode, st.subset) > 1 ? ` pattern ${st.pattern}` : "";
     const [wLo, wHi] = t.practiceWindow();
@@ -153,19 +153,19 @@ export class CagedTrainerUI {
     const idx = t.activeTriad >= 0 ? t.activeTriad : 0;
     const cur = seq[idx];
     screen.appendChild(el("div", { class: "row", style: "margin-top:10px;align-items:center;gap:8px" }, [
-      btn(t.isPlaying ? "Stop ■" : "Play ▶", () => t.toggle(), "btn primary"),
+      playStopButton(t.isPlaying, () => t.toggle()),
       el("span", { style: "flex:1" }),
       labelSm("Triad"),
-      this.navBtn("◀", () => t.nudgeTriad(-1), false),
+      stepButton("chevronLeft", "Previous", () => t.nudgeTriad(-1), false),
       el("span", { class: "mono" }, [`${idx + 1}/${seq.length}`]),
-      this.navBtn("▶", () => t.nudgeTriad(+1), false),
+      stepButton("chevronRight", "Next", () => t.nudgeTriad(+1), false),
     ]));
     const label = cur
       ? `${spellPc(t.key)}${cur.quality === "min" ? "m" : ""} · ${TRIAD_GROUP_NAMES[Math.floor((idx % 12) / 3)]} · ${INVERSION_NAMES[cur.shape.inversion]}`
       : "All 3 inversions on strings 1-2-3, then 2-3-4, 3-4-5, 4-5-6 — major, then the same again minor.";
     screen.appendChild(el("div", { style: "margin-top:8px;font-weight:700" }, [label]));
     screen.appendChild(el("div", { style: "margin-top:2px" }, [
-      labelSm(`◀ ▶ to step through all ${seq.length} (12 major, then 12 minor); Play runs them one per beat.`),
+      labelSm(`Step through all ${seq.length} with the arrows (12 major, then 12 minor); Play runs them one per beat.`),
     ]));
   }
 
@@ -181,9 +181,9 @@ export class CagedTrainerUI {
     const positions = t.explorePositionsList();
     screen.appendChild(el("div", { class: "row", style: "margin-top:10px;align-items:center;gap:8px" }, [
       labelSm("Position"),
-      this.navBtn("◀", () => t.nudgeExplorePos(-1), false),
+      stepButton("chevronLeft", "Previous", () => t.nudgeExplorePos(-1), false),
       el("span", { class: "mono" }, [`${positions.length ? t.explorePos + 1 : 0}/${positions.length}`]),
-      this.navBtn("▶", () => t.nudgeExplorePos(+1), false),
+      stepButton("chevronRight", "Next", () => t.nudgeExplorePos(+1), false),
     ]));
     const cur = positions[t.explorePos];
     if (cur) {
@@ -259,9 +259,4 @@ export class CagedTrainerUI {
     return STRING_NAMES[Math.min(lowest, 5)];
   }
 
-  private navBtn(text: string, onClick: () => void, disabled: boolean): HTMLButtonElement {
-    const b = btn(text, onClick, "btn");
-    b.disabled = disabled;
-    return b;
-  }
 }

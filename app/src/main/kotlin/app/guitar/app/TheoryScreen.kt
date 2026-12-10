@@ -1,5 +1,9 @@
 package app.guitar.app
 
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -20,7 +24,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -76,15 +79,18 @@ fun TheoryScreen(state: AppState) {
 
 /** A small round-ish ▶/■ toggle bound to one [EarTrainingState.intervalPreviewId]. */
 @Composable
-private fun PreviewPlayButton(ear: EarTrainingState, id: String, label: String = "▶", onPlay: () -> Unit) {
+private fun PreviewPlayButton(ear: EarTrainingState, id: String, direction: ImageVector? = null, onPlay: () -> Unit) {
     val playing = ear.intervalPreviewId == id
     val pad = PaddingValues(horizontal = 10.dp, vertical = 0.dp)
     if (playing) {
         Button(onClick = { ear.stopIntervalPreview() }, contentPadding = pad,
-            modifier = Modifier.height(32.dp)) { Text("■") }
+            modifier = Modifier.height(32.dp)) { Icon(UiIcons.Stop, contentDescription = "Stop", modifier = Modifier.size(18.dp)) }
     } else {
-        OutlinedButton(onClick = onPlay, contentPadding = pad,
-            modifier = Modifier.height(32.dp)) { Text(label) }
+        TonalButton(onClick = onPlay, contentPadding = pad,
+            modifier = Modifier.height(32.dp)) {
+            Icon(UiIcons.Play, contentDescription = "Play", modifier = Modifier.size(18.dp))
+            if (direction != null) Icon(direction, contentDescription = null, modifier = Modifier.size(16.dp))
+        }
     }
 }
 
@@ -94,7 +100,7 @@ private fun PreviewPlayButton(ear: EarTrainingState, id: String, label: String =
 private fun IntervalDirectionBlock(ear: EarTrainingState, r: IntervalSongRef, anchorMidi: Int?) {
     val dirId = (if (r.ascending) "asc:" else "desc:") + r.interval
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
-        PreviewPlayButton(ear, dirId, if (r.ascending) "▶ ↑" else "▶ ↓") {
+        PreviewPlayButton(ear, dirId, if (r.ascending) UiIcons.ArrowUp else UiIcons.ArrowDown) {
             ear.playIntervalPreview(dirId, r.semitones, r.ascending, baseMidi = anchorMidi ?: 60)
         }
         Spacer(Modifier.width(8.dp))
@@ -157,28 +163,29 @@ internal fun IntervalRefsContent(ear: EarTrainingState, anchorMidi: Int? = null,
     var up by rememberSaveable { mutableStateOf(initialAscending) }
     fun pick(st: Int, asc: Boolean) { ear.stopIntervalPreview(); sel = st; up = asc }
 
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        for (st in 1..12) {
-            val r = IntervalSongs.refFor(st, up) ?: continue
-            FilterChip(selected = st == sel, onClick = { pick(st, up) },
-                label = { Text(r.interval, fontWeight = FontWeight.Bold) })
-        }
+    // Pick 1 of 12: a fixed 6-column grid, so the chips never reflow (GUI_DESIGN.md §4).
+    ChoiceGrid(options = (1..12).filter { IntervalSongs.refFor(it, up) != null }, columns = 6) { st ->
+        val r = IntervalSongs.refFor(st, up)!!
+        FilterChip(selected = st == sel, onClick = { pick(st, up) }, modifier = Modifier.fillMaxWidth(),
+            label = { Text(r.interval, fontWeight = FontWeight.Bold, maxLines = 1) })
     }
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         for (asc in listOf(true, false)) {
             FilterChip(selected = up == asc, onClick = { pick(sel, asc) },
-                label = { Text(if (asc) "↑ Ascending" else "↓ Descending") })
+                label = { Text(if (asc) "Ascending" else "Descending") },
+                leadingIcon = { Icon(if (asc) UiIcons.ArrowUp else UiIcons.ArrowDown, contentDescription = null,
+                    modifier = Modifier.size(16.dp)) })
         }
     }
     val r = IntervalSongs.refFor(sel, up) ?: return
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
-        TextButton(onClick = { pick(if (sel == 1) 12 else sel - 1, up) }) { Text("‹") }
+        IconButton(onClick = { pick(if (sel == 1) 12 else sel - 1, up) }) { Icon(UiIcons.Prev, contentDescription = "Previous interval") }
         Text(r.interval, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.width(34.dp))
         Text(r.intervalLong, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
         Text("${r.semitones} st", style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
-        TextButton(onClick = { pick(if (sel == 12) 1 else sel + 1, up) }) { Text("›") }
+        IconButton(onClick = { pick(if (sel == 12) 1 else sel + 1, up) }) { Icon(UiIcons.Next, contentDescription = "Next interval") }
     }
     IntervalDirectionBlock(ear, r, anchorMidi)
 }
@@ -207,7 +214,7 @@ internal fun IntervalSongsDialog(ear: EarTrainingState, semitones: Int, ascendin
 @Composable
 private fun DialogBackTitle(title: String, onBack: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        TextButton(onClick = onBack, contentPadding = PaddingValues(horizontal = 4.dp)) { Text("‹ Back") }
+        TextButton(onClick = onBack, contentPadding = PaddingValues(horizontal = 4.dp)) { IconLabel("Back", leading = UiIcons.Prev) }
         Spacer(Modifier.width(6.dp))
         Text(title, modifier = Modifier.weight(1f))
     }

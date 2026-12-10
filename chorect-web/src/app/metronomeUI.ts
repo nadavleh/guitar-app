@@ -3,7 +3,7 @@
 // of beat dots that light up on each click (the "1" accented).
 
 import { MetronomeState, METRONOME_TIME_SIGNATURES } from "./metronomeState";
-import { el, btn, valueSlider, appBar } from "./dom";
+import { el, btn, valueSlider, appBar, playStopButton } from "./dom";
 
 export class MetronomeUI {
   constructor(
@@ -39,7 +39,7 @@ export class MetronomeUI {
     const bpmVS = valueSlider((v) => `${Math.round(v)} BPM`, 10, 300, m.bpm, (v) => m.setBpm(v));
     bpmVS.label.className = "mono";
     bpmVS.label.style.cssText = "font-weight:700;font-size:16px";
-    const playBtn = btn(m.isPlaying ? "Stop ■" : "Play ▶", () => { m.toggle(); this.rerender(); }, "btn primary");
+    const playBtn = playStopButton(m.isPlaying, () => { m.toggle(); this.rerender(); });
     body.appendChild(el("div", { class: "row", style: "align-items:center;gap:10px" }, [
       playBtn, el("span", { style: "flex:1" }), bpmVS.label,
     ]));

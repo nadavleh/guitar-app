@@ -23,7 +23,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -76,12 +75,12 @@ fun CavaqProgressionsScreen(state: AppState) {
     ) {
 
         // ---- Tabs: the sequence looper, or the chord-forms ("cavaquinho CAGED") view ----
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            androidx.compose.material3.FilterChip(selected = !cp.showShapes,
-                onClick = { cp.showShapes = false }, label = { Text("Sequences") })
-            androidx.compose.material3.FilterChip(selected = cp.showShapes,
-                onClick = { cp.stop(); cp.showShapes = true }, label = { Text("Shapes") })
-        }
+        SegmentedRow(
+            options = listOf(false, true),
+            selected = cp.showShapes,
+            onSelect = { shapes -> if (shapes) { cp.stop(); cp.showShapes = true } else cp.showShapes = false },
+            label = { if (it) "Shapes" else "Sequences" },
+        )
         Spacer(Modifier.height(8.dp))
         if (cp.showShapes) {
             CavaqShapesPanel(state, cp)
@@ -90,19 +89,19 @@ fun CavaqProgressionsScreen(state: AppState) {
 
         // ---- Sequence picker ----
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            OutlinedButton(onClick = { cp.stepSequence(-1) }) { Text("◀") }
+            StepPrevButton(onClick = { cp.stepSequence(-1) })
             SequenceDropdown(cp, modifier = Modifier.weight(1f))
-            OutlinedButton(onClick = { cp.stepSequence(+1) }) { Text("▶") }
+            StepNextButton(onClick = { cp.stepSequence(+1) })
         }
         Spacer(Modifier.height(10.dp))
 
         // ---- Key + transpose ----
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Key: ${cp.keyLabel()}", style = MaterialTheme.typography.titleSmall, modifier = Modifier.width(96.dp))
-            OutlinedButton(onClick = { cp.shiftKey(-1) }) { Text("−") }
-            OutlinedButton(onClick = { cp.shiftKey(+1) }) { Text("+") }
+            TonalButton(onClick = { cp.shiftKey(-1) }) { Text("−") }
+            TonalButton(onClick = { cp.shiftKey(+1) }) { Text("+") }
             Spacer(Modifier.weight(1f))
-            OutlinedButton(onClick = { cp.chooseKey(PitchClass.G) }) { Text("Reset to G") }
+            TonalButton(onClick = { cp.chooseKey(PitchClass.G) }) { Text("Reset to G") }
         }
         Spacer(Modifier.height(8.dp))
 
@@ -114,12 +113,12 @@ fun CavaqProgressionsScreen(state: AppState) {
 
         // ---- Play + position scroller ----
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { cp.toggle() }) { Text(if (cp.isPlaying) "Stop ■" else "Play ▶") }
+            PlayStopButton(playing = cp.isPlaying, onClick = { cp.toggle() })
             Spacer(Modifier.weight(1f))
             Text("Position", style = MaterialTheme.typography.labelMedium)
-            OutlinedButton(onClick = { cp.nudgePosition(-1) }, enabled = cp.positionIndex > 0) { Text("◀") }
+            StepPrevButton(onClick = { cp.nudgePosition(-1) }, enabled = cp.positionIndex > 0)
             Text("${cp.positionIndex + 1}/${cp.positionCount}", style = MaterialTheme.typography.bodyMedium)
-            OutlinedButton(onClick = { cp.nudgePosition(+1) }, enabled = cp.positionIndex < cp.positionCount - 1) { Text("▶") }
+            StepNextButton(onClick = { cp.nudgePosition(+1) }, enabled = cp.positionIndex < cp.positionCount - 1)
         }
         Spacer(Modifier.height(4.dp))
         Text(
@@ -207,8 +206,8 @@ private fun CavaqSongsDialog(sequenceId: String, onDismiss: () -> Unit) {
 private fun SequenceDropdown(cp: CavaqProgState, modifier: Modifier = Modifier) {
     var open by remember { mutableStateOf(false) }
     Box(modifier) {
-        OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
-            Text("Sequence: ${cp.sequence.nameEn}  ▾", maxLines = 1)
+        TonalButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
+            IconLabel("Sequence: ${cp.sequence.nameEn}", trailing = UiIcons.Down)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             CavaqSequences.ALL.forEach { s ->
@@ -232,14 +231,14 @@ private fun SequenceDropdown(cp: CavaqProgState, modifier: Modifier = Modifier) 
 private fun CavaqShapesPanel(state: AppState, cp: CavaqProgState) {
     // ---- Chord picker: root ◀ ▶ + type dropdown ----
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        OutlinedButton(onClick = { cp.shiftFormRoot(-1) }) { Text("◀") }
+        StepPrevButton(onClick = { cp.shiftFormRoot(-1) })
         Text(NoteSpeller.spell(cp.formRoot), style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold, modifier = Modifier.width(40.dp))
-        OutlinedButton(onClick = { cp.shiftFormRoot(+1) }) { Text("▶") }
+        StepNextButton(onClick = { cp.shiftFormRoot(+1) })
         var open by remember { mutableStateOf(false) }
         Box(Modifier.weight(1f)) {
-            OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
-                Text("Type: ${cp.formQuality.ifEmpty { "major" }}  ▾", maxLines = 1)
+            TonalButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
+                IconLabel("Type: ${cp.formQuality.ifEmpty { "major" }}", trailing = UiIcons.Down)
             }
             DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                 app.guitar.theory.CavaqForms.QUALITIES.forEach { q ->
@@ -255,7 +254,7 @@ private fun CavaqShapesPanel(state: AppState, cp: CavaqProgState) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text("$chordName — ${forms.size} forms", style = MaterialTheme.typography.titleSmall,
             modifier = Modifier.weight(1f))
-        Button(onClick = { cp.playAllForms() }) { Text("Play all ▶") }
+        PlayActionButton("Play all", onClick = { cp.playAllForms() })
     }
     Text("One form per chord tone in the bass, low → high on the neck. Branch-outs move one string to another chord tone.",
         style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

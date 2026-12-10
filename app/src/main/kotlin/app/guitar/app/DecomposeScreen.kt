@@ -27,7 +27,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -141,10 +140,10 @@ fun DecomposeScreen(state: AppState) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = {
                 scope.launch { play(shellMidis); delay(700); play(upperMidis) }
-            }) { Text("Shell → triad") }
-            OutlinedButton(onClick = { play(shellMidis) }) { Text("Shell") }
-            OutlinedButton(onClick = { play(upperMidis) }) { Text("Triad") }
-            OutlinedButton(onClick = { play(shellMidis + upperMidis) }) { Text("Full chord") }
+            }) { IconLabel("Shell then triad", leading = UiIcons.Play) }
+            TonalButton(onClick = { play(shellMidis) }) { Text("Shell") }
+            TonalButton(onClick = { play(upperMidis) }) { Text("Triad") }
+            TonalButton(onClick = { play(shellMidis + upperMidis) }) { Text("Full chord") }
         }
         Spacer(Modifier.height(6.dp))
         // Upper-triad inversion (how comping voicings actually get grabbed) +
@@ -157,7 +156,7 @@ fun DecomposeScreen(state: AppState) {
             }
             val symbol = NoteSpeller.spell(root) + dec.quality
             val parseable = app.guitar.theory.ChordLibrary.parse(symbol) != null
-            OutlinedButton(
+            TonalButton(
                 onClick = { state.loadProgressionIntoLoop(listOf(symbol)) },
                 enabled = parseable,
             ) { Text("Send $symbol to Loop") }
@@ -243,7 +242,7 @@ private fun DecomposeGuideDialog(onDismiss: () -> Unit) {
 private fun RootPicker(root: PitchClass, onPick: (PitchClass) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        OutlinedButton(onClick = { open = true }) { Text(NoteSpeller.spell(root) + " ▾") }
+        TonalButton(onClick = { open = true }) { IconLabel(NoteSpeller.spell(root), trailing = UiIcons.Down) }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             for (i in 0..11) {
                 val pc = PitchClass(i)

@@ -16,7 +16,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -84,12 +83,12 @@ fun SongsScreen() {
         Spacer(Modifier.height(4.dp))
 
         Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton(onClick = { picker.launch(null) }) {
+            TonalButton(onClick = { picker.launch(null) }) {
                 Text(if (pack == null) "Open song folder…" else "Change folder…")
             }
             if (pack != null) {
                 Spacer(Modifier.width(8.dp))
-                OutlinedButton(onClick = {
+                TonalButton(onClick = {
                     val uri = SongPackStore.rememberedTree(context)
                     status = if (uri == null) "no folder remembered" else try {
                         val p = SongPackStore.readFrom(context, uri)
@@ -101,7 +100,7 @@ fun SongsScreen() {
                     }
                 }) { Text("Refresh") }
                 Spacer(Modifier.width(8.dp))
-                OutlinedButton(onClick = {
+                DangerButton(onClick = {
                     SongPackStore.clear(context)
                     pack = null
                     selected = null
@@ -189,7 +188,7 @@ private fun SongSheetView(
     val shownKey = if (key != null) SongSheet.transposeKey(key, shift, flats) else "—"
 
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-        OutlinedButton(onClick = onBack) { Text("← Songs") }
+        TonalButton(onClick = onBack) { IconLabel("Songs", leading = UiIcons.Prev) }
         Spacer(Modifier.width(8.dp))
         Column {
             Text(song.title, fontWeight = FontWeight.Bold)
@@ -204,13 +203,13 @@ private fun SongSheetView(
         color = MaterialTheme.colorScheme.onSurfaceVariant)
     Spacer(Modifier.height(6.dp))
     Row(verticalAlignment = Alignment.CenterVertically) {
-        OutlinedButton(onClick = { onShift(-1) }) { Text("−") }
+        TonalButton(onClick = { onShift(-1) }) { Text("−") }
         Spacer(Modifier.width(8.dp))
-        OutlinedButton(onClick = { onShift(1) }) { Text("+") }
+        TonalButton(onClick = { onShift(1) }) { Text("+") }
         Spacer(Modifier.width(8.dp))
-        OutlinedButton(onClick = onReset) { Text("Reset") }
+        TonalButton(onClick = onReset) { Text("Reset") }
         Spacer(Modifier.width(8.dp))
-        OutlinedButton(onClick = onToggleDegrees) { Text(if (degrees) "Chords" else "Degrees") }
+        TonalButton(onClick = onToggleDegrees) { Text(if (degrees) "Chords" else "Degrees") }
     }
     if (degrees && key == null) {
         Text("no key detected — degrees unavailable",

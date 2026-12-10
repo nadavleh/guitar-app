@@ -20,7 +20,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -80,7 +79,7 @@ fun MetronomeScreen(state: AppState) {
 
         // Transport
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Button(onClick = { m.toggle() }) { Text(if (m.isPlaying) "Stop ■" else "Play ▶") }
+            PlayStopButton(playing = m.isPlaying, onClick = { m.toggle() })
             Spacer(Modifier.weight(1f))
             NumericValueText("${m.bpm} BPM", value = m.bpm.toFloat(), min = 10f, max = 300f,
                 onSet = { m.changeBpm(it.toInt()) },
@@ -88,10 +87,10 @@ fun MetronomeScreen(state: AppState) {
         }
         Slider(value = m.bpm.toFloat(), onValueChange = { m.changeBpm(it.toInt()) }, valueRange = 10f..300f)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { m.changeBpm(m.bpm - 1) }) { Text("−") }
-            OutlinedButton(onClick = { m.changeBpm(m.bpm + 1) }) { Text("+") }
+            TonalButton(onClick = { m.changeBpm(m.bpm - 1) }) { Text("−") }
+            TonalButton(onClick = { m.changeBpm(m.bpm + 1) }) { Text("+") }
             Spacer(Modifier.weight(1f))
-            OutlinedButton(onClick = { m.tapTempo() }) { Text("Tap tempo") }
+            TonalButton(onClick = { m.tapTempo() }) { Text("Tap tempo") }
         }
         Spacer(Modifier.height(14.dp))
 

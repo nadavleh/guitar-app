@@ -17,7 +17,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -85,11 +84,11 @@ fun ScalesTriadsScreen(state: AppState) {
         // Key + tempo (shared)
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Key: ${NoteSpeller.spell(t.key)}", fontWeight = FontWeight.Bold, modifier = Modifier.width(76.dp))
-            OutlinedButton(onClick = { t.chooseKey(app.guitar.theory.PitchClass.of(t.key.value + 11)) }) { Text("−") }
+            TonalButton(onClick = { t.chooseKey(app.guitar.theory.PitchClass.of(t.key.value + 11)) }) { Text("−") }
             Spacer(Modifier.width(6.dp))
-            OutlinedButton(onClick = { t.chooseKey(app.guitar.theory.PitchClass.of(t.key.value + 1)) }) { Text("+") }
+            TonalButton(onClick = { t.chooseKey(app.guitar.theory.PitchClass.of(t.key.value + 1)) }) { Text("+") }
             Spacer(Modifier.width(10.dp))
-            OutlinedButton(onClick = { t.randomKey() }) { Text("🎲 Random") }
+            TonalButton(onClick = { t.randomKey() }) { IconLabel("Random", leading = UiIcons.Dice) }
         }
         Text("Tempo: ${t.bpm} BPM", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 6.dp))
         Slider(value = t.bpm.toFloat(), onValueChange = { t.changeBpm(it.toInt()) }, valueRange = 30f..200f)
@@ -122,7 +121,7 @@ fun ScalesTriadsScreen(state: AppState) {
 private fun SectionDropdown(t: CagedTrainerState) {
     var open by remember { mutableStateOf(false) }
     Box {
-        OutlinedButton(onClick = { open = true }) { Text("${sectionLabel(t.section)} ▾") }
+        TonalButton(onClick = { open = true }) { IconLabel("${sectionLabel(t.section)}", trailing = UiIcons.Down) }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             for (s in TrainerSection.entries) {
                 DropdownMenuItem(
@@ -137,19 +136,19 @@ private fun SectionDropdown(t: CagedTrainerState) {
 @Composable
 private fun TabButton(label: String, selected: Boolean, onClick: () -> Unit) {
     if (selected) Button(onClick = onClick) { Text(label) }
-    else OutlinedButton(onClick = onClick) { Text(label) }
+    else TonalButton(onClick = onClick) { Text(label) }
 }
 
 @Composable
 private fun PracticeControls(t: CagedTrainerState) {
     Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Button(onClick = { t.toggle() }) { Text(if (t.isPlaying) "Stop ■" else "Play ▶") }
+        PlayStopButton(playing = t.isPlaying, onClick = { t.toggle() })
         Spacer(Modifier.weight(1f))
-        OutlinedButton(onClick = { t.nudgeStep(-1) }, enabled = t.stepIndex > 0) { Text("◀") }
+        StepPrevButton(onClick = { t.nudgeStep(-1) }, enabled = t.stepIndex > 0)
         Spacer(Modifier.width(6.dp))
         Text("${t.stepIndex + 1}/${t.stepCount}")
         Spacer(Modifier.width(6.dp))
-        OutlinedButton(onClick = { t.nudgeStep(1) }, enabled = t.stepIndex < t.stepCount - 1) { Text("▶") }
+        StepNextButton(onClick = { t.nudgeStep(1) }, enabled = t.stepIndex < t.stepCount - 1)
     }
     val step = t.step
     val modeName = if (step.mode == CagedMode.Major) "Major" else "Minor"
@@ -186,7 +185,7 @@ private fun hasTwoPatterns(box: CagedBox, mode: CagedMode, subset: ScaleSubset):
 private fun ChallengeControls(t: CagedTrainerState) {
     Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(onClick = { t.nextChallenge() }) { Text("Next") }
-        OutlinedButton(onClick = { t.toggleReveal() }, enabled = t.challenge != null) {
+        TonalButton(onClick = { t.toggleReveal() }, enabled = t.challenge != null) {
             Text(if (t.reveal) "Hide neck" else "Reveal on neck")
         }
     }
@@ -211,13 +210,13 @@ private fun TriadControls(t: CagedTrainerState) {
     val seq = t.triadSequence()
     val idx = if (t.activeTriad >= 0) t.activeTriad else 0
     Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Button(onClick = { t.toggle() }) { Text(if (t.isPlaying) "Stop ■" else "Play ▶") }
+        PlayStopButton(playing = t.isPlaying, onClick = { t.toggle() })
         Spacer(Modifier.weight(1f))
-        OutlinedButton(onClick = { t.nudgeTriad(-1) }) { Text("◀") }
+        StepPrevButton(onClick = { t.nudgeTriad(-1) })
         Spacer(Modifier.width(6.dp))
         Text("${idx + 1}/${seq.size}")
         Spacer(Modifier.width(6.dp))
-        OutlinedButton(onClick = { t.nudgeTriad(1) }) { Text("▶") }
+        StepNextButton(onClick = { t.nudgeTriad(1) })
     }
     val cur = seq.getOrNull(idx)
     val label = if (cur != null)
@@ -225,7 +224,7 @@ private fun TriadControls(t: CagedTrainerState) {
     else "All 3 inversions on strings 1-2-3, then 2-3-4, 3-4-5, 4-5-6 — major, then the same again minor."
     Text(label, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
     Text(
-        "◀ ▶ to step all ${seq.size}; Play runs them one per beat.",
+        "Step through all ${seq.size} with the arrows; Play runs them one per beat.",
         style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 2.dp),
     )
 }
@@ -240,11 +239,11 @@ private fun ExploreControls(t: CagedTrainerState) {
     val positions = t.explorePositionsList()
     Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("Position", modifier = Modifier.width(76.dp))
-        OutlinedButton(onClick = { t.nudgeExplorePos(-1) }, enabled = positions.size > 1) { Text("◀") }
+        StepPrevButton(onClick = { t.nudgeExplorePos(-1) }, enabled = positions.size > 1)
         Spacer(Modifier.width(6.dp))
         Text("${if (positions.isNotEmpty()) t.explorePos + 1 else 0}/${positions.size}")
         Spacer(Modifier.width(6.dp))
-        OutlinedButton(onClick = { t.nudgeExplorePos(1) }, enabled = positions.size > 1) { Text("▶") }
+        StepNextButton(onClick = { t.nudgeExplorePos(1) }, enabled = positions.size > 1)
     }
     val cur = positions.getOrNull(t.explorePos)
     if (cur != null) {
