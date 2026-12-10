@@ -1,7 +1,8 @@
 // Tone-shaping parameters for PluckedSynth, ported from audio/.../Timbre.kt.
 
 export interface Timbre {
-  /** Karplus-Strong damping per sample. Closer to 1.0 = longer sustain. */
+  /** Sustain, as the Karplus-Strong loop gain per period at E2; the synth turns it into a T60
+   *  and derives every pitch's loop gain from it (loopGainFor). Closer to 1.0 = longer. */
   readonly damping: number;
   /** Peak amplitude in [0, 1]. */
   readonly amplitude: number;

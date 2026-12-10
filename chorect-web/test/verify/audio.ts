@@ -3,7 +3,7 @@
 
 import { CarMode, PercussionCatalog, voiceCount } from "../../src/theory";
 import { synthClick, clickAt } from "../../src/app/woodClick";
-import { PluckedSynth, PitchDetector, analyzePitch, PercussionSynth, panGains, nearestRoot, pitchRate, renderCueBeep } from "../../src/audio";
+import { PluckedSynth, midiToFreq, loopTuning, loopGainFor, DECAY_REF_HZ, MAX_LOOP_GAIN, PitchDetector, analyzePitch, PercussionSynth, panGains, nearestRoot, pitchRate, renderCueBeep } from "../../src/audio";
 import { check } from "./harness";
 
 export function run(): void {
@@ -23,6 +23,61 @@ export function run(): void {
   // --- brightnessDecay default (1.0) is a provable no-op vs. the pre-existing 5-arg call ---
   const bufDefault = synth.synthesize(69, 0.5, 1, 0.997, 0.6, 1.0);
   check("brightnessDecay=1.0 is identical to omitting it", buf.length === bufDefault.length && buf.every((v, i) => v === bufDefault[i]));
+
+  // --- A1: fractional-delay tuning (mirrors PluckedSynthTest.kt). The old integer delay plus
+  // the averager's uncompensated half-sample ran notes sharp by up to ~20 cents. Pitch is
+  // estimated from the phase advance of the fundamental's Hann-windowed DFT bin between two
+  // windows 50 ms apart (unambiguous to ±10 Hz, precise to hundredths of a cent). ---
+  {
+    const rate = 48000;
+    const ks = new PluckedSynth(rate);
+    let worstMidi = -1;
+    let worstCents = 0;
+    let allFinite = true;
+    for (let m = 40; m <= 96; m++) {
+      const f = midiToFreq(m);
+      const out = ks.synthesize(m, 1.0);
+      const hz = phaseFreqEstimate(out, rate, f, 9600, 4096, 2400);
+      const cents = (1200 * Math.log(hz / f)) / Math.LN2;
+      if (!Number.isFinite(cents)) allFinite = false;
+      else if (worstMidi < 0 || Math.abs(cents) > Math.abs(worstCents)) { worstMidi = m; worstCents = cents; }
+    }
+    check(`synth MIDI 40..96 in tune within 2 cents (worst MIDI ${worstMidi}: ${worstCents.toFixed(3)} c)`,
+      allFinite && Math.abs(worstCents) <= 2.0);
+
+    let tuningOk = true;
+    for (let m = 0; m <= 127; m++) {
+      const f = midiToFreq(m);
+      const t = loopTuning(rate, f);
+      if (Math.abs(t.n - 0.5 + t.delta - rate / f) > 1e-9) tuningOk = false;
+      if (t.delta < 0.1 - 1e-12 || t.delta >= 1.1 + 1e-12) tuningOk = false;
+      if (!(Math.abs(t.allpassCoef) < 1.0)) tuningOk = false;
+    }
+    check("loopTuning: D = n − 0.5 + δ, δ in [0.1, 1.1), stable allpass", tuningOk);
+
+    // --- A2: decay is a T60 with a mild pitch tilt; E2 keeps its old per-period gain ---
+    check("loopGainFor keeps damping's meaning at E2", Math.abs(loopGainFor(DECAY_REF_HZ, 0.997) - 0.997) < 1e-12);
+    let gainOk = true;
+    for (let m = 0; m <= 127; m++) {
+      const g = loopGainFor(midiToFreq(m), 0.997);
+      if (!(g >= 0 && g <= MAX_LOOP_GAIN)) gainOk = false;
+    }
+    check("loopGainFor stays within [0, MAX_LOOP_GAIN]", gainOk);
+    for (const damping of [0.997, 0.989]) {
+      const t60s = [40, 52, 64, 76, 86].map((m) => measuredT60(ks, m, damping));
+      const ratio = Math.max(...t60s) / Math.min(...t60s);
+      check(`synth decay-time spread bounded (damping ${damping}: ratio ${ratio.toFixed(2)} < 20)`,
+        Number.isFinite(ratio) && ratio < 20.0);
+    }
+    check("D6 rings past 1.4 s T60 (old per-period damping gave ~1 s)", measuredT60(ks, 86, 0.997) > 1.4);
+
+    // --- A3: brightness envelope follows elapsed time, not the fraction of the note ---
+    const shortNote = ks.synthesize(52, 0.5, 3, 0.997, 0.6, 0.6);
+    const longNote = ks.synthesize(52, 2.0, 3, 0.997, 0.6, 0.6);
+    let sameAttack = true;
+    for (let i = 0; i < 4800; i++) if (shortNote[i] !== longNote[i]) sameAttack = false;
+    check("first 100 ms of a 500 ms and a 2 s note are identical", sameAttack);
+  }
 
   // --- Panner: constant-power stereo gains ---
   const [centerL, centerR] = panGains(0);
@@ -90,4 +145,37 @@ export function run(): void {
     clickAt(2000, 45, 48000) !== clickAt(2000, 45, 44100));
   check("PercussionSynth defaults to Kotlin's FALLBACK_RATE, not 44100",
     new PercussionSynth().sampleRate === 48000);
+}
+
+/** Complex Hann-windowed DFT of x at `freq` over `win` samples from `start` (absolute phase). */
+function dftAt(x: Float32Array, sr: number, freq: number, start: number, win: number): [number, number] {
+  let re = 0;
+  let im = 0;
+  for (let i = 0; i < win; i++) {
+    const w = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / win);
+    const ph = (2 * Math.PI * freq * (start + i)) / sr;
+    const v = x[start + i] * w;
+    re += v * Math.cos(ph);
+    im -= v * Math.sin(ph);
+  }
+  return [re, im];
+}
+
+/** Frequency near f0 from the phase advance of the f0 DFT bin between two windows `hop` apart. */
+function phaseFreqEstimate(x: Float32Array, sr: number, f0: number, start: number, win: number, hop: number): number {
+  const [aRe, aIm] = dftAt(x, sr, f0, start, win);
+  const [bRe, bIm] = dftAt(x, sr, f0, start + hop, win);
+  const dphi = Math.atan2(bIm * aRe - bRe * aIm, bRe * aRe + bIm * aIm);
+  return f0 + (dphi * sr) / (2 * Math.PI * hop);
+}
+
+/** Measured T60 (s) of the fundamental of a 2 s note: dB drop between 0.3 s and 1.3 s. */
+function measuredT60(synth: PluckedSynth, midi: number, damping: number): number {
+  const sr = synth.sampleRate;
+  const out = synth.synthesize(midi, 2.0, 1, damping);
+  const f = midiToFreq(midi);
+  const [aRe, aIm] = dftAt(out, sr, f, Math.floor(0.3 * sr), 4096);
+  const [bRe, bIm] = dftAt(out, sr, f, Math.floor(1.3 * sr), 4096);
+  const dropDb = 20 * Math.log10(Math.hypot(aRe, aIm) / Math.hypot(bRe, bIm));
+  return 60.0 / dropDb;
 }
