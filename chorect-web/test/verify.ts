@@ -16,12 +16,13 @@ import { run as chords } from "./verify/chords";
 import { run as drums } from "./verify/drums";
 import { run as ear } from "./verify/ear";
 import { run as intervals } from "./verify/intervals";
+import { run as nav } from "./verify/nav";
 import { run as songs } from "./verify/songs";
 import { run as theory } from "./verify/theory";
 import { run as version } from "./verify/version";
 
 const AREAS: Record<string, () => void> = {
-  audio, caged, cavaq, chords, drums, ear, intervals, songs, theory, version,
+  audio, caged, cavaq, chords, drums, ear, intervals, nav, songs, theory, version,
 };
 
 const requested = process.argv.slice(2).filter((a) => !a.startsWith("-"));

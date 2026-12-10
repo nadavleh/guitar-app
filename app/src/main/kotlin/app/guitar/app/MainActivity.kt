@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -405,6 +406,51 @@ fun App(audio: AudioEngine) {
         }
     }
 
+    // ---------- System Back (GUI_DESIGN.md §3.3) ----------
+    // One priority chain, one level per press. Levels 1–2 (dialogs, menus, popovers,
+    // ModalBottomSheets — Fretboard, Settings, More, Tone, setup sheets) are their own
+    // windows and consume Back before this handler sees it. This handler covers:
+    // car mode (confirm) → in-flight progression challenge (confirm) → non-home screen
+    // goes home. Disabled on home, so Back there exits the app as usual. Going home via
+    // closeSheet() stops the screen's audio through the same DisposableEffects that a
+    // tab-bar switch runs.
+    var backConfirm by remember { mutableStateOf<BackConfirm?>(null) }
+    BackHandler(enabled = state.currentSheet != null) {
+        val sheetNow = state.currentSheet
+        if (sheetNow == Sheet.EarTraining) {
+            val ear = state.earTraining
+            when {
+                ear.earMode == EarMode.Car && ear.progSubMode == EarSubMode.Progression ->
+                    backConfirm = BackConfirm.LeaveCarMode
+                progChallengeInFlight(ear) -> backConfirm = BackConfirm.QuitChallenge
+                else -> { ear.release(); state.closeSheet() }   // same as Ear's own Back button
+            }
+        } else {
+            state.closeSheet()
+        }
+    }
+    backConfirm?.let { which ->
+        AlertDialog(
+            onDismissRequest = { backConfirm = null },
+            title = { Text(if (which == BackConfirm.LeaveCarMode) "Leave car mode?" else "Quit this challenge?") },
+            text = {
+                Text(
+                    if (which == BackConfirm.LeaveCarMode) "The current exercise stops."
+                    else "This run ends here."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    backConfirm = null
+                    val ear = state.earTraining
+                    if (which == BackConfirm.LeaveCarMode) ear.exitCarMode()
+                    else if (ear.specialProgMode) ear.exitAdvChallenge() else ear.exitChallenge()
+                }) { Text(if (which == BackConfirm.LeaveCarMode) "Leave" else "Quit") }
+            },
+            dismissButton = { TextButton(onClick = { backConfirm = null }) { Text("Keep going") } },
+        )
+    }
+
     // ---------- Tool bottom sheets (drag up from the bottom; scrollable) ----------
     // Chord / Scale / Pick / Options open as draggable bottom sheets so the neck
     // keeps its full height. Loop / Tuner / Ear / Drums are full-screen routes.
@@ -438,6 +484,16 @@ fun App(audio: AudioEngine) {
         }
     }
 }
+
+/** What the system-Back handler asks before acting (GUI_DESIGN.md §3.3). */
+private enum class BackConfirm { LeaveCarMode, QuitChallenge }
+
+/** A Progression (diatonic or advanced) challenge is running and not yet finished —
+ *  the same condition EarTrainingScreen uses to pin Restart/Quit in its header. */
+private fun progChallengeInFlight(ear: EarTrainingState): Boolean =
+    ear.progSubMode == EarSubMode.Progression && ear.earMode == EarMode.Challenge &&
+        if (ear.specialProgMode) ear.advChActive && ear.advChIndex < ear.advChallengeTotal
+        else ear.challengeActive && ear.challengeIndex < ear.challengeTotal
 
 private fun sheetLabel(s: Sheet): String = when (s) {
     Sheet.Fretboard -> "Fretboard"
