@@ -872,28 +872,37 @@ select.et-select {
 }
 .et-submenu-item:hover { background: rgba(255, 255, 255, 0.05); }
 
-/* In-flight challenge header fold (v2.64): the Practice/Challenge switch, the
-   sub-mode chips and the seldom-used tools live in this dropdown panel. */
-.et-modefold-pop {
-  position: absolute;
-  z-index: 30;
-  top: 100%;
-  left: 0;
-  right: 0;
-  margin-top: 4px;
-  max-height: 65vh;
-  overflow: auto;
-  background: var(--surface);
-  border: 1px solid var(--divider);
-  border-radius: 10px;
-  padding: 10px;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+/* In-flight progression challenge quick row (GUI review §3.2), pinned above the dock:
+   reference mode, cadence, key hint, re-roll, songs. Scrolls sideways on a narrow phone. */
+.et-quick-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  overflow-x: auto;
+  padding: 6px 0 2px;
+  scrollbar-width: none;
 }
+.et-quick-row::-webkit-scrollbar { display: none; }
+.et-quick-row > * { flex: 0 0 auto; white-space: nowrap; }
+.et-quick-row .seg { width: 150px; }
 
-/* ▶ Play + the 7 degree-reference buttons in one compact row (v2.64). */
-.et-degref-row { display: flex; gap: 4px; align-items: center; }
-.et-degref-row .btn { white-space: nowrap; }
-.et-degref-row .et-degref { flex: 1 1 0; min-width: 0; padding: 5px 0; text-align: center; }
+/* Setup sheet group headers ("This question" / "From the next question"). */
+.setup-group { margin: 14px 0 6px; }
+.setup-group-title { font-weight: 600; color: var(--act); }
+.setup-group-caption { font-size: 12px; color: var(--text-secondary); }
+
+/* One-time coach mark above the answer pad. */
+.et-coach {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 12px;
+  margin-bottom: 6px;
+  border-radius: 10px;
+  font-size: 13px;
+  background: color-mix(in srgb, var(--feedback) 22%, transparent);
+}
+.et-coach > span { flex: 1; }
 
 .et-pad-card { padding: 8px; }
 .et-pad-grid {
@@ -902,6 +911,8 @@ select.et-select {
   gap: 4px;
 }
 .et-pad-grid .chip { width: 100%; text-align: center; padding: 4px 4px; }
+/* Degree keys: tap answers, long-press auditions — no text selection or touch callout. */
+.et-pad-grid .et-degkey { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
 
 /* ---------- Drum machine ---------- */
 

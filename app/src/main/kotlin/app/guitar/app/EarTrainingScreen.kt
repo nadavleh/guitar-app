@@ -1,6 +1,12 @@
 package app.guitar.app
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -134,8 +140,10 @@ fun EarTrainingScreen(state: AppState) {
             return@Column
         }
 
-        // Title row: title + (while a Progression challenge is in flight) pinned
-        // Restart/Quit icons + Stats + Tune + Back.
+        // While a Progression challenge (diatonic or advanced) is in flight the screen
+        // switches to its question frame (GUI review §3.2): no mode/sub-mode rows, a Setup
+        // action in the bar, Restart/Quit/Car mode/Stats in ⋮, and — diatonic only — the
+        // quick row pinned above the dock.
         val progChallengeInFlight = ear.progSubMode == EarSubMode.Progression &&
             ear.earMode == EarMode.Challenge &&
             if (ear.specialProgMode) ear.advChActive && ear.advChIndex < ear.advChallengeTotal
@@ -145,29 +153,65 @@ fun EarTrainingScreen(state: AppState) {
         // Tone sits in the Progression dock's tone chip; the other sub-modes have no dock,
         // so there it stays a bar action. While a challenge runs the chip shows progress.
         var statsOpen by remember { mutableStateOf(false) }
+        var setupOpen by remember { mutableStateOf(false) }
+        var runConfirm by remember { mutableStateOf<RunConfirm?>(null) }
         if (statsOpen) EarStatsDialog(state, onDismiss = { statsOpen = false })
+        fun restartRun() { if (ear.specialProgMode) ear.startAdvChallenge() else ear.startChallenge() }
+        fun quitRun() { if (ear.specialProgMode) ear.exitAdvChallenge() else ear.exitChallenge() }
         val barActions = buildList {
             if (progChallengeInFlight) {
-                // Restarts THIS progression only; the full restart is in the fold.
-                add(AppBarAction(Icons.Rounded.RestartAlt, "Restart this progression") {
-                    if (ear.specialProgMode) ear.restartAdvQuestion() else ear.restartChallengeQuestion()
-                })
-                add(AppBarAction(Icons.Rounded.Close, "Quit challenge") {
-                    if (ear.specialProgMode) ear.exitAdvChallenge() else ear.exitChallenge()
-                })
+                add(AppBarAction(Icons.Outlined.Tune, "Setup") { setupOpen = true })
+            } else {
+                add(AppBarAction(Icons.Outlined.BarChart, "Stats") { statsOpen = true })
             }
-            add(AppBarAction(Icons.Outlined.BarChart, "Stats") { statsOpen = true })
             if (ear.progSubMode != EarSubMode.Progression) {
                 add(AppBarAction(Icons.Outlined.Tune, "Tone") { toneSheetOpen = true })
             }
         }
+        val runTotal = if (ear.specialProgMode) ear.advChallengeTotal else ear.challengeTotal
+        val barOverflow = if (!progChallengeInFlight) emptyList() else listOf(
+            AppBarMenuItem("Restart this progression") {
+                if (ear.specialProgMode) ear.restartAdvQuestion() else ear.restartChallengeQuestion()
+            },
+            AppBarMenuItem("Restart all $runTotal") {
+                if (challengeRunHasAnswers(ear)) runConfirm = RunConfirm.RestartAll else restartRun()
+            },
+            AppBarMenuItem("Quit challenge") {
+                if (challengeRunHasAnswers(ear)) runConfirm = RunConfirm.Quit else quitRun()
+            },
+            // Car mode leaves the challenge untouched — it is never graded.
+            AppBarMenuItem("Car mode") { ear.enterCarMode() },
+            AppBarMenuItem("Stats") { statsOpen = true },
+        )
         AppBar(
             title = "Ear training",
             chip = if (!progChallengeInFlight) null
                 else if (ear.specialProgMode) "Q ${ear.advChIndex + 1}/${ear.advChallengeTotal} · ${ear.advChScore} right"
                 else "Q ${ear.challengeIndex + 1}/${ear.challengeTotal} · ${ear.challengeScore} right",
             actions = barActions,
+            overflow = barOverflow,
         )
+        runConfirm?.let { which ->
+            AlertDialog(
+                onDismissRequest = { runConfirm = null },
+                title = { Text(if (which == RunConfirm.Quit) "Quit this challenge?" else "Restart all $runTotal?") },
+                text = {
+                    Text(if (which == RunConfirm.Quit) "This run ends here."
+                         else "This run's answers are dropped and question 1 starts again.")
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        runConfirm = null
+                        if (which == RunConfirm.Quit) quitRun() else restartRun()
+                    }) { Text(if (which == RunConfirm.Quit) "Quit" else "Restart") }
+                },
+                dismissButton = { TextButton(onClick = { runConfirm = null }) { Text("Keep going") } },
+            )
+        }
+        if (setupOpen) {
+            if (ear.specialProgMode) GeneratorSettingsSheet(state, ear, onDismiss = { setupOpen = false })
+            else ChallengeSetupSheet(state, ear, onDismiss = { setupOpen = false })
+        }
 
         Spacer(Modifier.height(8.dp))
         // Practice/Challenge as a full-width segmented row (Signal move — replaces
@@ -175,12 +219,9 @@ fun EarTrainingScreen(state: AppState) {
         // overflow (replaces SubModeDropdown). ear.switchTab / ear.earMode calls
         // are identical to before — only the picker chrome changed.
         // Drill and Workout have no Practice/Challenge split, so their control is hidden.
-        // While a Progression challenge is in flight both rows fold into ONE compact
-        // dropdown (v2.64) — they cost two rows of prime space while answering.
-        if (progChallengeInFlight) {
-            ChallengeModeFold(state, ear)
-            Spacer(Modifier.height(8.dp))
-        } else {
+        // While a Progression challenge is in flight both rows are hidden: they cost two
+        // rows of prime space while answering, and Quit (⋮) brings them back.
+        if (!progChallengeInFlight) {
             if (ear.progSubMode != EarSubMode.Drill && ear.progSubMode != EarSubMode.Workout) {
                 SegmentedRow(
                     // NOT EarMode.entries — Car is entered from the challenge config
@@ -228,6 +269,11 @@ fun EarTrainingScreen(state: AppState) {
         // buttons for every Progression generator (diatonic/advanced/circle/iii-focus)
         // in both Practice and Challenge. progBpm is captured once when startLoop()
         // launches its coroutine, so a live BPM edit restarts the loop to take effect.
+        // The five in-question controls, pinned above the dock (GUI review §3.2).
+        if (progChallengeInFlight && !ear.specialProgMode) {
+            Spacer(Modifier.height(6.dp))
+            ChallengeQuickRow(ear)
+        }
         if (ear.progSubMode == EarSubMode.Progression) {
             Spacer(Modifier.height(6.dp))
             TransportDock(
@@ -306,135 +352,152 @@ private fun SubModeChipRow(ear: EarTrainingState) {
     }
 }
 
-/** The in-flight challenge header fold (v2.64): one compact chip replacing the
- *  Practice/Challenge switch + sub-mode chips while a Progression challenge runs.
- *  Expands to a dropdown holding those pickers plus the seldom-used tools that
- *  used to live in the body's "More tools" card: 1–5–1 cadence, re-roll, songs,
- *  the ♪ chords/notes reference toggle, drawn-from (source + generator —
- *  changeable mid-challenge, applies from the next question), transpose, and
- *  the key & mode reveal. */
-@OptIn(ExperimentalLayoutApi::class)
+/** Restart all / Quit confirms from the in-flight challenge's ⋮ menu. */
+private enum class RunConfirm { RestartAll, Quit }
+
+/** The progression run on screen has something to lose: a past question or a bar
+ *  answered in the current one. Restart all / Quit ask first only then. */
+private fun challengeRunHasAnswers(ear: EarTrainingState): Boolean =
+    if (ear.specialProgMode) ear.advChIndex > 0 || ear.advChMarked
+    else ear.challengeIndex > 0 || ear.challengeGuessLabel.any { it != null }
+
+/**
+ * The quick row of the in-flight progression challenge (GUI review §3.2), pinned above
+ * the transport dock: the five things used DURING a question — what a degree key's
+ * audition plays (chords / bare roots, a real two-state control), the 1–5–1 cadence,
+ * the Key & mode hint (tap to reveal, the answer shows in place), Re-roll and Songs.
+ * Everything that configures the run lives in [ChallengeSetupSheet].
+ */
 @Composable
-private fun ChallengeModeFold(state: AppState, ear: EarTrainingState) {
-    var open by remember { mutableStateOf(false) }
-    var settingsOpen by remember { mutableStateOf(false) }
-    Box {
-        FilterChip(
-            selected = open,
-            onClick = { open = !open },
-            label = { Text("${subModeLabel(ear.progSubMode)} · Challenge · More tools  " + if (open) "▴" else "▾") },
-        )
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            Column(Modifier.width(300.dp).padding(horizontal = 10.dp, vertical = 4.dp)) {
-                SegmentedRow(
-                    options = listOf(EarMode.Practice, EarMode.Challenge),
-                    selected = ear.earMode,
-                    onSelect = { ear.earMode = it },
-                    label = { if (it == EarMode.Practice) "Practice" else "Challenge" },
+private fun ChallengeQuickRow(ear: EarTrainingState) {
+    Row(
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.width(160.dp)) {
+            listOf(true, false).forEachIndexed { i, chords ->
+                SegmentedButton(
+                    selected = ear.degreeRefChords == chords,
+                    onClick = { ear.degreeRefChords = chords },
+                    shape = SegmentedButtonDefaults.itemShape(index = i, count = 2),
+                    colors = SegmentedButtonDefaults.colors(
+                        activeContainerColor = MaterialTheme.colorScheme.primary,
+                        activeContentColor = MaterialTheme.colorScheme.onPrimary,
+                        activeBorderColor = MaterialTheme.colorScheme.primary,
+                    ),
+                    icon = {},
+                    label = { Text(if (chords) "Chords" else "Notes", maxLines = 1) },
                 )
-                Spacer(Modifier.height(8.dp))
-                SubModeChipRow(ear)
-                if (ear.progSubMode == EarSubMode.Progression) {
-                    // The second way into car mode: behind a deliberate fold tap, so it
-                    // stays unreachable by a stray jab at the answer pad. Leaves the
-                    // challenge untouched — car mode is never graded.
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedButton(
-                        onClick = { open = false; ear.enterCarMode() },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Icon(Icons.Outlined.DirectionsCar, contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
-                        Text("Car mode — hands-free")
-                    }
-                }
-                if (!ear.specialProgMode && ear.challengeActive) {
-                    HorizontalDivider()
-                    Spacer(Modifier.height(8.dp))
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        OutlinedButton(onClick = { ear.playProgKeyCadence() }) { Text("Hear ${ear.progCadenceLabel()}") }
-                        OutlinedButton(onClick = { ear.rerollChallengeQuestion() }) { Text("Re-roll") }
-                        ProgressionSongsButton(ear)
-                        // What the challenge screen's degree buttons play (moved here
-                        // from the play row): the full diatonic chord, or the bare root.
-                        FilterChip(
-                            selected = true,
-                            onClick = { ear.degreeRefChords = !ear.degreeRefChords },
-                            label = { Text(if (ear.degreeRefChords) "♪ chords" else "♪ notes") },
-                        )
-                        // Answer pad walks with the playhead while the loop runs. Tapping a
-                        // square by hand still wins for the rest of that question.
-                        FilterChip(
-                            selected = ear.challengeFollowPlayhead,
-                            onClick = { ear.challengeFollowPlayhead = !ear.challengeFollowPlayhead },
-                            label = { Text("Keys follow playhead") },
-                        )
-                        FilterChip(
-                            selected = ear.challengeShowAnswerOnMiss,
-                            onClick = { ear.challengeShowAnswerOnMiss = !ear.challengeShowAnswerOnMiss },
-                            label = { Text("Show answer on miss") },
-                        )
-                        OutlinedButton(onClick = { open = false; ear.startChallenge() }) {
-                            Text("Restart all ${ear.challengeTotal}")
-                        }
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    // Voicing mid-challenge: Standard / Shell re-voice THIS question at once;
-                    // Mix also changes chord types, so it waits for the next question.
-                    Text(
-                        "Voicing",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 4.dp, bottom = 4.dp),
-                    )
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        FilterChip(
-                            selected = !ear.earShellVoicing && !ear.earMixAll,
-                            onClick = { ear.setEarVoicing(0) },
-                            label = { Text("Standard") },
-                        )
-                        FilterChip(
-                            selected = ear.earShellVoicing && !ear.earMixAll,
-                            onClick = { ear.setEarVoicing(1) },
-                            label = { Text("Shell") },
-                        )
-                        FilterChip(
-                            selected = ear.earMixAll,
-                            onClick = { ear.setEarVoicing(2) },
-                            label = { Text("Mix (next Q)") },
-                        )
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        "Drawn from  (tap to change — applies to the next question)",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 4.dp, bottom = 4.dp),
-                    )
-                    ChallengeSourceRow(ear)
-                    Spacer(Modifier.height(4.dp))
-                    GeneratorSummaryCard(ear, onClick = { settingsOpen = true })
-                    Spacer(Modifier.height(8.dp))
-                    // Transpose shifts the key/chords but not the degrees — challenge-safe.
-                    TransposeClicker(ear)
-                    Spacer(Modifier.height(8.dp))
-                    RevealCard(
-                        label = "Key & Mode (hint)",
-                        hidden = !ear.keyRevealed,
-                        content = NoteSpeller.spell(ear.progKey) + "  " +
-                            if (ear.progMode == TrainingMode.Major) "Major" else "Minor",
-                        onToggle = { ear.toggleKeyModeReveal() },
-                        modifier = Modifier.width(170.dp),
-                        contentSizeSp = 15,
-                    )
-                }
             }
         }
+        OutlinedButton(onClick = { ear.playProgKeyCadence() }, contentPadding = COMPACT_BUTTON_PADDING) {
+            Text("Hear ${ear.progCadenceLabel()}", maxLines = 1)
+        }
+        // Key & mode hint: hidden until tapped; the answer replaces the "?" in place.
+        OutlinedButton(onClick = { ear.toggleKeyModeReveal() }, contentPadding = COMPACT_BUTTON_PADDING) {
+            Text(
+                if (!ear.keyRevealed) "Key ?"
+                else NoteSpeller.spell(ear.progKey) + " " + if (ear.progMode == TrainingMode.Major) "Major" else "Minor",
+                maxLines = 1,
+            )
+        }
+        OutlinedButton(onClick = { ear.rerollChallengeQuestion() }, contentPadding = COMPACT_BUTTON_PADDING) {
+            Text("↻ Re-roll", maxLines = 1)
+        }
+        ProgressionSongsButton(ear)
     }
-    if (settingsOpen) GeneratorSettingsSheet(state, ear, onDismiss = { settingsOpen = false })
+}
+
+/** One labelled group header inside a Setup sheet ("This question" / "From the next question"). */
+@Composable
+private fun SetupGroupHeader(title: String, caption: String) {
+    Spacer(Modifier.height(14.dp))
+    Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.primary)
+    Text(caption, style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Spacer(Modifier.height(6.dp))
+}
+
+/** Label + trailing switch row inside a Setup sheet. */
+@Composable
+private fun SetupSwitch(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+    ) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        Switch(checked = checked, onCheckedChange = onChange)
+    }
+}
+
+/**
+ * The in-flight progression challenge's ONE Setup sheet (GUI review §3.2), opened from
+ * the app bar's Tune action. Two labelled groups replace the old "(next Q)" /
+ * "(applies to the next question)" suffixes: "This question" (applies at once) and
+ * "From the next question" (source, generator, key, chord types).
+ */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+private fun ChallengeSetupSheet(state: AppState, ear: EarTrainingState, onDismiss: () -> Unit) {
+    var genOpen by remember { mutableStateOf(false) }
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false),
+        containerColor = MaterialTheme.colorScheme.surface,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 4.dp),
+        ) {
+            Text("Setup", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+
+            SetupGroupHeader("This question", "Applies now.")
+            // Standard / Shell re-voice the current question at once.
+            Text("Voicing", style = MaterialTheme.typography.labelMedium)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FilterChip(
+                    selected = !ear.earShellVoicing && !ear.earMixAll,
+                    onClick = { ear.setEarVoicing(0) },
+                    label = { Text("Standard") },
+                )
+                FilterChip(
+                    selected = ear.earShellVoicing && !ear.earMixAll,
+                    onClick = { ear.setEarVoicing(1) },
+                    label = { Text("Shell") },
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            // Transpose shifts the key/chords but not the degrees — challenge-safe.
+            TransposeClicker(ear)
+            Spacer(Modifier.height(6.dp))
+            SetupSwitch("Show chord on fretboard", ear.showFretboard) { ear.showFretboard = it }
+            // Answer pad walks with the playhead while the loop runs. Tapping a square by
+            // hand still wins for the rest of that question.
+            SetupSwitch("Keys follow playhead", ear.challengeFollowPlayhead) { ear.challengeFollowPlayhead = it }
+            SetupSwitch("Show answer on miss", ear.challengeShowAnswerOnMiss) { ear.challengeShowAnswerOnMiss = it }
+            // Owner decision 2026-12-08: tap answers, long-press hears. This swaps the two.
+            SetupSwitch("Tap a key to hear it (long-press answers)", ear.degreeKeyTapAuditions) {
+                ear.degreeKeyTapAuditions = it
+            }
+
+            SetupGroupHeader("From the next question", "The question on screen keeps its chords.")
+            // Mix changes chord types too, so it cannot re-voice the question on screen.
+            SetupSwitch("Mix chord types and voicings", ear.earMixAll) { on ->
+                ear.setEarVoicing(if (on) 2 else if (ear.earShellVoicing) 1 else 0)
+            }
+            Text("Drawn from", style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier.padding(top = 4.dp, bottom = 4.dp))
+            ChallengeSourceRow(ear)
+            Spacer(Modifier.height(6.dp))
+            GeneratorSummaryCard(ear, onClick = { genOpen = true })
+            Spacer(Modifier.height(20.dp))
+        }
+    }
+    if (genOpen) GeneratorSettingsSheet(state, ear, onDismiss = { genOpen = false })
 }
 
 /** Short label for the current progression generator. */
@@ -1610,28 +1673,28 @@ private fun ProgressionChallengeView(state: AppState, ear: EarTrainingState) {
         }
 
         // ---- in-flight question screen ----
-        // Plain one-line counter (v2.64): the progress ring + per-question dot
-        // strip cost ~80dp of height for information a text row carries fine.
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Text(
-                "Q ${ear.challengeIndex + 1}/${ear.challengeTotal}",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                "Score: ${ear.challengeScore} / ${ear.challengeTotal}",
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
+        // Thin progress bar (GUI review §3.2): "Q 3/10 · 2 right" lives in the app-bar chip.
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(3.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(ear.challengeIndex.toFloat() / ear.challengeTotal.coerceAtLeast(1))
+                    .height(3.dp)
+                    .background(MaterialTheme.colorScheme.primary),
             )
         }
 
         Spacer(Modifier.height(8.dp))
 
         // ---- Compact core (v2.63, tightened v2.64): everything touched on every
-        // question fits one screen-high stack — play + degree references, the four
-        // answer squares, the answer pad, one nav row. Seldom-used tools fold into
-        // the header dropdown (see ChallengeModeFold). ----
+        // question fits one screen-high stack — the four answer squares, the answer pad,
+        // one nav row. The in-question tools sit in the quick row above the dock
+        // (ChallengeQuickRow), run configuration in the Setup sheet. ----
 
         var selectedBar by remember { mutableStateOf(0) }
         // Land back on bar 1 whenever a fresh question starts.
@@ -1643,30 +1706,9 @@ private fun ProgressionChallengeView(state: AppState, ear: EarTrainingState) {
             if (ear.challengeFollowingPlayhead) selectedBar = ear.currentBar
         }
 
-        // ▶ Play + the 7 degree references share ONE compact row (v2.64). The
-        // palette plays in the hidden key; its ♪ chords/notes toggle lives in the
-        // header dropdown. These are the ONLY things that sound — the answer pad
-        // below just selects.
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Button(
-                onClick = { if (ear.isLooping) ear.stopLoop() else ear.startLoop() },
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
-                modifier = Modifier.height(CHALLENGE_REF_H),
-            ) { Text(if (ear.isLooping) "■ Stop" else "▶ Play", maxLines = 1) }
-            for ((deg, label) in ear.challengeReferenceLabels()) {
-                OutlinedButton(
-                    onClick = { ear.auditionProgDegree(deg) },
-                    contentPadding = PaddingValues(0.dp),
-                    modifier = Modifier.weight(1f).height(CHALLENGE_REF_H),
-                ) { Text(label, maxLines = 1) }
-            }
-        }
-
-        Spacer(Modifier.height(8.dp))
+        // The seven degree references and the duplicate Play are gone (GUI review §3.2):
+        // long-press a key in the answer pad to hear that degree (Setup can swap tap and
+        // long-press); Play lives in the dock.
 
         // The four bar squares: tap one to target it, answer from the pad below.
         Row(
@@ -1710,13 +1752,7 @@ private fun ProgressionChallengeView(state: AppState, ear: EarTrainingState) {
         // Optional fretboard (v2.65: moved up from the bottom of the screen, where
         // checking it meant scrolling down and back up to hit ▶ on the next bar).
         // It answers the bar squares' ▶ buttons, so it belongs right under them.
-        // Re-uses the same toggle as the Progressions sub-mode.
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Text("Show chord on fretboard",
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.weight(1f))
-            Switch(checked = ear.showFretboard, onCheckedChange = { ear.showFretboard = it })
-        }
+        // Re-uses the same toggle as the Progressions sub-mode; its switch is in Setup.
         if (ear.showFretboard) {
             val shape = ear.currentPlayingShape ?: ear.lastShownShape
             val marks = remember(shape, state.labelMode) {
@@ -1745,6 +1781,7 @@ private fun ProgressionChallengeView(state: AppState, ear: EarTrainingState) {
         }
 
         Spacer(Modifier.height(6.dp))
+        AuditionCoachMark(ear)
         ChallengeAnswerPad(ear, bar = selectedBar)
 
         Spacer(Modifier.height(6.dp))
@@ -1904,6 +1941,87 @@ private fun BarSquare(
     }
 }
 
+/** Play the chord a degree key stands for, in the hidden key, without answering. The
+ *  keys carry RELATIVE-MAJOR degrees (both Major and Minor rows name the same seven
+ *  shared chords), so convert to the progression's own mode first. */
+private fun auditionDegreeKey(ear: EarTrainingState, majorRelativeDegree: Int) {
+    ear.auditionProgDegree(EarTraining.degreeFromMajorRelative(majorRelativeDegree, ear.progMode))
+    ear.auditionCoachSeen = true
+}
+
+/**
+ * One answer-pad degree key (owner decision 2026-12-08): tap = answer, long-press = hear
+ * that chord without answering. Setup's "Tap a key to hear it" swaps the two
+ * ([EarTrainingState.degreeKeyTapAuditions]). Drawn like a FilterChip, which has no
+ * long-press.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun DegreeKey(
+    ear: EarTrainingState,
+    label: String,
+    majorRelativeDegree: Int,
+    selected: Boolean,
+    onAnswer: () -> Unit,
+) {
+    val haptic = LocalHapticFeedback.current
+    val shape = RoundedCornerShape(8.dp)
+    val hear = { auditionDegreeKey(ear, majorRelativeDegree) }
+    val swap = ear.degreeKeyTapAuditions
+    Box(
+        modifier = Modifier
+            .height(CHALLENGE_CHIP_H)
+            .widthIn(min = 48.dp)
+            .clip(shape)
+            .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+            .border(1.dp, if (selected) Color.Transparent else MaterialTheme.colorScheme.outline, shape)
+            .combinedClickable(
+                onClickLabel = if (swap) "Hear $label" else "Answer $label",
+                onLongClickLabel = if (swap) "Answer $label" else "Hear $label",
+                onClick = { if (swap) hear() else onAnswer() },
+                onLongClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    if (swap) onAnswer() else hear()
+                },
+            )
+            .padding(horizontal = 14.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+        )
+    }
+}
+
+/** One-time coach mark above the answer pad: how to hear a key. Gone for good once
+ *  dismissed or once the user has auditioned a key ([EarTrainingState.auditionCoachSeen]). */
+@Composable
+private fun AuditionCoachMark(ear: EarTrainingState) {
+    if (ear.auditionCoachSeen) return
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp),
+        ) {
+            Text(
+                if (ear.degreeKeyTapAuditions) "Tap a key to hear it. Long-press answers."
+                else "Long-press a key to hear it. Tap answers.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onTertiaryContainer,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = { ear.auditionCoachSeen = true }) { Text("Got it") }
+        }
+    }
+}
+
 /**
  * #6/Signal: the fixed answer pad for one bar — degree keys (4 per row) with a
  * Major/Minor shift that relabels the same shared chords, and, when the level
@@ -1981,16 +2099,17 @@ private fun ChallengeAnswerPad(ear: EarTrainingState, bar: Int) {
                 maxItemsInEachRow = 4,
             ) {
                 for ((majDeg, roman) in ear.keyboardKeys()) {
-                    FilterChip(
+                    DegreeKey(
+                        ear = ear,
+                        label = roman,
+                        majorRelativeDegree = majDeg,
                         selected = pickedDeg == majDeg && !pickedDominant,
-                        modifier = Modifier.height(CHALLENGE_CHIP_H),
-                        onClick = {
+                        onAnswer = {
                             // Changing the degree invalidates the chosen extension.
                             if (pickedDeg != majDeg || pickedDominant) { pickedExt = null; extOpen = false }
                             pickedDeg = majDeg; pickedRoman = roman; pickedDominant = false
                             if (!needsExt) commit(null)
                         },
-                        label = { Text(roman) },
                     )
                 }
                 // Harmonic-minor dominant: a dedicated "V7"/"V" key (minor row + harmonic
@@ -1998,15 +2117,16 @@ private fun ChallengeAnswerPad(ear: EarTrainingState, bar: Int) {
                 if (ear.harmonicDominantVisible) {
                     val domMajDeg = ear.harmonicDominantMajDeg
                     val domLabel = ear.harmonicDominantLabel()
-                    FilterChip(
+                    DegreeKey(
+                        ear = ear,
+                        label = domLabel,
+                        majorRelativeDegree = domMajDeg,
                         selected = pickedDeg == domMajDeg && pickedDominant,
-                        modifier = Modifier.height(CHALLENGE_CHIP_H),
-                        onClick = {
+                        onAnswer = {
                             if (pickedDeg != domMajDeg || !pickedDominant) { pickedExt = null; extOpen = false }
                             pickedDeg = domMajDeg; pickedRoman = domLabel; pickedDominant = true
                             if (!needsExt) commit(null)
                         },
-                        label = { Text(domLabel) },
                     )
                 }
                 if (needsExt) {

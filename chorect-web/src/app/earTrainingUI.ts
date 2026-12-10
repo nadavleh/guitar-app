@@ -7,8 +7,8 @@ import { EarTrainingState, EarSubMode, EarMode, CarPhase } from "./earTrainingSt
 import { acquireWakeLock, releaseWakeLock, WakeLockHandle } from "./wakeLock";
 import { FretboardCanvas } from "./fretboardCanvas";
 import { shapeMarks } from "./marks";
-import { el, btn, segmented, switchRow, labelSm, songLinkRow, externalSongRow, slider, appBar } from "./dom";
-import type { AppBarAction } from "./dom";
+import { el, btn, segmented, switchRow, labelSm, songLinkRow, externalSongRow, slider, appBar, pressable } from "./dom";
+import type { AppBarAction, AppBarMenuItem } from "./dom";
 import { transportDock, toneSheet } from "./transport";
 import { icon } from "./icons";
 import { renderChallengeStatsOverlay } from "./statsOverlay";
@@ -19,7 +19,7 @@ import {
   namedRomanLine, inversionName, n2cAnswerLabel, n2cChordSymbol, n2cTestNoteName,
   parseChord, ChordShapeGenerator, eShapeOrFirst, notesFrom, midiPitchClass, fp, fpKey,
   IntervalDirection, intervalChoiceFor, intervalMissStats, IntervalSource, intervalStepLabel, allPositions,
-  Progression, CarMode,
+  Progression, CarMode, degreeFromMajorRelative,
   MAJOR_PROGRESSIONS, MINOR_PROGRESSIONS, MINOR_HARMONIC_PROGRESSIONS, ADVANCED_PROGRESSIONS, ADVANCED2_PROGRESSIONS,
   SUS_PROGRESSIONS, CIRCLE_WINDOWS, romanLineFor, progressionFromKey,
   progressionRelativeTonicMode, progressionRelativeTonicBar, progressionHomeIsObvious,
@@ -110,10 +110,9 @@ export class EarTrainingUI {
   /** Sub-mode chip row's "More ▾" overflow (Flavor/Inversions/AugDim). */
   private subModeMoreOpen = false;
   private subModeOutsideCloser: ((e: Event) => void) | null = null;
-  /** In-flight challenge header fold (v2.64): the Practice/Challenge switch, the
-   *  sub-mode chips AND the seldom-used tools all collapse into one dropdown row. */
-  private modeFoldOpen = false;
-  private modeFoldOutsideCloser: ((e: Event) => void) | null = null;
+  /** The in-flight progression challenge's Setup sheet (GUI review §3.2), opened from
+   *  the app bar's Tune action — replaces the old "More tools" header fold. */
+  private setupOpen = false;
 
   /** One shared bottom sheet for the Progression generator/key/level settings
    *  (Signal move — replaces the always-expanded settings block with a
@@ -572,7 +571,7 @@ export class EarTrainingUI {
         e.preventDefault();
         this.resetPad();
         this.rerender();
-      } else if (e.key === "Enter" && needsExt && this.padPickedDeg != null) {
+      } else if (e.key === "Enter" && !e.shiftKey && needsExt && this.padPickedDeg != null) {
         e.preventDefault();
         ear.guessChallengeKeyboard(bar, this.padPickedDeg, this.padPickedRoman ?? String(this.padPickedDeg), this.padPickedExt, this.padPickedDominant);
         this.resetPad();
@@ -621,7 +620,7 @@ export class EarTrainingUI {
     ]);
 
     const grid = el("div", { class: "et-pad-grid" }, ear.keyboardKeys().map(([majDeg, roman]) =>
-      chip(roman, this.padPickedDeg === majDeg && !this.padPickedDominant, () => {
+      this.degreeKey(roman, majDeg, this.padPickedDeg === majDeg && !this.padPickedDominant, () => {
         if (this.padPickedDeg !== majDeg || this.padPickedDominant) { this.padPickedExt = null; this.padExtOpen = false; }
         this.padPickedDeg = majDeg; this.padPickedRoman = roman; this.padPickedDominant = false;
         if (!needsExt) commit(null); else this.rerender();
@@ -631,7 +630,7 @@ export class EarTrainingUI {
     if (ear.harmonicDominantVisible) {
       const domMajDeg = ear.harmonicDominantMajDeg;
       const domLabel = ear.harmonicDominantLabel();
-      grid.appendChild(chip(domLabel, this.padPickedDeg === domMajDeg && this.padPickedDominant, () => {
+      grid.appendChild(this.degreeKey(domLabel, domMajDeg, this.padPickedDeg === domMajDeg && this.padPickedDominant, () => {
         if (this.padPickedDeg !== domMajDeg || !this.padPickedDominant) { this.padPickedExt = null; this.padExtOpen = false; }
         this.padPickedDeg = domMajDeg; this.padPickedRoman = domLabel; this.padPickedDominant = true;
         if (!needsExt) commit(null); else this.rerender();
@@ -655,35 +654,8 @@ export class EarTrainingUI {
     const ear = this.ear;
     const screen = el("div", { class: "tool-screen" });
 
-    // Shared app bar (GUI_DESIGN.md §3.2) — mirrors Android's AppBar in
-    // EarTrainingScreen(). No Back button: browser Back runs the shared chain (car mode /
-    // in-flight challenge confirm, then ear.release() + home). Tone sits in the
-    // Progression dock's tone chip; the other sub-modes have no dock, so there it stays
-    // a bar action. While a challenge runs, the chip shows progress.
-    const progChallengeInFlight = ear.progSubMode === EarSubMode.Progression && ear.earMode === EarMode.Challenge &&
-      (ear.specialProgMode
-        ? ear.advChActive && ear.advChIndex < ear.advChallengeTotal
-        : ear.challengeActive && ear.challengeIndex < ear.challengeTotal);
-    const barActions: AppBarAction[] = [];
-    if (progChallengeInFlight) {
-      // Restarts THIS progression only; the full restart is in the fold.
-      barActions.push(
-        { icon: "restart", label: "Restart this progression",
-          onClick: () => { if (ear.specialProgMode) ear.restartAdvQuestion(); else ear.restartChallengeQuestion(); } },
-        { icon: "close", label: "Quit challenge",
-          onClick: () => { if (ear.specialProgMode) ear.exitAdvChallenge(); else ear.exitChallenge(); } },
-      );
-    }
-    barActions.push({ icon: "stats", label: "Stats", onClick: () => { this.statsOpen = true; this.rerender(); } });
-    if (ear.progSubMode !== EarSubMode.Progression) {
-      barActions.push({ icon: "tune", label: "Tone", onClick: () => { this.toneSheetOpen = true; this.rerender(); } });
-    }
-    const chip = !progChallengeInFlight ? null
-      : ear.specialProgMode ? `Q ${ear.advChIndex + 1}/${ear.advChallengeTotal} · ${ear.advChScore} right`
-      : `Q ${ear.challengeIndex + 1}/${ear.challengeTotal} · ${ear.challengeScore()} right`;
-    screen.appendChild(appBar({ title: "Ear training", chip, actions: barActions }));
-
-    // Car mode owns the whole content column: no mode picker, no sub-mode chips, no
+    // Car mode owns the whole content column (GUI_DESIGN.md §3.2 exception): no app bar —
+    // its own CAR MODE banner carries Exit — no mode picker, no sub-mode chips, no
     // answer pad, no transport dock - just huge glanceable slots. Returning here is
     // what guarantees the dispatch below and the dock never run in Car mode (they
     // would fall into their Practice branches). Progressions only, for now.
@@ -695,16 +667,54 @@ export class EarTrainingUI {
     }
     this.applyCarWakeLock(false);
 
+    // Shared app bar (GUI_DESIGN.md §3.2) — mirrors Android's AppBar in
+    // EarTrainingScreen(). No Back button: browser Back runs the shared chain (car mode /
+    // in-flight challenge confirm, then ear.release() + home). Tone sits in the
+    // Progression dock's tone chip; the other sub-modes have no dock, so there it stays
+    // a bar action. While a challenge runs, the chip shows progress.
+    const progChallengeInFlight = ear.progSubMode === EarSubMode.Progression && ear.earMode === EarMode.Challenge &&
+      (ear.specialProgMode
+        ? ear.advChActive && ear.advChIndex < ear.advChallengeTotal
+        : ear.challengeActive && ear.challengeIndex < ear.challengeTotal);
+    const barActions: AppBarAction[] = [];
+    // In flight (GUI review §3.2): Setup in the bar; Restart / Quit / Car mode / Stats in ⋮.
+    if (progChallengeInFlight) {
+      barActions.push({ icon: "tune", label: "Setup", onClick: () => { this.setupOpen = true; this.rerender(); } });
+    } else {
+      barActions.push({ icon: "stats", label: "Stats", onClick: () => { this.statsOpen = true; this.rerender(); } });
+    }
+    if (ear.progSubMode !== EarSubMode.Progression) {
+      barActions.push({ icon: "tune", label: "Tone", onClick: () => { this.toneSheetOpen = true; this.rerender(); } });
+    }
+    if (!progChallengeInFlight) this.setupOpen = false;   // never let a stale flag reopen it
+    const runTotal = ear.specialProgMode ? ear.advChallengeTotal : ear.challengeTotal;
+    const restartRun = (): void => { if (ear.specialProgMode) ear.startAdvChallenge(); else ear.startChallenge(); };
+    const quitRun = (): void => { if (ear.specialProgMode) ear.exitAdvChallenge(); else ear.exitChallenge(); };
+    const overflow: AppBarMenuItem[] = !progChallengeInFlight ? [] : [
+      { label: "Restart this progression",
+        onClick: () => { if (ear.specialProgMode) ear.restartAdvQuestion(); else ear.restartChallengeQuestion(); } },
+      { label: `Restart all ${runTotal}`, onClick: () => {
+        if (!this.challengeRunHasAnswers() ||
+            window.confirm(`Restart all ${runTotal}? This run's answers are dropped and question 1 starts again.`)) restartRun();
+      } },
+      { label: "Quit challenge", onClick: () => {
+        if (!this.challengeRunHasAnswers() || window.confirm("Quit this challenge? This run ends here.")) quitRun();
+      } },
+      // Car mode leaves the challenge untouched — it is never graded.
+      { label: "Car mode", onClick: () => { ear.enterCarMode(); this.rerender(); } },
+      { label: "Stats", onClick: () => { this.statsOpen = true; this.rerender(); } },
+    ];
+    const chip = !progChallengeInFlight ? null
+      : ear.specialProgMode ? `Q ${ear.advChIndex + 1}/${ear.advChallengeTotal} · ${ear.advChScore} right`
+      : `Q ${ear.challengeIndex + 1}/${ear.challengeTotal} · ${ear.challengeScore()} right`;
+    screen.appendChild(appBar({ title: "Ear training", chip, actions: barActions, overflow }));
+
     // Practice/Challenge segmented control (Signal move — replaces the mode
     // <select>) + sub-mode chip row (replaces the sub-mode <select>). Drill and
     // Workout have no practice/challenge split, so their control is hidden.
-    // While a Progression challenge is in flight both rows fold into ONE compact
-    // dropdown (v2.64) — they cost two rows of prime space while answering.
-    if (progChallengeInFlight) {
-      screen.appendChild(el("div", { style: "margin:8px 0" }, [this.challengeModeFold()]));
-    } else {
-      // The fold isn't on screen — never let a stale open flag pop it open later.
-      this.modeFoldOpen = false;
+    // While a Progression challenge is in flight both rows are hidden: they cost two
+    // rows of prime space while answering, and Quit (⋮) brings them back.
+    if (!progChallengeInFlight) {
       if (ear.progSubMode !== EarSubMode.Drill && ear.progSubMode !== EarSubMode.Workout) {
         screen.appendChild(el("div", { style: "margin-top:8px" }, [
           segmented(
@@ -763,6 +773,8 @@ export class EarTrainingUI {
     // in both Practice and Challenge. progBpm is read once when startLoop()
     // launches its loop, so a live BPM edit restarts it to take effect (mirrors
     // Android's TransportDock wiring in EarTrainingScreen.kt).
+    // The five in-question controls, pinned above the dock (GUI review §3.2).
+    if (progChallengeInFlight && !ear.specialProgMode) screen.appendChild(this.challengeQuickRow());
     if (ear.progSubMode === EarSubMode.Progression) {
       screen.appendChild(transportDock({
         playing: ear.isLooping,
@@ -785,6 +797,11 @@ export class EarTrainingUI {
     if (this.intervalRefsOpen) container.appendChild(this.intervalRefsOverlay());
     if (this.intervalSettingsOpen) container.appendChild(this.intervalSettingsOverlay());
     if (this.intervalSongsFor !== null) container.appendChild(this.intervalSongsOverlay(this.intervalSongsFor));
+    if (this.setupOpen) {
+      const closeSetup = (): void => { this.setupOpen = false; this.rerender(); };
+      // Advanced / circle runs have no answer pad: their setup IS the generator sheet.
+      container.appendChild(ear.specialProgMode ? this.generatorSettingsSheet(closeSetup) : this.challengeSetupSheet(closeSetup));
+    }
     if (this.settingsSheetOpen) container.appendChild(this.generatorSettingsSheet(() => { this.settingsSheetOpen = false; this.rerender(); }));
     if (this.toneSheetOpen) container.appendChild(toneSheet(this.state, this.ear, () => { this.toneSheetOpen = false; this.rerender(); }));
 
@@ -805,24 +822,6 @@ export class EarTrainingUI {
       };
       this.subModeOutsideCloser = onDoc;
       setTimeout(() => { if (this.subModeOutsideCloser === onDoc) document.addEventListener("pointerdown", onDoc, true); }, 0);
-    }
-
-    // Same outside-tap closer for the in-flight challenge header fold.
-    if (this.modeFoldOutsideCloser) {
-      document.removeEventListener("pointerdown", this.modeFoldOutsideCloser, true);
-      this.modeFoldOutsideCloser = null;
-    }
-    if (this.modeFoldOpen) {
-      const onDoc = (e: Event) => {
-        if (!(e.target as HTMLElement).closest(".et-modefold-wrap")) {
-          document.removeEventListener("pointerdown", onDoc, true);
-          if (this.modeFoldOutsideCloser === onDoc) this.modeFoldOutsideCloser = null;
-          this.modeFoldOpen = false;
-          this.rerender();
-        }
-      };
-      this.modeFoldOutsideCloser = onDoc;
-      setTimeout(() => { if (this.modeFoldOutsideCloser === onDoc) document.addEventListener("pointerdown", onDoc, true); }, 0);
     }
   }
 
@@ -1021,9 +1020,9 @@ export class EarTrainingUI {
     return wrap;
   }
 
-  private fretboardPanel(parent: HTMLElement): void {
+  private fretboardPanel(parent: HTMLElement, withSwitch = true): void {
     const ear = this.ear, s = this.state;
-    parent.appendChild(switchRow("Show chord on fretboard", null, ear.showFretboard, (v) => { ear.showFretboard = v; this.rerender(); }));
+    if (withSwitch) parent.appendChild(switchRow("Show chord on fretboard", null, ear.showFretboard, (v) => { ear.showFretboard = v; this.rerender(); }));
     if (!ear.showFretboard) return;
     if (!this.fbCanvasEl) {
       this.fbCanvasEl = el("canvas", { class: "fretboard" });
@@ -1349,31 +1348,19 @@ export class EarTrainingUI {
       this.padPickedBar = null;
     }
 
-    // ---- Plain one-line counter (v2.64): the progress ring + per-question dot
-    // strip cost ~70px of height for information a text row carries fine. ----
-    parent.appendChild(this.challengeScoreRow(
-      `Q ${ear.challengeIndex + 1}/${ear.challengeTotal}`,
-      `Score: ${ear.challengeScore()} / ${ear.challengeTotal}`));
+    // ---- Thin progress bar (GUI review §3.2): "Q 3/10 · 2 right" lives in the app-bar chip. ----
+    const pct = Math.round(100 * ear.challengeIndex / Math.max(ear.challengeTotal, 1));
+    parent.appendChild(el("div", { style: "height:3px;border-radius:2px;background:var(--surface-elev);overflow:hidden" }, [
+      el("div", { style: `height:3px;width:${pct}%;background:var(--act)` }),
+    ]));
 
     parent.appendChild(el("div", { class: "v-gap-8" }));
 
     // ---- Compact core (v2.63, tightened v2.64): everything touched on every
-    // question fits one screen-high stack — play + degree references, the four
-    // answer squares, the answer pad, one nav row. Seldom-used tools fold into
-    // the header dropdown (see challengeModeFold). ----
-
-    // ▶ Play + the 7 degree references share ONE row. The degree palette plays
-    // in the hidden key; its ♪ chords/notes toggle lives in the header dropdown.
-    const playBtn = btn(ear.isLooping ? "■ Stop" : "▶ Play",
-      () => { if (ear.isLooping) ear.stopLoop(); else ear.startLoop(); }, "btn primary");
-    const refBtns = ear.challengeReferenceLabels().map(([deg, label]) => {
-      const b = btn(label, () => ear.auditionProgDegree(deg), "btn", "degree reference — plays in the hidden key");
-      b.classList.add("et-degref");
-      return b;
-    });
-    parent.appendChild(el("div", { class: "et-degref-row" }, [playBtn, ...refBtns]));
-
-    parent.appendChild(el("div", { class: "v-gap-8" }));
+    // question fits one screen-high stack — the four answer squares, the answer pad,
+    // one nav row. The in-question tools sit in the quick row above the dock
+    // (challengeQuickRow), run configuration in the Setup sheet. The seven degree
+    // references and the duplicate Play are gone: long-press a pad key to hear it. ----
 
     // The four bar squares: tap one to target it, answer from the pad below.
     const sqRow = el("div", { class: "et-slot-row" });
@@ -1408,10 +1395,13 @@ export class EarTrainingUI {
 
     // Optional fretboard (v2.65: moved up from the bottom of the screen, where
     // checking it meant scrolling down and back up to hit ▶ on the next bar).
-    // It answers the bar squares' ▶ buttons, so it belongs right under them.
-    this.fretboardPanel(parent);
+    // It answers the bar squares' ▶ buttons, so it belongs right under them. Its
+    // on/off switch is in Setup.
+    this.fretboardPanel(parent, false);
 
     parent.appendChild(el("div", { class: "v-gap-8" }));
+    const coach = this.auditionCoachMark();
+    if (coach) parent.appendChild(coach);
     parent.appendChild(this.challengeAnswerPad(this.challengeSelectedBar));
 
     // Single nav row — the old duplicated top+bottom nav cost a screen of height.
@@ -1438,86 +1428,121 @@ export class EarTrainingUI {
     parent.appendChild(el("div", { class: "v-gap-12" }));
   }
 
-  /** The in-flight challenge header fold (v2.64): one compact chip row that
-   *  replaces the Practice/Challenge switch + sub-mode chips while a Progression
-   *  challenge runs. Expands to a dropdown holding those pickers plus the
-   *  seldom-used tools that used to live in the body's "More tools" card:
-   *  1–5–1 cadence, re-roll, songs, the ♪ chords/notes reference toggle,
-   *  drawn-from (source + generator — changeable mid-challenge, applies from
-   *  the next question), transpose, key & mode reveal. */
-  private challengeModeFold(): HTMLElement {
+  /** The progression run on screen has something to lose: a past question or a bar
+   *  answered in the current one. Restart all / Quit (⋮) ask first only then. */
+  private challengeRunHasAnswers(): boolean {
     const ear = this.ear;
-    const wrap = el("div", { class: "et-modefold-wrap", style: "position:relative" });
-    const head = chip(
-      `${EarTrainingUI.SUBMODE_LABEL[ear.progSubMode]} · Challenge · More tools  ${this.modeFoldOpen ? "▴" : "▾"}`,
-      this.modeFoldOpen,
-      () => { this.modeFoldOpen = !this.modeFoldOpen; this.rerender(); },
-    );
-    wrap.appendChild(head);
-    if (!this.modeFoldOpen) return wrap;
+    return ear.specialProgMode
+      ? ear.advChIndex > 0 || ear.advChMarked
+      : ear.challengeIndex > 0 || ear.challengeGuessLabel.some((g) => g !== null);
+  }
 
-    const pop = el("div", { class: "et-modefold-pop" });
-    pop.appendChild(segmented(
-      [{ value: EarMode.Practice, label: "Practice" }, { value: EarMode.Challenge, label: "Challenge" }],
-      ear.earMode,
-      (v) => ear.setEarMode(v),
-    ));
-    pop.appendChild(el("div", { class: "v-gap-8" }));
-    pop.appendChild(this.subModeChipRow());
-    if (ear.progSubMode === EarSubMode.Progression) {
-      // The second way into car mode: behind a deliberate fold tap, so it stays
-      // unreachable by a stray jab at the answer pad. Leaves the challenge untouched —
-      // car mode is never graded.
-      const carBtn = btn("Car mode — hands-free", () => {
-        this.modeFoldOpen = false;
-        ear.enterCarMode();
-        this.rerender();
-      }, "btn");
-      carBtn.style.cssText = "width:100%;margin-top:8px";
-      carBtn.prepend(icon("car", 18));
-      pop.appendChild(carBtn);
-    }
-    if (!ear.specialProgMode && ear.challengeActive) {
-      pop.appendChild(el("div", { style: "border-top:1px solid var(--divider);margin:8px 0" }));
-      const refToggle = chip(ear.degreeRefChords ? "♪ chords" : "♪ notes", true,
-        () => { ear.toggleDegreeRefChords(); this.rerender(); });
-      refToggle.title = "What the degree buttons play: the full diatonic chord, or just the bare root note";
-      // Answer pad walks with the playhead while the loop runs. Tapping a square by hand
-      // still wins for the rest of that question.
-      const followToggle = chip("Keys follow playhead", ear.challengeFollowPlayhead,
-        () => { ear.challengeFollowPlayhead = !ear.challengeFollowPlayhead; this.rerender(); });
-      followToggle.title = "While the loop plays, the answer keyboard targets the bar being played";
-      pop.appendChild(el("div", { class: "et-row-gap" }, [
-        btn(`Hear ${ear.progCadenceLabel()}`, () => ear.playProgKeyCadence()),
-        btn("Re-roll", () => ear.rerollChallengeQuestion()),
-        this.songsButton(),
-        refToggle,
-        followToggle,
-        chip("Show answer on miss", ear.challengeShowAnswerOnMiss,
-          () => { ear.toggleChallengeShowAnswerOnMiss(); this.rerender(); }),
-        btn(`Restart all ${ear.challengeTotal}`, () => ear.startChallenge()),
-      ]));
-      pop.appendChild(el("div", { class: "v-gap-8" }));
-      // Voicing mid-challenge: Standard / Shell re-voice THIS question at once;
-      // Mix also changes chord types, so it waits for the next question.
-      pop.appendChild(labelSm("Voicing"));
-      pop.appendChild(chipsRow([
-        chip("Standard", !ear.earShellVoicing && !ear.earMixAll, () => { ear.setEarVoicing(0); this.rerender(); }),
-        chip("Shell", ear.earShellVoicing && !ear.earMixAll, () => { ear.setEarVoicing(1); this.rerender(); }),
-        chip("Mix (next Q)", ear.earMixAll, () => { ear.setEarVoicing(2); this.rerender(); }),
-      ]));
-      pop.appendChild(el("div", { class: "v-gap-8" }));
-      pop.appendChild(labelSm("Drawn from  (tap to change — applies to the next question)"));
-      pop.appendChild(this.challengeSourceRow());
-      pop.appendChild(this.generatorSummaryCard(() => this.openSettingsSheet()));
-      // Transpose shifts the key/chords but not the degrees, so it's challenge-safe.
-      pop.appendChild(this.transposeRow());
-      pop.appendChild(this.revealCard("Key & Mode (hint)", !ear.keyRevealed,
-        spellPc(ear.progKey) + "  " + (ear.progMode === TrainingMode.Major ? "Major" : "Minor"),
-        () => ear.toggleKeyModeReveal(), false));
-    }
-    wrap.appendChild(pop);
-    return wrap;
+  /** The quick row of the in-flight progression challenge (GUI review §3.2), pinned
+   *  above the dock: what a degree key's audition plays (chords / bare roots, a real
+   *  two-state control), the 1–5–1 cadence, the Key & mode hint (tap to reveal, the
+   *  answer shows in place), Re-roll and Songs. Mirrors Android's ChallengeQuickRow. */
+  private challengeQuickRow(): HTMLElement {
+    const ear = this.ear;
+    const ref = segmented(
+      [{ value: "chords", label: "Chords" }, { value: "notes", label: "Notes" }],
+      ear.degreeRefChords ? "chords" : "notes",
+      (v) => { if ((v === "chords") !== ear.degreeRefChords) ear.toggleDegreeRefChords(); this.rerender(); },
+      false,
+    );
+    ref.title = "What a long-pressed key plays: the full chord, or just its root";
+    const key = btn(
+      ear.keyRevealed ? `${spellPc(ear.progKey)} ${ear.progMode === TrainingMode.Major ? "Major" : "Minor"}` : "Key ?",
+      () => { ear.toggleKeyModeReveal(); this.rerender(); }, "btn", "Key & mode hint — tap to reveal");
+    return el("div", { class: "et-quick-row" }, [
+      ref,
+      btn(`Hear ${ear.progCadenceLabel()}`, () => ear.playProgKeyCadence()),
+      key,
+      btn("↻ Re-roll", () => ear.rerollChallengeQuestion()),
+      this.songsButton(),
+    ]);
+  }
+
+  /** "This question" / "From the next question" group header inside a Setup sheet. */
+  private setupGroup(title: string, caption: string): HTMLElement {
+    return el("div", { class: "setup-group" }, [
+      el("div", { class: "setup-group-title" }, [title]),
+      el("div", { class: "setup-group-caption" }, [caption]),
+    ]);
+  }
+
+  /** The in-flight progression challenge's ONE Setup sheet (GUI review §3.2), opened from
+   *  the app bar's Tune action. Two labelled groups replace the old "(next Q)" /
+   *  "(applies to the next question)" suffixes. Mirrors Android's ChallengeSetupSheet. */
+  private challengeSetupSheet(onClose: () => void): HTMLElement {
+    const ear = this.ear;
+    const sheet = el("div", { class: "sheet" });
+    sheet.appendChild(el("div", { class: "sheet-grabber" }));
+    sheet.appendChild(el("div", { class: "sheet-header" }, [el("h2", {}, ["Setup"]), btn("Done", onClose, "btn text")]));
+
+    sheet.appendChild(this.setupGroup("This question", "Applies now."));
+    // Standard / Shell re-voice the current question at once.
+    sheet.appendChild(labelSm("Voicing"));
+    sheet.appendChild(chipsRow([
+      chip("Standard", !ear.earShellVoicing && !ear.earMixAll, () => { ear.setEarVoicing(0); this.rerender(); }),
+      chip("Shell", ear.earShellVoicing && !ear.earMixAll, () => { ear.setEarVoicing(1); this.rerender(); }),
+    ]));
+    // Transpose shifts the key/chords but not the degrees, so it's challenge-safe.
+    sheet.appendChild(this.transposeRow());
+    sheet.appendChild(switchRow("Show chord on fretboard", null, ear.showFretboard,
+      (v) => { ear.showFretboard = v; this.rerender(); }));
+    // Answer pad walks with the playhead while the loop runs. Tapping a square by hand
+    // still wins for the rest of that question.
+    sheet.appendChild(switchRow("Keys follow playhead", null, ear.challengeFollowPlayhead,
+      (v) => { ear.challengeFollowPlayhead = v; this.rerender(); }));
+    sheet.appendChild(switchRow("Show answer on miss", null, ear.challengeShowAnswerOnMiss,
+      (v) => { if (v !== ear.challengeShowAnswerOnMiss) ear.toggleChallengeShowAnswerOnMiss(); this.rerender(); }));
+    // Owner decision 2026-12-08: tap answers, long-press hears. This swaps the two.
+    sheet.appendChild(switchRow("Tap a key to hear it", "Long-press then answers", ear.degreeKeyTapAuditions,
+      (v) => { ear.setDegreeKeyTapAuditions(v); this.rerender(); }));
+
+    sheet.appendChild(this.setupGroup("From the next question", "The question on screen keeps its chords."));
+    // Mix changes chord types too, so it cannot re-voice the question on screen.
+    sheet.appendChild(switchRow("Mix chord types and voicings", null, ear.earMixAll,
+      (v) => { ear.setEarVoicing(v ? 2 : ear.earShellVoicing ? 1 : 0); this.rerender(); }));
+    sheet.appendChild(labelSm("Drawn from"));
+    sheet.appendChild(this.challengeSourceRow());
+    sheet.appendChild(el("div", { class: "v-gap-8" }));
+    sheet.appendChild(this.generatorSummaryCard(() => this.openSettingsSheet()));
+
+    const scrim = el("div", { class: "sheet-scrim" }, [sheet]);
+    scrim.addEventListener("click", (e) => { if (e.target === scrim) onClose(); });
+    return scrim;
+  }
+
+  /** One answer-pad degree key (owner decision 2026-12-08): tap = answer, long-press
+   *  (~450 ms; Shift+Enter on a focused key) = hear that chord without answering. Setup's
+   *  "Tap a key to hear it" swaps the two. Mirrors Android's DegreeKey. */
+  private degreeKey(label: string, majorRelativeDegree: number, selected: boolean, onAnswer: () => void): HTMLButtonElement {
+    const ear = this.ear;
+    const b = el("button", { class: selected ? "chip selected et-degkey" : "chip et-degkey" }, [label]);
+    const swap = ear.degreeKeyTapAuditions;
+    b.title = swap ? `Tap: hear ${label} · long-press: answer` : `Tap: answer ${label} · long-press: hear it`;
+    // The keys carry RELATIVE-MAJOR degrees (both rows name the same seven shared
+    // chords), so convert to the progression's own mode before auditioning.
+    const hear = (): void => {
+      ear.auditionProgDegree(degreeFromMajorRelative(majorRelativeDegree, ear.progMode));
+      if (!ear.auditionCoachSeen) ear.markAuditionCoachSeen();
+    };
+    pressable(b, swap ? hear : onAnswer, swap ? onAnswer : hear);
+    return b;
+  }
+
+  /** One-time coach mark above the answer pad: how to hear a key. Gone for good once
+   *  dismissed or once the user has auditioned a key. */
+  private auditionCoachMark(): HTMLElement | null {
+    const ear = this.ear;
+    if (ear.auditionCoachSeen) return null;
+    return el("div", { class: "et-coach" }, [
+      el("span", {}, [ear.degreeKeyTapAuditions
+        ? "Tap a key to hear it. Long-press answers."
+        : "Long-press a key to hear it. Tap answers."]),
+      btn("Got it", () => ear.markAuditionCoachSeen(), "btn text"),
+    ]);
   }
 
   /** Generator vs Drill-list question-source chips (start screen + "More tools").

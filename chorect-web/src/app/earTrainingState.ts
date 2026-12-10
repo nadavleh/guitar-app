@@ -1471,6 +1471,15 @@ export class EarTrainingState {
   /** Degree reference palette plays full chords (default) or single root notes. */
   degreeRefChords = true;
   toggleDegreeRefChords() { this.degreeRefChords = !this.degreeRefChords; this.notify(); }
+  /** Answer-pad gesture swap (GUI review §3.2, owner decision 2026-12-08): false
+   *  (default) = tap a degree key answers, long-press plays it without answering;
+   *  true = tap plays, long-press answers. Persisted. Mirrors Kotlin degreeKeyTapAuditions. */
+  degreeKeyTapAuditions = false;
+  setDegreeKeyTapAuditions(v: boolean): void { this.degreeKeyTapAuditions = v; this.notify(); }
+  /** The one-time "Long-press a key to hear it" coach mark was dismissed (or the user
+   *  already long-pressed a key). Persisted so it shows once per install. */
+  auditionCoachSeen = false;
+  markAuditionCoachSeen(): void { if (this.auditionCoachSeen) return; this.auditionCoachSeen = true; this.notify(); }
 
   auditionProgDegree(deg: number) {
     // Note mode: just the degree's root, mid guitar register — the bare scale step,
@@ -2639,6 +2648,7 @@ export class EarTrainingState {
       showAnsMiss: this.challengeShowAnswerOnMiss, kbMinor: this.keyboardMinor,
       flMajor: this.flavorIncludeMajor, flMinor: this.flavorIncludeMinor, flFret: this.flavorShowFretboard,
       refChords: this.degreeRefChords, carAuto: this.carAutoAdvance, carSpeak: this.carSpeakChords,
+      tapAudition: this.degreeKeyTapAuditions, lpCoach: this.auditionCoachSeen,
       invFret: this.invShowFretboard, adFret: this.adShowFretboard,
       ivCadence: this.intervalCadence, ivUnison: this.intervalIncludeUnison, ivBoth: this.intervalBoth,
       ivFret: this.intervalShowFretboard, ivMisses: this.intervalFromMisses, ivHarm: this.intervalHarmonic,
@@ -2678,6 +2688,7 @@ export class EarTrainingState {
     bool("showAnsMiss", (v) => { this.challengeShowAnswerOnMiss = v; }); bool("kbMinor", (v) => { this.keyboardMinor = v; });
     bool("flMajor", (v) => { this.flavorIncludeMajor = v; }); bool("flMinor", (v) => { this.flavorIncludeMinor = v; }); bool("flFret", (v) => { this.flavorShowFretboard = v; });
     bool("refChords", (v) => { this.degreeRefChords = v; }); bool("carAuto", (v) => { this.carAutoAdvance = v; }); bool("carSpeak", (v) => { this.carSpeakChords = v; });
+    bool("tapAudition", (v) => { this.degreeKeyTapAuditions = v; }); bool("lpCoach", (v) => { this.auditionCoachSeen = v; });
     bool("invFret", (v) => { this.invShowFretboard = v; }); bool("adFret", (v) => { this.adShowFretboard = v; });
     bool("ivCadence", (v) => { this.intervalCadence = v; }); bool("ivUnison", (v) => { this.intervalIncludeUnison = v; }); bool("ivBoth", (v) => { this.intervalBoth = v; });
     bool("ivFret", (v) => { this.intervalShowFretboard = v; }); bool("ivMisses", (v) => { this.intervalFromMisses = v; }); bool("ivHarm", (v) => { this.intervalHarmonic = v; });

@@ -1685,6 +1685,15 @@ class EarTrainingState(
     /** Degree reference palette plays full chords (default) or single root notes. */
     var degreeRefChords by mutableStateOf(true)
 
+    /** Answer-pad gesture swap (GUI review §3.2, owner decision 2026-12-08): false
+     *  (default) = tap a degree key answers, long-press plays it without answering;
+     *  true = tap plays, long-press answers. Persisted. */
+    var degreeKeyTapAuditions by mutableStateOf(false)
+
+    /** The one-time "Long-press a key to hear it" coach mark was dismissed (or the
+     *  user already long-pressed a key). Persisted so it shows once per install. */
+    var auditionCoachSeen by mutableStateOf(false)
+
     fun auditionProgDegree(deg: Int) {
         // Note mode: just the degree's root, mid guitar register — the bare scale step,
         // no quality information at all.
@@ -2963,6 +2972,7 @@ class EarTrainingState(
             "showAnsMiss" to challengeShowAnswerOnMiss, "kbMinor" to keyboardMinor,
             "flMajor" to flavorIncludeMajor, "flMinor" to flavorIncludeMinor, "flFret" to flavorShowFretboard,
             "refChords" to degreeRefChords, "carAuto" to carAutoAdvance, "carSpeak" to carSpeakChords,
+            "tapAudition" to degreeKeyTapAuditions, "lpCoach" to auditionCoachSeen,
             "invFret" to invShowFretboard, "adFret" to adShowFretboard,
             "ivCadence" to intervalCadence, "ivUnison" to intervalIncludeUnison, "ivBoth" to intervalBoth,
             "ivFret" to intervalShowFretboard, "ivMisses" to intervalFromMisses, "ivHarm" to intervalHarmonic,
@@ -3000,6 +3010,7 @@ class EarTrainingState(
         bool("showAnsMiss") { challengeShowAnswerOnMiss = it }; bool("kbMinor") { keyboardMinor = it }
         bool("flMajor") { flavorIncludeMajor = it }; bool("flMinor") { flavorIncludeMinor = it }; bool("flFret") { flavorShowFretboard = it }
         bool("refChords") { degreeRefChords = it }; bool("carAuto") { carAutoAdvance = it }; bool("carSpeak") { carSpeakChords = it }
+        bool("tapAudition") { degreeKeyTapAuditions = it }; bool("lpCoach") { auditionCoachSeen = it }
         bool("invFret") { invShowFretboard = it }; bool("adFret") { adShowFretboard = it }
         bool("ivCadence") { intervalCadence = it }; bool("ivUnison") { intervalIncludeUnison = it }; bool("ivBoth") { intervalBoth = it }
         bool("ivFret") { intervalShowFretboard = it }; bool("ivMisses") { intervalFromMisses = it }; bool("ivHarm") { intervalHarmonic = it }
