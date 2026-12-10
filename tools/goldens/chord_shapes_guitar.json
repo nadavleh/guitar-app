@@ -1,0 +1,4582 @@
+{
+  "frets": 14,
+  "cases": [
+    {
+      "in": ["standard","Standard",0,"",null],
+      "shapes": [
+        ["C",[null,3,2,0,1,0],"C",null],
+        ["C",[null,3,5,5,5,3],"A",null],
+        ["C",[8,7,5,5,5,8],"G",null],
+        ["C",[8,10,10,9,8,8],"E",null],
+        ["C",[null,null,10,12,13,12],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",1,"",null],
+      "shapes": [
+        ["C#",[null,4,3,1,2,1],"C",null],
+        ["C#",[null,4,6,6,6,4],"A",null],
+        ["C#",[9,8,6,6,6,9],"G",null],
+        ["C#",[9,11,11,10,9,9],"E",null],
+        ["C#",[null,null,11,13,14,13],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",4,"",null],
+      "shapes": [
+        ["E",[0,2,2,1,0,0],"E",null],
+        ["E",[null,null,2,4,5,4],"D",null],
+        ["E",[null,7,6,4,5,4],"C",null],
+        ["E",[null,7,9,9,9,7],"A",null],
+        ["E",[12,11,9,9,9,12],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",5,"",null],
+      "shapes": [
+        ["F",[1,3,3,2,1,1],"E",null],
+        ["F",[null,null,3,5,6,5],"D",null],
+        ["F",[null,8,7,5,6,5],"C",null],
+        ["F",[null,8,10,10,10,8],"A",null],
+        ["F",[13,12,10,10,10,13],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",7,"",null],
+      "shapes": [
+        ["G",[3,2,0,0,0,3],"G",null],
+        ["G",[3,5,5,4,3,3],"E",null],
+        ["G",[null,null,5,7,8,7],"D",null],
+        ["G",[null,10,9,7,8,7],"C",null],
+        ["G",[null,10,12,12,12,10],"A",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",10,"",null],
+      "shapes": [
+        ["A#",[null,1,3,3,3,1],"A",null],
+        ["A#",[6,5,3,3,3,6],"G",null],
+        ["A#",[6,8,8,7,6,6],"E",null],
+        ["A#",[null,null,8,10,11,10],"D",null],
+        ["A#",[null,13,12,10,11,10],"C",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",0,"maj",null],
+      "shapes": [
+        ["Cmaj",[null,3,2,0,1,0],"C",null],
+        ["Cmaj",[null,3,5,5,5,3],"A",null],
+        ["Cmaj",[8,7,5,5,5,8],"G",null],
+        ["Cmaj",[8,10,10,9,8,8],"E",null],
+        ["Cmaj",[null,null,10,12,13,12],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",1,"maj",null],
+      "shapes": [
+        ["C#maj",[null,4,3,1,2,1],"C",null],
+        ["C#maj",[null,4,6,6,6,4],"A",null],
+        ["C#maj",[9,8,6,6,6,9],"G",null],
+        ["C#maj",[9,11,11,10,9,9],"E",null],
+        ["C#maj",[null,null,11,13,14,13],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",4,"maj",null],
+      "shapes": [
+        ["Emaj",[0,2,2,1,0,0],"E",null],
+        ["Emaj",[null,null,2,4,5,4],"D",null],
+        ["Emaj",[null,7,6,4,5,4],"C",null],
+        ["Emaj",[null,7,9,9,9,7],"A",null],
+        ["Emaj",[12,11,9,9,9,12],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",5,"maj",null],
+      "shapes": [
+        ["Fmaj",[1,3,3,2,1,1],"E",null],
+        ["Fmaj",[null,null,3,5,6,5],"D",null],
+        ["Fmaj",[null,8,7,5,6,5],"C",null],
+        ["Fmaj",[null,8,10,10,10,8],"A",null],
+        ["Fmaj",[13,12,10,10,10,13],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",7,"maj",null],
+      "shapes": [
+        ["Gmaj",[3,2,0,0,0,3],"G",null],
+        ["Gmaj",[3,5,5,4,3,3],"E",null],
+        ["Gmaj",[null,null,5,7,8,7],"D",null],
+        ["Gmaj",[null,10,9,7,8,7],"C",null],
+        ["Gmaj",[null,10,12,12,12,10],"A",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",10,"maj",null],
+      "shapes": [
+        ["A#maj",[null,1,3,3,3,1],"A",null],
+        ["A#maj",[6,5,3,3,3,6],"G",null],
+        ["A#maj",[6,8,8,7,6,6],"E",null],
+        ["A#maj",[null,null,8,10,11,10],"D",null],
+        ["A#maj",[null,13,12,10,11,10],"C",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",0,"m",null],
+      "shapes": [
+        ["Cm",[null,3,1,0,1,null],"C",null],
+        ["Cm",[null,3,5,5,4,3],"A",null],
+        ["Cm",[8,6,5,5,null,8],"G",null],
+        ["Cm",[8,10,10,8,8,8],"E",null],
+        ["Cm",[null,null,10,12,13,11],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",1,"m",null],
+      "shapes": [
+        ["C#m",[null,4,2,1,2,null],"C",null],
+        ["C#m",[null,4,6,6,5,4],"A",null],
+        ["C#m",[9,7,6,6,null,9],"G",null],
+        ["C#m",[9,11,11,9,9,9],"E",null],
+        ["C#m",[null,null,11,13,14,12],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",4,"m",null],
+      "shapes": [
+        ["Em",[0,2,2,0,0,0],"E",null],
+        ["Em",[null,null,2,4,5,3],"D",null],
+        ["Em",[null,7,5,4,5,null],"C",null],
+        ["Em",[null,7,9,9,8,7],"A",null],
+        ["Em",[12,10,9,9,null,12],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",5,"m",null],
+      "shapes": [
+        ["Fm",[1,3,3,1,1,1],"E",null],
+        ["Fm",[null,null,3,5,6,4],"D",null],
+        ["Fm",[null,8,6,5,6,null],"C",null],
+        ["Fm",[null,8,10,10,9,8],"A",null],
+        ["Fm",[13,11,10,10,null,13],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",7,"m",null],
+      "shapes": [
+        ["Gm",[3,1,0,0,null,3],"G",null],
+        ["Gm",[3,5,5,3,3,3],"E",null],
+        ["Gm",[null,null,5,7,8,6],"D",null],
+        ["Gm",[null,10,8,7,8,null],"C",null],
+        ["Gm",[null,10,12,12,11,10],"A",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",10,"m",null],
+      "shapes": [
+        ["A#m",[null,1,3,3,2,1],"A",null],
+        ["A#m",[6,4,3,3,null,6],"G",null],
+        ["A#m",[6,8,8,6,6,6],"E",null],
+        ["A#m",[null,null,8,10,11,9],"D",null],
+        ["A#m",[null,13,11,10,11,null],"C",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",0,"min",null],
+      "shapes": [
+        ["Cmin",[null,3,1,0,1,null],"C",null],
+        ["Cmin",[null,3,5,5,4,3],"A",null],
+        ["Cmin",[8,6,5,5,null,8],"G",null],
+        ["Cmin",[8,10,10,8,8,8],"E",null],
+        ["Cmin",[null,null,10,12,13,11],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",1,"min",null],
+      "shapes": [
+        ["C#min",[null,4,2,1,2,null],"C",null],
+        ["C#min",[null,4,6,6,5,4],"A",null],
+        ["C#min",[9,7,6,6,null,9],"G",null],
+        ["C#min",[9,11,11,9,9,9],"E",null],
+        ["C#min",[null,null,11,13,14,12],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",4,"min",null],
+      "shapes": [
+        ["Emin",[0,2,2,0,0,0],"E",null],
+        ["Emin",[null,null,2,4,5,3],"D",null],
+        ["Emin",[null,7,5,4,5,null],"C",null],
+        ["Emin",[null,7,9,9,8,7],"A",null],
+        ["Emin",[12,10,9,9,null,12],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",5,"min",null],
+      "shapes": [
+        ["Fmin",[1,3,3,1,1,1],"E",null],
+        ["Fmin",[null,null,3,5,6,4],"D",null],
+        ["Fmin",[null,8,6,5,6,null],"C",null],
+        ["Fmin",[null,8,10,10,9,8],"A",null],
+        ["Fmin",[13,11,10,10,null,13],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",7,"min",null],
+      "shapes": [
+        ["Gmin",[3,1,0,0,null,3],"G",null],
+        ["Gmin",[3,5,5,3,3,3],"E",null],
+        ["Gmin",[null,null,5,7,8,6],"D",null],
+        ["Gmin",[null,10,8,7,8,null],"C",null],
+        ["Gmin",[null,10,12,12,11,10],"A",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",10,"min",null],
+      "shapes": [
+        ["A#min",[null,1,3,3,2,1],"A",null],
+        ["A#min",[6,4,3,3,null,6],"G",null],
+        ["A#min",[6,8,8,6,6,6],"E",null],
+        ["A#min",[null,null,8,10,11,9],"D",null],
+        ["A#min",[null,13,11,10,11,null],"C",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",0,"dim",null],
+      "shapes": [
+        ["Cdim",[null,3,4,5,4,null],"A",null],
+        ["Cdim",[8,6,4,5,4,8],"G",null],
+        ["Cdim",[8,9,10,8,null,null],"E",null],
+        ["Cdim",[null,null,10,11,null,11],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",1,"dim",null],
+      "shapes": [
+        ["C#dim",[null,4,2,0,2,null],"C",null],
+        ["C#dim",[null,4,5,6,5,null],"A",null],
+        ["C#dim",[9,7,5,6,5,9],"G",null],
+        ["C#dim",[9,10,11,9,null,null],"E",null],
+        ["C#dim",[null,null,11,12,null,12],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",4,"dim",null],
+      "shapes": [
+        ["Edim",[0,1,2,0,null,null],"E",null],
+        ["Edim",[null,null,2,3,null,3],"D",null],
+        ["Edim",[null,7,5,3,5,null],"C",null],
+        ["Edim",[null,7,8,9,8,null],"A",null],
+        ["Edim",[12,10,8,9,8,12],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",5,"dim",null],
+      "shapes": [
+        ["Fdim",[1,2,3,1,null,null],"E",null],
+        ["Fdim",[null,null,3,4,null,4],"D",null],
+        ["Fdim",[null,8,6,4,6,null],"C",null],
+        ["Fdim",[null,8,9,10,9,null],"A",null],
+        ["Fdim",[13,11,9,10,9,13],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",7,"dim",null],
+      "shapes": [
+        ["Gdim",[3,4,5,3,null,null],"E",null],
+        ["Gdim",[null,null,5,6,null,6],"D",null],
+        ["Gdim",[null,10,8,6,8,null],"C",null],
+        ["Gdim",[null,10,11,12,11,null],"A",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",10,"dim",null],
+      "shapes": [
+        ["A#dim",[null,1,2,3,2,null],"A",null],
+        ["A#dim",[6,4,2,3,2,6],"G",null],
+        ["A#dim",[6,7,8,6,null,null],"E",null],
+        ["A#dim",[null,null,8,9,null,9],"D",null],
+        ["A#dim",[null,13,11,9,11,null],"C",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",0,"aug",null],
+      "shapes": [
+        ["Caug",[null,3,2,1,1,0],"C",null],
+        ["Caug",[null,3,6,5,5,4],"A",null],
+        ["Caug",[8,7,6,5,null,8],"G",null],
+        ["Caug",[8,11,10,9,9,8],"E",null],
+        ["Caug",[null,null,10,13,13,12],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",1,"aug",null],
+      "shapes": [
+        ["C#aug",[null,4,3,2,2,1],"C",null],
+        ["C#aug",[null,4,7,6,6,5],"A",null],
+        ["C#aug",[9,8,7,6,null,9],"G",null],
+        ["C#aug",[9,12,11,10,10,9],"E",null],
+        ["C#aug",[null,null,11,14,14,13],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",4,"aug",null],
+      "shapes": [
+        ["Eaug",[0,3,2,1,1,0],"E",null],
+        ["Eaug",[null,null,2,5,5,4],"D",null],
+        ["Eaug",[null,7,6,5,5,4],"C",null],
+        ["Eaug",[null,7,10,9,9,8],"A",null],
+        ["Eaug",[12,11,10,9,null,12],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",5,"aug",null],
+      "shapes": [
+        ["Faug",[1,4,3,2,2,1],"E",null],
+        ["Faug",[null,null,3,6,6,5],"D",null],
+        ["Faug",[null,8,7,6,6,5],"C",null],
+        ["Faug",[null,8,11,10,10,9],"A",null],
+        ["Faug",[13,12,11,10,null,13],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",7,"aug",null],
+      "shapes": [
+        ["Gaug",[3,2,1,0,null,3],"G",null],
+        ["Gaug",[3,6,5,4,4,3],"E",null],
+        ["Gaug",[null,null,5,8,8,7],"D",null],
+        ["Gaug",[null,10,9,8,8,7],"C",null],
+        ["Gaug",[null,10,13,12,12,11],"A",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",10,"aug",null],
+      "shapes": [
+        ["A#aug",[null,1,4,3,3,2],"A",null],
+        ["A#aug",[6,5,4,3,null,6],"G",null],
+        ["A#aug",[6,9,8,7,7,6],"E",null],
+        ["A#aug",[null,null,8,11,11,10],"D",null],
+        ["A#aug",[null,13,12,11,11,10],"C",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",0,"sus2",null],
+      "shapes": [
+        ["Csus2",[null,3,0,0,1,null],"C",null],
+        ["Csus2",[null,3,5,5,3,3],"A",null],
+        ["Csus2",[8,5,5,5,null,8],"G",null],
+        ["Csus2",[8,10,12,12,8,8],"E",null],
+        ["Csus2",[null,null,10,12,13,10],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",1,"sus2",null],
+      "shapes": [
+        ["C#sus2",[null,4,1,1,2,null],"C",null],
+        ["C#sus2",[null,4,6,6,4,4],"A",null],
+        ["C#sus2",[9,6,6,6,null,9],"G",null],
+        ["C#sus2",[9,11,13,13,9,9],"E",null],
+        ["C#sus2",[null,null,11,13,14,11],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",4,"sus2",null],
+      "shapes": [
+        ["Esus2",[0,2,4,4,0,0],"E",null],
+        ["Esus2",[null,null,2,4,5,2],"D",null],
+        ["Esus2",[null,7,4,4,5,null],"C",null],
+        ["Esus2",[null,7,9,9,7,7],"A",null],
+        ["Esus2",[12,9,9,9,null,12],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",5,"sus2",null],
+      "shapes": [
+        ["Fsus2",[1,3,5,5,1,1],"E",null],
+        ["Fsus2",[null,null,3,5,6,3],"D",null],
+        ["Fsus2",[null,8,5,5,6,null],"C",null],
+        ["Fsus2",[null,8,10,10,8,8],"A",null],
+        ["Fsus2",[13,10,10,10,null,13],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",7,"sus2",null],
+      "shapes": [
+        ["Gsus2",[3,0,0,0,null,3],"G",null],
+        ["Gsus2",[3,5,7,7,3,3],"E",null],
+        ["Gsus2",[null,null,5,7,8,5],"D",null],
+        ["Gsus2",[null,10,7,7,8,null],"C",null],
+        ["Gsus2",[null,10,12,12,10,10],"A",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",10,"sus2",null],
+      "shapes": [
+        ["A#sus2",[null,1,3,3,1,1],"A",null],
+        ["A#sus2",[6,3,3,3,null,6],"G",null],
+        ["A#sus2",[6,8,10,10,6,6],"E",null],
+        ["A#sus2",[null,null,8,10,11,8],"D",null],
+        ["A#sus2",[null,13,10,10,11,null],"C",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",0,"sus4",null],
+      "shapes": [
+        ["Csus4",[null,3,3,0,1,1],"C",null],
+        ["Csus4",[null,3,5,5,6,3],"A",null],
+        ["Csus4",[8,8,5,5,6,8],"G",null],
+        ["Csus4",[8,10,10,10,8,8],"E",null],
+        ["Csus4",[null,null,10,12,13,13],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",1,"sus4",null],
+      "shapes": [
+        ["C#sus4",[null,4,4,1,2,2],"C",null],
+        ["C#sus4",[null,4,6,6,7,4],"A",null],
+        ["C#sus4",[9,9,6,6,7,9],"G",null],
+        ["C#sus4",[9,11,11,11,9,9],"E",null],
+        ["C#sus4",[null,null,11,13,14,14],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",4,"sus4",null],
+      "shapes": [
+        ["Esus4",[0,2,2,2,0,0],"E",null],
+        ["Esus4",[null,null,2,4,5,5],"D",null],
+        ["Esus4",[null,7,7,4,5,5],"C",null],
+        ["Esus4",[null,7,9,9,10,7],"A",null],
+        ["Esus4",[12,12,9,9,10,12],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",5,"sus4",null],
+      "shapes": [
+        ["Fsus4",[1,3,3,3,1,1],"E",null],
+        ["Fsus4",[null,null,3,5,6,6],"D",null],
+        ["Fsus4",[null,8,8,5,6,6],"C",null],
+        ["Fsus4",[null,8,10,10,11,8],"A",null],
+        ["Fsus4",[13,13,10,10,11,13],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",7,"sus4",null],
+      "shapes": [
+        ["Gsus4",[3,3,0,0,1,3],"G",null],
+        ["Gsus4",[3,5,5,5,3,3],"E",null],
+        ["Gsus4",[null,null,5,7,8,8],"D",null],
+        ["Gsus4",[null,10,10,7,8,8],"C",null],
+        ["Gsus4",[null,10,12,12,13,10],"A",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",10,"sus4",null],
+      "shapes": [
+        ["A#sus4",[null,1,3,3,4,1],"A",null],
+        ["A#sus4",[6,6,3,3,4,6],"G",null],
+        ["A#sus4",[6,8,8,8,6,6],"E",null],
+        ["A#sus4",[null,null,8,10,11,11],"D",null],
+        ["A#sus4",[null,13,13,10,11,11],"C",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",0,"7",null],
+      "shapes": [
+        ["C7",[null,3,2,3,1,0],"C",null],
+        ["C7",[null,3,5,3,5,3],"A",null],
+        ["C7",[8,7,5,5,5,6],"G",null],
+        ["C7",[8,10,8,9,8,8],"E",null],
+        ["C7",[null,null,10,12,11,12],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",1,"7",null],
+      "shapes": [
+        ["C#7",[null,4,3,4,2,1],"C",null],
+        ["C#7",[null,4,6,4,6,4],"A",null],
+        ["C#7",[9,8,6,6,6,7],"G",null],
+        ["C#7",[9,11,9,10,9,9],"E",null],
+        ["C#7",[null,null,11,13,12,13],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",4,"7",null],
+      "shapes": [
+        ["E7",[0,2,0,1,0,0],"E",null],
+        ["E7",[null,null,2,4,3,4],"D",null],
+        ["E7",[null,7,6,7,5,4],"C",null],
+        ["E7",[null,7,9,7,9,7],"A",null],
+        ["E7",[12,11,9,9,9,10],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",5,"7",null],
+      "shapes": [
+        ["F7",[1,3,1,2,1,1],"E",null],
+        ["F7",[null,null,3,5,4,5],"D",null],
+        ["F7",[null,8,7,8,6,5],"C",null],
+        ["F7",[null,8,10,8,10,8],"A",null],
+        ["F7",[13,12,10,10,10,11],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",7,"7",null],
+      "shapes": [
+        ["G7",[3,2,0,0,0,1],"G",null],
+        ["G7",[3,5,3,4,3,3],"E",null],
+        ["G7",[null,null,5,7,6,7],"D",null],
+        ["G7",[null,10,9,10,8,7],"C",null],
+        ["G7",[null,10,12,10,12,10],"A",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",10,"7",null],
+      "shapes": [
+        ["A#7",[null,1,3,1,3,1],"A",null],
+        ["A#7",[6,5,3,3,3,4],"G",null],
+        ["A#7",[6,8,6,7,6,6],"E",null],
+        ["A#7",[null,null,8,10,9,10],"D",null],
+        ["A#7",[null,13,12,13,11,10],"C",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",0,"maj7",null],
+      "shapes": [
+        ["Cmaj7",[null,3,2,0,0,0],"C",null],
+        ["Cmaj7",[null,3,5,4,5,3],"A",null],
+        ["Cmaj7",[8,7,5,5,5,7],"G",null],
+        ["Cmaj7",[8,10,9,9,8,8],"E",null],
+        ["Cmaj7",[null,null,10,12,12,12],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",1,"maj7",null],
+      "shapes": [
+        ["C#maj7",[null,4,3,1,1,1],"C",null],
+        ["C#maj7",[null,4,6,5,6,4],"A",null],
+        ["C#maj7",[9,8,6,6,6,8],"G",null],
+        ["C#maj7",[9,11,10,10,9,9],"E",null],
+        ["C#maj7",[null,null,11,13,13,13],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",4,"maj7",null],
+      "shapes": [
+        ["Emaj7",[0,2,1,1,0,0],"E",null],
+        ["Emaj7",[null,null,2,4,4,4],"D",null],
+        ["Emaj7",[null,7,6,4,4,4],"C",null],
+        ["Emaj7",[null,7,9,8,9,7],"A",null],
+        ["Emaj7",[12,11,9,9,9,11],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",5,"maj7",null],
+      "shapes": [
+        ["Fmaj7",[1,3,2,2,1,1],"E",null],
+        ["Fmaj7",[null,null,3,5,5,5],"D",null],
+        ["Fmaj7",[null,8,7,5,5,5],"C",null],
+        ["Fmaj7",[null,8,10,9,10,8],"A",null],
+        ["Fmaj7",[13,12,10,10,10,12],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",7,"maj7",null],
+      "shapes": [
+        ["Gmaj7",[3,2,0,0,0,2],"G",null],
+        ["Gmaj7",[3,5,4,4,3,3],"E",null],
+        ["Gmaj7",[null,null,5,7,7,7],"D",null],
+        ["Gmaj7",[null,10,9,7,7,7],"C",null],
+        ["Gmaj7",[null,10,12,11,12,10],"A",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",10,"maj7",null],
+      "shapes": [
+        ["A#maj7",[null,1,3,2,3,1],"A",null],
+        ["A#maj7",[6,5,3,3,3,5],"G",null],
+        ["A#maj7",[6,8,7,7,6,6],"E",null],
+        ["A#maj7",[null,null,8,10,10,10],"D",null],
+        ["A#maj7",[null,13,12,10,10,10],"C",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",0,"m7",null],
+      "shapes": [
+        ["Cm7",[null,3,1,3,1,3],"C",null],
+        ["Cm7",[null,3,5,3,4,3],"A",null],
+        ["Cm7",[8,6,5,5,null,6],"G",null],
+        ["Cm7",[8,10,8,8,8,8],"E",null],
+        ["Cm7",[null,null,10,12,11,11],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",1,"m7",null],
+      "shapes": [
+        ["C#m7",[null,4,2,4,2,4],"C",null],
+        ["C#m7",[null,4,6,4,5,4],"A",null],
+        ["C#m7",[9,7,6,6,null,7],"G",null],
+        ["C#m7",[9,11,9,9,9,9],"E",null],
+        ["C#m7",[null,null,11,13,12,12],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",4,"m7",null],
+      "shapes": [
+        ["Em7",[0,2,0,0,0,0],"E",null],
+        ["Em7",[null,null,2,4,3,3],"D",null],
+        ["Em7",[null,7,5,7,5,7],"C",null],
+        ["Em7",[null,7,9,7,8,7],"A",null],
+        ["Em7",[12,10,9,9,null,10],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",5,"m7",null],
+      "shapes": [
+        ["Fm7",[1,3,1,1,1,1],"E",null],
+        ["Fm7",[null,null,3,5,4,4],"D",null],
+        ["Fm7",[null,8,6,8,6,8],"C",null],
+        ["Fm7",[null,8,10,8,9,8],"A",null],
+        ["Fm7",[13,11,10,10,null,11],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",7,"m7",null],
+      "shapes": [
+        ["Gm7",[3,1,0,0,null,1],"G",null],
+        ["Gm7",[3,5,3,3,3,3],"E",null],
+        ["Gm7",[null,null,5,7,6,6],"D",null],
+        ["Gm7",[null,10,8,10,8,10],"C",null],
+        ["Gm7",[null,10,12,10,11,10],"A",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",10,"m7",null],
+      "shapes": [
+        ["A#m7",[null,1,3,1,2,1],"A",null],
+        ["A#m7",[6,4,3,3,null,4],"G",null],
+        ["A#m7",[6,8,6,6,6,6],"E",null],
+        ["A#m7",[null,null,8,10,9,9],"D",null],
+        ["A#m7",[null,13,11,13,11,13],"C",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",0,"min7",null],
+      "shapes": [
+        ["Cmin7",[null,3,1,3,1,3],"C",null],
+        ["Cmin7",[null,3,5,3,4,3],"A",null],
+        ["Cmin7",[8,6,5,5,null,6],"G",null],
+        ["Cmin7",[8,10,8,8,8,8],"E",null],
+        ["Cmin7",[null,null,10,12,11,11],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",1,"min7",null],
+      "shapes": [
+        ["C#min7",[null,4,2,4,2,4],"C",null],
+        ["C#min7",[null,4,6,4,5,4],"A",null],
+        ["C#min7",[9,7,6,6,null,7],"G",null],
+        ["C#min7",[9,11,9,9,9,9],"E",null],
+        ["C#min7",[null,null,11,13,12,12],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",4,"min7",null],
+      "shapes": [
+        ["Emin7",[0,2,0,0,0,0],"E",null],
+        ["Emin7",[null,null,2,4,3,3],"D",null],
+        ["Emin7",[null,7,5,7,5,7],"C",null],
+        ["Emin7",[null,7,9,7,8,7],"A",null],
+        ["Emin7",[12,10,9,9,null,10],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",5,"min7",null],
+      "shapes": [
+        ["Fmin7",[1,3,1,1,1,1],"E",null],
+        ["Fmin7",[null,null,3,5,4,4],"D",null],
+        ["Fmin7",[null,8,6,8,6,8],"C",null],
+        ["Fmin7",[null,8,10,8,9,8],"A",null],
+        ["Fmin7",[13,11,10,10,null,11],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",7,"min7",null],
+      "shapes": [
+        ["Gmin7",[3,1,0,0,null,1],"G",null],
+        ["Gmin7",[3,5,3,3,3,3],"E",null],
+        ["Gmin7",[null,null,5,7,6,6],"D",null],
+        ["Gmin7",[null,10,8,10,8,10],"C",null],
+        ["Gmin7",[null,10,12,10,11,10],"A",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",10,"min7",null],
+      "shapes": [
+        ["A#min7",[null,1,3,1,2,1],"A",null],
+        ["A#min7",[6,4,3,3,null,4],"G",null],
+        ["A#min7",[6,8,6,6,6,6],"E",null],
+        ["A#min7",[null,null,8,10,9,9],"D",null],
+        ["A#min7",[null,13,11,13,11,13],"C",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",0,"m7b5",null],
+      "shapes": [
+        ["Cm7b5",[null,3,1,3,4,2],"C",null],
+        ["Cm7b5",[null,3,4,3,4,null],"A",null],
+        ["Cm7b5",[8,6,8,8,7,8],"G",null],
+        ["Cm7b5",[8,9,8,8,null,null],"E",null],
+        ["Cm7b5",[null,null,10,11,11,11],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",1,"m7b5",null],
+      "shapes": [
+        ["C#m7b5",[null,4,2,4,5,3],"C",null],
+        ["C#m7b5",[null,4,5,4,5,null],"A",null],
+        ["C#m7b5",[9,7,9,9,8,9],"G",null],
+        ["C#m7b5",[9,10,9,9,null,null],"E",null],
+        ["C#m7b5",[null,null,11,12,12,12],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",4,"m7b5",null],
+      "shapes": [
+        ["Em7b5",[0,1,0,0,null,null],"E",null],
+        ["Em7b5",[null,null,2,3,3,3],"D",null],
+        ["Em7b5",[null,7,5,7,8,6],"C",null],
+        ["Em7b5",[null,7,8,7,8,null],"A",null],
+        ["Em7b5",[12,10,12,12,11,12],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",5,"m7b5",null],
+      "shapes": [
+        ["Fm7b5",[1,2,1,1,null,null],"E",null],
+        ["Fm7b5",[null,null,3,4,4,4],"D",null],
+        ["Fm7b5",[null,8,6,8,9,7],"C",null],
+        ["Fm7b5",[null,8,9,8,9,null],"A",null],
+        ["Fm7b5",[13,11,13,13,12,13],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",7,"m7b5",null],
+      "shapes": [
+        ["Gm7b5",[3,1,3,3,2,3],"G",null],
+        ["Gm7b5",[3,4,3,3,null,null],"E",null],
+        ["Gm7b5",[null,null,5,6,6,6],"D",null],
+        ["Gm7b5",[null,10,8,10,11,9],"C",null],
+        ["Gm7b5",[null,10,11,10,11,null],"A",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",10,"m7b5",null],
+      "shapes": [
+        ["A#m7b5",[null,1,2,1,2,null],"A",null],
+        ["A#m7b5",[6,4,6,6,5,6],"G",null],
+        ["A#m7b5",[6,7,6,6,null,null],"E",null],
+        ["A#m7b5",[null,null,8,9,9,9],"D",null],
+        ["A#m7b5",[null,13,11,13,14,12],"C",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",0,"dim7",null],
+      "shapes": [
+        ["Cdim7",[null,3,1,2,1,2],"C",null],
+        ["Cdim7",[null,3,4,5,4,5],"A",null],
+        ["Cdim7",[8,6,7,8,7,8],"G",null],
+        ["Cdim7",[8,9,10,8,10,null],"E",null],
+        ["Cdim7",[null,null,10,11,10,11],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",1,"dim7",null],
+      "shapes": [
+        ["C#dim7",[null,4,2,3,2,3],"C",null],
+        ["C#dim7",[null,4,5,6,5,6],"A",null],
+        ["C#dim7",[9,7,8,9,8,9],"G",null],
+        ["C#dim7",[9,10,11,9,11,null],"E",null],
+        ["C#dim7",[null,null,11,12,11,12],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",4,"dim7",null],
+      "shapes": [
+        ["Edim7",[0,1,2,0,2,null],"E",null],
+        ["Edim7",[null,null,2,3,2,3],"D",null],
+        ["Edim7",[null,7,5,6,5,6],"C",null],
+        ["Edim7",[null,7,8,9,8,9],"A",null],
+        ["Edim7",[12,10,11,12,11,12],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",5,"dim7",null],
+      "shapes": [
+        ["Fdim7",[1,2,3,1,3,null],"E",null],
+        ["Fdim7",[null,null,3,4,3,4],"D",null],
+        ["Fdim7",[null,8,6,7,6,7],"C",null],
+        ["Fdim7",[null,8,9,10,9,10],"A",null],
+        ["Fdim7",[13,11,12,13,12,13],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",7,"dim7",null],
+      "shapes": [
+        ["Gdim7",[3,1,2,3,2,3],"G",null],
+        ["Gdim7",[3,4,5,3,5,null],"E",null],
+        ["Gdim7",[null,null,5,6,5,6],"D",null],
+        ["Gdim7",[null,10,8,9,8,9],"C",null],
+        ["Gdim7",[null,10,11,12,11,12],"A",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",10,"dim7",null],
+      "shapes": [
+        ["A#dim7",[null,1,2,3,2,3],"A",null],
+        ["A#dim7",[6,4,5,6,5,6],"G",null],
+        ["A#dim7",[6,7,8,6,8,null],"E",null],
+        ["A#dim7",[null,null,8,9,8,9],"D",null],
+        ["A#dim7",[null,13,11,12,11,12],"C",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",0,"6",null],
+      "shapes": [
+        ["C6",[null,3,2,2,1,0],"C",null],
+        ["C6",[null,3,5,5,5,5],"A",null],
+        ["C6",[8,7,5,5,5,5],"G",null],
+        ["C6",[8,10,10,9,10,8],"E",null],
+        ["C6",[null,null,10,12,10,12],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",1,"6",null],
+      "shapes": [
+        ["C#6",[null,4,3,3,2,1],"C",null],
+        ["C#6",[null,4,6,6,6,6],"A",null],
+        ["C#6",[9,8,6,6,6,6],"G",null],
+        ["C#6",[9,11,11,10,11,9],"E",null],
+        ["C#6",[null,null,11,13,11,13],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",4,"6",null],
+      "shapes": [
+        ["E6",[0,2,2,1,2,0],"E",null],
+        ["E6",[null,null,2,4,2,4],"D",null],
+        ["E6",[null,7,6,6,5,4],"C",null],
+        ["E6",[null,7,9,9,9,9],"A",null],
+        ["E6",[12,11,9,9,9,9],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",5,"6",null],
+      "shapes": [
+        ["F6",[1,3,3,2,3,1],"E",null],
+        ["F6",[null,null,3,5,3,5],"D",null],
+        ["F6",[null,8,7,7,6,5],"C",null],
+        ["F6",[null,8,10,10,10,10],"A",null],
+        ["F6",[13,12,10,10,10,10],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",7,"6",null],
+      "shapes": [
+        ["G6",[3,2,0,0,0,0],"G",null],
+        ["G6",[3,5,5,4,5,3],"E",null],
+        ["G6",[null,null,5,7,5,7],"D",null],
+        ["G6",[null,10,9,9,8,7],"C",null],
+        ["G6",[null,10,12,12,12,12],"A",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",10,"6",null],
+      "shapes": [
+        ["A#6",[null,1,3,3,3,3],"A",null],
+        ["A#6",[6,5,3,3,3,3],"G",null],
+        ["A#6",[6,8,8,7,8,6],"E",null],
+        ["A#6",[null,null,8,10,8,10],"D",null],
+        ["A#6",[null,13,12,12,11,10],"C",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",0,"m6",null],
+      "shapes": [
+        ["Cm6",[null,3,1,2,1,3],"C",null],
+        ["Cm6",[null,3,5,5,4,5],"A",null],
+        ["Cm6",[8,6,7,5,null,5],"G",null],
+        ["Cm6",[8,10,10,8,10,8],"E",null],
+        ["Cm6",[null,null,10,12,10,11],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",1,"m6",null],
+      "shapes": [
+        ["C#m6",[null,4,2,3,2,4],"C",null],
+        ["C#m6",[null,4,6,6,5,6],"A",null],
+        ["C#m6",[9,7,8,6,null,6],"G",null],
+        ["C#m6",[9,11,11,9,11,9],"E",null],
+        ["C#m6",[null,null,11,13,11,12],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",4,"m6",null],
+      "shapes": [
+        ["Em6",[0,2,2,0,2,0],"E",null],
+        ["Em6",[null,null,2,4,2,3],"D",null],
+        ["Em6",[null,7,5,6,5,7],"C",null],
+        ["Em6",[null,7,9,9,8,9],"A",null],
+        ["Em6",[12,10,11,9,null,9],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",5,"m6",null],
+      "shapes": [
+        ["Fm6",[1,3,3,1,3,1],"E",null],
+        ["Fm6",[null,null,3,5,3,4],"D",null],
+        ["Fm6",[null,8,6,7,6,8],"C",null],
+        ["Fm6",[null,8,10,10,9,10],"A",null],
+        ["Fm6",[13,11,12,10,null,10],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",7,"m6",null],
+      "shapes": [
+        ["Gm6",[3,1,2,0,null,0],"G",null],
+        ["Gm6",[3,5,5,3,5,3],"E",null],
+        ["Gm6",[null,null,5,7,5,6],"D",null],
+        ["Gm6",[null,10,8,9,8,10],"C",null],
+        ["Gm6",[null,10,12,12,11,12],"A",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",10,"m6",null],
+      "shapes": [
+        ["A#m6",[null,1,3,3,2,3],"A",null],
+        ["A#m6",[6,4,5,3,null,3],"G",null],
+        ["A#m6",[6,8,8,6,8,6],"E",null],
+        ["A#m6",[null,null,8,10,8,9],"D",null],
+        ["A#m6",[null,13,11,12,11,13],"C",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",0,"9",null],
+      "shapes": [
+        ["C9",[null,3,2,3,3,0],"C",null],
+        ["C9",[null,3,2,3,3,3],"A",null],
+        ["C9",[8,7,5,7,5,6],"G",null],
+        ["C9",[8,10,8,9,8,10],"E",null],
+        ["C9",[null,null,10,9,11,10],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",1,"9",null],
+      "shapes": [
+        ["C#9",[null,4,3,4,4,1],"C",null],
+        ["C#9",[null,4,3,4,4,4],"A",null],
+        ["C#9",[9,8,6,8,6,7],"G",null],
+        ["C#9",[9,11,9,10,9,11],"E",null],
+        ["C#9",[null,null,11,10,12,11],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",4,"9",null],
+      "shapes": [
+        ["E9",[0,2,0,1,0,2],"E",null],
+        ["E9",[null,null,2,1,3,2],"D",null],
+        ["E9",[null,7,6,7,7,4],"C",null],
+        ["E9",[null,7,6,7,7,7],"A",null],
+        ["E9",[12,11,9,11,9,10],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",5,"9",null],
+      "shapes": [
+        ["F9",[1,3,1,2,1,3],"E",null],
+        ["F9",[null,null,3,2,4,3],"D",null],
+        ["F9",[null,8,7,8,8,5],"C",null],
+        ["F9",[null,8,7,8,8,8],"A",null],
+        ["F9",[13,12,10,12,10,11],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",7,"9",null],
+      "shapes": [
+        ["G9",[3,2,0,2,0,1],"G",null],
+        ["G9",[3,5,3,4,3,5],"E",null],
+        ["G9",[null,null,5,4,6,5],"D",null],
+        ["G9",[null,10,9,10,10,7],"C",null],
+        ["G9",[null,10,9,10,10,10],"A",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",10,"9",null],
+      "shapes": [
+        ["A#9",[null,1,0,1,1,1],"A",null],
+        ["A#9",[6,5,3,5,3,4],"G",null],
+        ["A#9",[6,8,6,7,6,8],"E",null],
+        ["A#9",[null,null,8,7,9,8],"D",null],
+        ["A#9",[null,13,12,13,13,10],"C",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",0,"add9",null],
+      "shapes": [
+        ["Cadd9",[null,3,2,0,3,0],"C",null],
+        ["Cadd9",[null,3,5,7,5,3],"A",null],
+        ["Cadd9",[8,7,5,7,5,8],"G",null],
+        ["Cadd9",[8,10,12,9,8,8],"E",null],
+        ["Cadd9",[null,null,10,12,13,10],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",1,"add9",null],
+      "shapes": [
+        ["C#add9",[null,4,3,1,4,1],"C",null],
+        ["C#add9",[null,4,6,8,6,4],"A",null],
+        ["C#add9",[9,8,6,8,6,9],"G",null],
+        ["C#add9",[9,11,13,10,9,9],"E",null],
+        ["C#add9",[null,null,11,13,14,11],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",4,"add9",null],
+      "shapes": [
+        ["Eadd9",[0,2,4,1,0,0],"E",null],
+        ["Eadd9",[null,null,2,4,5,2],"D",null],
+        ["Eadd9",[null,7,6,4,7,4],"C",null],
+        ["Eadd9",[null,7,9,11,9,7],"A",null],
+        ["Eadd9",[12,11,9,11,9,12],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",5,"add9",null],
+      "shapes": [
+        ["Fadd9",[1,3,5,2,1,1],"E",null],
+        ["Fadd9",[null,null,3,5,6,3],"D",null],
+        ["Fadd9",[null,8,7,5,8,5],"C",null],
+        ["Fadd9",[null,8,10,12,10,8],"A",null],
+        ["Fadd9",[13,12,10,12,10,13],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",7,"add9",null],
+      "shapes": [
+        ["Gadd9",[3,2,0,2,0,3],"G",null],
+        ["Gadd9",[3,5,7,4,3,3],"E",null],
+        ["Gadd9",[null,null,5,7,8,5],"D",null],
+        ["Gadd9",[null,10,9,7,10,7],"C",null],
+        ["Gadd9",[null,10,12,14,12,10],"A",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",10,"add9",null],
+      "shapes": [
+        ["A#add9",[null,1,3,5,3,1],"A",null],
+        ["A#add9",[6,5,3,5,3,6],"G",null],
+        ["A#add9",[6,8,10,7,6,6],"E",null],
+        ["A#add9",[null,null,8,10,11,8],"D",null],
+        ["A#add9",[null,13,12,10,13,10],"C",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",0,"13",null],
+      "shapes": [
+        ["C13",[null,3,2,3,5,5],"C",null],
+        ["C13",[null,3,5,3,5,5],"A",null],
+        ["C13",[8,7,8,5,5,5],"G",null],
+        ["C13",[8,10,8,9,10,10],"E",null],
+        ["C13",[null,12,10,12,11,12],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",1,"13",null],
+      "shapes": [
+        ["C#13",[null,4,3,4,6,6],"C",null],
+        ["C#13",[null,4,6,4,6,6],"A",null],
+        ["C#13",[9,8,9,6,6,6],"G",null],
+        ["C#13",[9,11,9,10,11,11],"E",null],
+        ["C#13",[null,13,11,13,12,13],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",4,"13",null],
+      "shapes": [
+        ["E13",[0,2,0,1,2,2],"E",null],
+        ["E13",[null,4,2,4,3,4],"D",null],
+        ["E13",[null,7,6,7,9,9],"C",null],
+        ["E13",[null,7,9,7,9,9],"A",null],
+        ["E13",[12,11,12,9,9,9],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",5,"13",null],
+      "shapes": [
+        ["F13",[1,3,1,2,3,3],"E",null],
+        ["F13",[null,5,3,5,4,5],"D",null],
+        ["F13",[null,8,7,8,10,10],"C",null],
+        ["F13",[null,8,10,8,10,10],"A",null],
+        ["F13",[13,12,13,10,10,10],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",7,"13",null],
+      "shapes": [
+        ["G13",[3,2,3,0,0,0],"G",null],
+        ["G13",[3,5,3,4,5,5],"E",null],
+        ["G13",[null,7,5,7,6,7],"D",null],
+        ["G13",[null,10,9,10,12,12],"C",null],
+        ["G13",[null,10,12,10,12,12],"A",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",10,"13",null],
+      "shapes": [
+        ["A#13",[null,1,0,1,3,3],"C",null],
+        ["A#13",[null,1,3,1,3,3],"A",null],
+        ["A#13",[6,5,6,3,3,3],"G",null],
+        ["A#13",[6,8,6,7,8,8],"E",null],
+        ["A#13",[null,10,8,10,9,10],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",0,"maj9",null],
+      "shapes": [["Cmaj9",[null,3,2,4,3,0],"C",null],["Cmaj9",[null,3,2,4,3,null],"A",null],["Cmaj9",[8,null,9,9,null,10],"E",null]]
+    },
+    {
+      "in": ["standard","Standard",1,"maj9",null],
+      "shapes": [["C#maj9",[null,4,3,5,4,1],"C",null],["C#maj9",[null,4,3,5,4,null],"A",null],["C#maj9",[9,null,10,10,null,11],"E",null]]
+    },
+    {
+      "in": ["standard","Standard",4,"maj9",null],
+      "shapes": [["Emaj9",[0,null,1,1,null,2],"E",null],["Emaj9",[null,7,6,8,7,4],"C",null],["Emaj9",[null,7,6,8,7,null],"A",null]]
+    },
+    {
+      "in": ["standard","Standard",5,"maj9",null],
+      "shapes": [["Fmaj9",[1,null,2,2,null,3],"E",null],["Fmaj9",[null,8,7,9,8,5],"C",null],["Fmaj9",[null,8,7,9,8,null],"A",null]]
+    },
+    {
+      "in": ["standard","Standard",7,"maj9",null],
+      "shapes": [["Gmaj9",[3,null,4,4,null,5],"E",null],["Gmaj9",[null,10,9,11,10,7],"C",null],["Gmaj9",[null,10,9,11,10,null],"A",null]]
+    },
+    {
+      "in": ["standard","Standard",10,"maj9",null],
+      "shapes": [["A#maj9",[null,1,0,2,1,null],"A",null],["A#maj9",[6,null,7,7,null,8],"E",null],["A#maj9",[null,13,12,14,13,10],"C",null]]
+    },
+    {
+      "in": ["standard","Standard",0,"maj13",null],
+      "shapes": [["Cmaj13",[null,3,null,4,5,5],"A",null],["Cmaj13",[8,null,9,9,10,null],"E",null]]
+    },
+    {
+      "in": ["standard","Standard",1,"maj13",null],
+      "shapes": [["C#maj13",[null,4,null,5,6,6],"A",null],["C#maj13",[9,null,10,10,11,null],"E",null]]
+    },
+    {
+      "in": ["standard","Standard",4,"maj13",null],
+      "shapes": [["Emaj13",[0,null,1,1,2,null],"E",null],["Emaj13",[null,7,null,8,9,9],"A",null]]
+    },
+    {
+      "in": ["standard","Standard",5,"maj13",null],
+      "shapes": [["Fmaj13",[1,null,2,2,3,null],"E",null],["Fmaj13",[null,8,null,9,10,10],"A",null]]
+    },
+    {
+      "in": ["standard","Standard",7,"maj13",null],
+      "shapes": [["Gmaj13",[3,null,4,4,5,null],"E",null],["Gmaj13",[null,10,null,11,12,12],"A",null]]
+    },
+    {
+      "in": ["standard","Standard",10,"maj13",null],
+      "shapes": [["A#maj13",[null,1,null,2,3,3],"A",null],["A#maj13",[6,null,7,7,8,null],"E",null]]
+    },
+    {
+      "in": ["standard","Standard",0,"maj7#11",null],
+      "shapes": [["Cmaj7#11",[null,3,2,4,null,2],"A",null],["Cmaj7#11",[8,null,9,9,7,null],"E",null]]
+    },
+    {
+      "in": ["standard","Standard",1,"maj7#11",null],
+      "shapes": [["C#maj7#11",[null,4,3,5,null,3],"A",null],["C#maj7#11",[9,null,10,10,8,null],"E",null]]
+    },
+    {
+      "in": ["standard","Standard",4,"maj7#11",null],
+      "shapes": [["Emaj7#11",[null,7,6,8,null,6],"A",null],["Emaj7#11",[12,null,13,13,11,null],"E",null]]
+    },
+    {
+      "in": ["standard","Standard",5,"maj7#11",null],
+      "shapes": [["Fmaj7#11",[1,null,2,2,0,null],"E",null],["Fmaj7#11",[null,8,7,9,null,7],"A",null]]
+    },
+    {
+      "in": ["standard","Standard",7,"maj7#11",null],
+      "shapes": [["Gmaj7#11",[3,null,4,4,2,null],"E",null],["Gmaj7#11",[null,10,9,11,null,9],"A",null]]
+    },
+    {
+      "in": ["standard","Standard",10,"maj7#11",null],
+      "shapes": [["A#maj7#11",[null,1,0,2,null,0],"A",null],["A#maj7#11",[6,null,7,7,5,null],"E",null]]
+    },
+    {"in": ["standard","Standard",0,"m9",null], "shapes": [["Cm9",[null,3,1,3,3,null],"A",null],["Cm9",[8,null,8,8,null,10],"E",null]]},
+    {"in": ["standard","Standard",1,"m9",null], "shapes": [["C#m9",[null,4,2,4,4,null],"A",null],["C#m9",[9,null,9,9,null,11],"E",null]]},
+    {"in": ["standard","Standard",4,"m9",null], "shapes": [["Em9",[0,null,0,0,null,2],"E",null],["Em9",[null,7,5,7,7,null],"A",null]]},
+    {"in": ["standard","Standard",5,"m9",null], "shapes": [["Fm9",[1,null,1,1,null,3],"E",null],["Fm9",[null,8,6,8,8,null],"A",null]]},
+    {"in": ["standard","Standard",7,"m9",null], "shapes": [["Gm9",[3,null,3,3,null,5],"E",null],["Gm9",[null,10,8,10,10,null],"A",null]]},
+    {
+      "in": ["standard","Standard",10,"m9",null],
+      "shapes": [["A#m9",[6,null,6,6,null,8],"E",null],["A#m9",[null,13,11,13,13,null],"A",null]]
+    },
+    {
+      "in": ["standard","Standard",0,"m11",null],
+      "shapes": [["Cm11",[null,3,3,3,4,null],"A",null],["Cm11",[8,8,8,8,11,8],"E",null],["Cm11",[null,null,10,10,11,11],"D",null]]
+    },
+    {
+      "in": ["standard","Standard",1,"m11",null],
+      "shapes": [["C#m11",[null,4,4,4,5,null],"A",null],["C#m11",[9,9,9,9,12,9],"E",null],["C#m11",[null,null,11,11,12,12],"D",null]]
+    },
+    {
+      "in": ["standard","Standard",4,"m11",null],
+      "shapes": [["Em11",[null,null,2,2,3,3],"D",null],["Em11",[0,0,0,0,3,0],"E",null],["Em11",[null,7,7,7,8,null],"A",null]]
+    },
+    {
+      "in": ["standard","Standard",5,"m11",null],
+      "shapes": [["Fm11",[1,1,1,1,4,1],"E",null],["Fm11",[null,null,3,3,4,4],"D",null],["Fm11",[null,8,8,8,9,null],"A",null]]
+    },
+    {
+      "in": ["standard","Standard",7,"m11",null],
+      "shapes": [["Gm11",[3,3,3,3,6,3],"E",null],["Gm11",[null,null,5,5,6,6],"D",null],["Gm11",[null,10,10,10,11,null],"A",null]]
+    },
+    {
+      "in": ["standard","Standard",10,"m11",null],
+      "shapes": [["A#m11",[null,1,1,1,2,null],"A",null],["A#m11",[6,6,6,6,9,6],"E",null],["A#m11",[null,null,8,8,9,9],"D",null]]
+    },
+    {
+      "in": ["standard","Standard",0,"11",null],
+      "shapes": [["C11",[null,3,5,3,6,3],"A",null],["C11",[8,10,8,10,8,8],"E",null],["C11",[null,null,10,12,11,13],"D",null]]
+    },
+    {
+      "in": ["standard","Standard",1,"11",null],
+      "shapes": [["C#11",[null,4,6,4,7,4],"A",null],["C#11",[9,11,9,11,9,9],"E",null],["C#11",[null,null,11,13,12,14],"D",null]]
+    },
+    {
+      "in": ["standard","Standard",4,"11",null],
+      "shapes": [["E11",[0,2,0,2,0,0],"E",null],["E11",[null,null,2,4,3,5],"D",null],["E11",[null,7,9,7,10,7],"A",null]]
+    },
+    {
+      "in": ["standard","Standard",5,"11",null],
+      "shapes": [["F11",[1,3,1,3,1,1],"E",null],["F11",[null,null,3,5,4,6],"D",null],["F11",[null,8,10,8,11,8],"A",null]]
+    },
+    {
+      "in": ["standard","Standard",7,"11",null],
+      "shapes": [["G11",[3,5,3,5,3,3],"E",null],["G11",[null,null,5,7,6,8],"D",null],["G11",[null,10,12,10,13,10],"A",null]]
+    },
+    {
+      "in": ["standard","Standard",10,"11",null],
+      "shapes": [["A#11",[null,1,3,1,4,1],"A",null],["A#11",[6,8,6,8,6,6],"E",null],["A#11",[null,null,8,10,9,11],"D",null]]
+    },
+    {
+      "in": ["standard","Standard",0,"mMaj7",null],
+      "shapes": [["CmMaj7",[null,3,5,4,4,3],"A",null],["CmMaj7",[8,10,9,8,8,8],"E",null],["CmMaj7",[null,null,10,12,12,11],"D",null]]
+    },
+    {
+      "in": ["standard","Standard",1,"mMaj7",null],
+      "shapes": [["C#mMaj7",[null,4,6,5,5,4],"A",null],["C#mMaj7",[9,11,10,9,9,9],"E",null],["C#mMaj7",[null,null,11,13,13,12],"D",null]]
+    },
+    {
+      "in": ["standard","Standard",4,"mMaj7",null],
+      "shapes": [["EmMaj7",[0,2,1,0,0,0],"E",null],["EmMaj7",[null,null,2,4,4,3],"D",null],["EmMaj7",[null,7,9,8,8,7],"A",null]]
+    },
+    {
+      "in": ["standard","Standard",5,"mMaj7",null],
+      "shapes": [["FmMaj7",[1,3,2,1,1,1],"E",null],["FmMaj7",[null,null,3,5,5,4],"D",null],["FmMaj7",[null,8,10,9,9,8],"A",null]]
+    },
+    {
+      "in": ["standard","Standard",7,"mMaj7",null],
+      "shapes": [["GmMaj7",[3,5,4,3,3,3],"E",null],["GmMaj7",[null,null,5,7,7,6],"D",null],["GmMaj7",[null,10,12,11,11,10],"A",null]]
+    },
+    {
+      "in": ["standard","Standard",10,"mMaj7",null],
+      "shapes": [["A#mMaj7",[null,1,3,2,2,1],"A",null],["A#mMaj7",[6,8,7,6,6,6],"E",null],["A#mMaj7",[null,null,8,10,10,9],"D",null]]
+    },
+    {
+      "in": ["standard","Standard",0,"7#5",null],
+      "shapes": [
+        ["C7#5",[null,3,2,3,null,4],null,null],
+        ["C7#5",[null,3,6,3,5,4],null,null],
+        ["C7#5",[null,3,6,3,5,6],null,null],
+        ["C7#5",[null,3,null,3,5,4],null,null],
+        ["C7#5",[null,3,6,null,5,6],null,null],
+        ["C7#5",[null,3,6,3,5,null],null,null],
+        ["C7#5",[8,null,6,5,5,6],null,null],
+        ["C7#5",[8,null,6,9,9,6],null,null],
+        ["C7#5",[8,7,6,null,9,6],null,null],
+        ["C7#5",[8,7,6,9,null,6],null,null],
+        ["C7#5",[null,null,10,9,9,6],null,null],
+        ["C7#5",[8,7,8,null,9,null],null,null],
+        ["C7#5",[8,11,8,9,9,8],null,null],
+        ["C7#5",[8,11,8,9,11,8],null,null],
+        ["C7#5",[8,null,8,9,9,8],null,null],
+        ["C7#5",[8,11,null,9,11,8],null,null],
+        ["C7#5",[8,11,8,9,null,8],null,null],
+        ["C7#5",[8,11,8,9,9,null],null,null],
+        ["C7#5",[8,11,8,9,11,null],null,null],
+        ["C7#5",[8,null,8,9,9,12],null,null],
+        ["C7#5",[8,11,8,null,9,12],null,null],
+        ["C7#5",[8,11,8,null,11,12],null,null],
+        ["C7#5",[8,11,8,9,null,12],null,null],
+        ["C7#5",[8,null,8,9,9,null],null,null],
+        ["C7#5",[8,11,null,9,11,null],null,null],
+        ["C7#5",[8,11,8,9,null,null],null,null],
+        ["C7#5",[null,null,10,13,11,12],null,null],
+        ["C7#5",[0,1,2,1,1,0],null,null],
+        ["C7#5",[4,1,2,1,1,4],null,null],
+        ["C7#5",[0,1,null,1,1,0],null,null],
+        ["C7#5",[null,1,2,1,1,0],null,null],
+        ["C7#5",[0,1,2,1,1,null],null,null],
+        ["C7#5",[null,1,2,1,1,4],null,null],
+        ["C7#5",[null,1,2,3,1,4],null,null],
+        ["C7#5",[4,1,2,null,1,4],null,null],
+        ["C7#5",[4,1,2,1,1,null],null,null],
+        ["C7#5",[4,1,2,3,1,null],null,null],
+        ["C7#5",[null,1,null,1,1,0],null,null],
+        ["C7#5",[0,1,null,1,1,null],null,null],
+        ["C7#5",[null,1,2,1,1,null],null,null],
+        ["C7#5",[null,null,2,3,1,4],null,null],
+        ["C7#5",[null,1,2,null,1,4],null,null],
+        ["C7#5",[4,null,2,3,1,null],null,null],
+        ["C7#5",[4,1,2,null,1,null],null,null],
+        ["C7#5",[null,1,null,5,5,4],null,null],
+        ["C7#5",[null,1,2,5,null,4],null,null],
+        ["C7#5",[4,1,null,5,5,null],null,null],
+        ["C7#5",[4,1,2,5,null,null],null,null],
+        ["C7#5",[4,3,2,3,null,null],null,null],
+        ["C7#5",[4,3,null,3,5,4],null,null],
+        ["C7#5",[4,3,null,3,5,6],null,null],
+        ["C7#5",[4,3,6,3,5,null],null,null],
+        ["C7#5",[6,3,null,3,5,4],null,null],
+        ["C7#5",[6,3,6,3,5,null],null,null],
+        ["C7#5",[4,3,null,3,5,null],null,null],
+        ["C7#5",[6,3,6,null,5,null],null,null],
+        ["C7#5",[4,null,8,5,5,4],null,null],
+        ["C7#5",[4,7,8,5,null,4],null,null],
+        ["C7#5",[null,null,8,5,5,4],null,null],
+        ["C7#5",[null,7,8,5,null,4],null,null],
+        ["C7#5",[4,null,8,5,5,null],null,null],
+        ["C7#5",[4,7,8,5,null,null],null,null],
+        ["C7#5",[6,null,6,5,5,6],null,null],
+        ["C7#5",[null,7,6,5,5,6],null,null],
+        ["C7#5",[6,7,6,5,5,null],null,null],
+        ["C7#5",[6,null,6,5,5,8],null,null],
+        ["C7#5",[null,null,6,5,5,6],null,null],
+        ["C7#5",[6,null,6,5,5,null],null,null],
+        ["C7#5",[null,7,6,5,null,6],null,null],
+        ["C7#5",[6,7,6,5,null,null],null,null],
+        ["C7#5",[null,7,null,5,9,6],null,null],
+        ["C7#5",[null,7,8,5,9,null],null,null],
+        ["C7#5",[6,7,null,5,9,null],null,null],
+        ["C7#5",[6,null,6,9,9,8],null,null],
+        ["C7#5",[6,7,6,null,9,8],null,null],
+        ["C7#5",[6,7,6,9,null,8],null,null],
+        ["C7#5",[6,null,10,9,9,6],null,null],
+        ["C7#5",[6,7,10,null,9,6],null,null],
+        ["C7#5",[null,7,10,null,9,6],null,null],
+        ["C7#5",[6,null,10,9,9,null],null,null],
+        ["C7#5",[6,7,10,null,9,null],null,null],
+        ["C7#5",[null,7,8,null,9,8],null,null],
+        ["C7#5",[null,11,8,9,9,8],null,null],
+        ["C7#5",[null,11,8,9,11,8],null,null],
+        ["C7#5",[12,null,8,9,9,8],null,null],
+        ["C7#5",[12,11,8,null,9,8],null,null],
+        ["C7#5",[12,11,8,null,11,8],null,null],
+        ["C7#5",[12,11,8,9,null,8],null,null],
+        ["C7#5",[null,null,8,9,9,8],null,null],
+        ["C7#5",[null,11,null,9,11,8],null,null],
+        ["C7#5",[null,11,8,9,null,8],null,null],
+        ["C7#5",[null,13,10,9,9,12],null,null],
+        ["C7#5",[12,13,10,9,9,null],null,null],
+        ["C7#5",[null,11,10,9,11,null],null,null],
+        ["C7#5",[null,13,10,null,9,12],null,null],
+        ["C7#5",[null,13,10,9,9,null],null,null],
+        ["C7#5",[12,13,10,null,9,null],null,null],
+        ["C7#5",[null,11,10,null,11,12],null,null],
+        ["C7#5",[12,11,10,null,11,null],null,null],
+        ["C7#5",[null,13,10,13,null,12],null,null],
+        ["C7#5",[12,null,10,13,11,null],null,null],
+        ["C7#5",[12,13,10,13,null,null],null,null],
+        ["C7#5",[12,13,null,13,13,12],null,null],
+        ["C7#5",[null,13,null,13,13,12],null,null],
+        ["C7#5",[12,13,null,13,13,null],null,null],
+        ["C7#5",[null,13,14,13,13,null],null,null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",7,"7#5",null],
+      "shapes": [
+        ["G7#5",[3,2,1,0,0,1],null,null],
+        ["G7#5",[3,null,1,0,0,1],null,null],
+        ["G7#5",[3,2,1,null,0,1],null,null],
+        ["G7#5",[3,2,1,0,null,1],null,null],
+        ["G7#5",[3,null,1,4,4,1],null,null],
+        ["G7#5",[3,2,1,null,4,1],null,null],
+        ["G7#5",[3,2,1,4,null,1],null,null],
+        ["G7#5",[null,null,5,4,4,1],null,null],
+        ["G7#5",[3,2,3,null,4,null],null,null],
+        ["G7#5",[3,6,3,4,4,3],null,null],
+        ["G7#5",[3,6,3,4,6,3],null,null],
+        ["G7#5",[3,null,3,4,4,3],null,null],
+        ["G7#5",[3,6,null,4,6,3],null,null],
+        ["G7#5",[3,6,3,4,null,3],null,null],
+        ["G7#5",[3,6,3,4,4,null],null,null],
+        ["G7#5",[3,6,3,4,6,null],null,null],
+        ["G7#5",[3,null,3,4,4,7],null,null],
+        ["G7#5",[3,6,3,null,4,7],null,null],
+        ["G7#5",[3,6,3,null,6,7],null,null],
+        ["G7#5",[3,6,3,4,null,7],null,null],
+        ["G7#5",[3,null,3,4,4,null],null,null],
+        ["G7#5",[3,6,null,4,6,null],null,null],
+        ["G7#5",[3,6,3,4,null,null],null,null],
+        ["G7#5",[null,null,5,8,6,7],null,null],
+        ["G7#5",[null,10,null,8,6,7],null,null],
+        ["G7#5",[null,10,9,8,6,null],null,null],
+        ["G7#5",[null,10,9,10,null,11],null,null],
+        ["G7#5",[null,10,13,10,12,11],null,null],
+        ["G7#5",[null,10,13,10,12,13],null,null],
+        ["G7#5",[null,10,null,10,12,11],null,null],
+        ["G7#5",[null,10,13,null,12,13],null,null],
+        ["G7#5",[null,10,13,10,12,null],null,null],
+        ["G7#5",[1,2,1,0,0,1],null,null],
+        ["G7#5",[1,2,1,0,0,3],null,null],
+        ["G7#5",[1,null,1,0,0,1],null,null],
+        ["G7#5",[null,2,1,0,0,1],null,null],
+        ["G7#5",[1,2,1,0,null,1],null,null],
+        ["G7#5",[1,2,1,0,0,null],null,null],
+        ["G7#5",[1,null,1,0,0,3],null,null],
+        ["G7#5",[1,2,1,null,0,3],null,null],
+        ["G7#5",[1,2,1,0,null,3],null,null],
+        ["G7#5",[1,null,1,4,4,3],null,null],
+        ["G7#5",[1,2,1,null,4,3],null,null],
+        ["G7#5",[1,2,1,4,null,3],null,null],
+        ["G7#5",[1,null,5,4,4,1],null,null],
+        ["G7#5",[1,2,5,null,4,1],null,null],
+        ["G7#5",[null,null,1,0,0,1],null,null],
+        ["G7#5",[1,null,1,0,0,null],null,null],
+        ["G7#5",[null,2,1,0,null,1],null,null],
+        ["G7#5",[1,2,1,0,null,null],null,null],
+        ["G7#5",[null,2,5,null,4,1],null,null],
+        ["G7#5",[1,null,5,4,4,null],null,null],
+        ["G7#5",[1,2,5,null,4,null],null,null],
+        ["G7#5",[null,2,3,null,4,3],null,null],
+        ["G7#5",[null,6,3,4,4,3],null,null],
+        ["G7#5",[null,6,3,4,6,3],null,null],
+        ["G7#5",[7,null,3,4,4,3],null,null],
+        ["G7#5",[7,6,3,null,4,3],null,null],
+        ["G7#5",[7,6,3,null,6,3],null,null],
+        ["G7#5",[7,6,3,4,null,3],null,null],
+        ["G7#5",[null,null,3,4,4,3],null,null],
+        ["G7#5",[null,6,null,4,6,3],null,null],
+        ["G7#5",[null,6,3,4,null,3],null,null],
+        ["G7#5",[null,8,5,4,4,7],null,null],
+        ["G7#5",[7,8,5,4,4,null],null,null],
+        ["G7#5",[null,6,5,4,6,null],null,null],
+        ["G7#5",[null,8,5,null,4,7],null,null],
+        ["G7#5",[null,8,5,4,4,null],null,null],
+        ["G7#5",[7,8,5,null,4,null],null,null],
+        ["G7#5",[null,6,5,null,6,7],null,null],
+        ["G7#5",[7,6,5,null,6,null],null,null],
+        ["G7#5",[null,8,5,8,null,7],null,null],
+        ["G7#5",[7,null,5,8,6,null],null,null],
+        ["G7#5",[7,8,5,8,null,null],null,null],
+        ["G7#5",[null,6,null,10,8,7],null,null],
+        ["G7#5",[null,6,9,10,8,null],null,null],
+        ["G7#5",[7,6,null,10,8,null],null,null],
+        ["G7#5",[7,10,null,8,6,null],null,null],
+        ["G7#5",[7,8,null,8,8,7],null,null],
+        ["G7#5",[null,8,null,8,8,7],null,null],
+        ["G7#5",[7,8,null,8,8,null],null,null],
+        ["G7#5",[11,8,9,8,8,11],null,null],
+        ["G7#5",[null,8,9,8,8,11],null,null],
+        ["G7#5",[null,8,9,10,8,11],null,null],
+        ["G7#5",[11,8,9,null,8,11],null,null],
+        ["G7#5",[11,8,9,8,8,null],null,null],
+        ["G7#5",[11,8,9,10,8,null],null,null],
+        ["G7#5",[null,8,9,8,8,null],null,null],
+        ["G7#5",[null,null,9,10,8,11],null,null],
+        ["G7#5",[null,8,9,null,8,11],null,null],
+        ["G7#5",[11,null,9,10,8,null],null,null],
+        ["G7#5",[11,8,9,null,8,null],null,null],
+        ["G7#5",[null,8,null,12,12,11],null,null],
+        ["G7#5",[null,8,9,12,null,11],null,null],
+        ["G7#5",[11,8,null,12,12,null],null,null],
+        ["G7#5",[11,8,9,12,null,null],null,null],
+        ["G7#5",[11,10,9,10,null,null],null,null],
+        ["G7#5",[11,10,null,10,12,11],null,null],
+        ["G7#5",[11,10,null,10,12,13],null,null],
+        ["G7#5",[11,10,13,10,12,null],null,null],
+        ["G7#5",[13,10,null,10,12,11],null,null],
+        ["G7#5",[13,10,13,10,12,null],null,null],
+        ["G7#5",[11,10,null,10,12,null],null,null],
+        ["G7#5",[13,10,13,null,12,null],null,null],
+        ["G7#5",[13,null,13,12,12,13],null,null],
+        ["G7#5",[null,14,13,12,12,13],null,null],
+        ["G7#5",[13,14,13,12,12,null],null,null],
+        ["G7#5",[null,null,13,12,12,13],null,null],
+        ["G7#5",[13,null,13,12,12,null],null,null],
+        ["G7#5",[null,14,13,12,null,13],null,null],
+        ["G7#5",[13,14,13,12,null,null],null,null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",0,"maj7#5",null],
+      "shapes": [
+        ["Cmaj7#5",[null,3,2,1,0,0],null,null],
+        ["Cmaj7#5",[null,3,null,1,0,0],null,null],
+        ["Cmaj7#5",[null,3,2,1,0,null],null,null],
+        ["Cmaj7#5",[null,3,2,4,null,4],null,null],
+        ["Cmaj7#5",[null,3,null,4,5,4],null,null],
+        ["Cmaj7#5",[null,3,6,4,5,null],null,null],
+        ["Cmaj7#5",[null,3,6,null,5,7],null,null],
+        ["Cmaj7#5",[8,null,6,4,5,4],null,null],
+        ["Cmaj7#5",[8,7,null,4,5,4],null,null],
+        ["Cmaj7#5",[8,7,6,4,null,4],null,null],
+        ["Cmaj7#5",[8,null,6,4,5,null],null,null],
+        ["Cmaj7#5",[8,7,6,4,null,null],null,null],
+        ["Cmaj7#5",[8,null,6,5,5,7],null,null],
+        ["Cmaj7#5",[8,7,null,9,9,7],null,null],
+        ["Cmaj7#5",[8,7,9,null,9,7],null,null],
+        ["Cmaj7#5",[8,7,10,null,9,7],null,null],
+        ["Cmaj7#5",[8,7,9,null,9,null],null,null],
+        ["Cmaj7#5",[null,null,10,9,9,7],null,null],
+        ["Cmaj7#5",[8,null,9,9,9,8],null,null],
+        ["Cmaj7#5",[8,11,9,9,null,8],null,null],
+        ["Cmaj7#5",[8,11,null,9,12,8],null,null],
+        ["Cmaj7#5",[8,null,9,9,9,null],null,null],
+        ["Cmaj7#5",[8,11,9,9,null,null],null,null],
+        ["Cmaj7#5",[8,11,null,9,12,null],null,null],
+        ["Cmaj7#5",[null,null,10,13,12,12],null,null],
+        ["Cmaj7#5",[0,2,2,1,1,0],null,null],
+        ["Cmaj7#5",[0,3,2,1,0,0],null,null],
+        ["Cmaj7#5",[null,2,2,1,1,0],null,null],
+        ["Cmaj7#5",[0,2,null,1,1,0],null,null],
+        ["Cmaj7#5",[0,2,2,1,1,null],null,null],
+        ["Cmaj7#5",[0,3,null,1,0,0],null,null],
+        ["Cmaj7#5",[0,3,2,1,0,null],null,null],
+        ["Cmaj7#5",[null,2,2,1,1,4],null,null],
+        ["Cmaj7#5",[4,2,2,1,1,null],null,null],
+        ["Cmaj7#5",[null,2,null,1,1,0],null,null],
+        ["Cmaj7#5",[null,2,2,1,1,null],null,null],
+        ["Cmaj7#5",[0,2,null,1,1,null],null,null],
+        ["Cmaj7#5",[0,3,null,1,0,null],null,null],
+        ["Cmaj7#5",[null,null,2,4,1,4],null,null],
+        ["Cmaj7#5",[null,2,2,null,1,4],null,null],
+        ["Cmaj7#5",[4,null,2,4,1,null],null,null],
+        ["Cmaj7#5",[4,2,2,null,1,null],null,null],
+        ["Cmaj7#5",[null,2,2,5,5,4],null,null],
+        ["Cmaj7#5",[4,2,2,5,null,4],null,null],
+        ["Cmaj7#5",[4,2,2,5,5,null],null,null],
+        ["Cmaj7#5",[4,3,2,4,null,null],null,null],
+        ["Cmaj7#5",[null,2,null,5,5,4],null,null],
+        ["Cmaj7#5",[null,2,2,5,null,4],null,null],
+        ["Cmaj7#5",[4,2,null,5,5,null],null,null],
+        ["Cmaj7#5",[4,2,2,5,null,null],null,null],
+        ["Cmaj7#5",[null,2,6,5,5,null],null,null],
+        ["Cmaj7#5",[4,3,null,4,5,null],null,null],
+        ["Cmaj7#5",[7,3,6,null,5,null],null,null],
+        ["Cmaj7#5",[4,null,6,4,5,8],null,null],
+        ["Cmaj7#5",[4,7,null,4,5,8],null,null],
+        ["Cmaj7#5",[4,7,6,4,null,8],null,null],
+        ["Cmaj7#5",[null,null,6,4,5,8],null,null],
+        ["Cmaj7#5",[null,7,6,4,null,8],null,null],
+        ["Cmaj7#5",[null,7,6,5,5,7],null,null],
+        ["Cmaj7#5",[7,null,6,5,5,7],null,null],
+        ["Cmaj7#5",[7,7,6,5,5,null],null,null],
+        ["Cmaj7#5",[7,null,6,5,5,8],null,null],
+        ["Cmaj7#5",[null,null,6,5,5,7],null,null],
+        ["Cmaj7#5",[null,7,6,5,null,7],null,null],
+        ["Cmaj7#5",[7,null,6,5,5,null],null,null],
+        ["Cmaj7#5",[7,7,6,5,null,null],null,null],
+        ["Cmaj7#5",[null,7,null,5,9,7],null,null],
+        ["Cmaj7#5",[null,7,9,5,9,null],null,null],
+        ["Cmaj7#5",[7,7,null,5,9,null],null,null],
+        ["Cmaj7#5",[7,7,10,9,9,7],null,null],
+        ["Cmaj7#5",[7,7,null,9,9,8],null,null],
+        ["Cmaj7#5",[7,7,9,null,9,8],null,null],
+        ["Cmaj7#5",[null,7,10,9,9,7],null,null],
+        ["Cmaj7#5",[7,null,10,9,9,7],null,null],
+        ["Cmaj7#5",[7,7,10,null,9,7],null,null],
+        ["Cmaj7#5",[7,7,10,null,9,8],null,null],
+        ["Cmaj7#5",[7,7,10,9,9,null],null,null],
+        ["Cmaj7#5",[7,11,10,9,null,7],null,null],
+        ["Cmaj7#5",[null,7,9,null,9,8],null,null],
+        ["Cmaj7#5",[null,7,10,null,9,7],null,null],
+        ["Cmaj7#5",[7,null,10,9,9,null],null,null],
+        ["Cmaj7#5",[7,7,10,null,9,null],null,null],
+        ["Cmaj7#5",[null,11,10,9,null,7],null,null],
+        ["Cmaj7#5",[7,11,10,9,null,null],null,null],
+        ["Cmaj7#5",[null,null,9,9,9,8],null,null],
+        ["Cmaj7#5",[null,11,9,9,null,8],null,null],
+        ["Cmaj7#5",[null,11,null,9,12,8],null,null],
+        ["Cmaj7#5",[null,11,9,9,13,12],null,null],
+        ["Cmaj7#5",[12,11,9,9,13,null],null,null],
+        ["Cmaj7#5",[null,11,10,9,12,null],null,null],
+        ["Cmaj7#5",[null,null,9,13,13,12],null,null],
+        ["Cmaj7#5",[null,11,9,null,13,12],null,null],
+        ["Cmaj7#5",[null,11,9,9,13,null],null,null],
+        ["Cmaj7#5",[12,null,9,13,13,null],null,null],
+        ["Cmaj7#5",[12,11,9,null,13,null],null,null],
+        ["Cmaj7#5",[null,11,10,null,12,12],null,null],
+        ["Cmaj7#5",[12,11,10,null,12,null],null,null],
+        ["Cmaj7#5",[12,null,10,13,12,null],null,null],
+        ["Cmaj7#5",[null,14,10,13,null,12],null,null],
+        ["Cmaj7#5",[12,14,10,13,null,null],null,null],
+        ["Cmaj7#5",[12,14,null,13,13,12],null,null],
+        ["Cmaj7#5",[null,14,null,13,13,12],null,null],
+        ["Cmaj7#5",[12,14,null,13,13,null],null,null],
+        ["Cmaj7#5",[null,14,14,13,13,null],null,null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",7,"maj7#5",null],
+      "shapes": [
+        ["Gmaj7#5",[3,2,1,0,0,2],null,null],
+        ["Gmaj7#5",[3,null,1,0,0,2],null,null],
+        ["Gmaj7#5",[3,2,1,null,0,2],null,null],
+        ["Gmaj7#5",[3,2,1,0,null,2],null,null],
+        ["Gmaj7#5",[3,2,null,4,4,2],null,null],
+        ["Gmaj7#5",[3,2,4,null,4,2],null,null],
+        ["Gmaj7#5",[3,2,5,null,4,2],null,null],
+        ["Gmaj7#5",[3,2,4,null,4,null],null,null],
+        ["Gmaj7#5",[null,null,5,4,4,2],null,null],
+        ["Gmaj7#5",[3,null,4,4,4,3],null,null],
+        ["Gmaj7#5",[3,6,4,4,null,3],null,null],
+        ["Gmaj7#5",[3,6,null,4,7,3],null,null],
+        ["Gmaj7#5",[3,null,4,4,4,null],null,null],
+        ["Gmaj7#5",[3,6,4,4,null,null],null,null],
+        ["Gmaj7#5",[3,6,null,4,7,null],null,null],
+        ["Gmaj7#5",[null,null,5,8,7,7],null,null],
+        ["Gmaj7#5",[null,10,9,8,7,7],null,null],
+        ["Gmaj7#5",[null,10,null,8,7,7],null,null],
+        ["Gmaj7#5",[null,10,9,8,7,null],null,null],
+        ["Gmaj7#5",[null,10,9,null,7,11],null,null],
+        ["Gmaj7#5",[null,10,9,11,null,11],null,null],
+        ["Gmaj7#5",[null,10,null,11,12,11],null,null],
+        ["Gmaj7#5",[null,10,13,11,12,null],null,null],
+        ["Gmaj7#5",[null,10,13,null,12,14],null,null],
+        ["Gmaj7#5",[2,2,1,0,0,2],null,null],
+        ["Gmaj7#5",[2,2,1,0,0,3],null,null],
+        ["Gmaj7#5",[null,2,1,0,0,2],null,null],
+        ["Gmaj7#5",[2,null,1,0,0,2],null,null],
+        ["Gmaj7#5",[2,2,1,0,null,2],null,null],
+        ["Gmaj7#5",[2,2,1,0,0,null],null,null],
+        ["Gmaj7#5",[2,null,1,0,0,3],null,null],
+        ["Gmaj7#5",[2,2,1,null,0,3],null,null],
+        ["Gmaj7#5",[2,2,1,0,null,3],null,null],
+        ["Gmaj7#5",[null,null,1,0,0,2],null,null],
+        ["Gmaj7#5",[null,2,1,0,null,2],null,null],
+        ["Gmaj7#5",[2,null,1,0,0,null],null,null],
+        ["Gmaj7#5",[2,2,1,0,null,null],null,null],
+        ["Gmaj7#5",[2,2,5,4,4,2],null,null],
+        ["Gmaj7#5",[2,2,null,4,4,3],null,null],
+        ["Gmaj7#5",[2,2,4,null,4,3],null,null],
+        ["Gmaj7#5",[null,2,5,4,4,2],null,null],
+        ["Gmaj7#5",[2,null,5,4,4,2],null,null],
+        ["Gmaj7#5",[2,2,5,null,4,2],null,null],
+        ["Gmaj7#5",[2,2,5,null,4,3],null,null],
+        ["Gmaj7#5",[2,2,5,4,4,null],null,null],
+        ["Gmaj7#5",[2,6,5,4,null,2],null,null],
+        ["Gmaj7#5",[null,2,4,null,4,3],null,null],
+        ["Gmaj7#5",[null,2,5,null,4,2],null,null],
+        ["Gmaj7#5",[2,null,5,4,4,null],null,null],
+        ["Gmaj7#5",[2,2,5,null,4,null],null,null],
+        ["Gmaj7#5",[null,6,5,4,null,2],null,null],
+        ["Gmaj7#5",[2,6,5,4,null,null],null,null],
+        ["Gmaj7#5",[null,null,4,4,4,3],null,null],
+        ["Gmaj7#5",[null,6,4,4,null,3],null,null],
+        ["Gmaj7#5",[null,6,null,4,7,3],null,null],
+        ["Gmaj7#5",[null,6,4,4,8,7],null,null],
+        ["Gmaj7#5",[7,6,4,4,8,null],null,null],
+        ["Gmaj7#5",[null,6,5,4,7,null],null,null],
+        ["Gmaj7#5",[null,null,4,8,8,7],null,null],
+        ["Gmaj7#5",[null,6,4,null,8,7],null,null],
+        ["Gmaj7#5",[null,6,4,4,8,null],null,null],
+        ["Gmaj7#5",[7,null,4,8,8,null],null,null],
+        ["Gmaj7#5",[7,6,4,null,8,null],null,null],
+        ["Gmaj7#5",[null,6,5,null,7,7],null,null],
+        ["Gmaj7#5",[7,6,5,null,7,null],null,null],
+        ["Gmaj7#5",[7,null,5,8,7,null],null,null],
+        ["Gmaj7#5",[null,9,5,8,null,7],null,null],
+        ["Gmaj7#5",[7,9,5,8,null,null],null,null],
+        ["Gmaj7#5",[7,10,9,8,7,7],null,null],
+        ["Gmaj7#5",[7,9,null,8,8,7],null,null],
+        ["Gmaj7#5",[7,10,null,8,7,7],null,null],
+        ["Gmaj7#5",[7,10,9,8,7,null],null,null],
+        ["Gmaj7#5",[7,10,null,8,7,11],null,null],
+        ["Gmaj7#5",[7,10,9,null,7,11],null,null],
+        ["Gmaj7#5",[11,10,null,8,7,7],null,null],
+        ["Gmaj7#5",[11,10,9,null,7,7],null,null],
+        ["Gmaj7#5",[null,9,null,8,8,7],null,null],
+        ["Gmaj7#5",[7,9,null,8,8,null],null,null],
+        ["Gmaj7#5",[7,10,null,8,7,null],null,null],
+        ["Gmaj7#5",[11,10,9,null,7,null],null,null],
+        ["Gmaj7#5",[null,9,9,8,8,11],null,null],
+        ["Gmaj7#5",[11,9,9,8,8,null],null,null],
+        ["Gmaj7#5",[null,9,9,8,8,null],null,null],
+        ["Gmaj7#5",[null,null,9,11,8,11],null,null],
+        ["Gmaj7#5",[null,9,9,null,8,11],null,null],
+        ["Gmaj7#5",[11,null,9,11,8,null],null,null],
+        ["Gmaj7#5",[11,9,9,null,8,null],null,null],
+        ["Gmaj7#5",[null,9,9,12,12,11],null,null],
+        ["Gmaj7#5",[11,9,9,12,null,11],null,null],
+        ["Gmaj7#5",[11,9,9,12,12,null],null,null],
+        ["Gmaj7#5",[11,10,9,11,null,null],null,null],
+        ["Gmaj7#5",[null,9,null,12,12,11],null,null],
+        ["Gmaj7#5",[null,9,9,12,null,11],null,null],
+        ["Gmaj7#5",[11,9,null,12,12,null],null,null],
+        ["Gmaj7#5",[11,9,9,12,null,null],null,null],
+        ["Gmaj7#5",[null,9,13,12,12,null],null,null],
+        ["Gmaj7#5",[11,10,null,11,12,null],null,null],
+        ["Gmaj7#5",[14,10,13,null,12,null],null,null],
+        ["Gmaj7#5",[null,14,13,12,12,14],null,null],
+        ["Gmaj7#5",[14,null,13,12,12,14],null,null],
+        ["Gmaj7#5",[14,14,13,12,12,null],null,null],
+        ["Gmaj7#5",[null,null,13,12,12,14],null,null],
+        ["Gmaj7#5",[null,14,13,12,null,14],null,null],
+        ["Gmaj7#5",[14,null,13,12,12,null],null,null],
+        ["Gmaj7#5",[14,14,13,12,null,null],null,null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",0,"5",null],
+      "shapes": [
+        ["C5",[null,3,null,0,1,3],null,null],
+        ["C5",[null,3,5,null,1,3],null,null],
+        ["C5",[null,3,null,0,1,null],null,null],
+        ["C5",[null,3,5,null,1,null],null,null],
+        ["C5",[null,3,5,5,null,3],null,null],
+        ["C5",[null,3,5,5,null,null],null,null],
+        ["C5",[8,null,5,5,8,8],null,null],
+        ["C5",[8,null,5,5,8,null],null,null],
+        ["C5",[null,null,null,5,8,8],null,null],
+        ["C5",[8,null,5,5,null,null],null,null],
+        ["C5",[8,10,10,null,8,8],null,null],
+        ["C5",[8,10,10,12,null,8],null,null],
+        ["C5",[8,10,10,null,8,null],null,null],
+        ["C5",[8,10,10,12,null,null],null,null],
+        ["C5",[null,null,10,null,8,8],null,null],
+        ["C5",[8,10,10,null,null,null],null,null],
+        ["C5",[null,null,10,12,null,8],null,null],
+        ["C5",[8,null,10,12,null,null],null,null],
+        ["C5",[8,10,null,12,null,null],null,null],
+        ["C5",[null,null,10,12,13,null],null,null],
+        ["C5",[3,3,null,0,1,3],null,null],
+        ["C5",[3,3,null,0,1,null],null,null],
+        ["C5",[3,3,5,null,1,null],null,null],
+        ["C5",[null,null,null,0,1,3],null,null],
+        ["C5",[null,null,5,null,1,3],null,null],
+        ["C5",[3,3,5,5,null,3],null,null],
+        ["C5",[3,3,5,5,null,null],null,null],
+        ["C5",[3,3,null,0,null,null],null,null],
+        ["C5",[null,null,5,5,null,3],null,null],
+        ["C5",[3,null,5,5,null,null],null,null],
+        ["C5",[3,3,null,5,null,null],null,null],
+        ["C5",[3,3,5,null,null,null],null,null],
+        ["C5",[null,null,5,5,8,8],null,null],
+        ["C5",[null,null,5,null,8,8],null,null],
+        ["C5",[null,null,5,5,null,8],null,null],
+        ["C5",[null,null,5,5,8,null],null,null],
+        ["C5",[null,10,10,null,8,8],null,null],
+        ["C5",[null,10,10,12,null,8],null,null],
+        ["C5",[null,10,10,null,8,null],null,null],
+        ["C5",[null,10,10,12,13,null],null,null],
+        ["C5",[null,10,10,12,null,null],null,null],
+        ["C5",[null,10,null,12,13,null],null,null],
+        ["C5",[null,10,10,null,13,null],null,null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",7,"5",null],
+      "shapes": [
+        ["G5",[3,null,0,0,3,3],null,null],
+        ["G5",[3,5,5,null,3,3],null,null],
+        ["G5",[3,5,5,7,null,3],null,null],
+        ["G5",[3,null,0,0,3,null],null,null],
+        ["G5",[3,5,5,null,3,null],null,null],
+        ["G5",[3,5,5,7,null,null],null,null],
+        ["G5",[null,null,null,0,3,3],null,null],
+        ["G5",[3,null,0,0,null,null],null,null],
+        ["G5",[null,null,5,null,3,3],null,null],
+        ["G5",[3,5,5,null,null,null],null,null],
+        ["G5",[null,null,5,7,null,3],null,null],
+        ["G5",[3,null,5,7,null,null],null,null],
+        ["G5",[3,5,null,7,null,null],null,null],
+        ["G5",[null,null,5,7,8,null],null,null],
+        ["G5",[null,10,null,7,8,10],null,null],
+        ["G5",[null,10,null,7,8,null],null,null],
+        ["G5",[null,10,12,null,8,10],null,null],
+        ["G5",[null,10,12,null,8,null],null,null],
+        ["G5",[null,10,12,12,null,10],null,null],
+        ["G5",[null,10,12,12,null,null],null,null],
+        ["G5",[null,null,0,0,3,3],null,null],
+        ["G5",[null,5,5,null,3,3],null,null],
+        ["G5",[null,5,5,7,null,3],null,null],
+        ["G5",[null,null,0,null,3,3],null,null],
+        ["G5",[null,null,0,0,null,3],null,null],
+        ["G5",[null,null,0,0,3,null],null,null],
+        ["G5",[null,5,5,null,3,null],null,null],
+        ["G5",[null,5,5,7,8,null],null,null],
+        ["G5",[null,5,5,7,null,null],null,null],
+        ["G5",[null,5,null,7,8,null],null,null],
+        ["G5",[null,5,5,null,8,null],null,null],
+        ["G5",[10,10,null,7,8,null],null,null],
+        ["G5",[null,null,null,7,8,10],null,null],
+        ["G5",[10,10,null,7,null,null],null,null],
+        ["G5",[10,10,12,null,8,null],null,null],
+        ["G5",[null,null,12,null,8,10],null,null],
+        ["G5",[10,10,12,12,null,10],null,null],
+        ["G5",[10,10,12,12,null,null],null,null],
+        ["G5",[null,null,12,12,null,10],null,null],
+        ["G5",[10,null,12,12,null,null],null,null],
+        ["G5",[10,10,null,12,null,null],null,null],
+        ["G5",[10,10,12,null,null,null],null,null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",0,"7sus4",null],
+      "shapes": [["C7sus4",[null,3,5,3,6,3],"A",null],["C7sus4",[8,10,8,10,8,8],"E",null],["C7sus4",[null,null,10,12,11,13],"D",null]]
+    },
+    {
+      "in": ["standard","Standard",1,"7sus4",null],
+      "shapes": [["C#7sus4",[null,4,6,4,7,4],"A",null],["C#7sus4",[9,11,9,11,9,9],"E",null],["C#7sus4",[null,null,11,13,12,14],"D",null]]
+    },
+    {
+      "in": ["standard","Standard",4,"7sus4",null],
+      "shapes": [["E7sus4",[0,2,0,2,0,0],"E",null],["E7sus4",[null,null,2,4,3,5],"D",null],["E7sus4",[null,7,9,7,10,7],"A",null]]
+    },
+    {
+      "in": ["standard","Standard",5,"7sus4",null],
+      "shapes": [["F7sus4",[1,3,1,3,1,1],"E",null],["F7sus4",[null,null,3,5,4,6],"D",null],["F7sus4",[null,8,10,8,11,8],"A",null]]
+    },
+    {
+      "in": ["standard","Standard",7,"7sus4",null],
+      "shapes": [["G7sus4",[3,5,3,5,3,3],"E",null],["G7sus4",[null,null,5,7,6,8],"D",null],["G7sus4",[null,10,12,10,13,10],"A",null]]
+    },
+    {
+      "in": ["standard","Standard",10,"7sus4",null],
+      "shapes": [["A#7sus4",[null,1,3,1,4,1],"A",null],["A#7sus4",[6,8,6,8,6,6],"E",null],["A#7sus4",[null,null,8,10,9,11],"D",null]]
+    },
+    {
+      "in": ["standard","Standard",0,"7b5",null],
+      "shapes": [
+        ["C7b5",[null,3,2,3,5,2],null,null],
+        ["C7b5",[null,3,2,3,null,2],null,null],
+        ["C7b5",[null,3,null,3,5,2],null,null],
+        ["C7b5",[null,3,4,3,5,6],null,null],
+        ["C7b5",[null,3,4,3,5,null],null,null],
+        ["C7b5",[null,3,4,null,5,6],null,null],
+        ["C7b5",[8,9,null,5,5,6],null,null],
+        ["C7b5",[8,9,8,5,5,null],null,null],
+        ["C7b5",[8,9,8,null,5,null],null,null],
+        ["C7b5",[null,null,10,9,7,6],null,null],
+        ["C7b5",[8,7,8,null,7,8],null,null],
+        ["C7b5",[8,7,8,9,7,null],null,null],
+        ["C7b5",[8,7,8,null,7,null],null,null],
+        ["C7b5",[8,null,8,9,7,null],null,null],
+        ["C7b5",[8,7,null,11,11,null],null,null],
+        ["C7b5",[8,7,8,11,null,null],null,null],
+        ["C7b5",[8,9,8,9,11,8],null,null],
+        ["C7b5",[8,9,8,9,null,8],null,null],
+        ["C7b5",[8,9,null,9,11,8],null,null],
+        ["C7b5",[8,9,8,9,11,null],null,null],
+        ["C7b5",[8,null,8,11,11,12],null,null],
+        ["C7b5",[8,9,8,null,11,12],null,null],
+        ["C7b5",[8,9,8,9,null,12],null,null],
+        ["C7b5",[8,9,8,11,null,12],null,null],
+        ["C7b5",[8,9,8,9,null,null],null,null],
+        ["C7b5",[8,9,null,9,11,null],null,null],
+        ["C7b5",[null,null,10,11,11,12],null,null],
+        ["C7b5",[0,1,2,3,1,2],null,null],
+        ["C7b5",[2,1,2,3,1,0],null,null],
+        ["C7b5",[0,1,2,null,1,2],null,null],
+        ["C7b5",[2,1,2,null,1,0],null,null],
+        ["C7b5",[2,1,2,null,1,2],null,null],
+        ["C7b5",[null,1,2,3,1,2],null,null],
+        ["C7b5",[0,null,2,3,1,2],null,null],
+        ["C7b5",[0,1,null,3,1,2],null,null],
+        ["C7b5",[0,3,null,3,1,2],null,null],
+        ["C7b5",[2,null,2,3,1,0],null,null],
+        ["C7b5",[2,1,null,3,1,0],null,null],
+        ["C7b5",[2,1,2,3,1,null],null,null],
+        ["C7b5",[2,3,null,3,1,0],null,null],
+        ["C7b5",[null,1,2,null,1,2],null,null],
+        ["C7b5",[2,1,2,null,1,null],null,null],
+        ["C7b5",[null,null,2,3,1,2],null,null],
+        ["C7b5",[2,null,2,3,1,null],null,null],
+        ["C7b5",[null,1,null,5,5,2],null,null],
+        ["C7b5",[null,1,2,5,null,2],null,null],
+        ["C7b5",[null,1,4,5,5,null],null,null],
+        ["C7b5",[2,1,null,5,5,null],null,null],
+        ["C7b5",[2,1,2,5,null,null],null,null],
+        ["C7b5",[2,3,2,3,5,2],null,null],
+        ["C7b5",[0,3,2,3,null,2],null,null],
+        ["C7b5",[2,3,2,3,null,0],null,null],
+        ["C7b5",[2,3,2,3,null,2],null,null],
+        ["C7b5",[2,3,null,3,5,2],null,null],
+        ["C7b5",[2,3,2,3,5,null],null,null],
+        ["C7b5",[2,null,2,5,5,6],null,null],
+        ["C7b5",[2,3,2,null,5,6],null,null],
+        ["C7b5",[2,3,2,3,null,6],null,null],
+        ["C7b5",[2,3,2,5,null,6],null,null],
+        ["C7b5",[6,null,2,5,5,2],null,null],
+        ["C7b5",[6,3,2,null,5,2],null,null],
+        ["C7b5",[6,3,2,3,null,2],null,null],
+        ["C7b5",[6,3,2,5,null,2],null,null],
+        ["C7b5",[2,3,2,3,null,null],null,null],
+        ["C7b5",[2,3,null,3,5,null],null,null],
+        ["C7b5",[6,3,4,3,5,null],null,null],
+        ["C7b5",[6,3,4,null,5,null],null,null],
+        ["C7b5",[null,null,4,5,5,6],null,null],
+        ["C7b5",[6,null,4,5,5,null],null,null],
+        ["C7b5",[null,7,4,5,null,6],null,null],
+        ["C7b5",[6,7,4,5,null,null],null,null],
+        ["C7b5",[null,9,8,5,5,6],null,null],
+        ["C7b5",[null,9,8,5,5,8],null,null],
+        ["C7b5",[6,9,null,5,5,6],null,null],
+        ["C7b5",[6,9,null,5,5,8],null,null],
+        ["C7b5",[6,9,8,5,5,null],null,null],
+        ["C7b5",[null,7,null,5,7,6],null,null],
+        ["C7b5",[6,7,null,5,7,null],null,null],
+        ["C7b5",[null,7,8,5,7,null],null,null],
+        ["C7b5",[null,9,null,5,5,6],null,null],
+        ["C7b5",[null,9,8,null,5,8],null,null],
+        ["C7b5",[null,9,8,5,5,null],null,null],
+        ["C7b5",[6,9,null,5,5,null],null,null],
+        ["C7b5",[6,null,10,9,7,6],null,null],
+        ["C7b5",[6,7,10,null,7,6],null,null],
+        ["C7b5",[6,9,10,9,null,6],null,null],
+        ["C7b5",[null,7,10,null,7,6],null,null],
+        ["C7b5",[null,9,10,9,null,6],null,null],
+        ["C7b5",[6,null,10,9,7,null],null,null],
+        ["C7b5",[6,7,10,null,7,null],null,null],
+        ["C7b5",[6,9,10,9,null,null],null,null],
+        ["C7b5",[null,7,8,9,7,8],null,null],
+        ["C7b5",[null,7,8,null,7,8],null,null],
+        ["C7b5",[null,null,8,9,7,8],null,null],
+        ["C7b5",[null,7,null,11,11,8],null,null],
+        ["C7b5",[null,7,8,11,null,8],null,null],
+        ["C7b5",[null,7,10,11,11,null],null,null],
+        ["C7b5",[null,9,8,9,11,8],null,null],
+        ["C7b5",[12,null,8,11,11,8],null,null],
+        ["C7b5",[12,9,8,null,11,8],null,null],
+        ["C7b5",[12,9,8,9,null,8],null,null],
+        ["C7b5",[12,9,8,11,null,8],null,null],
+        ["C7b5",[null,9,8,9,null,8],null,null],
+        ["C7b5",[null,9,null,9,11,8],null,null],
+        ["C7b5",[null,9,10,9,11,12],null,null],
+        ["C7b5",[12,9,10,9,11,null],null,null],
+        ["C7b5",[null,9,10,9,11,null],null,null],
+        ["C7b5",[null,9,10,null,11,12],null,null],
+        ["C7b5",[12,9,10,null,11,null],null,null],
+        ["C7b5",[12,null,10,11,11,null],null,null],
+        ["C7b5",[null,13,10,11,null,12],null,null],
+        ["C7b5",[12,13,10,11,null,null],null,null],
+        ["C7b5",[null,13,null,11,13,12],null,null],
+        ["C7b5",[12,13,null,11,13,null],null,null],
+        ["C7b5",[null,13,14,11,13,null],null,null],
+        ["C7b5",[14,13,14,null,13,14],null,null],
+        ["C7b5",[null,13,14,null,13,14],null,null],
+        ["C7b5",[14,13,14,null,13,null],null,null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",7,"7b5",null],
+      "shapes": [
+        ["G7b5",[3,2,null,0,2,1],null,null],
+        ["G7b5",[null,null,5,4,2,1],null,null],
+        ["G7b5",[3,2,3,0,2,3],null,null],
+        ["G7b5",[3,2,3,null,2,3],null,null],
+        ["G7b5",[3,2,3,0,2,null],null,null],
+        ["G7b5",[3,2,3,4,2,null],null,null],
+        ["G7b5",[3,2,3,null,2,null],null,null],
+        ["G7b5",[3,null,3,4,2,null],null,null],
+        ["G7b5",[3,2,null,6,6,null],null,null],
+        ["G7b5",[3,2,3,6,null,null],null,null],
+        ["G7b5",[3,4,3,4,6,3],null,null],
+        ["G7b5",[3,4,3,4,null,3],null,null],
+        ["G7b5",[3,4,null,4,6,3],null,null],
+        ["G7b5",[3,4,3,4,6,null],null,null],
+        ["G7b5",[3,null,3,6,6,7],null,null],
+        ["G7b5",[3,4,3,null,6,7],null,null],
+        ["G7b5",[3,4,3,4,null,7],null,null],
+        ["G7b5",[3,4,3,6,null,7],null,null],
+        ["G7b5",[3,4,3,4,null,null],null,null],
+        ["G7b5",[3,4,null,4,6,null],null,null],
+        ["G7b5",[null,null,5,6,6,7],null,null],
+        ["G7b5",[null,10,9,6,6,7],null,null],
+        ["G7b5",[null,10,9,6,6,9],null,null],
+        ["G7b5",[null,10,null,6,6,7],null,null],
+        ["G7b5",[null,10,9,null,6,9],null,null],
+        ["G7b5",[null,10,9,6,6,null],null,null],
+        ["G7b5",[null,10,11,10,null,7],null,null],
+        ["G7b5",[null,10,9,10,12,9],null,null],
+        ["G7b5",[null,10,9,10,null,9],null,null],
+        ["G7b5",[null,10,null,10,12,9],null,null],
+        ["G7b5",[null,10,11,10,12,13],null,null],
+        ["G7b5",[null,10,11,10,12,null],null,null],
+        ["G7b5",[null,10,11,null,12,13],null,null],
+        ["G7b5",[1,2,3,0,2,1],null,null],
+        ["G7b5",[1,2,null,0,2,1],null,null],
+        ["G7b5",[null,2,3,0,2,1],null,null],
+        ["G7b5",[1,2,null,0,2,3],null,null],
+        ["G7b5",[1,2,3,0,2,null],null,null],
+        ["G7b5",[1,null,5,4,2,1],null,null],
+        ["G7b5",[1,2,5,null,2,1],null,null],
+        ["G7b5",[1,4,5,4,null,1],null,null],
+        ["G7b5",[null,2,null,0,2,1],null,null],
+        ["G7b5",[1,2,null,0,2,null],null,null],
+        ["G7b5",[null,2,5,null,2,1],null,null],
+        ["G7b5",[null,4,5,4,null,1],null,null],
+        ["G7b5",[1,null,5,4,2,null],null,null],
+        ["G7b5",[1,2,5,null,2,null],null,null],
+        ["G7b5",[1,4,5,4,null,null],null,null],
+        ["G7b5",[null,2,3,0,2,3],null,null],
+        ["G7b5",[null,2,3,4,2,3],null,null],
+        ["G7b5",[null,2,3,null,2,3],null,null],
+        ["G7b5",[null,2,3,0,2,null],null,null],
+        ["G7b5",[null,null,3,4,2,3],null,null],
+        ["G7b5",[null,2,null,6,6,3],null,null],
+        ["G7b5",[null,2,3,6,null,3],null,null],
+        ["G7b5",[null,2,5,6,6,null],null,null],
+        ["G7b5",[null,4,3,4,6,3],null,null],
+        ["G7b5",[7,null,3,6,6,3],null,null],
+        ["G7b5",[7,4,3,null,6,3],null,null],
+        ["G7b5",[7,4,3,4,null,3],null,null],
+        ["G7b5",[7,4,3,6,null,3],null,null],
+        ["G7b5",[null,4,3,4,null,3],null,null],
+        ["G7b5",[null,4,null,4,6,3],null,null],
+        ["G7b5",[null,4,5,4,6,7],null,null],
+        ["G7b5",[7,4,5,4,6,null],null,null],
+        ["G7b5",[null,4,5,4,6,null],null,null],
+        ["G7b5",[null,4,5,null,6,7],null,null],
+        ["G7b5",[7,4,5,null,6,null],null,null],
+        ["G7b5",[7,null,5,6,6,null],null,null],
+        ["G7b5",[null,8,5,6,null,7],null,null],
+        ["G7b5",[7,8,5,6,null,null],null,null],
+        ["G7b5",[7,10,null,6,6,7],null,null],
+        ["G7b5",[7,10,null,6,6,9],null,null],
+        ["G7b5",[7,10,9,6,6,null],null,null],
+        ["G7b5",[9,10,null,6,6,7],null,null],
+        ["G7b5",[9,10,9,6,6,null],null,null],
+        ["G7b5",[null,8,null,6,8,7],null,null],
+        ["G7b5",[7,8,null,6,8,null],null,null],
+        ["G7b5",[null,8,9,6,8,null],null,null],
+        ["G7b5",[7,10,null,6,6,null],null,null],
+        ["G7b5",[9,10,9,null,6,null],null,null],
+        ["G7b5",[7,null,11,10,8,7],null,null],
+        ["G7b5",[7,8,11,null,8,7],null,null],
+        ["G7b5",[7,10,11,10,null,7],null,null],
+        ["G7b5",[null,null,11,10,8,7],null,null],
+        ["G7b5",[null,8,11,null,8,7],null,null],
+        ["G7b5",[7,null,11,10,8,null],null,null],
+        ["G7b5",[7,8,11,null,8,null],null,null],
+        ["G7b5",[7,10,11,10,null,null],null,null],
+        ["G7b5",[9,8,9,null,8,9],null,null],
+        ["G7b5",[null,8,9,10,8,9],null,null],
+        ["G7b5",[9,8,9,10,8,null],null,null],
+        ["G7b5",[null,8,9,null,8,9],null,null],
+        ["G7b5",[9,8,9,null,8,null],null,null],
+        ["G7b5",[null,null,9,10,8,9],null,null],
+        ["G7b5",[9,null,9,10,8,null],null,null],
+        ["G7b5",[null,8,null,12,12,9],null,null],
+        ["G7b5",[null,8,9,12,null,9],null,null],
+        ["G7b5",[null,8,11,12,12,null],null,null],
+        ["G7b5",[9,8,null,12,12,null],null,null],
+        ["G7b5",[9,8,9,12,null,null],null,null],
+        ["G7b5",[9,10,9,10,12,9],null,null],
+        ["G7b5",[9,10,9,10,null,9],null,null],
+        ["G7b5",[9,10,null,10,12,9],null,null],
+        ["G7b5",[9,10,9,10,12,null],null,null],
+        ["G7b5",[9,null,9,12,12,13],null,null],
+        ["G7b5",[9,10,9,null,12,13],null,null],
+        ["G7b5",[9,10,9,10,null,13],null,null],
+        ["G7b5",[9,10,9,12,null,13],null,null],
+        ["G7b5",[13,null,9,12,12,9],null,null],
+        ["G7b5",[13,10,9,null,12,9],null,null],
+        ["G7b5",[13,10,9,10,null,9],null,null],
+        ["G7b5",[13,10,9,12,null,9],null,null],
+        ["G7b5",[9,10,9,10,null,null],null,null],
+        ["G7b5",[9,10,null,10,12,null],null,null],
+        ["G7b5",[13,10,11,10,12,null],null,null],
+        ["G7b5",[13,10,11,null,12,null],null,null],
+        ["G7b5",[null,null,11,12,12,13],null,null],
+        ["G7b5",[13,null,11,12,12,null],null,null],
+        ["G7b5",[null,14,11,12,null,13],null,null],
+        ["G7b5",[13,14,11,12,null,null],null,null],
+        ["G7b5",[null,14,null,12,14,13],null,null],
+        ["G7b5",[13,14,null,12,14,null],null,null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",0,"7b9",null],
+      "shapes": [
+        ["C7b9",[null,3,2,3,2,0],null,null],
+        ["C7b9",[null,3,2,3,2,3],null,null],
+        ["C7b9",[null,3,2,3,2,6],null,null],
+        ["C7b9",[null,3,2,5,2,6],null,null],
+        ["C7b9",[null,3,null,3,2,0],null,null],
+        ["C7b9",[null,3,2,3,2,null],null,null],
+        ["C7b9",[null,3,2,null,2,6],null,null],
+        ["C7b9",[null,3,2,6,null,6],null,null],
+        ["C7b9",[null,3,null,6,5,6],null,null],
+        ["C7b9",[8,4,8,null,5,null],null,null],
+        ["C7b9",[8,null,5,6,5,6],null,null],
+        ["C7b9",[8,null,8,5,5,9],null,null],
+        ["C7b9",[8,null,8,6,5,null],null,null],
+        ["C7b9",[8,7,null,6,8,6],null,null],
+        ["C7b9",[8,7,8,6,null,6],null,null],
+        ["C7b9",[8,7,10,6,null,6],null,null],
+        ["C7b9",[8,7,8,6,null,null],null,null],
+        ["C7b9",[8,7,11,null,11,null],null,null],
+        ["C7b9",[8,10,8,9,8,9],null,null],
+        ["C7b9",[8,null,8,9,8,9],null,null],
+        ["C7b9",[8,10,8,9,null,9],null,null],
+        ["C7b9",[8,null,8,9,11,9],null,null],
+        ["C7b9",[8,null,11,9,11,8],null,null],
+        ["C7b9",[8,null,11,9,11,null],null,null],
+        ["C7b9",[null,null,10,9,11,9],null,null],
+        ["C7b9",[null,4,2,3,1,null],null,null],
+        ["C7b9",[null,1,2,5,2,null],null,null],
+        ["C7b9",[0,3,2,3,2,0],null,null],
+        ["C7b9",[0,3,2,3,2,3],null,null],
+        ["C7b9",[3,3,2,3,2,0],null,null],
+        ["C7b9",[0,3,null,3,2,0],null,null],
+        ["C7b9",[0,3,null,3,2,3],null,null],
+        ["C7b9",[0,3,2,3,2,null],null,null],
+        ["C7b9",[3,3,null,3,2,0],null,null],
+        ["C7b9",[3,3,2,3,2,null],null,null],
+        ["C7b9",[null,4,2,5,2,6],null,null],
+        ["C7b9",[3,null,2,5,2,6],null,null],
+        ["C7b9",[3,3,2,null,2,6],null,null],
+        ["C7b9",[6,null,2,5,2,3],null,null],
+        ["C7b9",[6,null,2,5,2,6],null,null],
+        ["C7b9",[6,3,2,null,2,3],null,null],
+        ["C7b9",[6,3,2,null,2,6],null,null],
+        ["C7b9",[6,3,2,3,2,null],null,null],
+        ["C7b9",[6,3,2,5,2,null],null,null],
+        ["C7b9",[6,4,2,5,2,null],null,null],
+        ["C7b9",[0,3,null,3,2,null],null,null],
+        ["C7b9",[null,null,2,5,2,6],null,null],
+        ["C7b9",[null,4,2,5,null,6],null,null],
+        ["C7b9",[6,null,2,5,2,null],null,null],
+        ["C7b9",[6,3,2,null,2,null],null,null],
+        ["C7b9",[6,3,2,6,null,null],null,null],
+        ["C7b9",[6,4,2,5,null,null],null,null],
+        ["C7b9",[3,3,null,6,5,6],null,null],
+        ["C7b9",[6,3,null,6,5,3],null,null],
+        ["C7b9",[6,3,null,6,5,null],null,null],
+        ["C7b9",[null,4,null,5,5,6],null,null],
+        ["C7b9",[6,4,null,5,5,null],null,null],
+        ["C7b9",[null,4,8,null,5,8],null,null],
+        ["C7b9",[null,4,8,5,5,null],null,null],
+        ["C7b9",[6,7,5,5,5,9],null,null],
+        ["C7b9",[9,7,5,5,5,6],null,null],
+        ["C7b9",[6,null,5,6,5,8],null,null],
+        ["C7b9",[null,7,8,5,5,9],null,null],
+        ["C7b9",[6,null,5,5,5,9],null,null],
+        ["C7b9",[6,null,8,5,5,9],null,null],
+        ["C7b9",[6,7,null,5,5,9],null,null],
+        ["C7b9",[6,7,5,5,null,9],null,null],
+        ["C7b9",[9,null,5,5,5,6],null,null],
+        ["C7b9",[9,null,8,5,5,6],null,null],
+        ["C7b9",[9,null,8,5,5,8],null,null],
+        ["C7b9",[9,null,8,5,5,9],null,null],
+        ["C7b9",[9,7,null,5,5,6],null,null],
+        ["C7b9",[9,7,5,5,null,6],null,null],
+        ["C7b9",[9,7,8,5,5,null],null,null],
+        ["C7b9",[null,null,8,6,5,8],null,null],
+        ["C7b9",[null,null,8,5,5,9],null,null],
+        ["C7b9",[null,7,8,5,null,9],null,null],
+        ["C7b9",[9,null,8,5,5,null],null,null],
+        ["C7b9",[9,7,8,5,null,null],null,null],
+        ["C7b9",[6,7,10,6,8,6],null,null],
+        ["C7b9",[6,7,null,6,8,8],null,null],
+        ["C7b9",[6,7,8,6,null,8],null,null],
+        ["C7b9",[null,7,10,6,8,6],null,null],
+        ["C7b9",[6,7,10,6,null,6],null,null],
+        ["C7b9",[6,7,10,6,null,8],null,null],
+        ["C7b9",[6,7,10,6,null,9],null,null],
+        ["C7b9",[6,7,10,6,8,null],null,null],
+        ["C7b9",[9,7,10,6,null,6],null,null],
+        ["C7b9",[null,7,8,6,null,8],null,null],
+        ["C7b9",[null,7,10,6,null,6],null,null],
+        ["C7b9",[6,7,10,6,null,null],null,null],
+        ["C7b9",[null,7,10,null,11,9],null,null],
+        ["C7b9",[null,7,11,null,11,8],null,null],
+        ["C7b9",[9,7,10,null,11,null],null,null],
+        ["C7b9",[9,10,8,9,8,8],null,null],
+        ["C7b9",[9,null,8,9,8,8],null,null],
+        ["C7b9",[9,10,8,9,null,8],null,null],
+        ["C7b9",[9,null,8,9,11,8],null,null],
+        ["C7b9",[null,null,11,9,11,8],null,null],
+        ["C7b9",[9,10,10,9,11,9],null,null],
+        ["C7b9",[9,13,10,9,11,9],null,null],
+        ["C7b9",[9,13,10,9,13,9],null,null],
+        ["C7b9",[9,13,11,9,13,9],null,null],
+        ["C7b9",[null,10,10,9,11,9],null,null],
+        ["C7b9",[9,null,10,9,11,9],null,null],
+        ["C7b9",[9,10,10,9,11,null],null,null],
+        ["C7b9",[9,null,10,9,11,12],null,null],
+        ["C7b9",[12,null,10,9,11,9],null,null],
+        ["C7b9",[null,13,10,9,11,9],null,null],
+        ["C7b9",[null,13,10,9,13,9],null,null],
+        ["C7b9",[null,13,11,9,13,9],null,null],
+        ["C7b9",[9,13,null,9,13,9],null,null],
+        ["C7b9",[9,13,null,9,13,12],null,null],
+        ["C7b9",[9,13,10,9,null,9],null,null],
+        ["C7b9",[9,13,10,9,null,12],null,null],
+        ["C7b9",[9,13,10,9,11,null],null,null],
+        ["C7b9",[9,13,10,9,13,null],null,null],
+        ["C7b9",[9,13,11,9,13,null],null,null],
+        ["C7b9",[12,13,null,9,13,9],null,null],
+        ["C7b9",[12,13,10,9,null,9],null,null],
+        ["C7b9",[9,null,10,9,11,null],null,null],
+        ["C7b9",[null,13,null,9,13,9],null,null],
+        ["C7b9",[null,13,10,9,null,9],null,null],
+        ["C7b9",[null,13,11,9,13,null],null,null],
+        ["C7b9",[9,13,null,9,13,null],null,null],
+        ["C7b9",[9,13,10,9,null,null],null,null],
+        ["C7b9",[null,13,10,null,14,12],null,null],
+        ["C7b9",[12,13,10,null,14,null],null,null],
+        ["C7b9",[null,13,11,null,13,12],null,null],
+        ["C7b9",[12,13,11,null,13,null],null,null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",7,"7b9",null],
+      "shapes": [
+        ["G7b9",[3,2,0,1,0,1],null,null],
+        ["G7b9",[3,2,0,1,3,1],null,null],
+        ["G7b9",[3,2,3,1,0,1],null,null],
+        ["G7b9",[3,null,0,1,0,1],null,null],
+        ["G7b9",[3,null,3,1,0,1],null,null],
+        ["G7b9",[3,null,3,1,0,3],null,null],
+        ["G7b9",[3,2,null,1,0,1],null,null],
+        ["G7b9",[3,2,null,1,3,1],null,null],
+        ["G7b9",[3,2,0,1,null,1],null,null],
+        ["G7b9",[3,2,3,1,null,1],null,null],
+        ["G7b9",[3,2,3,1,0,null],null,null],
+        ["G7b9",[3,2,5,1,null,1],null,null],
+        ["G7b9",[3,null,3,1,0,null],null,null],
+        ["G7b9",[3,2,3,1,null,null],null,null],
+        ["G7b9",[3,2,6,null,6,null],null,null],
+        ["G7b9",[3,5,3,4,3,4],null,null],
+        ["G7b9",[3,null,3,4,3,4],null,null],
+        ["G7b9",[3,5,3,4,null,4],null,null],
+        ["G7b9",[3,null,3,4,6,4],null,null],
+        ["G7b9",[3,null,6,4,6,3],null,null],
+        ["G7b9",[3,null,6,4,6,null],null,null],
+        ["G7b9",[null,null,5,4,6,4],null,null],
+        ["G7b9",[null,10,6,7,6,7],null,null],
+        ["G7b9",[null,10,6,null,6,7],null,null],
+        ["G7b9",[null,10,6,10,null,7],null,null],
+        ["G7b9",[null,10,null,10,9,7],null,null],
+        ["G7b9",[null,10,9,10,9,10],null,null],
+        ["G7b9",[null,10,9,10,9,13],null,null],
+        ["G7b9",[null,10,9,12,9,13],null,null],
+        ["G7b9",[null,10,9,10,9,null],null,null],
+        ["G7b9",[null,10,9,null,9,13],null,null],
+        ["G7b9",[null,10,9,13,null,13],null,null],
+        ["G7b9",[null,10,null,13,12,13],null,null],
+        ["G7b9",[1,2,0,1,0,3],null,null],
+        ["G7b9",[1,2,0,1,3,3],null,null],
+        ["G7b9",[1,2,3,1,0,3],null,null],
+        ["G7b9",[1,2,5,1,3,1],null,null],
+        ["G7b9",[null,2,3,1,0,3],null,null],
+        ["G7b9",[1,null,0,1,0,3],null,null],
+        ["G7b9",[1,null,3,1,0,3],null,null],
+        ["G7b9",[1,2,null,1,0,3],null,null],
+        ["G7b9",[1,2,null,1,3,3],null,null],
+        ["G7b9",[1,2,0,1,null,3],null,null],
+        ["G7b9",[1,2,3,1,null,3],null,null],
+        ["G7b9",[null,2,5,1,3,1],null,null],
+        ["G7b9",[1,2,5,1,null,1],null,null],
+        ["G7b9",[1,2,5,1,null,3],null,null],
+        ["G7b9",[1,2,5,1,null,4],null,null],
+        ["G7b9",[1,2,5,1,3,null],null,null],
+        ["G7b9",[4,2,5,1,null,1],null,null],
+        ["G7b9",[null,null,3,1,0,3],null,null],
+        ["G7b9",[null,2,3,1,null,3],null,null],
+        ["G7b9",[null,2,5,1,null,1],null,null],
+        ["G7b9",[1,2,5,1,null,null],null,null],
+        ["G7b9",[null,2,5,null,6,4],null,null],
+        ["G7b9",[null,2,6,null,6,3],null,null],
+        ["G7b9",[4,2,5,null,6,null],null,null],
+        ["G7b9",[4,5,3,4,3,3],null,null],
+        ["G7b9",[4,null,3,4,3,3],null,null],
+        ["G7b9",[4,5,3,4,null,3],null,null],
+        ["G7b9",[4,null,3,4,6,3],null,null],
+        ["G7b9",[null,null,6,4,6,3],null,null],
+        ["G7b9",[4,5,5,4,6,4],null,null],
+        ["G7b9",[4,8,5,4,6,4],null,null],
+        ["G7b9",[4,8,5,4,8,4],null,null],
+        ["G7b9",[4,8,6,4,8,4],null,null],
+        ["G7b9",[null,5,5,4,6,4],null,null],
+        ["G7b9",[4,null,5,4,6,4],null,null],
+        ["G7b9",[4,5,5,4,6,null],null,null],
+        ["G7b9",[4,null,5,4,6,7],null,null],
+        ["G7b9",[7,null,5,4,6,4],null,null],
+        ["G7b9",[null,8,5,4,6,4],null,null],
+        ["G7b9",[null,8,5,4,8,4],null,null],
+        ["G7b9",[null,8,6,4,8,4],null,null],
+        ["G7b9",[4,8,null,4,8,4],null,null],
+        ["G7b9",[4,8,null,4,8,7],null,null],
+        ["G7b9",[4,8,5,4,null,4],null,null],
+        ["G7b9",[4,8,5,4,null,7],null,null],
+        ["G7b9",[4,8,5,4,6,null],null,null],
+        ["G7b9",[4,8,5,4,8,null],null,null],
+        ["G7b9",[4,8,6,4,8,null],null,null],
+        ["G7b9",[7,8,null,4,8,4],null,null],
+        ["G7b9",[7,8,5,4,null,4],null,null],
+        ["G7b9",[4,null,5,4,6,null],null,null],
+        ["G7b9",[null,8,null,4,8,4],null,null],
+        ["G7b9",[null,8,5,4,null,4],null,null],
+        ["G7b9",[null,8,6,4,8,null],null,null],
+        ["G7b9",[4,8,null,4,8,null],null,null],
+        ["G7b9",[4,8,5,4,null,null],null,null],
+        ["G7b9",[null,8,5,null,9,7],null,null],
+        ["G7b9",[7,8,5,null,9,null],null,null],
+        ["G7b9",[7,10,6,null,6,7],null,null],
+        ["G7b9",[7,10,6,null,6,10],null,null],
+        ["G7b9",[7,10,6,7,6,null],null,null],
+        ["G7b9",[10,10,6,null,6,7],null,null],
+        ["G7b9",[null,8,6,null,8,7],null,null],
+        ["G7b9",[7,8,6,null,8,null],null,null],
+        ["G7b9",[null,null,6,10,8,7],null,null],
+        ["G7b9",[7,null,6,10,8,null],null,null],
+        ["G7b9",[7,10,6,null,6,null],null,null],
+        ["G7b9",[7,10,6,10,null,null],null,null],
+        ["G7b9",[7,10,null,10,9,7],null,null],
+        ["G7b9",[7,11,null,10,8,7],null,null],
+        ["G7b9",[7,10,null,10,9,null],null,null],
+        ["G7b9",[null,11,null,10,8,7],null,null],
+        ["G7b9",[7,11,null,10,8,null],null,null],
+        ["G7b9",[null,11,9,10,8,null],null,null],
+        ["G7b9",[null,8,9,12,9,null],null,null],
+        ["G7b9",[10,10,9,10,9,null],null,null],
+        ["G7b9",[null,11,9,12,9,13],null,null],
+        ["G7b9",[10,null,9,12,9,13],null,null],
+        ["G7b9",[10,10,9,null,9,13],null,null],
+        ["G7b9",[13,null,9,12,9,10],null,null],
+        ["G7b9",[13,null,9,12,9,13],null,null],
+        ["G7b9",[13,10,9,null,9,10],null,null],
+        ["G7b9",[13,10,9,null,9,13],null,null],
+        ["G7b9",[13,10,9,10,9,null],null,null],
+        ["G7b9",[13,10,9,12,9,null],null,null],
+        ["G7b9",[13,11,9,12,9,null],null,null],
+        ["G7b9",[null,null,9,12,9,13],null,null],
+        ["G7b9",[null,11,9,12,null,13],null,null],
+        ["G7b9",[13,null,9,12,9,null],null,null],
+        ["G7b9",[13,10,9,null,9,null],null,null],
+        ["G7b9",[13,10,9,13,null,null],null,null],
+        ["G7b9",[13,11,9,12,null,null],null,null],
+        ["G7b9",[10,10,null,13,12,13],null,null],
+        ["G7b9",[13,10,null,13,12,10],null,null],
+        ["G7b9",[13,10,null,13,12,null],null,null],
+        ["G7b9",[null,11,null,12,12,13],null,null],
+        ["G7b9",[13,11,null,12,12,null],null,null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",0,"6add9",null],
+      "shapes": [
+        ["C6add9",[null,3,0,2,1,0],null,null],
+        ["C6add9",[null,3,0,2,3,0],null,null],
+        ["C6add9",[null,3,2,2,3,0],null,null],
+        ["C6add9",[null,3,2,2,3,3],null,null],
+        ["C6add9",[null,3,2,2,3,5],null,null],
+        ["C6add9",[null,3,null,2,3,0],null,null],
+        ["C6add9",[null,3,0,2,null,0],null,null],
+        ["C6add9",[null,3,2,2,3,null],null,null],
+        ["C6add9",[null,3,2,null,3,5],null,null],
+        ["C6add9",[null,3,7,7,5,3],null,null],
+        ["C6add9",[null,3,null,7,5,5],null,null],
+        ["C6add9",[null,3,7,7,5,null],null,null],
+        ["C6add9",[8,5,5,5,5,5],null,null],
+        ["C6add9",[8,5,5,7,5,5],null,null],
+        ["C6add9",[8,5,7,5,5,5],null,null],
+        ["C6add9",[8,5,7,5,5,8],null,null],
+        ["C6add9",[8,5,7,7,5,5],null,null],
+        ["C6add9",[8,7,5,7,5,5],null,null],
+        ["C6add9",[8,5,5,9,8,5],null,null],
+        ["C6add9",[8,null,5,7,5,5],null,null],
+        ["C6add9",[8,null,7,7,5,5],null,null],
+        ["C6add9",[8,5,null,5,5,5],null,null],
+        ["C6add9",[8,5,null,7,5,5],null,null],
+        ["C6add9",[8,5,5,null,5,5],null,null],
+        ["C6add9",[8,5,7,null,5,5],null,null],
+        ["C6add9",[8,5,7,null,5,8],null,null],
+        ["C6add9",[8,5,7,5,5,null],null,null],
+        ["C6add9",[8,5,7,7,5,null],null,null],
+        ["C6add9",[8,7,null,7,5,5],null,null],
+        ["C6add9",[8,7,5,7,null,5],null,null],
+        ["C6add9",[8,5,null,9,8,5],null,null],
+        ["C6add9",[8,5,5,9,null,5],null,null],
+        ["C6add9",[8,5,7,9,null,5],null,null],
+        ["C6add9",[8,null,7,7,5,null],null,null],
+        ["C6add9",[8,5,7,null,5,null],null,null],
+        ["C6add9",[8,5,7,9,null,null],null,null],
+        ["C6add9",[8,7,7,7,8,8],null,null],
+        ["C6add9",[8,7,7,7,8,10],null,null],
+        ["C6add9",[8,7,7,7,10,8],null,null],
+        ["C6add9",[8,7,7,7,10,10],null,null],
+        ["C6add9",[8,7,7,7,null,8],null,null],
+        ["C6add9",[8,7,7,7,8,null],null,null],
+        ["C6add9",[8,7,null,7,10,8],null,null],
+        ["C6add9",[8,7,null,7,10,10],null,null],
+        ["C6add9",[8,7,7,null,8,10],null,null],
+        ["C6add9",[8,7,7,null,10,10],null,null],
+        ["C6add9",[8,7,7,7,null,10],null,null],
+        ["C6add9",[8,7,7,7,10,null],null,null],
+        ["C6add9",[8,7,7,9,null,10],null,null],
+        ["C6add9",[8,7,10,7,10,null],null,null],
+        ["C6add9",[8,7,7,7,null,null],null,null],
+        ["C6add9",[8,7,null,7,10,null],null,null],
+        ["C6add9",[8,12,12,9,8,8],null,null],
+        ["C6add9",[8,null,12,9,10,8],null,null],
+        ["C6add9",[8,12,null,9,8,10],null,null],
+        ["C6add9",[8,12,12,null,8,12],null,null],
+        ["C6add9",[8,12,12,9,null,8],null,null],
+        ["C6add9",[8,12,12,9,8,null],null,null],
+        ["C6add9",[8,null,12,9,10,null],null,null],
+        ["C6add9",[8,12,12,9,null,null],null,null],
+        ["C6add9",[null,null,10,9,10,10],null,null],
+        ["C6add9",[0,0,0,0,1,0],null,null],
+        ["C6add9",[0,0,0,2,1,0],null,null],
+        ["C6add9",[0,0,0,0,1,3],null,null],
+        ["C6add9",[0,0,0,2,1,3],null,null],
+        ["C6add9",[0,3,0,2,1,0],null,null],
+        ["C6add9",[0,3,0,2,1,3],null,null],
+        ["C6add9",[3,0,0,0,1,0],null,null],
+        ["C6add9",[3,0,0,2,1,0],null,null],
+        ["C6add9",[3,3,0,2,1,0],null,null],
+        ["C6add9",[null,0,0,0,1,0],null,null],
+        ["C6add9",[0,0,0,null,1,0],null,null],
+        ["C6add9",[0,0,0,0,1,null],null,null],
+        ["C6add9",[null,0,0,2,1,0],null,null],
+        ["C6add9",[0,null,0,2,1,0],null,null],
+        ["C6add9",[0,0,0,2,1,null],null,null],
+        ["C6add9",[0,null,0,2,1,3],null,null],
+        ["C6add9",[0,0,0,null,1,3],null,null],
+        ["C6add9",[0,3,0,2,1,null],null,null],
+        ["C6add9",[3,null,0,2,1,0],null,null],
+        ["C6add9",[3,0,0,null,1,0],null,null],
+        ["C6add9",[null,0,0,null,1,0],null,null],
+        ["C6add9",[0,0,0,null,1,null],null,null],
+        ["C6add9",[null,null,0,2,1,0],null,null],
+        ["C6add9",[0,null,0,2,1,null],null,null],
+        ["C6add9",[null,5,2,null,1,5],null,null],
+        ["C6add9",[null,5,2,2,1,null],null,null],
+        ["C6add9",[5,5,2,null,1,null],null,null],
+        ["C6add9",[0,3,0,2,3,0],null,null],
+        ["C6add9",[0,3,0,2,3,3],null,null],
+        ["C6add9",[0,3,2,2,3,0],null,null],
+        ["C6add9",[0,3,2,2,3,3],null,null],
+        ["C6add9",[3,3,0,2,3,0],null,null],
+        ["C6add9",[3,3,2,2,3,0],null,null],
+        ["C6add9",[0,3,null,2,3,0],null,null],
+        ["C6add9",[0,3,null,2,3,3],null,null],
+        ["C6add9",[0,3,0,2,null,0],null,null],
+        ["C6add9",[0,3,0,2,null,3],null,null],
+        ["C6add9",[0,3,0,2,3,null],null,null],
+        ["C6add9",[0,3,2,2,3,null],null,null],
+        ["C6add9",[3,3,null,2,3,0],null,null],
+        ["C6add9",[3,3,0,2,null,0],null,null],
+        ["C6add9",[3,3,2,2,3,null],null,null],
+        ["C6add9",[5,3,2,2,3,null],null,null],
+        ["C6add9",[0,3,null,2,3,null],null,null],
+        ["C6add9",[0,3,0,2,null,null],null,null],
+        ["C6add9",[null,null,2,5,3,5],null,null],
+        ["C6add9",[null,5,2,5,null,5],null,null],
+        ["C6add9",[5,null,2,5,3,null],null,null],
+        ["C6add9",[5,3,2,null,3,null],null,null],
+        ["C6add9",[5,5,2,5,null,null],null,null],
+        ["C6add9",[3,3,7,7,5,3],null,null],
+        ["C6add9",[3,7,7,5,3,3],null,null],
+        ["C6add9",[null,7,7,5,3,3],null,null],
+        ["C6add9",[3,3,null,7,5,5],null,null],
+        ["C6add9",[3,3,7,7,5,null],null,null],
+        ["C6add9",[3,7,null,5,3,5],null,null],
+        ["C6add9",[3,7,7,5,3,null],null,null],
+        ["C6add9",[5,3,null,7,5,3],null,null],
+        ["C6add9",[5,7,null,5,3,3],null,null],
+        ["C6add9",[null,7,null,5,3,5],null,null],
+        ["C6add9",[null,7,7,5,3,null],null,null],
+        ["C6add9",[5,3,null,7,5,null],null,null],
+        ["C6add9",[5,7,null,5,3,null],null,null],
+        ["C6add9",[5,5,5,5,5,5],null,null],
+        ["C6add9",[5,5,7,5,5,5],null,null],
+        ["C6add9",[5,5,5,5,5,8],null,null],
+        ["C6add9",[5,5,5,7,5,8],null,null],
+        ["C6add9",[5,5,7,5,5,8],null,null],
+        ["C6add9",[5,5,7,7,5,8],null,null],
+        ["C6add9",[5,7,5,7,5,8],null,null],
+        ["C6add9",[5,5,5,9,8,8],null,null],
+        ["C6add9",[null,5,5,5,5,5],null,null],
+        ["C6add9",[5,5,null,5,5,5],null,null],
+        ["C6add9",[5,5,5,5,5,null],null,null],
+        ["C6add9",[null,5,7,5,5,5],null,null],
+        ["C6add9",[5,5,7,5,5,null],null,null],
+        ["C6add9",[null,5,7,5,5,8],null,null],
+        ["C6add9",[null,5,7,7,5,8],null,null],
+        ["C6add9",[5,null,5,7,5,8],null,null],
+        ["C6add9",[5,null,7,7,5,8],null,null],
+        ["C6add9",[5,5,null,5,5,8],null,null],
+        ["C6add9",[5,5,null,7,5,8],null,null],
+        ["C6add9",[5,5,5,null,5,8],null,null],
+        ["C6add9",[5,5,7,null,5,8],null,null],
+        ["C6add9",[5,7,null,7,5,8],null,null],
+        ["C6add9",[5,7,5,7,null,8],null,null],
+        ["C6add9",[5,5,null,9,8,8],null,null],
+        ["C6add9",[5,5,5,9,null,8],null,null],
+        ["C6add9",[5,5,7,9,null,8],null,null],
+        ["C6add9",[null,5,null,5,5,5],null,null],
+        ["C6add9",[5,5,null,5,5,null],null,null],
+        ["C6add9",[null,5,7,5,5,null],null,null],
+        ["C6add9",[null,null,7,7,5,8],null,null],
+        ["C6add9",[null,5,7,null,5,8],null,null],
+        ["C6add9",[null,5,7,9,null,8],null,null],
+        ["C6add9",[10,7,7,7,8,8],null,null],
+        ["C6add9",[10,7,7,7,10,8],null,null],
+        ["C6add9",[null,7,7,7,8,8],null,null],
+        ["C6add9",[null,7,7,7,10,8],null,null],
+        ["C6add9",[null,7,10,7,10,8],null,null],
+        ["C6add9",[null,7,10,7,10,10],null,null],
+        ["C6add9",[10,7,null,7,10,8],null,null],
+        ["C6add9",[10,7,7,null,8,8],null,null],
+        ["C6add9",[10,7,7,null,10,8],null,null],
+        ["C6add9",[10,7,7,7,null,8],null,null],
+        ["C6add9",[10,7,7,9,null,8],null,null],
+        ["C6add9",[10,7,10,7,10,null],null,null],
+        ["C6add9",[null,7,7,7,null,8],null,null],
+        ["C6add9",[null,7,null,7,10,8],null,null],
+        ["C6add9",[null,7,10,null,10,10],null,null],
+        ["C6add9",[null,7,10,7,10,null],null,null],
+        ["C6add9",[10,7,10,null,10,null],null,null],
+        ["C6add9",[null,12,12,9,8,8],null,null],
+        ["C6add9",[10,12,null,9,8,8],null,null],
+        ["C6add9",[12,12,12,null,8,8],null,null],
+        ["C6add9",[null,null,12,9,10,8],null,null],
+        ["C6add9",[null,12,12,9,null,8],null,null],
+        ["C6add9",[10,null,10,9,10,null],null,null],
+        ["C6add9",[null,12,10,9,null,10],null,null],
+        ["C6add9",[10,12,10,9,null,null],null,null],
+        ["C6add9",[null,12,null,9,13,10],null,null],
+        ["C6add9",[null,12,12,9,13,null],null,null],
+        ["C6add9",[10,12,null,9,13,null],null,null],
+        ["C6add9",[10,10,10,12,10,12],null,null],
+        ["C6add9",[10,12,10,12,10,12],null,null],
+        ["C6add9",[12,10,10,12,10,10],null,null],
+        ["C6add9",[12,12,10,12,10,10],null,null],
+        ["C6add9",[10,10,10,14,13,12],null,null],
+        ["C6add9",[10,10,14,14,13,10],null,null],
+        ["C6add9",[12,10,10,14,13,10],null,null],
+        ["C6add9",[10,null,10,12,10,12],null,null],
+        ["C6add9",[10,10,10,null,10,12],null,null],
+        ["C6add9",[10,12,10,null,10,12],null,null],
+        ["C6add9",[10,12,10,12,null,12],null,null],
+        ["C6add9",[12,null,10,12,10,10],null,null],
+        ["C6add9",[12,10,10,null,10,10],null,null],
+        ["C6add9",[12,12,10,null,10,10],null,null],
+        ["C6add9",[12,12,10,12,null,10],null,null],
+        ["C6add9",[10,12,10,null,13,12],null,null],
+        ["C6add9",[12,12,10,null,13,10],null,null],
+        ["C6add9",[null,10,14,14,13,10],null,null],
+        ["C6add9",[10,null,10,14,13,12],null,null],
+        ["C6add9",[10,null,14,14,13,10],null,null],
+        ["C6add9",[10,10,null,14,13,12],null,null],
+        ["C6add9",[10,10,10,14,null,12],null,null],
+        ["C6add9",[10,10,14,14,13,null],null,null],
+        ["C6add9",[10,12,10,14,null,12],null,null],
+        ["C6add9",[10,12,14,null,13,10],null,null],
+        ["C6add9",[12,null,10,14,13,10],null,null],
+        ["C6add9",[12,10,null,14,13,10],null,null],
+        ["C6add9",[12,10,10,14,null,10],null,null],
+        ["C6add9",[12,12,10,14,null,10],null,null],
+        ["C6add9",[null,null,14,14,13,10],null,null],
+        ["C6add9",[null,12,14,null,13,10],null,null],
+        ["C6add9",[10,null,14,14,13,null],null,null],
+        ["C6add9",[10,12,14,null,13,null],null,null],
+        ["C6add9",[12,12,12,12,13,12],null,null],
+        ["C6add9",[12,12,12,14,13,12],null,null],
+        ["C6add9",[null,12,12,12,13,12],null,null],
+        ["C6add9",[12,12,12,null,13,12],null,null],
+        ["C6add9",[12,12,12,12,13,null],null,null],
+        ["C6add9",[null,12,12,14,13,12],null,null],
+        ["C6add9",[12,null,12,14,13,12],null,null],
+        ["C6add9",[12,12,12,14,13,null],null,null],
+        ["C6add9",[null,12,12,null,13,12],null,null],
+        ["C6add9",[12,12,12,null,13,null],null,null],
+        ["C6add9",[null,null,12,14,13,12],null,null],
+        ["C6add9",[12,null,12,14,13,null],null,null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",7,"6add9",null],
+      "shapes": [
+        ["G6add9",[3,0,0,2,0,0],null,null],
+        ["G6add9",[3,0,2,0,0,0],null,null],
+        ["G6add9",[3,0,2,0,0,3],null,null],
+        ["G6add9",[3,0,2,2,0,0],null,null],
+        ["G6add9",[3,0,2,2,0,3],null,null],
+        ["G6add9",[3,2,0,2,0,0],null,null],
+        ["G6add9",[3,2,0,2,3,0],null,null],
+        ["G6add9",[3,2,2,2,0,0],null,null],
+        ["G6add9",[3,2,2,2,0,3],null,null],
+        ["G6add9",[3,2,2,2,3,0],null,null],
+        ["G6add9",[3,2,2,2,3,3],null,null],
+        ["G6add9",[3,2,2,2,3,5],null,null],
+        ["G6add9",[3,2,2,2,5,3],null,null],
+        ["G6add9",[3,2,2,2,5,5],null,null],
+        ["G6add9",[3,null,0,2,0,0],null,null],
+        ["G6add9",[3,null,2,2,0,0],null,null],
+        ["G6add9",[3,null,2,2,0,3],null,null],
+        ["G6add9",[3,0,null,2,0,0],null,null],
+        ["G6add9",[3,0,2,null,0,0],null,null],
+        ["G6add9",[3,0,2,null,0,3],null,null],
+        ["G6add9",[3,0,2,0,0,null],null,null],
+        ["G6add9",[3,0,2,2,0,null],null,null],
+        ["G6add9",[3,2,null,2,0,0],null,null],
+        ["G6add9",[3,2,null,2,3,0],null,null],
+        ["G6add9",[3,2,0,2,null,0],null,null],
+        ["G6add9",[3,2,2,2,null,0],null,null],
+        ["G6add9",[3,2,2,2,null,3],null,null],
+        ["G6add9",[3,2,2,2,0,null],null,null],
+        ["G6add9",[3,2,2,2,3,null],null,null],
+        ["G6add9",[3,2,null,2,5,3],null,null],
+        ["G6add9",[3,2,null,2,5,5],null,null],
+        ["G6add9",[3,2,2,null,3,5],null,null],
+        ["G6add9",[3,2,2,null,5,5],null,null],
+        ["G6add9",[3,2,2,2,null,5],null,null],
+        ["G6add9",[3,2,2,2,5,null],null,null],
+        ["G6add9",[3,2,2,4,null,5],null,null],
+        ["G6add9",[3,2,5,2,5,null],null,null],
+        ["G6add9",[3,null,2,2,0,null],null,null],
+        ["G6add9",[3,0,2,null,0,null],null,null],
+        ["G6add9",[3,2,2,2,null,null],null,null],
+        ["G6add9",[3,2,null,2,5,null],null,null],
+        ["G6add9",[3,0,0,0,0,0],null,null],
+        ["G6add9",[3,7,7,4,3,3],null,null],
+        ["G6add9",[3,0,null,0,0,0],null,null],
+        ["G6add9",[3,0,0,null,0,0],null,null],
+        ["G6add9",[3,null,7,4,5,3],null,null],
+        ["G6add9",[3,7,null,4,3,5],null,null],
+        ["G6add9",[3,7,7,null,3,7],null,null],
+        ["G6add9",[3,7,7,4,null,3],null,null],
+        ["G6add9",[3,7,7,4,3,null],null,null],
+        ["G6add9",[3,null,7,4,5,null],null,null],
+        ["G6add9",[3,7,7,4,null,null],null,null],
+        ["G6add9",[null,null,5,4,5,5],null,null],
+        ["G6add9",[null,10,7,9,8,7],null,null],
+        ["G6add9",[null,10,7,9,10,7],null,null],
+        ["G6add9",[null,10,null,9,10,7],null,null],
+        ["G6add9",[null,10,7,9,null,7],null,null],
+        ["G6add9",[null,10,9,9,10,10],null,null],
+        ["G6add9",[null,10,9,9,10,12],null,null],
+        ["G6add9",[null,10,9,9,10,null],null,null],
+        ["G6add9",[null,10,9,null,10,12],null,null],
+        ["G6add9",[null,10,14,14,12,10],null,null],
+        ["G6add9",[null,10,null,14,12,12],null,null],
+        ["G6add9",[null,10,14,14,12,null],null,null],
+        ["G6add9",[0,0,0,0,0,0],null,null],
+        ["G6add9",[null,0,0,0,0,0],null,null],
+        ["G6add9",[0,0,null,0,0,0],null,null],
+        ["G6add9",[0,0,0,0,0,null],null,null],
+        ["G6add9",[null,0,null,0,0,0],null,null],
+        ["G6add9",[0,0,null,0,0,null],null,null],
+        ["G6add9",[0,0,2,0,0,0],null,null],
+        ["G6add9",[0,0,0,2,0,3],null,null],
+        ["G6add9",[0,0,2,0,0,3],null,null],
+        ["G6add9",[0,0,2,2,0,3],null,null],
+        ["G6add9",[0,2,0,2,0,3],null,null],
+        ["G6add9",[0,2,0,2,3,3],null,null],
+        ["G6add9",[0,2,2,2,0,3],null,null],
+        ["G6add9",[0,2,2,2,3,3],null,null],
+        ["G6add9",[5,2,2,2,3,3],null,null],
+        ["G6add9",[5,2,2,2,5,3],null,null],
+        ["G6add9",[null,0,2,0,0,0],null,null],
+        ["G6add9",[0,0,2,0,0,null],null,null],
+        ["G6add9",[null,0,2,0,0,3],null,null],
+        ["G6add9",[null,0,2,2,0,3],null,null],
+        ["G6add9",[null,2,2,2,0,3],null,null],
+        ["G6add9",[null,2,2,2,3,3],null,null],
+        ["G6add9",[0,null,0,2,0,3],null,null],
+        ["G6add9",[0,null,2,2,0,3],null,null],
+        ["G6add9",[0,0,null,2,0,3],null,null],
+        ["G6add9",[0,0,2,null,0,3],null,null],
+        ["G6add9",[0,2,null,2,0,3],null,null],
+        ["G6add9",[0,2,null,2,3,3],null,null],
+        ["G6add9",[0,2,0,2,null,3],null,null],
+        ["G6add9",[0,2,2,2,null,3],null,null],
+        ["G6add9",[null,2,2,2,5,3],null,null],
+        ["G6add9",[null,2,5,2,5,3],null,null],
+        ["G6add9",[null,2,5,2,5,5],null,null],
+        ["G6add9",[5,2,null,2,5,3],null,null],
+        ["G6add9",[5,2,2,null,3,3],null,null],
+        ["G6add9",[5,2,2,null,5,3],null,null],
+        ["G6add9",[5,2,2,2,null,3],null,null],
+        ["G6add9",[5,2,2,4,null,3],null,null],
+        ["G6add9",[5,2,5,2,5,null],null,null],
+        ["G6add9",[null,0,2,0,0,null],null,null],
+        ["G6add9",[null,null,2,2,0,3],null,null],
+        ["G6add9",[null,0,2,null,0,3],null,null],
+        ["G6add9",[null,2,2,2,null,3],null,null],
+        ["G6add9",[null,2,null,2,5,3],null,null],
+        ["G6add9",[null,2,5,null,5,5],null,null],
+        ["G6add9",[null,2,5,2,5,null],null,null],
+        ["G6add9",[5,2,5,null,5,null],null,null],
+        ["G6add9",[0,0,0,0,0,3],null,null],
+        ["G6add9",[0,0,null,0,0,3],null,null],
+        ["G6add9",[0,0,0,null,0,3],null,null],
+        ["G6add9",[null,7,7,4,3,3],null,null],
+        ["G6add9",[5,7,null,4,3,3],null,null],
+        ["G6add9",[7,7,7,null,3,3],null,null],
+        ["G6add9",[null,null,7,4,5,3],null,null],
+        ["G6add9",[null,7,7,4,null,3],null,null],
+        ["G6add9",[5,null,5,4,5,null],null,null],
+        ["G6add9",[null,7,5,4,null,5],null,null],
+        ["G6add9",[5,7,5,4,null,null],null,null],
+        ["G6add9",[null,7,null,4,8,5],null,null],
+        ["G6add9",[null,7,7,4,8,null],null,null],
+        ["G6add9",[5,7,null,4,8,null],null,null],
+        ["G6add9",[5,5,5,7,5,7],null,null],
+        ["G6add9",[5,7,5,7,5,7],null,null],
+        ["G6add9",[7,5,5,7,5,5],null,null],
+        ["G6add9",[7,7,5,7,5,5],null,null],
+        ["G6add9",[5,5,5,9,8,7],null,null],
+        ["G6add9",[5,5,9,9,8,5],null,null],
+        ["G6add9",[7,5,5,9,8,5],null,null],
+        ["G6add9",[5,null,5,7,5,7],null,null],
+        ["G6add9",[5,5,5,null,5,7],null,null],
+        ["G6add9",[5,7,5,null,5,7],null,null],
+        ["G6add9",[5,7,5,7,null,7],null,null],
+        ["G6add9",[7,null,5,7,5,5],null,null],
+        ["G6add9",[7,5,5,null,5,5],null,null],
+        ["G6add9",[7,7,5,null,5,5],null,null],
+        ["G6add9",[7,7,5,7,null,5],null,null],
+        ["G6add9",[5,7,5,null,8,7],null,null],
+        ["G6add9",[7,7,5,null,8,5],null,null],
+        ["G6add9",[null,5,9,9,8,5],null,null],
+        ["G6add9",[5,null,5,9,8,7],null,null],
+        ["G6add9",[5,null,9,9,8,5],null,null],
+        ["G6add9",[5,5,null,9,8,7],null,null],
+        ["G6add9",[5,5,5,9,null,7],null,null],
+        ["G6add9",[5,5,9,9,8,null],null,null],
+        ["G6add9",[5,7,5,9,null,7],null,null],
+        ["G6add9",[5,7,9,null,8,5],null,null],
+        ["G6add9",[7,null,5,9,8,5],null,null],
+        ["G6add9",[7,5,null,9,8,5],null,null],
+        ["G6add9",[7,5,5,9,null,5],null,null],
+        ["G6add9",[7,7,5,9,null,5],null,null],
+        ["G6add9",[null,null,9,9,8,5],null,null],
+        ["G6add9",[null,7,9,null,8,5],null,null],
+        ["G6add9",[5,null,9,9,8,null],null,null],
+        ["G6add9",[5,7,9,null,8,null],null,null],
+        ["G6add9",[7,7,7,7,8,7],null,null],
+        ["G6add9",[7,7,7,9,8,7],null,null],
+        ["G6add9",[7,7,7,7,8,10],null,null],
+        ["G6add9",[7,7,7,9,8,10],null,null],
+        ["G6add9",[7,10,7,9,8,7],null,null],
+        ["G6add9",[7,10,7,9,10,7],null,null],
+        ["G6add9",[10,7,7,7,8,7],null,null],
+        ["G6add9",[10,7,7,9,8,7],null,null],
+        ["G6add9",[null,7,7,7,8,7],null,null],
+        ["G6add9",[7,7,7,null,8,7],null,null],
+        ["G6add9",[7,7,7,7,8,null],null,null],
+        ["G6add9",[null,7,7,9,8,7],null,null],
+        ["G6add9",[7,null,7,9,8,7],null,null],
+        ["G6add9",[7,7,7,9,8,null],null,null],
+        ["G6add9",[7,null,7,9,8,10],null,null],
+        ["G6add9",[7,7,7,null,8,10],null,null],
+        ["G6add9",[7,10,null,9,10,7],null,null],
+        ["G6add9",[7,10,7,9,null,7],null,null],
+        ["G6add9",[7,10,7,9,null,10],null,null],
+        ["G6add9",[7,10,7,9,8,null],null,null],
+        ["G6add9",[7,10,7,9,10,null],null,null],
+        ["G6add9",[10,null,7,9,8,7],null,null],
+        ["G6add9",[10,7,7,null,8,7],null,null],
+        ["G6add9",[10,10,7,9,null,7],null,null],
+        ["G6add9",[null,7,7,null,8,7],null,null],
+        ["G6add9",[7,7,7,null,8,null],null,null],
+        ["G6add9",[null,null,7,9,8,7],null,null],
+        ["G6add9",[7,null,7,9,8,null],null,null],
+        ["G6add9",[7,10,null,9,10,null],null,null],
+        ["G6add9",[7,10,7,9,null,null],null,null],
+        ["G6add9",[null,12,9,null,8,12],null,null],
+        ["G6add9",[null,12,9,9,8,null],null,null],
+        ["G6add9",[12,12,9,null,8,null],null,null],
+        ["G6add9",[10,10,9,9,10,null],null,null],
+        ["G6add9",[12,10,9,9,10,null],null,null],
+        ["G6add9",[null,null,9,12,10,12],null,null],
+        ["G6add9",[null,12,9,12,null,12],null,null],
+        ["G6add9",[12,null,9,12,10,null],null,null],
+        ["G6add9",[12,10,9,null,10,null],null,null],
+        ["G6add9",[12,12,9,12,null,null],null,null],
+        ["G6add9",[10,10,14,14,12,10],null,null],
+        ["G6add9",[10,14,14,12,10,10],null,null],
+        ["G6add9",[null,14,14,12,10,10],null,null],
+        ["G6add9",[10,10,null,14,12,12],null,null],
+        ["G6add9",[10,10,14,14,12,null],null,null],
+        ["G6add9",[10,14,null,12,10,12],null,null],
+        ["G6add9",[10,14,14,12,10,null],null,null],
+        ["G6add9",[12,10,null,14,12,10],null,null],
+        ["G6add9",[12,14,null,12,10,10],null,null],
+        ["G6add9",[null,14,null,12,10,12],null,null],
+        ["G6add9",[null,14,14,12,10,null],null,null],
+        ["G6add9",[12,10,null,14,12,null],null,null],
+        ["G6add9",[12,14,null,12,10,null],null,null],
+        ["G6add9",[12,12,12,12,12,12],null,null],
+        ["G6add9",[12,12,14,12,12,12],null,null],
+        ["G6add9",[null,12,12,12,12,12],null,null],
+        ["G6add9",[12,12,null,12,12,12],null,null],
+        ["G6add9",[12,12,12,12,12,null],null,null],
+        ["G6add9",[null,12,14,12,12,12],null,null],
+        ["G6add9",[12,12,14,12,12,null],null,null],
+        ["G6add9",[null,12,null,12,12,12],null,null],
+        ["G6add9",[12,12,null,12,12,null],null,null],
+        ["G6add9",[null,12,14,12,12,null],null,null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",0,"m13",null],
+      "shapes": [
+        ["Cm13",[8,5,8,8,null,5],null,null],
+        ["Cm13",[8,6,7,7,null,6],null,null],
+        ["Cm13",[8,6,null,7,10,6],null,null],
+        ["Cm13",[8,null,7,7,11,11],null,null],
+        ["Cm13",[8,12,8,8,10,10],null,null],
+        ["Cm13",[8,12,8,8,11,10],null,null],
+        ["Cm13",[8,12,12,8,11,8],null,null],
+        ["Cm13",[8,null,8,8,10,10],null,null],
+        ["Cm13",[8,12,null,8,11,10],null,null],
+        ["Cm13",[8,12,8,8,null,10],null,null],
+        ["Cm13",[8,12,12,8,11,null],null,null],
+        ["Cm13",[null,1,1,5,3,5],null,null],
+        ["Cm13",[null,5,1,3,1,5],null,null],
+        ["Cm13",[5,1,1,5,3,null],null,null],
+        ["Cm13",[5,5,1,3,1,null],null,null],
+        ["Cm13",[5,5,8,8,null,8],null,null],
+        ["Cm13",[6,6,10,7,10,6],null,null],
+        ["Cm13",[6,6,7,7,null,8],null,null],
+        ["Cm13",[null,6,10,7,10,6],null,null],
+        ["Cm13",[6,6,null,7,10,8],null,null],
+        ["Cm13",[6,6,10,null,10,10],null,null],
+        ["Cm13",[6,6,10,7,10,null],null,null],
+        ["Cm13",[10,6,10,null,10,6],null,null],
+        ["Cm13",[11,null,7,7,11,8],null,null],
+        ["Cm13",[10,12,8,8,10,8],null,null],
+        ["Cm13",[10,12,8,8,11,8],null,null],
+        ["Cm13",[10,null,8,8,10,8],null,null],
+        ["Cm13",[null,12,12,8,11,8],null,null],
+        ["Cm13",[10,12,null,8,11,8],null,null],
+        ["Cm13",[10,12,8,8,null,8],null,null],
+        ["Cm13",[10,12,10,null,11,11],null,null],
+        ["Cm13",[11,12,10,null,11,10],null,null],
+        ["Cm13",[10,13,10,null,10,11],null,null],
+        ["Cm13",[11,13,10,null,10,10],null,null],
+        ["Cm13",[10,null,10,14,11,11],null,null],
+        ["Cm13",[10,13,10,14,null,11],null,null],
+        ["Cm13",[11,null,10,14,11,10],null,null],
+        ["Cm13",[11,13,10,14,null,10],null,null]
+      ]
+    },
+    {
+      "in": ["standard","Standard",7,"m13",null],
+      "shapes": [
+        ["Gm13",[3,0,2,3,null,1],null,null],
+        ["Gm13",[3,1,2,2,null,1],null,null],
+        ["Gm13",[3,1,3,2,null,0],null,null],
+        ["Gm13",[3,1,null,2,5,1],null,null],
+        ["Gm13",[3,null,2,2,6,6],null,null],
+        ["Gm13",[3,7,3,3,5,5],null,null],
+        ["Gm13",[3,7,3,3,6,5],null,null],
+        ["Gm13",[3,7,7,3,6,3],null,null],
+        ["Gm13",[3,0,3,3,null,0],null,null],
+        ["Gm13",[3,null,3,3,5,5],null,null],
+        ["Gm13",[3,7,null,3,6,5],null,null],
+        ["Gm13",[3,7,3,3,null,5],null,null],
+        ["Gm13",[3,7,7,3,6,null],null,null],
+        ["Gm13",[null,10,7,9,6,6],null,null],
+        ["Gm13",[1,1,5,2,5,1],null,null],
+        ["Gm13",[0,1,3,2,null,3],null,null],
+        ["Gm13",[1,0,2,3,null,3],null,null],
+        ["Gm13",[1,1,2,2,null,3],null,null],
+        ["Gm13",[null,1,5,2,5,1],null,null],
+        ["Gm13",[1,1,null,2,5,3],null,null],
+        ["Gm13",[1,1,5,null,5,5],null,null],
+        ["Gm13",[1,1,5,2,5,null],null,null],
+        ["Gm13",[5,1,5,null,5,1],null,null],
+        ["Gm13",[6,null,2,2,6,3],null,null],
+        ["Gm13",[5,7,3,3,5,3],null,null],
+        ["Gm13",[5,7,3,3,6,3],null,null],
+        ["Gm13",[0,0,3,3,null,3],null,null],
+        ["Gm13",[5,null,3,3,5,3],null,null],
+        ["Gm13",[null,7,7,3,6,3],null,null],
+        ["Gm13",[5,7,null,3,6,3],null,null],
+        ["Gm13",[5,7,3,3,null,3],null,null],
+        ["Gm13",[5,7,5,null,6,6],null,null],
+        ["Gm13",[6,7,5,null,6,5],null,null],
+        ["Gm13",[5,8,5,null,5,6],null,null],
+        ["Gm13",[6,8,5,null,5,5],null,null],
+        ["Gm13",[5,null,5,9,6,6],null,null],
+        ["Gm13",[5,8,5,9,null,6],null,null],
+        ["Gm13",[6,null,5,9,6,5],null,null],
+        ["Gm13",[6,8,5,9,null,5],null,null],
+        ["Gm13",[6,10,7,9,6,6],null,null],
+        ["Gm13",[6,10,7,9,6,null],null,null],
+        ["Gm13",[null,8,8,12,10,12],null,null],
+        ["Gm13",[null,12,8,10,8,12],null,null],
+        ["Gm13",[12,8,8,12,10,null],null,null],
+        ["Gm13",[12,12,8,10,8,null],null,null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",0,"",null],
+      "shapes": [
+        ["C",[null,3,2,0,1,0],"C",null],
+        ["C",[null,3,5,5,5,3],"A",null],
+        ["C",[8,7,5,5,5,8],"G",null],
+        ["C",[8,10,10,9,8,8],"E",null],
+        ["C",[null,null,10,12,13,12],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",1,"",null],
+      "shapes": [
+        ["C#",[null,4,3,1,2,1],"C",null],
+        ["C#",[null,4,6,6,6,4],"A",null],
+        ["C#",[9,8,6,6,6,9],"G",null],
+        ["C#",[9,11,11,10,9,9],"E",null],
+        ["C#",[null,null,11,13,14,13],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",4,"",null],
+      "shapes": [
+        ["E",[0,2,2,1,0,0],"E",null],
+        ["E",[null,null,2,4,5,4],"D",null],
+        ["E",[null,7,6,4,5,4],"C",null],
+        ["E",[null,7,9,9,9,7],"A",null],
+        ["E",[12,11,9,9,9,12],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",5,"",null],
+      "shapes": [
+        ["F",[1,3,3,2,1,1],"E",null],
+        ["F",[null,null,3,5,6,5],"D",null],
+        ["F",[null,8,7,5,6,5],"C",null],
+        ["F",[null,8,10,10,10,8],"A",null],
+        ["F",[13,12,10,10,10,13],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",7,"",null],
+      "shapes": [
+        ["G",[3,2,0,0,0,3],"G",null],
+        ["G",[3,5,5,4,3,3],"E",null],
+        ["G",[null,null,5,7,8,7],"D",null],
+        ["G",[null,10,9,7,8,7],"C",null],
+        ["G",[null,10,12,12,12,10],"A",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",10,"",null],
+      "shapes": [
+        ["A#",[null,1,3,3,3,1],"A",null],
+        ["A#",[6,5,3,3,3,6],"G",null],
+        ["A#",[6,8,8,7,6,6],"E",null],
+        ["A#",[null,null,8,10,11,10],"D",null],
+        ["A#",[null,13,12,10,11,10],"C",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",0,"maj",null],
+      "shapes": [
+        ["Cmaj",[null,3,2,0,1,0],"C",null],
+        ["Cmaj",[null,3,5,5,5,3],"A",null],
+        ["Cmaj",[8,7,5,5,5,8],"G",null],
+        ["Cmaj",[8,10,10,9,8,8],"E",null],
+        ["Cmaj",[null,null,10,12,13,12],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",1,"maj",null],
+      "shapes": [
+        ["C#maj",[null,4,3,1,2,1],"C",null],
+        ["C#maj",[null,4,6,6,6,4],"A",null],
+        ["C#maj",[9,8,6,6,6,9],"G",null],
+        ["C#maj",[9,11,11,10,9,9],"E",null],
+        ["C#maj",[null,null,11,13,14,13],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",4,"maj",null],
+      "shapes": [
+        ["Emaj",[0,2,2,1,0,0],"E",null],
+        ["Emaj",[null,null,2,4,5,4],"D",null],
+        ["Emaj",[null,7,6,4,5,4],"C",null],
+        ["Emaj",[null,7,9,9,9,7],"A",null],
+        ["Emaj",[12,11,9,9,9,12],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",5,"maj",null],
+      "shapes": [
+        ["Fmaj",[1,3,3,2,1,1],"E",null],
+        ["Fmaj",[null,null,3,5,6,5],"D",null],
+        ["Fmaj",[null,8,7,5,6,5],"C",null],
+        ["Fmaj",[null,8,10,10,10,8],"A",null],
+        ["Fmaj",[13,12,10,10,10,13],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",7,"maj",null],
+      "shapes": [
+        ["Gmaj",[3,2,0,0,0,3],"G",null],
+        ["Gmaj",[3,5,5,4,3,3],"E",null],
+        ["Gmaj",[null,null,5,7,8,7],"D",null],
+        ["Gmaj",[null,10,9,7,8,7],"C",null],
+        ["Gmaj",[null,10,12,12,12,10],"A",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",10,"maj",null],
+      "shapes": [
+        ["A#maj",[null,1,3,3,3,1],"A",null],
+        ["A#maj",[6,5,3,3,3,6],"G",null],
+        ["A#maj",[6,8,8,7,6,6],"E",null],
+        ["A#maj",[null,null,8,10,11,10],"D",null],
+        ["A#maj",[null,13,12,10,11,10],"C",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",0,"m",null],
+      "shapes": [
+        ["Cm",[null,3,1,0,1,null],"C",null],
+        ["Cm",[null,3,5,5,4,3],"A",null],
+        ["Cm",[8,6,5,5,null,8],"G",null],
+        ["Cm",[8,10,10,8,8,8],"E",null],
+        ["Cm",[null,null,10,12,13,11],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",1,"m",null],
+      "shapes": [
+        ["C#m",[null,4,2,1,2,null],"C",null],
+        ["C#m",[null,4,6,6,5,4],"A",null],
+        ["C#m",[9,7,6,6,null,9],"G",null],
+        ["C#m",[9,11,11,9,9,9],"E",null],
+        ["C#m",[null,null,11,13,14,12],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",4,"m",null],
+      "shapes": [
+        ["Em",[0,2,2,0,0,0],"E",null],
+        ["Em",[null,null,2,4,5,3],"D",null],
+        ["Em",[null,7,5,4,5,null],"C",null],
+        ["Em",[null,7,9,9,8,7],"A",null],
+        ["Em",[12,10,9,9,null,12],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",5,"m",null],
+      "shapes": [
+        ["Fm",[1,3,3,1,1,1],"E",null],
+        ["Fm",[null,null,3,5,6,4],"D",null],
+        ["Fm",[null,8,6,5,6,null],"C",null],
+        ["Fm",[null,8,10,10,9,8],"A",null],
+        ["Fm",[13,11,10,10,null,13],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",7,"m",null],
+      "shapes": [
+        ["Gm",[3,1,0,0,null,3],"G",null],
+        ["Gm",[3,5,5,3,3,3],"E",null],
+        ["Gm",[null,null,5,7,8,6],"D",null],
+        ["Gm",[null,10,8,7,8,null],"C",null],
+        ["Gm",[null,10,12,12,11,10],"A",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",10,"m",null],
+      "shapes": [
+        ["A#m",[null,1,3,3,2,1],"A",null],
+        ["A#m",[6,4,3,3,null,6],"G",null],
+        ["A#m",[6,8,8,6,6,6],"E",null],
+        ["A#m",[null,null,8,10,11,9],"D",null],
+        ["A#m",[null,13,11,10,11,null],"C",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",0,"min",null],
+      "shapes": [
+        ["Cmin",[null,3,1,0,1,null],"C",null],
+        ["Cmin",[null,3,5,5,4,3],"A",null],
+        ["Cmin",[8,6,5,5,null,8],"G",null],
+        ["Cmin",[8,10,10,8,8,8],"E",null],
+        ["Cmin",[null,null,10,12,13,11],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",1,"min",null],
+      "shapes": [
+        ["C#min",[null,4,2,1,2,null],"C",null],
+        ["C#min",[null,4,6,6,5,4],"A",null],
+        ["C#min",[9,7,6,6,null,9],"G",null],
+        ["C#min",[9,11,11,9,9,9],"E",null],
+        ["C#min",[null,null,11,13,14,12],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",4,"min",null],
+      "shapes": [
+        ["Emin",[0,2,2,0,0,0],"E",null],
+        ["Emin",[null,null,2,4,5,3],"D",null],
+        ["Emin",[null,7,5,4,5,null],"C",null],
+        ["Emin",[null,7,9,9,8,7],"A",null],
+        ["Emin",[12,10,9,9,null,12],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",5,"min",null],
+      "shapes": [
+        ["Fmin",[1,3,3,1,1,1],"E",null],
+        ["Fmin",[null,null,3,5,6,4],"D",null],
+        ["Fmin",[null,8,6,5,6,null],"C",null],
+        ["Fmin",[null,8,10,10,9,8],"A",null],
+        ["Fmin",[13,11,10,10,null,13],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",7,"min",null],
+      "shapes": [
+        ["Gmin",[3,1,0,0,null,3],"G",null],
+        ["Gmin",[3,5,5,3,3,3],"E",null],
+        ["Gmin",[null,null,5,7,8,6],"D",null],
+        ["Gmin",[null,10,8,7,8,null],"C",null],
+        ["Gmin",[null,10,12,12,11,10],"A",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",10,"min",null],
+      "shapes": [
+        ["A#min",[null,1,3,3,2,1],"A",null],
+        ["A#min",[6,4,3,3,null,6],"G",null],
+        ["A#min",[6,8,8,6,6,6],"E",null],
+        ["A#min",[null,null,8,10,11,9],"D",null],
+        ["A#min",[null,13,11,10,11,null],"C",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",0,"dim",null],
+      "shapes": [
+        ["Cdim",[null,3,4,5,4,null],"A",null],
+        ["Cdim",[8,6,4,5,4,8],"G",null],
+        ["Cdim",[8,9,10,8,null,null],"E",null],
+        ["Cdim",[null,null,10,11,null,11],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",1,"dim",null],
+      "shapes": [
+        ["C#dim",[null,4,2,0,2,null],"C",null],
+        ["C#dim",[null,4,5,6,5,null],"A",null],
+        ["C#dim",[9,7,5,6,5,9],"G",null],
+        ["C#dim",[9,10,11,9,null,null],"E",null],
+        ["C#dim",[null,null,11,12,null,12],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",4,"dim",null],
+      "shapes": [
+        ["Edim",[0,1,2,0,null,null],"E",null],
+        ["Edim",[null,null,2,3,null,3],"D",null],
+        ["Edim",[null,7,5,3,5,null],"C",null],
+        ["Edim",[null,7,8,9,8,null],"A",null],
+        ["Edim",[12,10,8,9,8,12],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",5,"dim",null],
+      "shapes": [
+        ["Fdim",[1,2,3,1,null,null],"E",null],
+        ["Fdim",[null,null,3,4,null,4],"D",null],
+        ["Fdim",[null,8,6,4,6,null],"C",null],
+        ["Fdim",[null,8,9,10,9,null],"A",null],
+        ["Fdim",[13,11,9,10,9,13],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",7,"dim",null],
+      "shapes": [
+        ["Gdim",[3,4,5,3,null,null],"E",null],
+        ["Gdim",[null,null,5,6,null,6],"D",null],
+        ["Gdim",[null,10,8,6,8,null],"C",null],
+        ["Gdim",[null,10,11,12,11,null],"A",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",10,"dim",null],
+      "shapes": [
+        ["A#dim",[null,1,2,3,2,null],"A",null],
+        ["A#dim",[6,4,2,3,2,6],"G",null],
+        ["A#dim",[6,7,8,6,null,null],"E",null],
+        ["A#dim",[null,null,8,9,null,9],"D",null],
+        ["A#dim",[null,13,11,9,11,null],"C",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",0,"aug",null],
+      "shapes": [
+        ["Caug",[null,3,2,1,1,0],"C",null],
+        ["Caug",[null,3,6,5,5,4],"A",null],
+        ["Caug",[8,7,6,5,null,8],"G",null],
+        ["Caug",[8,11,10,9,9,8],"E",null],
+        ["Caug",[null,null,10,13,13,12],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",1,"aug",null],
+      "shapes": [
+        ["C#aug",[null,4,3,2,2,1],"C",null],
+        ["C#aug",[null,4,7,6,6,5],"A",null],
+        ["C#aug",[9,8,7,6,null,9],"G",null],
+        ["C#aug",[9,12,11,10,10,9],"E",null],
+        ["C#aug",[null,null,11,14,14,13],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",4,"aug",null],
+      "shapes": [
+        ["Eaug",[0,3,2,1,1,0],"E",null],
+        ["Eaug",[null,null,2,5,5,4],"D",null],
+        ["Eaug",[null,7,6,5,5,4],"C",null],
+        ["Eaug",[null,7,10,9,9,8],"A",null],
+        ["Eaug",[12,11,10,9,null,12],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",5,"aug",null],
+      "shapes": [
+        ["Faug",[1,4,3,2,2,1],"E",null],
+        ["Faug",[null,null,3,6,6,5],"D",null],
+        ["Faug",[null,8,7,6,6,5],"C",null],
+        ["Faug",[null,8,11,10,10,9],"A",null],
+        ["Faug",[13,12,11,10,null,13],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",7,"aug",null],
+      "shapes": [
+        ["Gaug",[3,2,1,0,null,3],"G",null],
+        ["Gaug",[3,6,5,4,4,3],"E",null],
+        ["Gaug",[null,null,5,8,8,7],"D",null],
+        ["Gaug",[null,10,9,8,8,7],"C",null],
+        ["Gaug",[null,10,13,12,12,11],"A",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",10,"aug",null],
+      "shapes": [
+        ["A#aug",[null,1,4,3,3,2],"A",null],
+        ["A#aug",[6,5,4,3,null,6],"G",null],
+        ["A#aug",[6,9,8,7,7,6],"E",null],
+        ["A#aug",[null,null,8,11,11,10],"D",null],
+        ["A#aug",[null,13,12,11,11,10],"C",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",0,"sus2",null],
+      "shapes": [
+        ["Csus2",[null,3,0,0,1,null],"C",null],
+        ["Csus2",[null,3,5,5,3,3],"A",null],
+        ["Csus2",[8,5,5,5,null,8],"G",null],
+        ["Csus2",[8,10,12,12,8,8],"E",null],
+        ["Csus2",[null,null,10,12,13,10],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",1,"sus2",null],
+      "shapes": [
+        ["C#sus2",[null,4,1,1,2,null],"C",null],
+        ["C#sus2",[null,4,6,6,4,4],"A",null],
+        ["C#sus2",[9,6,6,6,null,9],"G",null],
+        ["C#sus2",[9,11,13,13,9,9],"E",null],
+        ["C#sus2",[null,null,11,13,14,11],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",4,"sus2",null],
+      "shapes": [
+        ["Esus2",[0,2,4,4,0,0],"E",null],
+        ["Esus2",[null,null,2,4,5,2],"D",null],
+        ["Esus2",[null,7,4,4,5,null],"C",null],
+        ["Esus2",[null,7,9,9,7,7],"A",null],
+        ["Esus2",[12,9,9,9,null,12],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",5,"sus2",null],
+      "shapes": [
+        ["Fsus2",[1,3,5,5,1,1],"E",null],
+        ["Fsus2",[null,null,3,5,6,3],"D",null],
+        ["Fsus2",[null,8,5,5,6,null],"C",null],
+        ["Fsus2",[null,8,10,10,8,8],"A",null],
+        ["Fsus2",[13,10,10,10,null,13],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",7,"sus2",null],
+      "shapes": [
+        ["Gsus2",[3,0,0,0,null,3],"G",null],
+        ["Gsus2",[3,5,7,7,3,3],"E",null],
+        ["Gsus2",[null,null,5,7,8,5],"D",null],
+        ["Gsus2",[null,10,7,7,8,null],"C",null],
+        ["Gsus2",[null,10,12,12,10,10],"A",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",10,"sus2",null],
+      "shapes": [
+        ["A#sus2",[null,1,3,3,1,1],"A",null],
+        ["A#sus2",[6,3,3,3,null,6],"G",null],
+        ["A#sus2",[6,8,10,10,6,6],"E",null],
+        ["A#sus2",[null,null,8,10,11,8],"D",null],
+        ["A#sus2",[null,13,10,10,11,null],"C",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",0,"sus4",null],
+      "shapes": [
+        ["Csus4",[null,3,3,0,1,1],"C",null],
+        ["Csus4",[null,3,5,5,6,3],"A",null],
+        ["Csus4",[8,8,5,5,6,8],"G",null],
+        ["Csus4",[8,10,10,10,8,8],"E",null],
+        ["Csus4",[null,null,10,12,13,13],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",1,"sus4",null],
+      "shapes": [
+        ["C#sus4",[null,4,4,1,2,2],"C",null],
+        ["C#sus4",[null,4,6,6,7,4],"A",null],
+        ["C#sus4",[9,9,6,6,7,9],"G",null],
+        ["C#sus4",[9,11,11,11,9,9],"E",null],
+        ["C#sus4",[null,null,11,13,14,14],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",4,"sus4",null],
+      "shapes": [
+        ["Esus4",[0,2,2,2,0,0],"E",null],
+        ["Esus4",[null,null,2,4,5,5],"D",null],
+        ["Esus4",[null,7,7,4,5,5],"C",null],
+        ["Esus4",[null,7,9,9,10,7],"A",null],
+        ["Esus4",[12,12,9,9,10,12],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",5,"sus4",null],
+      "shapes": [
+        ["Fsus4",[1,3,3,3,1,1],"E",null],
+        ["Fsus4",[null,null,3,5,6,6],"D",null],
+        ["Fsus4",[null,8,8,5,6,6],"C",null],
+        ["Fsus4",[null,8,10,10,11,8],"A",null],
+        ["Fsus4",[13,13,10,10,11,13],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",7,"sus4",null],
+      "shapes": [
+        ["Gsus4",[3,3,0,0,1,3],"G",null],
+        ["Gsus4",[3,5,5,5,3,3],"E",null],
+        ["Gsus4",[null,null,5,7,8,8],"D",null],
+        ["Gsus4",[null,10,10,7,8,8],"C",null],
+        ["Gsus4",[null,10,12,12,13,10],"A",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",10,"sus4",null],
+      "shapes": [
+        ["A#sus4",[null,1,3,3,4,1],"A",null],
+        ["A#sus4",[6,6,3,3,4,6],"G",null],
+        ["A#sus4",[6,8,8,8,6,6],"E",null],
+        ["A#sus4",[null,null,8,10,11,11],"D",null],
+        ["A#sus4",[null,13,13,10,11,11],"C",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",0,"7",null],
+      "shapes": [
+        ["C7",[null,3,null,3,5,null],null,"shell 5th-string root (R-7-3)"],
+        ["C7",[8,null,8,9,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",1,"7",null],
+      "shapes": [
+        ["C#7",[null,4,null,4,6,null],null,"shell 5th-string root (R-7-3)"],
+        ["C#7",[9,null,9,10,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",4,"7",null],
+      "shapes": [
+        ["E7",[0,null,0,1,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["E7",[null,7,null,7,9,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",5,"7",null],
+      "shapes": [
+        ["F7",[1,null,1,2,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["F7",[null,8,null,8,10,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",7,"7",null],
+      "shapes": [
+        ["G7",[3,null,3,4,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["G7",[null,10,null,10,12,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",10,"7",null],
+      "shapes": [
+        ["A#7",[null,1,null,1,3,null],null,"shell 5th-string root (R-7-3)"],
+        ["A#7",[6,null,6,7,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",0,"maj7",null],
+      "shapes": [
+        ["Cmaj7",[null,3,null,4,5,null],null,"shell 5th-string root (R-7-3)"],
+        ["Cmaj7",[8,null,9,9,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",1,"maj7",null],
+      "shapes": [
+        ["C#maj7",[null,4,null,5,6,null],null,"shell 5th-string root (R-7-3)"],
+        ["C#maj7",[9,null,10,10,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",4,"maj7",null],
+      "shapes": [
+        ["Emaj7",[0,null,1,1,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["Emaj7",[null,7,null,8,9,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",5,"maj7",null],
+      "shapes": [
+        ["Fmaj7",[1,null,2,2,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["Fmaj7",[null,8,null,9,10,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",7,"maj7",null],
+      "shapes": [
+        ["Gmaj7",[3,null,4,4,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["Gmaj7",[null,10,null,11,12,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",10,"maj7",null],
+      "shapes": [
+        ["A#maj7",[null,1,null,2,3,null],null,"shell 5th-string root (R-7-3)"],
+        ["A#maj7",[6,null,7,7,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",0,"m7",null],
+      "shapes": [
+        ["Cm7",[null,3,null,3,4,null],null,"shell 5th-string root (R-7-3)"],
+        ["Cm7",[8,null,8,8,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",1,"m7",null],
+      "shapes": [
+        ["C#m7",[null,4,null,4,5,null],null,"shell 5th-string root (R-7-3)"],
+        ["C#m7",[9,null,9,9,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",4,"m7",null],
+      "shapes": [
+        ["Em7",[0,null,0,0,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["Em7",[null,7,null,7,8,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",5,"m7",null],
+      "shapes": [
+        ["Fm7",[1,null,1,1,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["Fm7",[null,8,null,8,9,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",7,"m7",null],
+      "shapes": [
+        ["Gm7",[3,null,3,3,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["Gm7",[null,10,null,10,11,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",10,"m7",null],
+      "shapes": [
+        ["A#m7",[null,1,null,1,2,null],null,"shell 5th-string root (R-7-3)"],
+        ["A#m7",[6,null,6,6,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",0,"min7",null],
+      "shapes": [
+        ["Cmin7",[null,3,null,3,4,null],null,"shell 5th-string root (R-7-3)"],
+        ["Cmin7",[8,null,8,8,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",1,"min7",null],
+      "shapes": [
+        ["C#min7",[null,4,null,4,5,null],null,"shell 5th-string root (R-7-3)"],
+        ["C#min7",[9,null,9,9,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",4,"min7",null],
+      "shapes": [
+        ["Emin7",[0,null,0,0,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["Emin7",[null,7,null,7,8,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",5,"min7",null],
+      "shapes": [
+        ["Fmin7",[1,null,1,1,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["Fmin7",[null,8,null,8,9,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",7,"min7",null],
+      "shapes": [
+        ["Gmin7",[3,null,3,3,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["Gmin7",[null,10,null,10,11,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",10,"min7",null],
+      "shapes": [
+        ["A#min7",[null,1,null,1,2,null],null,"shell 5th-string root (R-7-3)"],
+        ["A#min7",[6,null,6,6,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",0,"m7b5",null],
+      "shapes": [
+        ["Cm7b5",[null,3,null,3,4,null],null,"shell 5th-string root (R-7-3)"],
+        ["Cm7b5",[8,null,8,8,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",1,"m7b5",null],
+      "shapes": [
+        ["C#m7b5",[null,4,null,4,5,null],null,"shell 5th-string root (R-7-3)"],
+        ["C#m7b5",[9,null,9,9,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",4,"m7b5",null],
+      "shapes": [
+        ["Em7b5",[0,null,0,0,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["Em7b5",[null,7,null,7,8,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",5,"m7b5",null],
+      "shapes": [
+        ["Fm7b5",[1,null,1,1,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["Fm7b5",[null,8,null,8,9,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",7,"m7b5",null],
+      "shapes": [
+        ["Gm7b5",[3,null,3,3,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["Gm7b5",[null,10,null,10,11,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",10,"m7b5",null],
+      "shapes": [
+        ["A#m7b5",[null,1,null,1,2,null],null,"shell 5th-string root (R-7-3)"],
+        ["A#m7b5",[6,null,6,6,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",0,"dim7",null],
+      "shapes": [
+        ["Cdim7",[null,3,null,2,4,null],null,"shell 5th-string root (R-7-3)"],
+        ["Cdim7",[8,null,7,8,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",1,"dim7",null],
+      "shapes": [
+        ["C#dim7",[null,4,null,3,5,null],null,"shell 5th-string root (R-7-3)"],
+        ["C#dim7",[9,null,8,9,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",4,"dim7",null],
+      "shapes": [
+        ["Edim7",[null,7,null,6,8,null],null,"shell 5th-string root (R-7-3)"],
+        ["Edim7",[12,null,11,12,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",5,"dim7",null],
+      "shapes": [
+        ["Fdim7",[1,null,0,1,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["Fdim7",[null,8,null,7,9,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",7,"dim7",null],
+      "shapes": [
+        ["Gdim7",[3,null,2,3,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["Gdim7",[null,10,null,9,11,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",10,"dim7",null],
+      "shapes": [
+        ["A#dim7",[null,1,null,0,2,null],null,"shell 5th-string root (R-7-3)"],
+        ["A#dim7",[6,null,5,6,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",0,"6",null],
+      "shapes": [
+        ["C6",[null,3,null,2,5,null],null,"shell 5th-string root (R-7-3)"],
+        ["C6",[8,null,7,9,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",1,"6",null],
+      "shapes": [
+        ["C#6",[null,4,null,3,6,null],null,"shell 5th-string root (R-7-3)"],
+        ["C#6",[9,null,8,10,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",4,"6",null],
+      "shapes": [
+        ["E6",[null,7,null,6,9,null],null,"shell 5th-string root (R-7-3)"],
+        ["E6",[12,null,11,13,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",5,"6",null],
+      "shapes": [
+        ["F6",[1,null,0,2,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["F6",[null,8,null,7,10,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",7,"6",null],
+      "shapes": [
+        ["G6",[3,null,2,4,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["G6",[null,10,null,9,12,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",10,"6",null],
+      "shapes": [
+        ["A#6",[null,1,null,0,3,null],null,"shell 5th-string root (R-7-3)"],
+        ["A#6",[6,null,5,7,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",0,"m6",null],
+      "shapes": [
+        ["Cm6",[null,3,null,2,4,null],null,"shell 5th-string root (R-7-3)"],
+        ["Cm6",[8,null,7,8,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",1,"m6",null],
+      "shapes": [
+        ["C#m6",[null,4,null,3,5,null],null,"shell 5th-string root (R-7-3)"],
+        ["C#m6",[9,null,8,9,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",4,"m6",null],
+      "shapes": [
+        ["Em6",[null,7,null,6,8,null],null,"shell 5th-string root (R-7-3)"],
+        ["Em6",[12,null,11,12,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",5,"m6",null],
+      "shapes": [
+        ["Fm6",[1,null,0,1,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["Fm6",[null,8,null,7,9,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",7,"m6",null],
+      "shapes": [
+        ["Gm6",[3,null,2,3,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["Gm6",[null,10,null,9,11,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",10,"m6",null],
+      "shapes": [
+        ["A#m6",[null,1,null,0,2,null],null,"shell 5th-string root (R-7-3)"],
+        ["A#m6",[6,null,5,6,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",0,"9",null],
+      "shapes": [
+        ["C9",[null,3,null,3,5,null],null,"shell 5th-string root (R-7-3)"],
+        ["C9",[8,null,8,9,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",1,"9",null],
+      "shapes": [
+        ["C#9",[null,4,null,4,6,null],null,"shell 5th-string root (R-7-3)"],
+        ["C#9",[9,null,9,10,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",4,"9",null],
+      "shapes": [
+        ["E9",[0,null,0,1,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["E9",[null,7,null,7,9,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",5,"9",null],
+      "shapes": [
+        ["F9",[1,null,1,2,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["F9",[null,8,null,8,10,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",7,"9",null],
+      "shapes": [
+        ["G9",[3,null,3,4,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["G9",[null,10,null,10,12,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",10,"9",null],
+      "shapes": [
+        ["A#9",[null,1,null,1,3,null],null,"shell 5th-string root (R-7-3)"],
+        ["A#9",[6,null,6,7,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",0,"add9",null],
+      "shapes": [
+        ["Cadd9",[null,3,2,0,3,0],"C",null],
+        ["Cadd9",[null,3,5,7,5,3],"A",null],
+        ["Cadd9",[8,7,5,7,5,8],"G",null],
+        ["Cadd9",[8,10,12,9,8,8],"E",null],
+        ["Cadd9",[null,null,10,12,13,10],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",1,"add9",null],
+      "shapes": [
+        ["C#add9",[null,4,3,1,4,1],"C",null],
+        ["C#add9",[null,4,6,8,6,4],"A",null],
+        ["C#add9",[9,8,6,8,6,9],"G",null],
+        ["C#add9",[9,11,13,10,9,9],"E",null],
+        ["C#add9",[null,null,11,13,14,11],"D",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",4,"add9",null],
+      "shapes": [
+        ["Eadd9",[0,2,4,1,0,0],"E",null],
+        ["Eadd9",[null,null,2,4,5,2],"D",null],
+        ["Eadd9",[null,7,6,4,7,4],"C",null],
+        ["Eadd9",[null,7,9,11,9,7],"A",null],
+        ["Eadd9",[12,11,9,11,9,12],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",5,"add9",null],
+      "shapes": [
+        ["Fadd9",[1,3,5,2,1,1],"E",null],
+        ["Fadd9",[null,null,3,5,6,3],"D",null],
+        ["Fadd9",[null,8,7,5,8,5],"C",null],
+        ["Fadd9",[null,8,10,12,10,8],"A",null],
+        ["Fadd9",[13,12,10,12,10,13],"G",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",7,"add9",null],
+      "shapes": [
+        ["Gadd9",[3,2,0,2,0,3],"G",null],
+        ["Gadd9",[3,5,7,4,3,3],"E",null],
+        ["Gadd9",[null,null,5,7,8,5],"D",null],
+        ["Gadd9",[null,10,9,7,10,7],"C",null],
+        ["Gadd9",[null,10,12,14,12,10],"A",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",10,"add9",null],
+      "shapes": [
+        ["A#add9",[null,1,3,5,3,1],"A",null],
+        ["A#add9",[6,5,3,5,3,6],"G",null],
+        ["A#add9",[6,8,10,7,6,6],"E",null],
+        ["A#add9",[null,null,8,10,11,8],"D",null],
+        ["A#add9",[null,13,12,10,13,10],"C",null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",0,"13",null],
+      "shapes": [
+        ["C13",[null,3,null,3,5,null],null,"shell 5th-string root (R-7-3)"],
+        ["C13",[8,null,8,9,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",1,"13",null],
+      "shapes": [
+        ["C#13",[null,4,null,4,6,null],null,"shell 5th-string root (R-7-3)"],
+        ["C#13",[9,null,9,10,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",4,"13",null],
+      "shapes": [
+        ["E13",[0,null,0,1,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["E13",[null,7,null,7,9,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",5,"13",null],
+      "shapes": [
+        ["F13",[1,null,1,2,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["F13",[null,8,null,8,10,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",7,"13",null],
+      "shapes": [
+        ["G13",[3,null,3,4,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["G13",[null,10,null,10,12,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",10,"13",null],
+      "shapes": [
+        ["A#13",[null,1,null,1,3,null],null,"shell 5th-string root (R-7-3)"],
+        ["A#13",[6,null,6,7,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",0,"maj9",null],
+      "shapes": [
+        ["Cmaj9",[null,3,null,4,5,null],null,"shell 5th-string root (R-7-3)"],
+        ["Cmaj9",[8,null,9,9,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",1,"maj9",null],
+      "shapes": [
+        ["C#maj9",[null,4,null,5,6,null],null,"shell 5th-string root (R-7-3)"],
+        ["C#maj9",[9,null,10,10,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",4,"maj9",null],
+      "shapes": [
+        ["Emaj9",[0,null,1,1,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["Emaj9",[null,7,null,8,9,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",5,"maj9",null],
+      "shapes": [
+        ["Fmaj9",[1,null,2,2,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["Fmaj9",[null,8,null,9,10,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",7,"maj9",null],
+      "shapes": [
+        ["Gmaj9",[3,null,4,4,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["Gmaj9",[null,10,null,11,12,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",10,"maj9",null],
+      "shapes": [
+        ["A#maj9",[null,1,null,2,3,null],null,"shell 5th-string root (R-7-3)"],
+        ["A#maj9",[6,null,7,7,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",0,"maj13",null],
+      "shapes": [
+        ["Cmaj13",[null,3,null,4,5,null],null,"shell 5th-string root (R-7-3)"],
+        ["Cmaj13",[8,null,9,9,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",1,"maj13",null],
+      "shapes": [
+        ["C#maj13",[null,4,null,5,6,null],null,"shell 5th-string root (R-7-3)"],
+        ["C#maj13",[9,null,10,10,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",4,"maj13",null],
+      "shapes": [
+        ["Emaj13",[0,null,1,1,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["Emaj13",[null,7,null,8,9,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",5,"maj13",null],
+      "shapes": [
+        ["Fmaj13",[1,null,2,2,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["Fmaj13",[null,8,null,9,10,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",7,"maj13",null],
+      "shapes": [
+        ["Gmaj13",[3,null,4,4,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["Gmaj13",[null,10,null,11,12,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",10,"maj13",null],
+      "shapes": [
+        ["A#maj13",[null,1,null,2,3,null],null,"shell 5th-string root (R-7-3)"],
+        ["A#maj13",[6,null,7,7,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",0,"maj7#11",null],
+      "shapes": [
+        ["Cmaj7#11",[null,3,null,4,5,null],null,"shell 5th-string root (R-7-3)"],
+        ["Cmaj7#11",[8,null,9,9,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",1,"maj7#11",null],
+      "shapes": [
+        ["C#maj7#11",[null,4,null,5,6,null],null,"shell 5th-string root (R-7-3)"],
+        ["C#maj7#11",[9,null,10,10,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",4,"maj7#11",null],
+      "shapes": [
+        ["Emaj7#11",[0,null,1,1,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["Emaj7#11",[null,7,null,8,9,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",5,"maj7#11",null],
+      "shapes": [
+        ["Fmaj7#11",[1,null,2,2,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["Fmaj7#11",[null,8,null,9,10,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",7,"maj7#11",null],
+      "shapes": [
+        ["Gmaj7#11",[3,null,4,4,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["Gmaj7#11",[null,10,null,11,12,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",10,"maj7#11",null],
+      "shapes": [
+        ["A#maj7#11",[null,1,null,2,3,null],null,"shell 5th-string root (R-7-3)"],
+        ["A#maj7#11",[6,null,7,7,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",0,"m9",null],
+      "shapes": [
+        ["Cm9",[null,3,null,3,4,null],null,"shell 5th-string root (R-7-3)"],
+        ["Cm9",[8,null,8,8,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",1,"m9",null],
+      "shapes": [
+        ["C#m9",[null,4,null,4,5,null],null,"shell 5th-string root (R-7-3)"],
+        ["C#m9",[9,null,9,9,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",4,"m9",null],
+      "shapes": [
+        ["Em9",[0,null,0,0,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["Em9",[null,7,null,7,8,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",5,"m9",null],
+      "shapes": [
+        ["Fm9",[1,null,1,1,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["Fm9",[null,8,null,8,9,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",7,"m9",null],
+      "shapes": [
+        ["Gm9",[3,null,3,3,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["Gm9",[null,10,null,10,11,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",10,"m9",null],
+      "shapes": [
+        ["A#m9",[null,1,null,1,2,null],null,"shell 5th-string root (R-7-3)"],
+        ["A#m9",[6,null,6,6,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",0,"m11",null],
+      "shapes": [
+        ["Cm11",[null,3,null,3,4,null],null,"shell 5th-string root (R-7-3)"],
+        ["Cm11",[8,null,8,8,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",1,"m11",null],
+      "shapes": [
+        ["C#m11",[null,4,null,4,5,null],null,"shell 5th-string root (R-7-3)"],
+        ["C#m11",[9,null,9,9,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",4,"m11",null],
+      "shapes": [
+        ["Em11",[0,null,0,0,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["Em11",[null,7,null,7,8,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",5,"m11",null],
+      "shapes": [
+        ["Fm11",[1,null,1,1,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["Fm11",[null,8,null,8,9,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",7,"m11",null],
+      "shapes": [
+        ["Gm11",[3,null,3,3,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["Gm11",[null,10,null,10,11,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",10,"m11",null],
+      "shapes": [
+        ["A#m11",[null,1,null,1,2,null],null,"shell 5th-string root (R-7-3)"],
+        ["A#m11",[6,null,6,6,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",0,"11",null],
+      "shapes": [["C11",[null,3,5,3,6,3],"A",null],["C11",[8,10,8,10,8,8],"E",null],["C11",[null,null,10,12,11,13],"D",null]]
+    },
+    {
+      "in": ["standard","Shell",1,"11",null],
+      "shapes": [["C#11",[null,4,6,4,7,4],"A",null],["C#11",[9,11,9,11,9,9],"E",null],["C#11",[null,null,11,13,12,14],"D",null]]
+    },
+    {
+      "in": ["standard","Shell",4,"11",null],
+      "shapes": [["E11",[0,2,0,2,0,0],"E",null],["E11",[null,null,2,4,3,5],"D",null],["E11",[null,7,9,7,10,7],"A",null]]
+    },
+    {
+      "in": ["standard","Shell",5,"11",null],
+      "shapes": [["F11",[1,3,1,3,1,1],"E",null],["F11",[null,null,3,5,4,6],"D",null],["F11",[null,8,10,8,11,8],"A",null]]
+    },
+    {
+      "in": ["standard","Shell",7,"11",null],
+      "shapes": [["G11",[3,5,3,5,3,3],"E",null],["G11",[null,null,5,7,6,8],"D",null],["G11",[null,10,12,10,13,10],"A",null]]
+    },
+    {
+      "in": ["standard","Shell",10,"11",null],
+      "shapes": [["A#11",[null,1,3,1,4,1],"A",null],["A#11",[6,8,6,8,6,6],"E",null],["A#11",[null,null,8,10,9,11],"D",null]]
+    },
+    {
+      "in": ["standard","Shell",0,"mMaj7",null],
+      "shapes": [
+        ["CmMaj7",[null,3,null,4,4,null],null,"shell 5th-string root (R-7-3)"],
+        ["CmMaj7",[8,null,9,8,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",1,"mMaj7",null],
+      "shapes": [
+        ["C#mMaj7",[null,4,null,5,5,null],null,"shell 5th-string root (R-7-3)"],
+        ["C#mMaj7",[9,null,10,9,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",4,"mMaj7",null],
+      "shapes": [
+        ["EmMaj7",[0,null,1,0,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["EmMaj7",[null,7,null,8,8,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",5,"mMaj7",null],
+      "shapes": [
+        ["FmMaj7",[1,null,2,1,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["FmMaj7",[null,8,null,9,9,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",7,"mMaj7",null],
+      "shapes": [
+        ["GmMaj7",[3,null,4,3,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["GmMaj7",[null,10,null,11,11,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",10,"mMaj7",null],
+      "shapes": [
+        ["A#mMaj7",[null,1,null,2,2,null],null,"shell 5th-string root (R-7-3)"],
+        ["A#mMaj7",[6,null,7,6,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",0,"7#5",null],
+      "shapes": [
+        ["C7#5",[null,3,null,3,5,null],null,"shell 5th-string root (R-7-3)"],
+        ["C7#5",[8,null,8,9,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",1,"7#5",null],
+      "shapes": [
+        ["C#7#5",[null,4,null,4,6,null],null,"shell 5th-string root (R-7-3)"],
+        ["C#7#5",[9,null,9,10,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",4,"7#5",null],
+      "shapes": [
+        ["E7#5",[0,null,0,1,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["E7#5",[null,7,null,7,9,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",5,"7#5",null],
+      "shapes": [
+        ["F7#5",[1,null,1,2,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["F7#5",[null,8,null,8,10,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",7,"7#5",null],
+      "shapes": [
+        ["G7#5",[3,null,3,4,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["G7#5",[null,10,null,10,12,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",10,"7#5",null],
+      "shapes": [
+        ["A#7#5",[null,1,null,1,3,null],null,"shell 5th-string root (R-7-3)"],
+        ["A#7#5",[6,null,6,7,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",0,"maj7#5",null],
+      "shapes": [
+        ["Cmaj7#5",[null,3,null,4,5,null],null,"shell 5th-string root (R-7-3)"],
+        ["Cmaj7#5",[8,null,9,9,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",1,"maj7#5",null],
+      "shapes": [
+        ["C#maj7#5",[null,4,null,5,6,null],null,"shell 5th-string root (R-7-3)"],
+        ["C#maj7#5",[9,null,10,10,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",4,"maj7#5",null],
+      "shapes": [
+        ["Emaj7#5",[0,null,1,1,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["Emaj7#5",[null,7,null,8,9,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",5,"maj7#5",null],
+      "shapes": [
+        ["Fmaj7#5",[1,null,2,2,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["Fmaj7#5",[null,8,null,9,10,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",7,"maj7#5",null],
+      "shapes": [
+        ["Gmaj7#5",[3,null,4,4,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["Gmaj7#5",[null,10,null,11,12,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",10,"maj7#5",null],
+      "shapes": [
+        ["A#maj7#5",[null,1,null,2,3,null],null,"shell 5th-string root (R-7-3)"],
+        ["A#maj7#5",[6,null,7,7,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",0,"5",null],
+      "shapes": [
+        ["C5",[null,3,null,0,1,3],null,null],
+        ["C5",[null,3,5,null,1,3],null,null],
+        ["C5",[null,3,null,0,1,null],null,null],
+        ["C5",[null,3,5,null,1,null],null,null],
+        ["C5",[null,null,null,null,1,3],null,null],
+        ["C5",[null,3,5,5,null,3],null,null],
+        ["C5",[null,3,5,5,null,null],null,null],
+        ["C5",[null,3,null,0,null,null],null,null],
+        ["C5",[null,null,null,5,null,3],null,null],
+        ["C5",[null,3,null,5,null,null],null,null],
+        ["C5",[null,3,5,null,null,null],null,null],
+        ["C5",[8,null,5,5,8,8],null,null],
+        ["C5",[8,null,5,5,8,null],null,null],
+        ["C5",[null,null,null,5,8,8],null,null],
+        ["C5",[8,null,5,5,null,null],null,null],
+        ["C5",[null,null,null,5,null,8],null,null],
+        ["C5",[null,null,null,5,8,null],null,null],
+        ["C5",[8,null,5,null,null,null],null,null],
+        ["C5",[8,10,10,null,8,8],null,null],
+        ["C5",[8,10,10,12,null,8],null,null],
+        ["C5",[8,10,10,null,8,null],null,null],
+        ["C5",[8,10,10,12,null,null],null,null],
+        ["C5",[null,null,10,null,8,8],null,null],
+        ["C5",[8,10,10,null,null,null],null,null],
+        ["C5",[null,null,10,12,null,8],null,null],
+        ["C5",[8,null,10,12,null,null],null,null],
+        ["C5",[8,10,null,12,null,null],null,null],
+        ["C5",[null,null,10,null,8,null],null,null],
+        ["C5",[8,null,10,null,null,null],null,null],
+        ["C5",[8,10,null,null,null,null],null,null],
+        ["C5",[null,null,10,12,13,null],null,null],
+        ["C5",[null,null,10,12,null,null],null,null],
+        ["C5",[null,null,10,null,13,null],null,null],
+        ["C5",[3,3,null,0,1,3],null,null],
+        ["C5",[3,3,null,0,1,null],null,null],
+        ["C5",[3,3,5,null,1,null],null,null],
+        ["C5",[null,null,null,0,1,3],null,null],
+        ["C5",[null,null,5,null,1,3],null,null],
+        ["C5",[null,null,null,0,1,null],null,null],
+        ["C5",[null,null,5,null,1,null],null,null],
+        ["C5",[3,3,5,5,null,3],null,null],
+        ["C5",[3,3,5,5,null,null],null,null],
+        ["C5",[3,3,null,0,null,null],null,null],
+        ["C5",[null,null,5,5,null,3],null,null],
+        ["C5",[3,null,5,5,null,null],null,null],
+        ["C5",[3,3,null,5,null,null],null,null],
+        ["C5",[3,3,5,null,null,null],null,null],
+        ["C5",[3,3,null,null,null,null],null,null],
+        ["C5",[null,null,5,5,8,8],null,null],
+        ["C5",[null,null,5,null,8,8],null,null],
+        ["C5",[null,null,5,5,null,8],null,null],
+        ["C5",[null,null,5,5,8,null],null,null],
+        ["C5",[null,null,5,5,null,null],null,null],
+        ["C5",[null,10,10,null,8,8],null,null],
+        ["C5",[null,10,10,12,null,8],null,null],
+        ["C5",[null,10,10,null,8,null],null,null],
+        ["C5",[null,null,null,null,8,8],null,null],
+        ["C5",[null,null,null,12,null,8],null,null],
+        ["C5",[null,10,10,12,13,null],null,null],
+        ["C5",[null,10,10,12,null,null],null,null],
+        ["C5",[null,10,null,12,13,null],null,null],
+        ["C5",[null,10,10,null,13,null],null,null],
+        ["C5",[null,10,10,null,null,null],null,null],
+        ["C5",[null,null,null,12,13,null],null,null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",7,"5",null],
+      "shapes": [
+        ["G5",[3,null,0,0,3,3],null,null],
+        ["G5",[3,5,5,null,3,3],null,null],
+        ["G5",[3,5,5,7,null,3],null,null],
+        ["G5",[3,null,0,0,3,null],null,null],
+        ["G5",[3,5,5,null,3,null],null,null],
+        ["G5",[3,5,5,7,null,null],null,null],
+        ["G5",[null,null,null,0,3,3],null,null],
+        ["G5",[3,null,0,0,null,null],null,null],
+        ["G5",[null,null,5,null,3,3],null,null],
+        ["G5",[3,5,5,null,null,null],null,null],
+        ["G5",[null,null,5,7,null,3],null,null],
+        ["G5",[3,null,5,7,null,null],null,null],
+        ["G5",[3,5,null,7,null,null],null,null],
+        ["G5",[null,null,null,0,null,3],null,null],
+        ["G5",[null,null,null,0,3,null],null,null],
+        ["G5",[3,null,0,null,null,null],null,null],
+        ["G5",[null,null,5,null,3,null],null,null],
+        ["G5",[3,null,5,null,null,null],null,null],
+        ["G5",[3,5,null,null,null,null],null,null],
+        ["G5",[null,null,5,7,8,null],null,null],
+        ["G5",[null,null,5,7,null,null],null,null],
+        ["G5",[null,null,5,null,8,null],null,null],
+        ["G5",[null,10,null,7,8,10],null,null],
+        ["G5",[null,10,null,7,8,null],null,null],
+        ["G5",[null,10,null,7,null,null],null,null],
+        ["G5",[null,10,12,null,8,10],null,null],
+        ["G5",[null,10,12,null,8,null],null,null],
+        ["G5",[null,null,null,null,8,10],null,null],
+        ["G5",[null,10,12,12,null,10],null,null],
+        ["G5",[null,10,12,12,null,null],null,null],
+        ["G5",[null,null,null,12,null,10],null,null],
+        ["G5",[null,10,null,12,null,null],null,null],
+        ["G5",[null,10,12,null,null,null],null,null],
+        ["G5",[null,null,0,0,null,null],null,null],
+        ["G5",[null,null,0,0,3,3],null,null],
+        ["G5",[null,5,5,null,3,3],null,null],
+        ["G5",[null,5,5,7,null,3],null,null],
+        ["G5",[null,null,0,null,3,3],null,null],
+        ["G5",[null,null,0,0,null,3],null,null],
+        ["G5",[null,null,0,0,3,null],null,null],
+        ["G5",[null,5,5,null,3,null],null,null],
+        ["G5",[null,null,null,null,3,3],null,null],
+        ["G5",[null,null,null,7,null,3],null,null],
+        ["G5",[null,5,5,7,8,null],null,null],
+        ["G5",[null,5,5,7,null,null],null,null],
+        ["G5",[null,5,null,7,8,null],null,null],
+        ["G5",[null,5,5,null,8,null],null,null],
+        ["G5",[null,5,5,null,null,null],null,null],
+        ["G5",[10,10,null,7,8,null],null,null],
+        ["G5",[null,null,null,7,8,10],null,null],
+        ["G5",[10,10,null,7,null,null],null,null],
+        ["G5",[null,null,null,7,8,null],null,null],
+        ["G5",[10,10,12,null,8,null],null,null],
+        ["G5",[null,null,12,null,8,10],null,null],
+        ["G5",[null,null,12,null,8,null],null,null],
+        ["G5",[10,10,12,12,null,10],null,null],
+        ["G5",[10,10,12,12,null,null],null,null],
+        ["G5",[null,null,12,12,null,10],null,null],
+        ["G5",[10,null,12,12,null,null],null,null],
+        ["G5",[10,10,null,12,null,null],null,null],
+        ["G5",[10,10,12,null,null,null],null,null],
+        ["G5",[10,10,null,null,null,null],null,null],
+        ["G5",[null,null,12,12,null,null],null,null]
+      ]
+    },
+    {
+      "in": ["standard","Shell",0,"7sus4",null],
+      "shapes": [["C7sus4",[null,3,5,3,6,3],"A",null],["C7sus4",[8,10,8,10,8,8],"E",null],["C7sus4",[null,null,10,12,11,13],"D",null]]
+    },
+    {
+      "in": ["standard","Shell",1,"7sus4",null],
+      "shapes": [["C#7sus4",[null,4,6,4,7,4],"A",null],["C#7sus4",[9,11,9,11,9,9],"E",null],["C#7sus4",[null,null,11,13,12,14],"D",null]]
+    },
+    {
+      "in": ["standard","Shell",4,"7sus4",null],
+      "shapes": [["E7sus4",[0,2,0,2,0,0],"E",null],["E7sus4",[null,null,2,4,3,5],"D",null],["E7sus4",[null,7,9,7,10,7],"A",null]]
+    },
+    {
+      "in": ["standard","Shell",5,"7sus4",null],
+      "shapes": [["F7sus4",[1,3,1,3,1,1],"E",null],["F7sus4",[null,null,3,5,4,6],"D",null],["F7sus4",[null,8,10,8,11,8],"A",null]]
+    },
+    {
+      "in": ["standard","Shell",7,"7sus4",null],
+      "shapes": [["G7sus4",[3,5,3,5,3,3],"E",null],["G7sus4",[null,null,5,7,6,8],"D",null],["G7sus4",[null,10,12,10,13,10],"A",null]]
+    },
+    {
+      "in": ["standard","Shell",10,"7sus4",null],
+      "shapes": [["A#7sus4",[null,1,3,1,4,1],"A",null],["A#7sus4",[6,8,6,8,6,6],"E",null],["A#7sus4",[null,null,8,10,9,11],"D",null]]
+    },
+    {
+      "in": ["standard","Shell",0,"7b5",null],
+      "shapes": [
+        ["C7b5",[null,3,null,3,5,null],null,"shell 5th-string root (R-7-3)"],
+        ["C7b5",[8,null,8,9,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",1,"7b5",null],
+      "shapes": [
+        ["C#7b5",[null,4,null,4,6,null],null,"shell 5th-string root (R-7-3)"],
+        ["C#7b5",[9,null,9,10,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",4,"7b5",null],
+      "shapes": [
+        ["E7b5",[0,null,0,1,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["E7b5",[null,7,null,7,9,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",5,"7b5",null],
+      "shapes": [
+        ["F7b5",[1,null,1,2,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["F7b5",[null,8,null,8,10,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",7,"7b5",null],
+      "shapes": [
+        ["G7b5",[3,null,3,4,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["G7b5",[null,10,null,10,12,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",10,"7b5",null],
+      "shapes": [
+        ["A#7b5",[null,1,null,1,3,null],null,"shell 5th-string root (R-7-3)"],
+        ["A#7b5",[6,null,6,7,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",0,"7b9",null],
+      "shapes": [
+        ["C7b9",[null,3,null,3,5,null],null,"shell 5th-string root (R-7-3)"],
+        ["C7b9",[8,null,8,9,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",1,"7b9",null],
+      "shapes": [
+        ["C#7b9",[null,4,null,4,6,null],null,"shell 5th-string root (R-7-3)"],
+        ["C#7b9",[9,null,9,10,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",4,"7b9",null],
+      "shapes": [
+        ["E7b9",[0,null,0,1,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["E7b9",[null,7,null,7,9,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",5,"7b9",null],
+      "shapes": [
+        ["F7b9",[1,null,1,2,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["F7b9",[null,8,null,8,10,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",7,"7b9",null],
+      "shapes": [
+        ["G7b9",[3,null,3,4,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["G7b9",[null,10,null,10,12,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",10,"7b9",null],
+      "shapes": [
+        ["A#7b9",[null,1,null,1,3,null],null,"shell 5th-string root (R-7-3)"],
+        ["A#7b9",[6,null,6,7,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",0,"6add9",null],
+      "shapes": [
+        ["C6add9",[null,3,null,2,5,null],null,"shell 5th-string root (R-7-3)"],
+        ["C6add9",[8,null,7,9,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",1,"6add9",null],
+      "shapes": [
+        ["C#6add9",[null,4,null,3,6,null],null,"shell 5th-string root (R-7-3)"],
+        ["C#6add9",[9,null,8,10,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",4,"6add9",null],
+      "shapes": [
+        ["E6add9",[null,7,null,6,9,null],null,"shell 5th-string root (R-7-3)"],
+        ["E6add9",[12,null,11,13,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",5,"6add9",null],
+      "shapes": [
+        ["F6add9",[1,null,0,2,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["F6add9",[null,8,null,7,10,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",7,"6add9",null],
+      "shapes": [
+        ["G6add9",[3,null,2,4,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["G6add9",[null,10,null,9,12,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",10,"6add9",null],
+      "shapes": [
+        ["A#6add9",[null,1,null,0,3,null],null,"shell 5th-string root (R-7-3)"],
+        ["A#6add9",[6,null,5,7,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",0,"m13",null],
+      "shapes": [
+        ["Cm13",[null,3,null,3,4,null],null,"shell 5th-string root (R-7-3)"],
+        ["Cm13",[8,null,8,8,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",1,"m13",null],
+      "shapes": [
+        ["C#m13",[null,4,null,4,5,null],null,"shell 5th-string root (R-7-3)"],
+        ["C#m13",[9,null,9,9,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",4,"m13",null],
+      "shapes": [
+        ["Em13",[0,null,0,0,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["Em13",[null,7,null,7,8,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",5,"m13",null],
+      "shapes": [
+        ["Fm13",[1,null,1,1,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["Fm13",[null,8,null,8,9,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",7,"m13",null],
+      "shapes": [
+        ["Gm13",[3,null,3,3,null,null],null,"shell 6th-string root (R-7-3)"],
+        ["Gm13",[null,10,null,10,11,null],null,"shell 5th-string root (R-7-3)"]
+      ]
+    },
+    {
+      "in": ["standard","Shell",10,"m13",null],
+      "shapes": [
+        ["A#m13",[null,1,null,1,2,null],null,"shell 5th-string root (R-7-3)"],
+        ["A#m13",[6,null,6,6,null,null],null,"shell 6th-string root (R-7-3)"]
+      ]
+    }
+  ]
+}

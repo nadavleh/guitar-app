@@ -1,0 +1,4193 @@
+{
+  "frets": 14,
+  "cases": [
+    {
+      "in": ["cavaqDgbd","Standard",0,"",null],
+      "shapes": [
+        ["C",[5,5,5,5],null,null],
+        ["C",[2,0,1,2],null,null],
+        ["C",[10,9,8,10],null,null],
+        ["C",[2,5,5,5],null,null],
+        ["C",[10,12,13,14],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",1,"",null],
+      "shapes": [["C#",[6,6,6,6],null,null],["C#",[3,1,2,3],null,null],["C#",[11,10,9,11],null,null],["C#",[3,6,6,6],null,null]]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",4,"",null],
+      "shapes": [["E",[9,9,9,9],null,null],["E",[2,1,0,2],null,null],["E",[6,4,5,6],null,null],["E",[6,9,9,9],null,null],["E",[2,4,5,6],null,null]]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",5,"",null],
+      "shapes": [
+        ["F",[10,10,10,10],null,null],
+        ["F",[3,2,1,3],null,null],
+        ["F",[7,5,6,7],null,null],
+        ["F",[7,10,10,10],null,null],
+        ["F",[3,5,6,7],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",7,"",null],
+      "shapes": [["G",[0,0,0,0],null,null],["G",[5,4,3,5],null,null],["G",[9,7,8,9],null,null],["G",[9,12,12,12],null,null],["G",[5,7,8,9],null,null]]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",10,"",null],
+      "shapes": [
+        ["A#",[0,3,3,3],null,null],
+        ["A#",[3,3,3,3],null,null],
+        ["A#",[8,7,6,8],null,null],
+        ["A#",[12,10,11,12],null,null],
+        ["A#",[8,10,11,12],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",0,"maj",null],
+      "shapes": [
+        ["Cmaj",[5,5,5,5],null,null],
+        ["Cmaj",[2,0,1,2],null,null],
+        ["Cmaj",[10,9,8,10],null,null],
+        ["Cmaj",[2,5,5,5],null,null],
+        ["Cmaj",[10,12,13,14],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",1,"maj",null],
+      "shapes": [["C#maj",[6,6,6,6],null,null],["C#maj",[3,1,2,3],null,null],["C#maj",[11,10,9,11],null,null],["C#maj",[3,6,6,6],null,null]]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",4,"maj",null],
+      "shapes": [
+        ["Emaj",[9,9,9,9],null,null],
+        ["Emaj",[2,1,0,2],null,null],
+        ["Emaj",[6,4,5,6],null,null],
+        ["Emaj",[6,9,9,9],null,null],
+        ["Emaj",[2,4,5,6],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",5,"maj",null],
+      "shapes": [
+        ["Fmaj",[10,10,10,10],null,null],
+        ["Fmaj",[3,2,1,3],null,null],
+        ["Fmaj",[7,5,6,7],null,null],
+        ["Fmaj",[7,10,10,10],null,null],
+        ["Fmaj",[3,5,6,7],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",7,"maj",null],
+      "shapes": [
+        ["Gmaj",[0,0,0,0],null,null],
+        ["Gmaj",[5,4,3,5],null,null],
+        ["Gmaj",[9,7,8,9],null,null],
+        ["Gmaj",[9,12,12,12],null,null],
+        ["Gmaj",[5,7,8,9],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",10,"maj",null],
+      "shapes": [
+        ["A#maj",[0,3,3,3],null,null],
+        ["A#maj",[3,3,3,3],null,null],
+        ["A#maj",[8,7,6,8],null,null],
+        ["A#maj",[12,10,11,12],null,null],
+        ["A#maj",[8,10,11,12],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",0,"m",null],
+      "shapes": [
+        ["Cm",[1,0,1,1],null,null],
+        ["Cm",[5,5,4,5],null,null],
+        ["Cm",[10,8,8,10],null,null],
+        ["Cm",[10,12,13,13],null,null],
+        ["Cm",[1,5,4,5],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",1,"m",null],
+      "shapes": [
+        ["C#m",[2,1,2,2],null,null],
+        ["C#m",[6,6,5,6],null,null],
+        ["C#m",[11,9,9,11],null,null],
+        ["C#m",[11,13,14,14],null,null],
+        ["C#m",[2,6,5,6],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",4,"m",null],
+      "shapes": [
+        ["Em",[2,0,0,2],null,null],
+        ["Em",[5,4,5,5],null,null],
+        ["Em",[9,9,8,9],null,null],
+        ["Em",[2,4,5,5],null,null],
+        ["Em",[5,9,8,9],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",5,"m",null],
+      "shapes": [
+        ["Fm",[6,5,6,6],null,null],
+        ["Fm",[10,10,9,10],null,null],
+        ["Fm",[3,1,1,3],null,null],
+        ["Fm",[3,5,6,6],null,null],
+        ["Fm",[6,10,9,10],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",7,"m",null],
+      "shapes": [
+        ["Gm",[8,7,8,8],null,null],
+        ["Gm",[12,12,11,12],null,null],
+        ["Gm",[5,3,3,5],null,null],
+        ["Gm",[5,7,8,8],null,null],
+        ["Gm",[8,12,11,12],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",10,"m",null],
+      "shapes": [["A#m",[3,3,2,3],null,null],["A#m",[11,10,11,11],null,null],["A#m",[8,6,6,8],null,null],["A#m",[8,10,11,11],null,null]]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",0,"min",null],
+      "shapes": [
+        ["Cmin",[1,0,1,1],null,null],
+        ["Cmin",[5,5,4,5],null,null],
+        ["Cmin",[10,8,8,10],null,null],
+        ["Cmin",[10,12,13,13],null,null],
+        ["Cmin",[1,5,4,5],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",1,"min",null],
+      "shapes": [
+        ["C#min",[2,1,2,2],null,null],
+        ["C#min",[6,6,5,6],null,null],
+        ["C#min",[11,9,9,11],null,null],
+        ["C#min",[11,13,14,14],null,null],
+        ["C#min",[2,6,5,6],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",4,"min",null],
+      "shapes": [
+        ["Emin",[2,0,0,2],null,null],
+        ["Emin",[5,4,5,5],null,null],
+        ["Emin",[9,9,8,9],null,null],
+        ["Emin",[2,4,5,5],null,null],
+        ["Emin",[5,9,8,9],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",5,"min",null],
+      "shapes": [
+        ["Fmin",[6,5,6,6],null,null],
+        ["Fmin",[10,10,9,10],null,null],
+        ["Fmin",[3,1,1,3],null,null],
+        ["Fmin",[3,5,6,6],null,null],
+        ["Fmin",[6,10,9,10],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",7,"min",null],
+      "shapes": [
+        ["Gmin",[8,7,8,8],null,null],
+        ["Gmin",[12,12,11,12],null,null],
+        ["Gmin",[5,3,3,5],null,null],
+        ["Gmin",[5,7,8,8],null,null],
+        ["Gmin",[8,12,11,12],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",10,"min",null],
+      "shapes": [["A#min",[3,3,2,3],null,null],["A#min",[11,10,11,11],null,null],["A#min",[8,6,6,8],null,null],["A#min",[8,10,11,11],null,null]]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",0,"dim",null],
+      "shapes": [
+        ["Cdim",[4,5,4,4],null,null],
+        ["Cdim",[13,11,13,13],null,null],
+        ["Cdim",[10,8,7,10],null,null],
+        ["Cdim",[10,11,13,13],null,null],
+        ["Cdim",[1,5,4,4],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",1,"dim",null],
+      "shapes": [
+        ["C#dim",[2,0,2,2],null,null],
+        ["C#dim",[5,6,5,5],null,null],
+        ["C#dim",[11,9,8,11],null,null],
+        ["C#dim",[11,12,14,14],null,null],
+        ["C#dim",[2,6,5,5],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",4,"dim",null],
+      "shapes": [
+        ["Edim",[8,9,8,8],null,null],
+        ["Edim",[5,3,5,5],null,null],
+        ["Edim",[2,3,5,5],null,null],
+        ["Edim",[14,12,11,14],null,null],
+        ["Edim",[5,9,8,8],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",5,"dim",null],
+      "shapes": [
+        ["Fdim",[9,10,9,9],null,null],
+        ["Fdim",[3,1,0,3],null,null],
+        ["Fdim",[6,4,6,6],null,null],
+        ["Fdim",[3,4,6,6],null,null],
+        ["Fdim",[6,10,9,9],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",7,"dim",null],
+      "shapes": [
+        ["Gdim",[11,12,11,11],null,null],
+        ["Gdim",[8,6,8,8],null,null],
+        ["Gdim",[5,3,2,5],null,null],
+        ["Gdim",[5,6,8,8],null,null],
+        ["Gdim",[8,12,11,11],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",10,"dim",null],
+      "shapes": [["A#dim",[2,3,2,2],null,null],["A#dim",[11,9,11,11],null,null],["A#dim",[8,6,5,8],null,null],["A#dim",[8,9,11,11],null,null]]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",0,"aug",null],
+      "shapes": [
+        ["Caug",[2,1,1,2],null,null],
+        ["Caug",[6,5,5,6],null,null],
+        ["Caug",[10,9,9,10],null,null],
+        ["Caug",[2,5,5,6],null,null],
+        ["Caug",[6,9,9,10],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",1,"aug",null],
+      "shapes": [
+        ["C#aug",[3,2,2,3],null,null],
+        ["C#aug",[7,6,6,7],null,null],
+        ["C#aug",[11,10,10,11],null,null],
+        ["C#aug",[3,6,6,7],null,null],
+        ["C#aug",[7,10,10,11],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",4,"aug",null],
+      "shapes": [
+        ["Eaug",[2,1,1,2],null,null],
+        ["Eaug",[6,5,5,6],null,null],
+        ["Eaug",[10,9,9,10],null,null],
+        ["Eaug",[2,5,5,6],null,null],
+        ["Eaug",[6,9,9,10],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",5,"aug",null],
+      "shapes": [
+        ["Faug",[3,2,2,3],null,null],
+        ["Faug",[7,6,6,7],null,null],
+        ["Faug",[11,10,10,11],null,null],
+        ["Faug",[3,6,6,7],null,null],
+        ["Faug",[7,10,10,11],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",7,"aug",null],
+      "shapes": [
+        ["Gaug",[1,0,0,1],null,null],
+        ["Gaug",[5,4,4,5],null,null],
+        ["Gaug",[9,8,8,9],null,null],
+        ["Gaug",[1,4,4,5],null,null],
+        ["Gaug",[5,8,8,9],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",10,"aug",null],
+      "shapes": [
+        ["A#aug",[4,3,3,4],null,null],
+        ["A#aug",[8,7,7,8],null,null],
+        ["A#aug",[12,11,11,12],null,null],
+        ["A#aug",[4,7,7,8],null,null],
+        ["A#aug",[8,11,11,12],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",0,"sus2",null],
+      "shapes": [["Csus2",[0,0,1,0],null,null],["Csus2",[5,5,3,5],null,null],["Csus2",[10,7,8,10],null,null],["Csus2",[10,12,13,12],null,null]]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",1,"sus2",null],
+      "shapes": [["C#sus2",[1,1,2,1],null,null],["C#sus2",[6,6,4,6],null,null],["C#sus2",[11,8,9,11],null,null],["C#sus2",[11,13,14,13],null,null]]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",4,"sus2",null],
+      "shapes": [["Esus2",[4,4,5,4],null,null],["Esus2",[9,9,7,9],null,null],["Esus2",[2,4,5,4],null,null],["Esus2",[14,11,12,14],null,null]]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",5,"sus2",null],
+      "shapes": [["Fsus2",[5,5,6,5],null,null],["Fsus2",[3,0,1,3],null,null],["Fsus2",[10,10,8,10],null,null],["Fsus2",[3,5,6,5],null,null]]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",7,"sus2",null],
+      "shapes": [["Gsus2",[7,7,8,7],null,null],["Gsus2",[12,12,10,12],null,null],["Gsus2",[5,2,3,5],null,null],["Gsus2",[5,7,8,7],null,null]]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",10,"sus2",null],
+      "shapes": [["A#sus2",[10,10,11,10],null,null],["A#sus2",[3,3,1,3],null,null],["A#sus2",[8,5,6,8],null,null],["A#sus2",[8,10,11,10],null,null]]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",0,"sus4",null],
+      "shapes": [["Csus4",[5,5,6,5],null,null],["Csus4",[3,0,1,3],null,null],["Csus4",[10,10,8,10],null,null],["Csus4",[3,5,6,5],null,null]]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",1,"sus4",null],
+      "shapes": [["C#sus4",[6,6,7,6],null,null],["C#sus4",[11,11,9,11],null,null],["C#sus4",[4,1,2,4],null,null],["C#sus4",[4,6,7,6],null,null]]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",4,"sus4",null],
+      "shapes": [["Esus4",[2,2,0,2],null,null],["Esus4",[9,9,10,9],null,null],["Esus4",[7,4,5,7],null,null],["Esus4",[7,9,10,9],null,null]]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",5,"sus4",null],
+      "shapes": [["Fsus4",[10,10,11,10],null,null],["Fsus4",[3,3,1,3],null,null],["Fsus4",[8,5,6,8],null,null],["Fsus4",[8,10,11,10],null,null]]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",7,"sus4",null],
+      "shapes": [["Gsus4",[0,0,1,0],null,null],["Gsus4",[5,5,3,5],null,null],["Gsus4",[10,7,8,10],null,null],["Gsus4",[10,12,13,12],null,null]]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",10,"sus4",null],
+      "shapes": [["A#sus4",[3,3,4,3],null,null],["A#sus4",[8,8,6,8],null,null],["A#sus4",[1,3,4,3],null,null],["A#sus4",[13,10,11,13],null,null]]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",0,"7",null],
+      "shapes": [
+        ["C7",[2,3,1,2],null,null],
+        ["C7",[10,9,8,8],null,null],
+        ["C7",[8,9,8,10],null,null],
+        ["C7",[10,9,11,10],null,null],
+        ["C7",[5,5,5,8],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",1,"7",null],
+      "shapes": [
+        ["C#7",[3,4,2,3],null,null],
+        ["C#7",[11,10,9,9],null,null],
+        ["C#7",[9,10,9,11],null,null],
+        ["C#7",[11,10,12,11],null,null],
+        ["C#7",[6,6,6,9],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",4,"7",null],
+      "shapes": [
+        ["E7",[2,1,0,0],null,null],
+        ["E7",[0,1,0,2],null,null],
+        ["E7",[2,1,3,2],null,null],
+        ["E7",[0,1,3,2],null,null],
+        ["E7",[6,7,5,6],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",5,"7",null],
+      "shapes": [
+        ["F7",[3,2,1,1],null,null],
+        ["F7",[1,2,1,3],null,null],
+        ["F7",[3,2,4,3],null,null],
+        ["F7",[7,8,6,7],null,null],
+        ["F7",[1,2,4,3],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",7,"7",null],
+      "shapes": [
+        ["G7",[0,0,0,3],null,null],
+        ["G7",[3,0,0,0],null,null],
+        ["G7",[3,0,0,3],null,null],
+        ["G7",[5,4,3,3],null,null],
+        ["G7",[3,4,3,5],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",10,"7",null],
+      "shapes": [
+        ["A#7",[8,7,6,6],null,null],
+        ["A#7",[6,7,6,8],null,null],
+        ["A#7",[8,7,9,8],null,null],
+        ["A#7",[12,13,11,12],null,null],
+        ["A#7",[3,3,3,6],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",0,"maj7",null],
+      "shapes": [
+        ["Cmaj7",[10,9,8,9],null,null],
+        ["Cmaj7",[9,9,8,10],null,null],
+        ["Cmaj7",[2,4,1,2],null,null],
+        ["Cmaj7",[10,9,12,10],null,null],
+        ["Cmaj7",[9,9,12,10],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",1,"maj7",null],
+      "shapes": [
+        ["C#maj7",[11,10,9,10],null,null],
+        ["C#maj7",[10,10,9,11],null,null],
+        ["C#maj7",[3,5,2,3],null,null],
+        ["C#maj7",[11,10,13,11],null,null],
+        ["C#maj7",[10,10,13,11],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",4,"maj7",null],
+      "shapes": [
+        ["Emaj7",[2,1,0,1],null,null],
+        ["Emaj7",[1,1,0,2],null,null],
+        ["Emaj7",[2,1,4,2],null,null],
+        ["Emaj7",[1,1,4,2],null,null],
+        ["Emaj7",[6,8,5,6],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",5,"maj7",null],
+      "shapes": [
+        ["Fmaj7",[3,2,1,2],null,null],
+        ["Fmaj7",[2,2,1,3],null,null],
+        ["Fmaj7",[3,2,5,3],null,null],
+        ["Fmaj7",[2,2,5,3],null,null],
+        ["Fmaj7",[7,9,6,7],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",7,"maj7",null],
+      "shapes": [
+        ["Gmaj7",[5,4,3,4],null,null],
+        ["Gmaj7",[4,4,3,5],null,null],
+        ["Gmaj7",[5,4,7,5],null,null],
+        ["Gmaj7",[4,4,7,5],null,null],
+        ["Gmaj7",[9,11,8,9],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",10,"maj7",null],
+      "shapes": [
+        ["A#maj7",[8,7,6,7],null,null],
+        ["A#maj7",[7,7,6,8],null,null],
+        ["A#maj7",[8,7,10,8],null,null],
+        ["A#maj7",[7,7,10,8],null,null],
+        ["A#maj7",[12,14,11,12],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",0,"m7",null],
+      "shapes": [
+        ["Cm7",[1,3,1,1],null,null],
+        ["Cm7",[10,8,8,8],null,null],
+        ["Cm7",[8,8,8,10],null,null],
+        ["Cm7",[10,8,11,10],null,null],
+        ["Cm7",[8,8,11,10],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",1,"m7",null],
+      "shapes": [
+        ["C#m7",[2,4,2,2],null,null],
+        ["C#m7",[11,9,9,9],null,null],
+        ["C#m7",[9,9,9,11],null,null],
+        ["C#m7",[11,9,12,11],null,null],
+        ["C#m7",[9,9,12,11],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",4,"m7",null],
+      "shapes": [
+        ["Em7",[2,0,0,0],null,null],
+        ["Em7",[0,0,0,2],null,null],
+        ["Em7",[2,0,3,2],null,null],
+        ["Em7",[0,0,3,2],null,null],
+        ["Em7",[5,7,5,5],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",5,"m7",null],
+      "shapes": [
+        ["Fm7",[3,1,1,1],null,null],
+        ["Fm7",[1,1,1,3],null,null],
+        ["Fm7",[6,8,6,6],null,null],
+        ["Fm7",[3,1,4,3],null,null],
+        ["Fm7",[1,1,4,3],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",7,"m7",null],
+      "shapes": [
+        ["Gm7",[5,3,3,3],null,null],
+        ["Gm7",[3,3,3,5],null,null],
+        ["Gm7",[8,10,8,8],null,null],
+        ["Gm7",[5,3,6,5],null,null],
+        ["Gm7",[3,3,6,5],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",10,"m7",null],
+      "shapes": [
+        ["A#m7",[8,6,6,6],null,null],
+        ["A#m7",[6,6,6,8],null,null],
+        ["A#m7",[11,13,11,11],null,null],
+        ["A#m7",[8,6,9,8],null,null],
+        ["A#m7",[6,6,9,8],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",0,"min7",null],
+      "shapes": [
+        ["Cmin7",[1,3,1,1],null,null],
+        ["Cmin7",[10,8,8,8],null,null],
+        ["Cmin7",[8,8,8,10],null,null],
+        ["Cmin7",[10,8,11,10],null,null],
+        ["Cmin7",[8,8,11,10],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",1,"min7",null],
+      "shapes": [
+        ["C#min7",[2,4,2,2],null,null],
+        ["C#min7",[11,9,9,9],null,null],
+        ["C#min7",[9,9,9,11],null,null],
+        ["C#min7",[11,9,12,11],null,null],
+        ["C#min7",[9,9,12,11],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",4,"min7",null],
+      "shapes": [
+        ["Emin7",[2,0,0,0],null,null],
+        ["Emin7",[0,0,0,2],null,null],
+        ["Emin7",[2,0,3,2],null,null],
+        ["Emin7",[0,0,3,2],null,null],
+        ["Emin7",[5,7,5,5],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",5,"min7",null],
+      "shapes": [
+        ["Fmin7",[3,1,1,1],null,null],
+        ["Fmin7",[1,1,1,3],null,null],
+        ["Fmin7",[6,8,6,6],null,null],
+        ["Fmin7",[3,1,4,3],null,null],
+        ["Fmin7",[1,1,4,3],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",7,"min7",null],
+      "shapes": [
+        ["Gmin7",[5,3,3,3],null,null],
+        ["Gmin7",[3,3,3,5],null,null],
+        ["Gmin7",[8,10,8,8],null,null],
+        ["Gmin7",[5,3,6,5],null,null],
+        ["Gmin7",[3,3,6,5],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",10,"min7",null],
+      "shapes": [
+        ["A#min7",[8,6,6,6],null,null],
+        ["A#min7",[6,6,6,8],null,null],
+        ["A#min7",[11,13,11,11],null,null],
+        ["A#min7",[8,6,9,8],null,null],
+        ["A#min7",[6,6,9,8],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",0,"m7b5",null],
+      "shapes": [
+        ["Cm7b5",[1,3,1,4],null,null],
+        ["Cm7b5",[4,3,1,1],null,null],
+        ["Cm7b5",[10,8,7,8],null,null],
+        ["Cm7b5",[8,8,7,10],null,null],
+        ["Cm7b5",[10,11,11,13],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",1,"m7b5",null],
+      "shapes": [
+        ["C#m7b5",[2,4,2,5],null,null],
+        ["C#m7b5",[5,4,2,2],null,null],
+        ["C#m7b5",[11,9,8,9],null,null],
+        ["C#m7b5",[9,9,8,11],null,null],
+        ["C#m7b5",[11,12,12,14],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",4,"m7b5",null],
+      "shapes": [
+        ["Em7b5",[2,3,3,5],null,null],
+        ["Em7b5",[5,3,3,2],null,null],
+        ["Em7b5",[5,7,5,8],null,null],
+        ["Em7b5",[8,7,5,5],null,null],
+        ["Em7b5",[14,12,11,12],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",5,"m7b5",null],
+      "shapes": [
+        ["Fm7b5",[3,1,0,1],null,null],
+        ["Fm7b5",[1,1,0,3],null,null],
+        ["Fm7b5",[3,4,4,6],null,null],
+        ["Fm7b5",[6,4,4,3],null,null],
+        ["Fm7b5",[6,8,6,9],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",7,"m7b5",null],
+      "shapes": [
+        ["Gm7b5",[5,3,2,3],null,null],
+        ["Gm7b5",[3,3,2,5],null,null],
+        ["Gm7b5",[5,6,6,8],null,null],
+        ["Gm7b5",[8,6,6,5],null,null],
+        ["Gm7b5",[8,10,8,11],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",10,"m7b5",null],
+      "shapes": [
+        ["A#m7b5",[8,6,5,6],null,null],
+        ["A#m7b5",[6,6,5,8],null,null],
+        ["A#m7b5",[8,9,9,11],null,null],
+        ["A#m7b5",[11,9,9,8],null,null],
+        ["A#m7b5",[11,13,11,14],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",0,"dim7",null],
+      "shapes": [
+        ["Cdim7",[1,2,1,4],null,null],
+        ["Cdim7",[4,2,1,1],null,null],
+        ["Cdim7",[4,5,4,7],null,null],
+        ["Cdim7",[7,5,4,4],null,null],
+        ["Cdim7",[10,8,7,7],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",1,"dim7",null],
+      "shapes": [
+        ["C#dim7",[2,3,2,5],null,null],
+        ["C#dim7",[5,3,2,2],null,null],
+        ["C#dim7",[5,6,5,8],null,null],
+        ["C#dim7",[8,6,5,5],null,null],
+        ["C#dim7",[11,9,8,8],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",4,"dim7",null],
+      "shapes": [
+        ["Edim7",[2,3,2,5],null,null],
+        ["Edim7",[5,3,2,2],null,null],
+        ["Edim7",[5,6,5,8],null,null],
+        ["Edim7",[8,6,5,5],null,null],
+        ["Edim7",[8,9,8,11],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",5,"dim7",null],
+      "shapes": [
+        ["Fdim7",[3,1,0,0],null,null],
+        ["Fdim7",[0,1,0,3],null,null],
+        ["Fdim7",[3,4,3,6],null,null],
+        ["Fdim7",[6,4,3,3],null,null],
+        ["Fdim7",[6,7,6,9],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",7,"dim7",null],
+      "shapes": [
+        ["Gdim7",[5,3,2,2],null,null],
+        ["Gdim7",[2,3,2,5],null,null],
+        ["Gdim7",[5,6,5,8],null,null],
+        ["Gdim7",[8,6,5,5],null,null],
+        ["Gdim7",[8,9,8,11],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",10,"dim7",null],
+      "shapes": [
+        ["A#dim7",[2,3,2,5],null,null],
+        ["A#dim7",[5,3,2,2],null,null],
+        ["A#dim7",[8,6,5,5],null,null],
+        ["A#dim7",[5,6,5,8],null,null],
+        ["A#dim7",[8,9,8,11],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",0,"6",null],
+      "shapes": [
+        ["C6",[2,2,1,2],null,null],
+        ["C6",[10,9,10,10],null,null],
+        ["C6",[5,5,5,7],null,null],
+        ["C6",[7,5,5,5],null,null],
+        ["C6",[7,5,5,7],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",1,"6",null],
+      "shapes": [
+        ["C#6",[3,3,2,3],null,null],
+        ["C#6",[11,10,11,11],null,null],
+        ["C#6",[6,6,6,8],null,null],
+        ["C#6",[8,6,6,6],null,null],
+        ["C#6",[8,6,6,8],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",4,"6",null],
+      "shapes": [
+        ["E6",[2,1,2,2],null,null],
+        ["E6",[6,6,5,6],null,null],
+        ["E6",[9,9,9,11],null,null],
+        ["E6",[11,9,9,9],null,null],
+        ["E6",[11,9,9,11],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",5,"6",null],
+      "shapes": [
+        ["F6",[3,2,3,3],null,null],
+        ["F6",[0,2,3,3],null,null],
+        ["F6",[7,7,6,7],null,null],
+        ["F6",[3,2,1,0],null,null],
+        ["F6",[0,2,1,3],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",7,"6",null],
+      "shapes": [
+        ["G6",[0,0,0,2],null,null],
+        ["G6",[2,0,0,0],null,null],
+        ["G6",[2,0,0,2],null,null],
+        ["G6",[5,4,5,5],null,null],
+        ["G6",[9,9,8,9],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",10,"6",null],
+      "shapes": [
+        ["A#6",[8,7,8,8],null,null],
+        ["A#6",[12,12,11,12],null,null],
+        ["A#6",[3,3,3,5],null,null],
+        ["A#6",[5,3,3,3],null,null],
+        ["A#6",[5,3,3,5],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",0,"m6",null],
+      "shapes": [
+        ["Cm6",[1,2,1,1],null,null],
+        ["Cm6",[10,8,10,10],null,null],
+        ["Cm6",[5,5,4,7],null,null],
+        ["Cm6",[7,5,4,5],null,null],
+        ["Cm6",[7,5,4,7],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",1,"m6",null],
+      "shapes": [
+        ["C#m6",[2,3,2,2],null,null],
+        ["C#m6",[11,9,11,11],null,null],
+        ["C#m6",[6,6,5,8],null,null],
+        ["C#m6",[8,6,5,6],null,null],
+        ["C#m6",[8,6,5,8],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",4,"m6",null],
+      "shapes": [
+        ["Em6",[2,0,2,2],null,null],
+        ["Em6",[5,6,5,5],null,null],
+        ["Em6",[2,4,2,5],null,null],
+        ["Em6",[5,4,2,2],null,null],
+        ["Em6",[9,9,8,11],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",5,"m6",null],
+      "shapes": [
+        ["Fm6",[6,7,6,6],null,null],
+        ["Fm6",[3,1,1,0],null,null],
+        ["Fm6",[3,1,3,3],null,null],
+        ["Fm6",[0,1,1,3],null,null],
+        ["Fm6",[0,1,3,3],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",7,"m6",null],
+      "shapes": [
+        ["Gm6",[8,9,8,8],null,null],
+        ["Gm6",[5,3,5,5],null,null],
+        ["Gm6",[5,3,3,2],null,null],
+        ["Gm6",[2,3,3,5],null,null],
+        ["Gm6",[2,3,5,5],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",10,"m6",null],
+      "shapes": [
+        ["A#m6",[11,12,11,11],null,null],
+        ["A#m6",[8,6,8,8],null,null],
+        ["A#m6",[3,3,2,5],null,null],
+        ["A#m6",[5,3,2,3],null,null],
+        ["A#m6",[5,3,2,5],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",0,"9",null],
+      "shapes": [["C9",[0,3,1,2],null,null],["C9",[2,3,1,0],null,null],["C9",[10,9,11,12],null,null],["C9",[12,9,11,10],null,null]]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",1,"9",null],
+      "shapes": [["C#9",[1,4,2,3],null,null],["C#9",[3,4,2,1],null,null],["C#9",[11,10,12,13],null,null],["C#9",[13,10,12,11],null,null]]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",4,"9",null],
+      "shapes": [["E9",[2,1,3,4],null,null],["E9",[4,1,3,2],null,null],["E9",[4,7,5,6],null,null],["E9",[6,7,5,4],null,null]]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",5,"9",null],
+      "shapes": [["F9",[3,2,4,5],null,null],["F9",[5,2,4,3],null,null],["F9",[5,8,6,7],null,null],["F9",[7,8,6,5],null,null]]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",7,"9",null],
+      "shapes": [["G9",[5,4,6,7],null,null],["G9",[7,4,6,5],null,null],["G9",[7,10,8,9],null,null],["G9",[9,10,8,7],null,null]]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",10,"9",null],
+      "shapes": [["A#9",[8,7,9,10],null,null],["A#9",[10,7,9,8],null,null],["A#9",[10,13,11,12],null,null],["A#9",[12,13,11,10],null,null]]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",0,"add9",null],
+      "shapes": [
+        ["Cadd9",[0,0,1,2],null,null],
+        ["Cadd9",[2,0,1,0],null,null],
+        ["Cadd9",[2,5,3,2],null,null],
+        ["Cadd9",[2,5,3,5],null,null],
+        ["Cadd9",[5,5,3,2],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",1,"add9",null],
+      "shapes": [
+        ["C#add9",[1,1,2,3],null,null],
+        ["C#add9",[3,1,2,1],null,null],
+        ["C#add9",[3,6,4,3],null,null],
+        ["C#add9",[3,6,4,6],null,null],
+        ["C#add9",[6,6,4,3],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",4,"add9",null],
+      "shapes": [
+        ["Eadd9",[4,4,5,6],null,null],
+        ["Eadd9",[6,4,5,4],null,null],
+        ["Eadd9",[6,9,7,6],null,null],
+        ["Eadd9",[6,9,7,9],null,null],
+        ["Eadd9",[9,9,7,6],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",5,"add9",null],
+      "shapes": [
+        ["Fadd9",[5,5,6,7],null,null],
+        ["Fadd9",[7,5,6,5],null,null],
+        ["Fadd9",[7,10,8,7],null,null],
+        ["Fadd9",[7,10,8,10],null,null],
+        ["Fadd9",[10,10,8,7],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",7,"add9",null],
+      "shapes": [
+        ["Gadd9",[7,7,8,9],null,null],
+        ["Gadd9",[9,7,8,7],null,null],
+        ["Gadd9",[9,12,10,9],null,null],
+        ["Gadd9",[9,12,10,12],null,null],
+        ["Gadd9",[12,12,10,9],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",10,"add9",null],
+      "shapes": [
+        ["A#add9",[0,3,1,0],null,null],
+        ["A#add9",[0,3,1,3],null,null],
+        ["A#add9",[3,3,1,0],null,null],
+        ["A#add9",[10,10,11,12],null,null],
+        ["A#add9",[12,10,11,10],null,null]
+      ]
+    },
+    {"in": ["cavaqDgbd","Standard",0,"13",null], "shapes": []},
+    {"in": ["cavaqDgbd","Standard",1,"13",null], "shapes": []},
+    {"in": ["cavaqDgbd","Standard",4,"13",null], "shapes": []},
+    {"in": ["cavaqDgbd","Standard",5,"13",null], "shapes": []},
+    {"in": ["cavaqDgbd","Standard",7,"13",null], "shapes": []},
+    {"in": ["cavaqDgbd","Standard",10,"13",null], "shapes": []},
+    {
+      "in": ["cavaqDgbd","Standard",0,"maj9",null],
+      "shapes": [["Cmaj9",[10,9,12,12],null,null],["Cmaj9",[12,9,12,10],null,null],["Cmaj9",[9,9,13,12],null,null],["Cmaj9",[12,9,13,9],null,null]]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",1,"maj9",null],
+      "shapes": [
+        ["C#maj9",[11,10,13,13],null,null],
+        ["C#maj9",[13,10,13,11],null,null],
+        ["C#maj9",[1,5,2,3],null,null],
+        ["C#maj9",[3,5,2,1],null,null],
+        ["C#maj9",[10,10,14,13],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",4,"maj9",null],
+      "shapes": [
+        ["Emaj9",[2,1,4,4],null,null],
+        ["Emaj9",[4,1,4,2],null,null],
+        ["Emaj9",[1,1,5,4],null,null],
+        ["Emaj9",[4,1,5,1],null,null],
+        ["Emaj9",[4,8,5,6],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",5,"maj9",null],
+      "shapes": [
+        ["Fmaj9",[3,2,5,5],null,null],
+        ["Fmaj9",[5,2,5,3],null,null],
+        ["Fmaj9",[2,2,6,5],null,null],
+        ["Fmaj9",[5,2,6,2],null,null],
+        ["Fmaj9",[5,9,6,7],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",7,"maj9",null],
+      "shapes": [
+        ["Gmaj9",[5,4,7,7],null,null],
+        ["Gmaj9",[7,4,7,5],null,null],
+        ["Gmaj9",[4,4,8,7],null,null],
+        ["Gmaj9",[7,4,8,4],null,null],
+        ["Gmaj9",[7,11,8,9],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",10,"maj9",null],
+      "shapes": [
+        ["A#maj9",[8,7,10,10],null,null],
+        ["A#maj9",[10,7,10,8],null,null],
+        ["A#maj9",[7,7,11,10],null,null],
+        ["A#maj9",[10,7,11,7],null,null],
+        ["A#maj9",[10,14,11,12],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",0,"maj13",null],
+      "shapes": [
+        ["Cmaj13",[10,9,10,9],null,null],
+        ["Cmaj13",[9,9,10,10],null,null],
+        ["Cmaj13",[7,5,5,9],null,null],
+        ["Cmaj13",[9,5,5,7],null,null],
+        ["Cmaj13",[10,14,12,14],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",1,"maj13",null],
+      "shapes": [
+        ["C#maj13",[11,10,11,10],null,null],
+        ["C#maj13",[10,10,11,11],null,null],
+        ["C#maj13",[8,6,6,10],null,null],
+        ["C#maj13",[10,6,6,8],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",4,"maj13",null],
+      "shapes": [
+        ["Emaj13",[2,1,2,1],null,null],
+        ["Emaj13",[1,1,2,2],null,null],
+        ["Emaj13",[2,6,4,6],null,null],
+        ["Emaj13",[6,6,4,2],null,null],
+        ["Emaj13",[11,9,9,13],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",5,"maj13",null],
+      "shapes": [
+        ["Fmaj13",[3,2,3,2],null,null],
+        ["Fmaj13",[2,2,3,3],null,null],
+        ["Fmaj13",[3,7,5,7],null,null],
+        ["Fmaj13",[7,7,5,3],null,null],
+        ["Fmaj13",[12,10,10,14],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",7,"maj13",null],
+      "shapes": [["Gmaj13",[5,4,5,4],null,null],["Gmaj13",[4,4,5,5],null,null],["Gmaj13",[5,9,7,9],null,null],["Gmaj13",[9,9,7,5],null,null]]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",10,"maj13",null],
+      "shapes": [
+        ["A#maj13",[8,7,8,7],null,null],
+        ["A#maj13",[7,7,8,8],null,null],
+        ["A#maj13",[5,3,3,7],null,null],
+        ["A#maj13",[7,3,3,5],null,null],
+        ["A#maj13",[8,12,10,12],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",0,"maj7#11",null],
+      "shapes": [
+        ["Cmaj7#11",[2,4,1,4],null,null],
+        ["Cmaj7#11",[4,4,1,2],null,null],
+        ["Cmaj7#11",[10,9,7,9],null,null],
+        ["Cmaj7#11",[9,9,7,10],null,null],
+        ["Cmaj7#11",[10,11,12,14],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",1,"maj7#11",null],
+      "shapes": [
+        ["C#maj7#11",[3,5,2,5],null,null],
+        ["C#maj7#11",[5,5,2,3],null,null],
+        ["C#maj7#11",[11,10,8,10],null,null],
+        ["C#maj7#11",[10,10,8,11],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",4,"maj7#11",null],
+      "shapes": [
+        ["Emaj7#11",[6,8,5,8],null,null],
+        ["Emaj7#11",[8,8,5,6],null,null],
+        ["Emaj7#11",[14,13,11,13],null,null],
+        ["Emaj7#11",[13,13,11,14],null,null],
+        ["Emaj7#11",[2,3,4,6],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",5,"maj7#11",null],
+      "shapes": [
+        ["Fmaj7#11",[3,2,0,2],null,null],
+        ["Fmaj7#11",[2,2,0,3],null,null],
+        ["Fmaj7#11",[7,9,6,9],null,null],
+        ["Fmaj7#11",[9,9,6,7],null,null],
+        ["Fmaj7#11",[3,4,5,7],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",7,"maj7#11",null],
+      "shapes": [
+        ["Gmaj7#11",[5,4,2,4],null,null],
+        ["Gmaj7#11",[4,4,2,5],null,null],
+        ["Gmaj7#11",[9,11,8,11],null,null],
+        ["Gmaj7#11",[11,11,8,9],null,null],
+        ["Gmaj7#11",[5,6,7,9],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",10,"maj7#11",null],
+      "shapes": [
+        ["A#maj7#11",[8,7,5,7],null,null],
+        ["A#maj7#11",[7,7,5,8],null,null],
+        ["A#maj7#11",[12,14,11,14],null,null],
+        ["A#maj7#11",[14,14,11,12],null,null],
+        ["A#maj7#11",[8,9,10,12],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",0,"m9",null],
+      "shapes": [["Cm9",[0,3,1,1],null,null],["Cm9",[1,3,1,0],null,null],["Cm9",[10,8,11,12],null,null],["Cm9",[12,8,11,10],null,null]]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",1,"m9",null],
+      "shapes": [["C#m9",[1,4,2,2],null,null],["C#m9",[2,4,2,1],null,null],["C#m9",[11,9,12,13],null,null],["C#m9",[13,9,12,11],null,null]]
+    },
+    {"in": ["cavaqDgbd","Standard",4,"m9",null], "shapes": [["Em9",[4,7,5,5],null,null],["Em9",[5,7,5,4],null,null]]},
+    {
+      "in": ["cavaqDgbd","Standard",5,"m9",null],
+      "shapes": [["Fm9",[5,8,6,6],null,null],["Fm9",[6,8,6,5],null,null],["Fm9",[3,1,4,5],null,null],["Fm9",[5,1,4,3],null,null]]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",7,"m9",null],
+      "shapes": [["Gm9",[7,10,8,8],null,null],["Gm9",[8,10,8,7],null,null],["Gm9",[5,3,6,7],null,null],["Gm9",[7,3,6,5],null,null]]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",10,"m9",null],
+      "shapes": [["A#m9",[10,13,11,11],null,null],["A#m9",[11,13,11,10],null,null],["A#m9",[8,6,9,10],null,null],["A#m9",[10,6,9,8],null,null]]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",0,"m11",null],
+      "shapes": [
+        ["Cm11",[1,3,1,3],null,null],
+        ["Cm11",[3,3,1,1],null,null],
+        ["Cm11",[10,10,11,13],null,null],
+        ["Cm11",[13,10,11,10],null,null],
+        ["Cm11",[10,8,6,8],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",1,"m11",null],
+      "shapes": [
+        ["C#m11",[2,4,2,4],null,null],
+        ["C#m11",[4,4,2,2],null,null],
+        ["C#m11",[11,11,12,14],null,null],
+        ["C#m11",[14,11,12,11],null,null],
+        ["C#m11",[11,9,7,9],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",4,"m11",null],
+      "shapes": [
+        ["Em11",[5,7,5,7],null,null],
+        ["Em11",[7,7,5,5],null,null],
+        ["Em11",[2,2,3,5],null,null],
+        ["Em11",[5,2,3,2],null,null],
+        ["Em11",[14,12,10,12],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",5,"m11",null],
+      "shapes": [["Fm11",[6,8,6,8],null,null],["Fm11",[8,8,6,6],null,null],["Fm11",[3,3,4,6],null,null],["Fm11",[6,3,4,3],null,null]]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",7,"m11",null],
+      "shapes": [
+        ["Gm11",[8,10,8,10],null,null],
+        ["Gm11",[10,10,8,8],null,null],
+        ["Gm11",[5,5,6,8],null,null],
+        ["Gm11",[8,5,6,5],null,null],
+        ["Gm11",[5,3,1,3],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",10,"m11",null],
+      "shapes": [
+        ["A#m11",[11,13,11,13],null,null],
+        ["A#m11",[13,13,11,11],null,null],
+        ["A#m11",[8,8,9,11],null,null],
+        ["A#m11",[11,8,9,8],null,null],
+        ["A#m11",[8,6,4,6],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",0,"11",null],
+      "shapes": [
+        ["C11",[10,10,11,10],null,null],
+        ["C11",[3,3,1,3],null,null],
+        ["C11",[10,10,8,8],null,null],
+        ["C11",[8,10,8,10],null,null],
+        ["C11",[5,5,6,8],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",1,"11",null],
+      "shapes": [
+        ["C#11",[11,11,12,11],null,null],
+        ["C#11",[4,4,2,4],null,null],
+        ["C#11",[11,11,9,9],null,null],
+        ["C#11",[9,11,9,11],null,null],
+        ["C#11",[6,6,7,9],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",4,"11",null],
+      "shapes": [
+        ["E11",[2,2,0,0],null,null],
+        ["E11",[0,2,0,2],null,null],
+        ["E11",[2,2,3,2],null,null],
+        ["E11",[0,2,3,2],null,null],
+        ["E11",[7,7,5,7],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",5,"11",null],
+      "shapes": [
+        ["F11",[3,3,4,3],null,null],
+        ["F11",[3,3,1,1],null,null],
+        ["F11",[1,3,1,3],null,null],
+        ["F11",[8,8,6,8],null,null],
+        ["F11",[1,3,4,3],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",7,"11",null],
+      "shapes": [
+        ["G11",[5,5,6,5],null,null],
+        ["G11",[0,0,1,3],null,null],
+        ["G11",[3,0,1,0],null,null],
+        ["G11",[3,0,1,3],null,null],
+        ["G11",[5,5,3,3],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",10,"11",null],
+      "shapes": [
+        ["A#11",[8,8,9,8],null,null],
+        ["A#11",[8,8,6,6],null,null],
+        ["A#11",[6,8,6,8],null,null],
+        ["A#11",[13,13,11,13],null,null],
+        ["A#11",[3,3,4,6],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",0,"mMaj7",null],
+      "shapes": [
+        ["CmMaj7",[10,8,8,9],null,null],
+        ["CmMaj7",[9,8,8,10],null,null],
+        ["CmMaj7",[1,4,1,1],null,null],
+        ["CmMaj7",[10,12,12,13],null,null],
+        ["CmMaj7",[13,12,12,10],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",1,"mMaj7",null],
+      "shapes": [
+        ["C#mMaj7",[11,9,9,10],null,null],
+        ["C#mMaj7",[10,9,9,11],null,null],
+        ["C#mMaj7",[2,5,2,2],null,null],
+        ["C#mMaj7",[11,13,13,14],null,null],
+        ["C#mMaj7",[14,13,13,11],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",4,"mMaj7",null],
+      "shapes": [
+        ["EmMaj7",[2,0,0,1],null,null],
+        ["EmMaj7",[1,0,0,2],null,null],
+        ["EmMaj7",[2,4,4,5],null,null],
+        ["EmMaj7",[5,4,4,2],null,null],
+        ["EmMaj7",[5,8,5,5],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",5,"mMaj7",null],
+      "shapes": [
+        ["FmMaj7",[3,1,1,2],null,null],
+        ["FmMaj7",[2,1,1,3],null,null],
+        ["FmMaj7",[3,5,5,6],null,null],
+        ["FmMaj7",[6,5,5,3],null,null],
+        ["FmMaj7",[6,9,6,6],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",7,"mMaj7",null],
+      "shapes": [
+        ["GmMaj7",[5,3,3,4],null,null],
+        ["GmMaj7",[4,3,3,5],null,null],
+        ["GmMaj7",[5,7,7,8],null,null],
+        ["GmMaj7",[8,7,7,5],null,null],
+        ["GmMaj7",[8,11,8,8],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",10,"mMaj7",null],
+      "shapes": [
+        ["A#mMaj7",[8,6,6,7],null,null],
+        ["A#mMaj7",[7,6,6,8],null,null],
+        ["A#mMaj7",[8,10,10,11],null,null],
+        ["A#mMaj7",[11,10,10,8],null,null],
+        ["A#mMaj7",[11,14,11,11],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",0,"7#5",null],
+      "shapes": [
+        ["C7#5",[10,9,9,8],null,null],
+        ["C7#5",[8,9,9,10],null,null],
+        ["C7#5",[6,5,5,8],null,null],
+        ["C7#5",[8,5,5,6],null,null],
+        ["C7#5",[10,13,11,14],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",1,"7#5",null],
+      "shapes": [["C#7#5",[11,10,10,9],null,null],["C#7#5",[9,10,10,11],null,null],["C#7#5",[7,6,6,9],null,null],["C#7#5",[9,6,6,7],null,null]]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",4,"7#5",null],
+      "shapes": [
+        ["E7#5",[2,1,1,0],null,null],
+        ["E7#5",[0,1,1,2],null,null],
+        ["E7#5",[10,9,9,12],null,null],
+        ["E7#5",[12,9,9,10],null,null],
+        ["E7#5",[2,5,3,6],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",5,"7#5",null],
+      "shapes": [
+        ["F7#5",[3,2,2,1],null,null],
+        ["F7#5",[1,2,2,3],null,null],
+        ["F7#5",[11,10,10,13],null,null],
+        ["F7#5",[13,10,10,11],null,null],
+        ["F7#5",[3,6,4,7],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",7,"7#5",null],
+      "shapes": [
+        ["G7#5",[1,0,0,3],null,null],
+        ["G7#5",[3,0,0,1],null,null],
+        ["G7#5",[5,4,4,3],null,null],
+        ["G7#5",[3,4,4,5],null,null],
+        ["G7#5",[5,8,6,9],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",10,"7#5",null],
+      "shapes": [
+        ["A#7#5",[8,7,7,6],null,null],
+        ["A#7#5",[6,7,7,8],null,null],
+        ["A#7#5",[4,3,3,6],null,null],
+        ["A#7#5",[6,3,3,4],null,null],
+        ["A#7#5",[8,11,9,12],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",0,"maj7#5",null],
+      "shapes": [
+        ["Cmaj7#5",[10,9,9,9],null,null],
+        ["Cmaj7#5",[9,9,9,10],null,null],
+        ["Cmaj7#5",[6,5,5,9],null,null],
+        ["Cmaj7#5",[9,5,5,6],null,null],
+        ["Cmaj7#5",[10,13,12,14],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",1,"maj7#5",null],
+      "shapes": [
+        ["C#maj7#5",[11,10,10,10],null,null],
+        ["C#maj7#5",[10,10,10,11],null,null],
+        ["C#maj7#5",[7,6,6,10],null,null],
+        ["C#maj7#5",[10,6,6,7],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",4,"maj7#5",null],
+      "shapes": [
+        ["Emaj7#5",[2,1,1,1],null,null],
+        ["Emaj7#5",[1,1,1,2],null,null],
+        ["Emaj7#5",[2,5,4,6],null,null],
+        ["Emaj7#5",[6,5,4,2],null,null],
+        ["Emaj7#5",[10,9,9,13],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",5,"maj7#5",null],
+      "shapes": [
+        ["Fmaj7#5",[3,2,2,2],null,null],
+        ["Fmaj7#5",[2,2,2,3],null,null],
+        ["Fmaj7#5",[3,6,5,7],null,null],
+        ["Fmaj7#5",[7,6,5,3],null,null],
+        ["Fmaj7#5",[11,10,10,14],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",7,"maj7#5",null],
+      "shapes": [["Gmaj7#5",[5,4,4,4],null,null],["Gmaj7#5",[4,4,4,5],null,null],["Gmaj7#5",[5,8,7,9],null,null],["Gmaj7#5",[9,8,7,5],null,null]]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",10,"maj7#5",null],
+      "shapes": [
+        ["A#maj7#5",[8,7,7,7],null,null],
+        ["A#maj7#5",[7,7,7,8],null,null],
+        ["A#maj7#5",[4,3,3,7],null,null],
+        ["A#maj7#5",[7,3,3,4],null,null],
+        ["A#maj7#5",[8,11,10,12],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",0,"5",null],
+      "shapes": [
+        ["C5",[5,5,null,5],null,null],
+        ["C5",[10,null,8,10],null,null],
+        ["C5",[10,12,null,10],null,null],
+        ["C5",[5,5,8,null],null,null],
+        ["C5",[10,12,13,null],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",1,"5",null],
+      "shapes": [
+        ["C#5",[6,6,null,6],null,null],
+        ["C#5",[11,null,9,11],null,null],
+        ["C#5",[11,13,null,11],null,null],
+        ["C#5",[6,6,9,null],null,null],
+        ["C#5",[11,13,14,null],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",4,"5",null],
+      "shapes": [
+        ["E5",[2,null,0,2],null,null],
+        ["E5",[9,9,null,9],null,null],
+        ["E5",[2,4,null,2],null,null],
+        ["E5",[2,4,5,null],null,null],
+        ["E5",[9,9,12,null],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",5,"5",null],
+      "shapes": [
+        ["F5",[10,10,null,10],null,null],
+        ["F5",[3,null,1,3],null,null],
+        ["F5",[3,5,null,3],null,null],
+        ["F5",[3,5,6,null],null,null],
+        ["F5",[10,10,13,null],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",7,"5",null],
+      "shapes": [
+        ["G5",[0,0,null,0],null,null],
+        ["G5",[0,0,3,null],null,null],
+        ["G5",[5,null,3,5],null,null],
+        ["G5",[5,7,null,5],null,null],
+        ["G5",[5,7,8,null],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",10,"5",null],
+      "shapes": [
+        ["A#5",[3,3,null,3],null,null],
+        ["A#5",[8,null,6,8],null,null],
+        ["A#5",[8,10,null,8],null,null],
+        ["A#5",[3,3,6,null],null,null],
+        ["A#5",[8,10,11,null],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",0,"7sus4",null],
+      "shapes": [
+        ["C7sus4",[10,10,11,10],null,null],
+        ["C7sus4",[3,3,1,3],null,null],
+        ["C7sus4",[10,10,8,8],null,null],
+        ["C7sus4",[8,10,8,10],null,null],
+        ["C7sus4",[5,5,6,8],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",1,"7sus4",null],
+      "shapes": [
+        ["C#7sus4",[11,11,12,11],null,null],
+        ["C#7sus4",[4,4,2,4],null,null],
+        ["C#7sus4",[11,11,9,9],null,null],
+        ["C#7sus4",[9,11,9,11],null,null],
+        ["C#7sus4",[6,6,7,9],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",4,"7sus4",null],
+      "shapes": [
+        ["E7sus4",[2,2,0,0],null,null],
+        ["E7sus4",[0,2,0,2],null,null],
+        ["E7sus4",[2,2,3,2],null,null],
+        ["E7sus4",[0,2,3,2],null,null],
+        ["E7sus4",[7,7,5,7],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",5,"7sus4",null],
+      "shapes": [
+        ["F7sus4",[3,3,4,3],null,null],
+        ["F7sus4",[3,3,1,1],null,null],
+        ["F7sus4",[1,3,1,3],null,null],
+        ["F7sus4",[8,8,6,8],null,null],
+        ["F7sus4",[1,3,4,3],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",7,"7sus4",null],
+      "shapes": [
+        ["G7sus4",[5,5,6,5],null,null],
+        ["G7sus4",[0,0,1,3],null,null],
+        ["G7sus4",[3,0,1,0],null,null],
+        ["G7sus4",[3,0,1,3],null,null],
+        ["G7sus4",[5,5,3,3],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",10,"7sus4",null],
+      "shapes": [
+        ["A#7sus4",[8,8,9,8],null,null],
+        ["A#7sus4",[8,8,6,6],null,null],
+        ["A#7sus4",[6,8,6,8],null,null],
+        ["A#7sus4",[13,13,11,13],null,null],
+        ["A#7sus4",[3,3,4,6],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",0,"7b5",null],
+      "shapes": [
+        ["C7b5",[2,3,1,4],null,null],
+        ["C7b5",[4,3,1,2],null,null],
+        ["C7b5",[10,9,7,8],null,null],
+        ["C7b5",[8,9,7,10],null,null],
+        ["C7b5",[4,5,5,8],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",1,"7b5",null],
+      "shapes": [
+        ["C#7b5",[3,4,2,5],null,null],
+        ["C#7b5",[5,4,2,3],null,null],
+        ["C#7b5",[11,10,8,9],null,null],
+        ["C#7b5",[9,10,8,11],null,null],
+        ["C#7b5",[5,6,6,9],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",4,"7b5",null],
+      "shapes": [
+        ["E7b5",[6,7,5,8],null,null],
+        ["E7b5",[8,7,5,6],null,null],
+        ["E7b5",[14,13,11,12],null,null],
+        ["E7b5",[12,13,11,14],null,null],
+        ["E7b5",[2,3,3,6],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",5,"7b5",null],
+      "shapes": [
+        ["F7b5",[3,2,0,1],null,null],
+        ["F7b5",[1,2,0,3],null,null],
+        ["F7b5",[7,8,6,9],null,null],
+        ["F7b5",[9,8,6,7],null,null],
+        ["F7b5",[3,4,4,7],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",7,"7b5",null],
+      "shapes": [
+        ["G7b5",[5,4,2,3],null,null],
+        ["G7b5",[3,4,2,5],null,null],
+        ["G7b5",[9,10,8,11],null,null],
+        ["G7b5",[11,10,8,9],null,null],
+        ["G7b5",[5,6,6,9],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",10,"7b5",null],
+      "shapes": [
+        ["A#7b5",[8,7,5,6],null,null],
+        ["A#7b5",[6,7,5,8],null,null],
+        ["A#7b5",[12,13,11,14],null,null],
+        ["A#7b5",[14,13,11,12],null,null],
+        ["A#7b5",[2,3,3,6],null,null]
+      ]
+    },
+    {"in": ["cavaqDgbd","Standard",0,"7b9",null], "shapes": [["C7b9",[10,9,11,11],null,null],["C7b9",[11,9,11,10],null,null]]},
+    {"in": ["cavaqDgbd","Standard",1,"7b9",null], "shapes": [["C#7b9",[11,10,12,12],null,null],["C#7b9",[12,10,12,11],null,null]]},
+    {
+      "in": ["cavaqDgbd","Standard",4,"7b9",null],
+      "shapes": [["E7b9",[2,1,3,3],null,null],["E7b9",[3,1,3,2],null,null],["E7b9",[3,7,5,6],null,null],["E7b9",[6,7,5,3],null,null]]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",5,"7b9",null],
+      "shapes": [["F7b9",[3,2,4,4],null,null],["F7b9",[4,2,4,3],null,null],["F7b9",[4,8,6,7],null,null],["F7b9",[7,8,6,4],null,null]]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",7,"7b9",null],
+      "shapes": [["G7b9",[5,4,6,6],null,null],["G7b9",[6,4,6,5],null,null],["G7b9",[6,10,8,9],null,null],["G7b9",[9,10,8,6],null,null]]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",10,"7b9",null],
+      "shapes": [["A#7b9",[8,7,9,9],null,null],["A#7b9",[9,7,9,8],null,null],["A#7b9",[9,13,11,12],null,null],["A#7b9",[12,13,11,9],null,null]]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",0,"6add9",null],
+      "shapes": [["C6add9",[0,2,1,2],null,null],["C6add9",[2,2,1,0],null,null],["C6add9",[10,9,10,12],null,null],["C6add9",[12,9,10,10],null,null]]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",1,"6add9",null],
+      "shapes": [
+        ["C#6add9",[1,3,2,3],null,null],
+        ["C#6add9",[3,3,2,1],null,null],
+        ["C#6add9",[11,10,11,13],null,null],
+        ["C#6add9",[13,10,11,11],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",4,"6add9",null],
+      "shapes": [["E6add9",[4,6,5,6],null,null],["E6add9",[6,6,5,4],null,null],["E6add9",[2,1,2,4],null,null],["E6add9",[4,1,2,2],null,null]]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",5,"6add9",null],
+      "shapes": [["F6add9",[5,7,6,7],null,null],["F6add9",[7,7,6,5],null,null],["F6add9",[3,2,3,5],null,null],["F6add9",[5,2,3,3],null,null]]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",7,"6add9",null],
+      "shapes": [["G6add9",[7,9,8,9],null,null],["G6add9",[9,9,8,7],null,null],["G6add9",[5,4,5,7],null,null],["G6add9",[7,4,5,5],null,null]]
+    },
+    {
+      "in": ["cavaqDgbd","Standard",10,"6add9",null],
+      "shapes": [
+        ["A#6add9",[10,12,11,12],null,null],
+        ["A#6add9",[12,12,11,10],null,null],
+        ["A#6add9",[8,7,8,10],null,null],
+        ["A#6add9",[10,7,8,8],null,null]
+      ]
+    },
+    {"in": ["cavaqDgbd","Standard",0,"m13",null], "shapes": []},
+    {"in": ["cavaqDgbd","Standard",1,"m13",null], "shapes": []},
+    {"in": ["cavaqDgbd","Standard",4,"m13",null], "shapes": []},
+    {"in": ["cavaqDgbd","Standard",5,"m13",null], "shapes": []},
+    {"in": ["cavaqDgbd","Standard",7,"m13",null], "shapes": []},
+    {"in": ["cavaqDgbd","Standard",10,"m13",null], "shapes": []},
+    {
+      "in": ["cavaqDgbe","Standard",0,"",null],
+      "shapes": [
+        ["C",[2,0,1,0],null,"major (C-shape, 3-5-R-3)"],
+        ["C",[5,5,5,3],null,"major (A-shape, 5-R-3-5)"],
+        ["C",[10,9,8,8],null,"major (D-shape, R-3-5-R)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",1,"",null],
+      "shapes": [
+        ["C#",[3,1,2,1],null,"major (C-shape, 3-5-R-3)"],
+        ["C#",[6,6,6,4],null,"major (A-shape, 5-R-3-5)"],
+        ["C#",[11,10,9,9],null,"major (D-shape, R-3-5-R)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",4,"",null],
+      "shapes": [
+        ["E",[2,1,0,0],null,"major (D-shape, R-3-5-R)"],
+        ["E",[6,4,5,4],null,"major (C-shape, 3-5-R-3)"],
+        ["E",[9,9,9,7],null,"major (A-shape, 5-R-3-5)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",5,"",null],
+      "shapes": [
+        ["F",[3,2,1,1],null,"major (D-shape, R-3-5-R)"],
+        ["F",[7,5,6,5],null,"major (C-shape, 3-5-R-3)"],
+        ["F",[10,10,10,8],null,"major (A-shape, 5-R-3-5)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",7,"",null],
+      "shapes": [
+        ["G",[5,4,3,3],null,"major (D-shape, R-3-5-R)"],
+        ["G",[9,7,8,7],null,"major (C-shape, 3-5-R-3)"],
+        ["G",[12,12,12,10],null,"major (A-shape, 5-R-3-5)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",10,"",null],
+      "shapes": [
+        ["A#",[3,3,3,1],null,"major (A-shape, 5-R-3-5)"],
+        ["A#",[8,7,6,6],null,"major (D-shape, R-3-5-R)"],
+        ["A#",[12,10,11,10],null,"major (C-shape, 3-5-R-3)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",0,"maj",null],
+      "shapes": [
+        ["Cmaj",[2,0,1,0],null,"major (C-shape, 3-5-R-3)"],
+        ["Cmaj",[5,5,5,3],null,"major (A-shape, 5-R-3-5)"],
+        ["Cmaj",[10,9,8,8],null,"major (D-shape, R-3-5-R)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",1,"maj",null],
+      "shapes": [
+        ["C#maj",[3,1,2,1],null,"major (C-shape, 3-5-R-3)"],
+        ["C#maj",[6,6,6,4],null,"major (A-shape, 5-R-3-5)"],
+        ["C#maj",[11,10,9,9],null,"major (D-shape, R-3-5-R)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",4,"maj",null],
+      "shapes": [
+        ["Emaj",[2,1,0,0],null,"major (D-shape, R-3-5-R)"],
+        ["Emaj",[6,4,5,4],null,"major (C-shape, 3-5-R-3)"],
+        ["Emaj",[9,9,9,7],null,"major (A-shape, 5-R-3-5)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",5,"maj",null],
+      "shapes": [
+        ["Fmaj",[3,2,1,1],null,"major (D-shape, R-3-5-R)"],
+        ["Fmaj",[7,5,6,5],null,"major (C-shape, 3-5-R-3)"],
+        ["Fmaj",[10,10,10,8],null,"major (A-shape, 5-R-3-5)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",7,"maj",null],
+      "shapes": [
+        ["Gmaj",[5,4,3,3],null,"major (D-shape, R-3-5-R)"],
+        ["Gmaj",[9,7,8,7],null,"major (C-shape, 3-5-R-3)"],
+        ["Gmaj",[12,12,12,10],null,"major (A-shape, 5-R-3-5)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",10,"maj",null],
+      "shapes": [
+        ["A#maj",[3,3,3,1],null,"major (A-shape, 5-R-3-5)"],
+        ["A#maj",[8,7,6,6],null,"major (D-shape, R-3-5-R)"],
+        ["A#maj",[12,10,11,10],null,"major (C-shape, 3-5-R-3)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",0,"m",null],
+      "shapes": [["Cm",[5,5,4,3],null,"minor (A-shape, 5-R-b3-5)"],["Cm",[10,8,8,8],null,"minor (E-shape, R-b3-5-R)"]]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",1,"m",null],
+      "shapes": [["C#m",[6,6,5,4],null,"minor (A-shape, 5-R-b3-5)"],["C#m",[11,9,9,9],null,"minor (E-shape, R-b3-5-R)"]]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",4,"m",null],
+      "shapes": [["Em",[2,0,0,0],null,"minor (E-shape, R-b3-5-R)"],["Em",[9,9,8,7],null,"minor (A-shape, 5-R-b3-5)"]]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",5,"m",null],
+      "shapes": [["Fm",[3,1,1,1],null,"minor (E-shape, R-b3-5-R)"],["Fm",[10,10,9,8],null,"minor (A-shape, 5-R-b3-5)"]]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",7,"m",null],
+      "shapes": [["Gm",[5,3,3,3],null,"minor (E-shape, R-b3-5-R)"],["Gm",[12,12,11,10],null,"minor (A-shape, 5-R-b3-5)"]]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",10,"m",null],
+      "shapes": [["A#m",[3,3,2,1],null,"minor (A-shape, 5-R-b3-5)"],["A#m",[8,6,6,6],null,"minor (E-shape, R-b3-5-R)"]]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",0,"min",null],
+      "shapes": [["Cmin",[5,5,4,3],null,"minor (A-shape, 5-R-b3-5)"],["Cmin",[10,8,8,8],null,"minor (E-shape, R-b3-5-R)"]]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",1,"min",null],
+      "shapes": [["C#min",[6,6,5,4],null,"minor (A-shape, 5-R-b3-5)"],["C#min",[11,9,9,9],null,"minor (E-shape, R-b3-5-R)"]]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",4,"min",null],
+      "shapes": [["Emin",[2,0,0,0],null,"minor (E-shape, R-b3-5-R)"],["Emin",[9,9,8,7],null,"minor (A-shape, 5-R-b3-5)"]]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",5,"min",null],
+      "shapes": [["Fmin",[3,1,1,1],null,"minor (E-shape, R-b3-5-R)"],["Fmin",[10,10,9,8],null,"minor (A-shape, 5-R-b3-5)"]]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",7,"min",null],
+      "shapes": [["Gmin",[5,3,3,3],null,"minor (E-shape, R-b3-5-R)"],["Gmin",[12,12,11,10],null,"minor (A-shape, 5-R-b3-5)"]]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",10,"min",null],
+      "shapes": [["A#min",[3,3,2,1],null,"minor (A-shape, 5-R-b3-5)"],["A#min",[8,6,6,6],null,"minor (E-shape, R-b3-5-R)"]]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",0,"dim",null],
+      "shapes": [
+        ["Cdim",[13,11,13,11],null,null],
+        ["Cdim",[4,5,4,2],null,null],
+        ["Cdim",[10,8,7,8],null,null],
+        ["Cdim",[10,11,13,11],null,null],
+        ["Cdim",[13,11,13,14],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",1,"dim",null],
+      "shapes": [
+        ["C#dim",[2,0,2,0],null,null],
+        ["C#dim",[2,0,2,3],null,null],
+        ["C#dim",[5,6,5,3],null,null],
+        ["C#dim",[11,9,8,9],null,null],
+        ["C#dim",[11,12,14,12],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",4,"dim",null],
+      "shapes": [
+        ["Edim",[5,3,5,3],null,null],
+        ["Edim",[2,3,5,3],null,null],
+        ["Edim",[5,3,5,6],null,null],
+        ["Edim",[8,9,8,6],null,null],
+        ["Edim",[14,12,11,12],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",5,"dim",null],
+      "shapes": [
+        ["Fdim",[3,1,0,1],null,null],
+        ["Fdim",[6,4,6,4],null,null],
+        ["Fdim",[3,4,6,4],null,null],
+        ["Fdim",[6,4,6,7],null,null],
+        ["Fdim",[9,10,9,7],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",7,"dim",null],
+      "shapes": [
+        ["Gdim",[8,6,8,6],null,null],
+        ["Gdim",[5,3,2,3],null,null],
+        ["Gdim",[5,6,8,6],null,null],
+        ["Gdim",[8,6,8,9],null,null],
+        ["Gdim",[11,12,11,9],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",10,"dim",null],
+      "shapes": [
+        ["A#dim",[2,3,2,0],null,null],
+        ["A#dim",[11,9,11,9],null,null],
+        ["A#dim",[8,6,5,6],null,null],
+        ["A#dim",[8,9,11,9],null,null],
+        ["A#dim",[11,9,11,12],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",0,"aug",null],
+      "shapes": [
+        ["Caug",[2,1,1,0],null,null],
+        ["Caug",[6,5,5,4],null,null],
+        ["Caug",[10,9,9,8],null,null],
+        ["Caug",[2,1,1,4],null,null],
+        ["Caug",[2,5,5,4],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",1,"aug",null],
+      "shapes": [
+        ["C#aug",[3,2,2,1],null,null],
+        ["C#aug",[7,6,6,5],null,null],
+        ["C#aug",[11,10,10,9],null,null],
+        ["C#aug",[3,2,2,5],null,null],
+        ["C#aug",[3,6,6,5],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",4,"aug",null],
+      "shapes": [
+        ["Eaug",[2,1,1,0],null,null],
+        ["Eaug",[6,5,5,4],null,null],
+        ["Eaug",[10,9,9,8],null,null],
+        ["Eaug",[2,1,1,4],null,null],
+        ["Eaug",[2,5,5,4],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",5,"aug",null],
+      "shapes": [
+        ["Faug",[3,2,2,1],null,null],
+        ["Faug",[7,6,6,5],null,null],
+        ["Faug",[11,10,10,9],null,null],
+        ["Faug",[3,2,2,5],null,null],
+        ["Faug",[3,6,6,5],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",7,"aug",null],
+      "shapes": [
+        ["Gaug",[1,0,0,3],null,null],
+        ["Gaug",[5,4,4,3],null,null],
+        ["Gaug",[9,8,8,7],null,null],
+        ["Gaug",[13,12,12,11],null,null],
+        ["Gaug",[1,4,4,3],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",10,"aug",null],
+      "shapes": [
+        ["A#aug",[0,3,3,2],null,null],
+        ["A#aug",[4,3,3,2],null,null],
+        ["A#aug",[8,7,7,6],null,null],
+        ["A#aug",[12,11,11,10],null,null],
+        ["A#aug",[4,3,3,6],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",0,"sus2",null],
+      "shapes": [
+        ["Csus2",[0,0,1,3],null,null],
+        ["Csus2",[5,5,3,3],null,null],
+        ["Csus2",[5,7,8,8],null,null],
+        ["Csus2",[10,7,8,8],null,null],
+        ["Csus2",[10,7,8,10],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",1,"sus2",null],
+      "shapes": [
+        ["C#sus2",[6,6,4,4],null,null],
+        ["C#sus2",[1,1,2,4],null,null],
+        ["C#sus2",[6,8,9,9],null,null],
+        ["C#sus2",[11,8,9,9],null,null],
+        ["C#sus2",[11,8,9,11],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",4,"sus2",null],
+      "shapes": [
+        ["Esus2",[9,9,7,7],null,null],
+        ["Esus2",[2,4,5,2],null,null],
+        ["Esus2",[4,4,5,2],null,null],
+        ["Esus2",[4,4,5,7],null,null],
+        ["Esus2",[9,11,12,12],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",5,"sus2",null],
+      "shapes": [
+        ["Fsus2",[3,0,1,1],null,null],
+        ["Fsus2",[3,0,1,3],null,null],
+        ["Fsus2",[10,10,8,8],null,null],
+        ["Fsus2",[3,5,6,3],null,null],
+        ["Fsus2",[5,5,6,3],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",7,"sus2",null],
+      "shapes": [
+        ["Gsus2",[0,2,3,3],null,null],
+        ["Gsus2",[12,12,10,10],null,null],
+        ["Gsus2",[5,2,3,3],null,null],
+        ["Gsus2",[5,2,3,5],null,null],
+        ["Gsus2",[5,7,8,5],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",10,"sus2",null],
+      "shapes": [
+        ["A#sus2",[3,3,1,1],null,null],
+        ["A#sus2",[3,5,6,6],null,null],
+        ["A#sus2",[8,5,6,6],null,null],
+        ["A#sus2",[8,5,6,8],null,null],
+        ["A#sus2",[8,10,11,8],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",0,"sus4",null],
+      "shapes": [
+        ["Csus4",[3,0,1,1],null,null],
+        ["Csus4",[3,0,1,3],null,null],
+        ["Csus4",[10,10,8,8],null,null],
+        ["Csus4",[3,5,6,3],null,null],
+        ["Csus4",[5,5,6,3],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",1,"sus4",null],
+      "shapes": [
+        ["C#sus4",[11,11,9,9],null,null],
+        ["C#sus4",[4,1,2,2],null,null],
+        ["C#sus4",[4,1,2,4],null,null],
+        ["C#sus4",[4,6,7,4],null,null],
+        ["C#sus4",[6,6,7,4],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",4,"sus4",null],
+      "shapes": [
+        ["Esus4",[2,2,0,0],null,null],
+        ["Esus4",[2,4,5,5],null,null],
+        ["Esus4",[7,4,5,5],null,null],
+        ["Esus4",[7,4,5,7],null,null],
+        ["Esus4",[7,9,10,7],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",5,"sus4",null],
+      "shapes": [
+        ["Fsus4",[3,3,1,1],null,null],
+        ["Fsus4",[3,5,6,6],null,null],
+        ["Fsus4",[8,5,6,6],null,null],
+        ["Fsus4",[8,5,6,8],null,null],
+        ["Fsus4",[8,10,11,8],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",7,"sus4",null],
+      "shapes": [
+        ["Gsus4",[0,0,1,3],null,null],
+        ["Gsus4",[5,5,3,3],null,null],
+        ["Gsus4",[5,7,8,8],null,null],
+        ["Gsus4",[10,7,8,8],null,null],
+        ["Gsus4",[10,7,8,10],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",10,"sus4",null],
+      "shapes": [
+        ["A#sus4",[8,8,6,6],null,null],
+        ["A#sus4",[1,3,4,1],null,null],
+        ["A#sus4",[3,3,4,1],null,null],
+        ["A#sus4",[3,3,4,6],null,null],
+        ["A#sus4",[8,10,11,11],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",0,"7",null],
+      "shapes": [
+        ["C7",[2,3,1,3],null,"7 3rd-inv (3-b7-R-5)"],
+        ["C7",[2,3,5,3],null,"7 rootless (3-b7-3-5)"],
+        ["C7",[5,5,5,6],null,"7 root-pos (5-R-3-b7)"],
+        ["C7",[8,9,8,8],null,"7 1st-inv (b7-3-5-R)"],
+        ["C7",[10,12,11,12],null,"7 2nd-inv (R-5-b7-3)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",1,"7",null],
+      "shapes": [
+        ["C#7",[3,4,2,4],null,"7 3rd-inv (3-b7-R-5)"],
+        ["C#7",[3,4,6,4],null,"7 rootless (3-b7-3-5)"],
+        ["C#7",[6,6,6,7],null,"7 root-pos (5-R-3-b7)"],
+        ["C#7",[9,10,9,9],null,"7 1st-inv (b7-3-5-R)"],
+        ["C#7",[11,13,12,13],null,"7 2nd-inv (R-5-b7-3)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",4,"7",null],
+      "shapes": [
+        ["E7",[0,1,0,0],null,"7 1st-inv (b7-3-5-R)"],
+        ["E7",[2,4,3,4],null,"7 2nd-inv (R-5-b7-3)"],
+        ["E7",[6,7,5,7],null,"7 3rd-inv (3-b7-R-5)"],
+        ["E7",[6,7,9,7],null,"7 rootless (3-b7-3-5)"],
+        ["E7",[9,9,9,10],null,"7 root-pos (5-R-3-b7)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",5,"7",null],
+      "shapes": [
+        ["F7",[1,2,1,1],null,"7 1st-inv (b7-3-5-R)"],
+        ["F7",[3,5,4,5],null,"7 2nd-inv (R-5-b7-3)"],
+        ["F7",[7,8,6,8],null,"7 3rd-inv (3-b7-R-5)"],
+        ["F7",[7,8,10,8],null,"7 rootless (3-b7-3-5)"],
+        ["F7",[10,10,10,11],null,"7 root-pos (5-R-3-b7)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",7,"7",null],
+      "shapes": [
+        ["G7",[0,0,0,1],null,"7 root-pos (5-R-3-b7)"],
+        ["G7",[3,4,3,3],null,"7 1st-inv (b7-3-5-R)"],
+        ["G7",[5,7,6,7],null,"7 2nd-inv (R-5-b7-3)"],
+        ["G7",[9,10,8,10],null,"7 3rd-inv (3-b7-R-5)"],
+        ["G7",[9,10,12,10],null,"7 rootless (3-b7-3-5)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",10,"7",null],
+      "shapes": [
+        ["A#7",[0,1,3,1],null,"7 rootless (3-b7-3-5)"],
+        ["A#7",[3,3,3,4],null,"7 root-pos (5-R-3-b7)"],
+        ["A#7",[6,7,6,6],null,"7 1st-inv (b7-3-5-R)"],
+        ["A#7",[8,10,9,10],null,"7 2nd-inv (R-5-b7-3)"],
+        ["A#7",[12,13,11,13],null,"7 3rd-inv (3-b7-R-5)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",0,"maj7",null],
+      "shapes": [
+        ["Cmaj7",[2,4,1,3],null,"maj7 3rd-inv (3-7-R-5)"],
+        ["Cmaj7",[2,0,0,0],null,"maj7 rootless (3-5-7-3)"],
+        ["Cmaj7",[5,5,5,7],null,"maj7 root-pos (5-R-3-7)"],
+        ["Cmaj7",[9,9,8,8],null,"maj7 1st-inv (7-3-5-R)"],
+        ["Cmaj7",[10,12,12,12],null,"maj7 2nd-inv (R-5-7-3)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",1,"maj7",null],
+      "shapes": [
+        ["C#maj7",[3,1,1,1],null,"maj7 rootless (3-5-7-3)"],
+        ["C#maj7",[3,5,2,4],null,"maj7 3rd-inv (3-7-R-5)"],
+        ["C#maj7",[6,6,6,8],null,"maj7 root-pos (5-R-3-7)"],
+        ["C#maj7",[10,10,9,9],null,"maj7 1st-inv (7-3-5-R)"],
+        ["C#maj7",[11,13,13,13],null,"maj7 2nd-inv (R-5-7-3)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",4,"maj7",null],
+      "shapes": [
+        ["Emaj7",[1,1,0,0],null,"maj7 1st-inv (7-3-5-R)"],
+        ["Emaj7",[2,4,4,4],null,"maj7 2nd-inv (R-5-7-3)"],
+        ["Emaj7",[6,4,4,4],null,"maj7 rootless (3-5-7-3)"],
+        ["Emaj7",[6,8,5,7],null,"maj7 3rd-inv (3-7-R-5)"],
+        ["Emaj7",[9,9,9,11],null,"maj7 root-pos (5-R-3-7)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",5,"maj7",null],
+      "shapes": [
+        ["Fmaj7",[2,2,1,1],null,"maj7 1st-inv (7-3-5-R)"],
+        ["Fmaj7",[3,5,5,5],null,"maj7 2nd-inv (R-5-7-3)"],
+        ["Fmaj7",[7,5,5,5],null,"maj7 rootless (3-5-7-3)"],
+        ["Fmaj7",[7,9,6,8],null,"maj7 3rd-inv (3-7-R-5)"],
+        ["Fmaj7",[10,10,10,12],null,"maj7 root-pos (5-R-3-7)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",7,"maj7",null],
+      "shapes": [
+        ["Gmaj7",[0,0,0,2],null,"maj7 root-pos (5-R-3-7)"],
+        ["Gmaj7",[4,4,3,3],null,"maj7 1st-inv (7-3-5-R)"],
+        ["Gmaj7",[5,7,7,7],null,"maj7 2nd-inv (R-5-7-3)"],
+        ["Gmaj7",[9,7,7,7],null,"maj7 rootless (3-5-7-3)"],
+        ["Gmaj7",[9,11,8,10],null,"maj7 3rd-inv (3-7-R-5)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",10,"maj7",null],
+      "shapes": [
+        ["A#maj7",[3,3,3,5],null,"maj7 root-pos (5-R-3-7)"],
+        ["A#maj7",[7,7,6,6],null,"maj7 1st-inv (7-3-5-R)"],
+        ["A#maj7",[8,10,10,10],null,"maj7 2nd-inv (R-5-7-3)"],
+        ["A#maj7",[12,14,11,13],null,"maj7 3rd-inv (3-7-R-5)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",0,"m7",null],
+      "shapes": [
+        ["Cm7",[1,3,1,3],null,"m7 3rd-inv (b3-b7-R-5)"],
+        ["Cm7",[1,3,4,3],null,"m7 rootless (b3-b7-b3-5)"],
+        ["Cm7",[5,5,4,6],null,"m7 root-pos (5-R-b3-b7)"],
+        ["Cm7",[8,8,8,8],null,"m7 Freddie-Green (b7-b3-5-R)"],
+        ["Cm7",[10,12,11,11],null,"m7 2nd-inv (R-5-b7-b3)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",1,"m7",null],
+      "shapes": [
+        ["C#m7",[2,4,2,4],null,"m7 3rd-inv (b3-b7-R-5)"],
+        ["C#m7",[2,4,5,4],null,"m7 rootless (b3-b7-b3-5)"],
+        ["C#m7",[6,6,5,7],null,"m7 root-pos (5-R-b3-b7)"],
+        ["C#m7",[9,9,9,9],null,"m7 Freddie-Green (b7-b3-5-R)"],
+        ["C#m7",[11,13,12,12],null,"m7 2nd-inv (R-5-b7-b3)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",4,"m7",null],
+      "shapes": [
+        ["Em7",[0,0,0,0],null,"m7 Freddie-Green (b7-b3-5-R)"],
+        ["Em7",[2,4,3,3],null,"m7 2nd-inv (R-5-b7-b3)"],
+        ["Em7",[5,7,5,7],null,"m7 3rd-inv (b3-b7-R-5)"],
+        ["Em7",[5,7,8,7],null,"m7 rootless (b3-b7-b3-5)"],
+        ["Em7",[9,9,8,10],null,"m7 root-pos (5-R-b3-b7)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",5,"m7",null],
+      "shapes": [
+        ["Fm7",[1,1,1,1],null,"m7 Freddie-Green (b7-b3-5-R)"],
+        ["Fm7",[3,5,4,4],null,"m7 2nd-inv (R-5-b7-b3)"],
+        ["Fm7",[6,8,6,8],null,"m7 3rd-inv (b3-b7-R-5)"],
+        ["Fm7",[6,8,9,8],null,"m7 rootless (b3-b7-b3-5)"],
+        ["Fm7",[10,10,9,11],null,"m7 root-pos (5-R-b3-b7)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",7,"m7",null],
+      "shapes": [
+        ["Gm7",[3,3,3,3],null,"m7 Freddie-Green (b7-b3-5-R)"],
+        ["Gm7",[5,7,6,6],null,"m7 2nd-inv (R-5-b7-b3)"],
+        ["Gm7",[8,10,8,10],null,"m7 3rd-inv (b3-b7-R-5)"],
+        ["Gm7",[8,10,11,10],null,"m7 rootless (b3-b7-b3-5)"],
+        ["Gm7",[12,12,11,13],null,"m7 root-pos (5-R-b3-b7)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",10,"m7",null],
+      "shapes": [
+        ["A#m7",[3,3,2,4],null,"m7 root-pos (5-R-b3-b7)"],
+        ["A#m7",[6,6,6,6],null,"m7 Freddie-Green (b7-b3-5-R)"],
+        ["A#m7",[8,10,9,9],null,"m7 2nd-inv (R-5-b7-b3)"],
+        ["A#m7",[11,13,11,13],null,"m7 3rd-inv (b3-b7-R-5)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",0,"min7",null],
+      "shapes": [
+        ["Cmin7",[1,3,1,3],null,"m7 3rd-inv (b3-b7-R-5)"],
+        ["Cmin7",[1,3,4,3],null,"m7 rootless (b3-b7-b3-5)"],
+        ["Cmin7",[5,5,4,6],null,"m7 root-pos (5-R-b3-b7)"],
+        ["Cmin7",[8,8,8,8],null,"m7 Freddie-Green (b7-b3-5-R)"],
+        ["Cmin7",[10,12,11,11],null,"m7 2nd-inv (R-5-b7-b3)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",1,"min7",null],
+      "shapes": [
+        ["C#min7",[2,4,2,4],null,"m7 3rd-inv (b3-b7-R-5)"],
+        ["C#min7",[2,4,5,4],null,"m7 rootless (b3-b7-b3-5)"],
+        ["C#min7",[6,6,5,7],null,"m7 root-pos (5-R-b3-b7)"],
+        ["C#min7",[9,9,9,9],null,"m7 Freddie-Green (b7-b3-5-R)"],
+        ["C#min7",[11,13,12,12],null,"m7 2nd-inv (R-5-b7-b3)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",4,"min7",null],
+      "shapes": [
+        ["Emin7",[0,0,0,0],null,"m7 Freddie-Green (b7-b3-5-R)"],
+        ["Emin7",[2,4,3,3],null,"m7 2nd-inv (R-5-b7-b3)"],
+        ["Emin7",[5,7,5,7],null,"m7 3rd-inv (b3-b7-R-5)"],
+        ["Emin7",[5,7,8,7],null,"m7 rootless (b3-b7-b3-5)"],
+        ["Emin7",[9,9,8,10],null,"m7 root-pos (5-R-b3-b7)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",5,"min7",null],
+      "shapes": [
+        ["Fmin7",[1,1,1,1],null,"m7 Freddie-Green (b7-b3-5-R)"],
+        ["Fmin7",[3,5,4,4],null,"m7 2nd-inv (R-5-b7-b3)"],
+        ["Fmin7",[6,8,6,8],null,"m7 3rd-inv (b3-b7-R-5)"],
+        ["Fmin7",[6,8,9,8],null,"m7 rootless (b3-b7-b3-5)"],
+        ["Fmin7",[10,10,9,11],null,"m7 root-pos (5-R-b3-b7)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",7,"min7",null],
+      "shapes": [
+        ["Gmin7",[3,3,3,3],null,"m7 Freddie-Green (b7-b3-5-R)"],
+        ["Gmin7",[5,7,6,6],null,"m7 2nd-inv (R-5-b7-b3)"],
+        ["Gmin7",[8,10,8,10],null,"m7 3rd-inv (b3-b7-R-5)"],
+        ["Gmin7",[8,10,11,10],null,"m7 rootless (b3-b7-b3-5)"],
+        ["Gmin7",[12,12,11,13],null,"m7 root-pos (5-R-b3-b7)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",10,"min7",null],
+      "shapes": [
+        ["A#min7",[3,3,2,4],null,"m7 root-pos (5-R-b3-b7)"],
+        ["A#min7",[6,6,6,6],null,"m7 Freddie-Green (b7-b3-5-R)"],
+        ["A#min7",[8,10,9,9],null,"m7 2nd-inv (R-5-b7-b3)"],
+        ["A#min7",[11,13,11,13],null,"m7 3rd-inv (b3-b7-R-5)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",0,"m7b5",null],
+      "shapes": [
+        ["Cm7b5",[1,3,1,2],null,"m7b5 3rd-inv (b3-b7-R-b5)"],
+        ["Cm7b5",[4,5,4,6],null,"m7b5 root-pos (b5-R-b3-b7)"],
+        ["Cm7b5",[10,8,7,6],null,"m7b5 (5-fret stretch, R-b3-b5-b7)"],
+        ["Cm7b5",[8,8,7,8],null,"m7b5 1st-inv (b7-b3-b5-R)"],
+        ["Cm7b5",[10,11,11,11],null,"m7b5 2nd-inv (R-b5-b7-b3)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",1,"m7b5",null],
+      "shapes": [
+        ["C#m7b5",[2,4,2,3],null,"m7b5 3rd-inv (b3-b7-R-b5)"],
+        ["C#m7b5",[5,6,5,7],null,"m7b5 root-pos (b5-R-b3-b7)"],
+        ["C#m7b5",[11,9,8,7],null,"m7b5 (5-fret stretch, R-b3-b5-b7)"],
+        ["C#m7b5",[9,9,8,9],null,"m7b5 1st-inv (b7-b3-b5-R)"],
+        ["C#m7b5",[11,12,12,12],null,"m7b5 2nd-inv (R-b5-b7-b3)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",4,"m7b5",null],
+      "shapes": [
+        ["Em7b5",[2,3,3,3],null,"m7b5 2nd-inv (R-b5-b7-b3)"],
+        ["Em7b5",[5,7,5,6],null,"m7b5 3rd-inv (b3-b7-R-b5)"],
+        ["Em7b5",[8,9,8,10],null,"m7b5 root-pos (b5-R-b3-b7)"],
+        ["Em7b5",[14,12,11,10],null,"m7b5 (5-fret stretch, R-b3-b5-b7)"],
+        ["Em7b5",[12,12,11,12],null,"m7b5 1st-inv (b7-b3-b5-R)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",5,"m7b5",null],
+      "shapes": [
+        ["Fm7b5",[1,1,0,1],null,"m7b5 1st-inv (b7-b3-b5-R)"],
+        ["Fm7b5",[3,4,4,4],null,"m7b5 2nd-inv (R-b5-b7-b3)"],
+        ["Fm7b5",[6,8,6,7],null,"m7b5 3rd-inv (b3-b7-R-b5)"],
+        ["Fm7b5",[9,10,9,11],null,"m7b5 root-pos (b5-R-b3-b7)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",7,"m7b5",null],
+      "shapes": [
+        ["Gm7b5",[5,3,2,1],null,"m7b5 (5-fret stretch, R-b3-b5-b7)"],
+        ["Gm7b5",[3,3,2,3],null,"m7b5 1st-inv (b7-b3-b5-R)"],
+        ["Gm7b5",[5,6,6,6],null,"m7b5 2nd-inv (R-b5-b7-b3)"],
+        ["Gm7b5",[8,10,8,9],null,"m7b5 3rd-inv (b3-b7-R-b5)"],
+        ["Gm7b5",[11,12,11,13],null,"m7b5 root-pos (b5-R-b3-b7)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",10,"m7b5",null],
+      "shapes": [
+        ["A#m7b5",[2,3,2,4],null,"m7b5 root-pos (b5-R-b3-b7)"],
+        ["A#m7b5",[8,6,5,4],null,"m7b5 (5-fret stretch, R-b3-b5-b7)"],
+        ["A#m7b5",[6,6,5,6],null,"m7b5 1st-inv (b7-b3-b5-R)"],
+        ["A#m7b5",[8,9,9,9],null,"m7b5 2nd-inv (R-b5-b7-b3)"],
+        ["A#m7b5",[11,13,11,12],null,"m7b5 3rd-inv (b3-b7-R-b5)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",0,"dim7",null],
+      "shapes": [["Cdim7",[1,2,1,2],null,"dim7 (R on B-string)"],["Cdim7",[10,8,7,5],null,"dim7 (5-fret stretch, R-b3-b5-bb7)"]]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",1,"dim7",null],
+      "shapes": [["C#dim7",[2,3,2,3],null,"dim7 (R on B-string)"],["C#dim7",[11,9,8,6],null,"dim7 (5-fret stretch, R-b3-b5-bb7)"]]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",4,"dim7",null],
+      "shapes": [["Edim7",[5,6,5,6],null,"dim7 (R on B-string)"],["Edim7",[14,12,11,9],null,"dim7 (5-fret stretch, R-b3-b5-bb7)"]]
+    },
+    {"in": ["cavaqDgbe","Standard",5,"dim7",null], "shapes": [["Fdim7",[6,7,6,7],null,"dim7 (R on B-string)"]]},
+    {
+      "in": ["cavaqDgbe","Standard",7,"dim7",null],
+      "shapes": [["Gdim7",[5,3,2,0],null,"dim7 (5-fret stretch, R-b3-b5-bb7)"],["Gdim7",[8,9,8,9],null,"dim7 (R on B-string)"]]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",10,"dim7",null],
+      "shapes": [["A#dim7",[8,6,5,3],null,"dim7 (5-fret stretch, R-b3-b5-bb7)"],["A#dim7",[11,12,11,12],null,"dim7 (R on B-string)"]]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",0,"6",null],
+      "shapes": [
+        ["C6",[2,2,1,3],null,"6 3rd-inv (3-6-R-5)"],
+        ["C6",[5,5,5,5],null,"6 root-pos (5-R-3-6)"],
+        ["C6",[7,9,8,8],null,"6 1st-inv (6-3-5-R)"],
+        ["C6",[10,12,10,12],null,"6 2nd-inv (R-5-6-3)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",1,"6",null],
+      "shapes": [
+        ["C#6",[3,3,2,4],null,"6 3rd-inv (3-6-R-5)"],
+        ["C#6",[6,6,6,6],null,"6 root-pos (5-R-3-6)"],
+        ["C#6",[8,10,9,9],null,"6 1st-inv (6-3-5-R)"],
+        ["C#6",[11,13,11,13],null,"6 2nd-inv (R-5-6-3)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",4,"6",null],
+      "shapes": [
+        ["E6",[2,4,2,4],null,"6 2nd-inv (R-5-6-3)"],
+        ["E6",[6,6,5,7],null,"6 3rd-inv (3-6-R-5)"],
+        ["E6",[9,9,9,9],null,"6 root-pos (5-R-3-6)"],
+        ["E6",[11,13,12,12],null,"6 1st-inv (6-3-5-R)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",5,"6",null],
+      "shapes": [
+        ["F6",[0,2,1,1],null,"6 1st-inv (6-3-5-R)"],
+        ["F6",[3,5,3,5],null,"6 2nd-inv (R-5-6-3)"],
+        ["F6",[7,7,6,8],null,"6 3rd-inv (3-6-R-5)"],
+        ["F6",[10,10,10,10],null,"6 root-pos (5-R-3-6)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",7,"6",null],
+      "shapes": [
+        ["G6",[0,0,0,0],null,"6 root-pos (5-R-3-6)"],
+        ["G6",[2,4,3,3],null,"6 1st-inv (6-3-5-R)"],
+        ["G6",[5,7,5,7],null,"6 2nd-inv (R-5-6-3)"],
+        ["G6",[9,9,8,10],null,"6 3rd-inv (3-6-R-5)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",10,"6",null],
+      "shapes": [
+        ["A#6",[3,3,3,3],null,"6 root-pos (5-R-3-6)"],
+        ["A#6",[5,7,6,6],null,"6 1st-inv (6-3-5-R)"],
+        ["A#6",[8,10,8,10],null,"6 2nd-inv (R-5-6-3)"],
+        ["A#6",[12,12,11,13],null,"6 3rd-inv (3-6-R-5)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",0,"m6",null],
+      "shapes": [
+        ["Cm6",[1,2,1,3],null,"m6 3rd-inv (b3-6-R-5)"],
+        ["Cm6",[5,5,4,5],null,"m6 root-pos (5-R-b3-6)"],
+        ["Cm6",[7,8,8,8],null,"m6 1st-inv (6-b3-5-R)"],
+        ["Cm6",[10,12,10,11],null,"m6 2nd-inv (R-5-6-b3)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",1,"m6",null],
+      "shapes": [
+        ["C#m6",[2,3,2,4],null,"m6 3rd-inv (b3-6-R-5)"],
+        ["C#m6",[6,6,5,6],null,"m6 root-pos (5-R-b3-6)"],
+        ["C#m6",[8,9,9,9],null,"m6 1st-inv (6-b3-5-R)"],
+        ["C#m6",[11,13,11,12],null,"m6 2nd-inv (R-5-6-b3)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",4,"m6",null],
+      "shapes": [
+        ["Em6",[2,4,2,3],null,"m6 2nd-inv (R-5-6-b3)"],
+        ["Em6",[5,6,5,7],null,"m6 3rd-inv (b3-6-R-5)"],
+        ["Em6",[9,9,8,9],null,"m6 root-pos (5-R-b3-6)"],
+        ["Em6",[11,12,12,12],null,"m6 1st-inv (6-b3-5-R)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",5,"m6",null],
+      "shapes": [
+        ["Fm6",[0,1,1,1],null,"m6 1st-inv (6-b3-5-R)"],
+        ["Fm6",[3,5,3,4],null,"m6 2nd-inv (R-5-6-b3)"],
+        ["Fm6",[6,7,6,8],null,"m6 3rd-inv (b3-6-R-5)"],
+        ["Fm6",[10,10,9,10],null,"m6 root-pos (5-R-b3-6)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",7,"m6",null],
+      "shapes": [
+        ["Gm6",[2,3,3,3],null,"m6 1st-inv (6-b3-5-R)"],
+        ["Gm6",[5,7,5,6],null,"m6 2nd-inv (R-5-6-b3)"],
+        ["Gm6",[8,9,8,10],null,"m6 3rd-inv (b3-6-R-5)"],
+        ["Gm6",[12,12,11,12],null,"m6 root-pos (5-R-b3-6)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",10,"m6",null],
+      "shapes": [
+        ["A#m6",[3,3,2,3],null,"m6 root-pos (5-R-b3-6)"],
+        ["A#m6",[5,6,6,6],null,"m6 1st-inv (6-b3-5-R)"],
+        ["A#m6",[8,10,8,9],null,"m6 2nd-inv (R-5-6-b3)"],
+        ["A#m6",[11,12,11,13],null,"m6 3rd-inv (b3-6-R-5)"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",0,"9",null],
+      "shapes": [
+        ["C9",[0,3,1,0],null,null],
+        ["C9",[10,9,11,10],null,null],
+        ["C9",[8,7,5,8],null,null],
+        ["C9",[2,5,3,6],null,null],
+        ["C9",[12,9,11,8],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",1,"9",null],
+      "shapes": [
+        ["C#9",[11,10,12,11],null,null],
+        ["C#9",[1,4,2,1],null,null],
+        ["C#9",[9,8,6,9],null,null],
+        ["C#9",[3,6,4,7],null,null],
+        ["C#9",[13,10,12,9],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",4,"9",null],
+      "shapes": [["E9",[2,1,3,2],null,null],["E9",[4,7,5,4],null,null],["E9",[12,11,9,12],null,null],["E9",[6,9,7,10],null,null]]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",5,"9",null],
+      "shapes": [
+        ["F9",[3,2,4,3],null,null],
+        ["F9",[5,8,6,5],null,null],
+        ["F9",[13,12,10,13],null,null],
+        ["F9",[5,2,4,1],null,null],
+        ["F9",[7,10,8,11],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",7,"9",null],
+      "shapes": [
+        ["G9",[3,2,0,3],null,null],
+        ["G9",[5,4,6,5],null,null],
+        ["G9",[7,10,8,7],null,null],
+        ["G9",[7,4,6,3],null,null],
+        ["G9",[9,12,10,13],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",10,"9",null],
+      "shapes": [["A#9",[8,7,9,8],null,null],["A#9",[6,5,3,6],null,null],["A#9",[10,13,11,10],null,null],["A#9",[10,7,9,6],null,null]]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",0,"add9",null],
+      "shapes": [
+        ["Cadd9",[0,0,1,0],null,null],
+        ["Cadd9",[10,9,8,10],null,null],
+        ["Cadd9",[2,5,3,3],null,null],
+        ["Cadd9",[5,7,5,8],null,null],
+        ["Cadd9",[12,9,8,8],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",1,"add9",null],
+      "shapes": [
+        ["C#add9",[1,1,2,1],null,null],
+        ["C#add9",[11,10,9,11],null,null],
+        ["C#add9",[3,6,4,4],null,null],
+        ["C#add9",[6,8,6,9],null,null],
+        ["C#add9",[13,10,9,9],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",4,"add9",null],
+      "shapes": [
+        ["Eadd9",[2,1,0,2],null,null],
+        ["Eadd9",[4,4,5,4],null,null],
+        ["Eadd9",[6,9,7,7],null,null],
+        ["Eadd9",[9,11,9,12],null,null],
+        ["Eadd9",[2,1,5,2],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",5,"add9",null],
+      "shapes": [
+        ["Fadd9",[5,5,6,5],null,null],
+        ["Fadd9",[3,2,1,3],null,null],
+        ["Fadd9",[7,10,8,8],null,null],
+        ["Fadd9",[10,12,10,13],null,null],
+        ["Fadd9",[5,2,1,1],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",7,"add9",null],
+      "shapes": [
+        ["Gadd9",[0,2,0,3],null,null],
+        ["Gadd9",[7,7,8,7],null,null],
+        ["Gadd9",[5,4,3,5],null,null],
+        ["Gadd9",[9,12,10,10],null,null],
+        ["Gadd9",[7,4,3,3],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",10,"add9",null],
+      "shapes": [
+        ["A#add9",[10,10,11,10],null,null],
+        ["A#add9",[0,3,1,1],null,null],
+        ["A#add9",[8,7,6,8],null,null],
+        ["A#add9",[3,5,3,6],null,null],
+        ["A#add9",[10,7,6,6],null,null]
+      ]
+    },
+    {"in": ["cavaqDgbe","Standard",0,"13",null], "shapes": []},
+    {"in": ["cavaqDgbe","Standard",1,"13",null], "shapes": []},
+    {"in": ["cavaqDgbe","Standard",4,"13",null], "shapes": []},
+    {"in": ["cavaqDgbe","Standard",5,"13",null], "shapes": []},
+    {"in": ["cavaqDgbe","Standard",7,"13",null], "shapes": []},
+    {"in": ["cavaqDgbe","Standard",10,"13",null], "shapes": []},
+    {
+      "in": ["cavaqDgbe","Standard",0,"maj9",null],
+      "shapes": [["Cmaj9",[10,9,12,10],null,null],["Cmaj9",[9,7,5,8],null,null],["Cmaj9",[12,9,12,8],null,null],["Cmaj9",[9,9,13,10],null,null]]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",1,"maj9",null],
+      "shapes": [
+        ["C#maj9",[11,10,13,11],null,null],
+        ["C#maj9",[1,5,2,1],null,null],
+        ["C#maj9",[10,8,6,9],null,null],
+        ["C#maj9",[13,10,13,9],null,null],
+        ["C#maj9",[10,10,14,11],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",4,"maj9",null],
+      "shapes": [["Emaj9",[2,1,4,2],null,null],["Emaj9",[1,1,5,2],null,null],["Emaj9",[4,8,5,4],null,null],["Emaj9",[13,11,9,12],null,null]]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",5,"maj9",null],
+      "shapes": [
+        ["Fmaj9",[3,2,5,3],null,null],
+        ["Fmaj9",[5,2,5,1],null,null],
+        ["Fmaj9",[2,2,6,3],null,null],
+        ["Fmaj9",[5,9,6,5],null,null],
+        ["Fmaj9",[14,12,10,13],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",7,"maj9",null],
+      "shapes": [["Gmaj9",[5,4,7,5],null,null],["Gmaj9",[7,4,7,3],null,null],["Gmaj9",[4,4,8,5],null,null],["Gmaj9",[7,11,8,7],null,null]]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",10,"maj9",null],
+      "shapes": [
+        ["A#maj9",[8,7,10,8],null,null],
+        ["A#maj9",[7,5,3,6],null,null],
+        ["A#maj9",[10,7,10,6],null,null],
+        ["A#maj9",[7,7,11,8],null,null],
+        ["A#maj9",[10,14,11,10],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",0,"maj13",null],
+      "shapes": [
+        ["Cmaj13",[7,5,5,7],null,null],
+        ["Cmaj13",[9,9,10,8],null,null],
+        ["Cmaj13",[10,9,10,7],null,null],
+        ["Cmaj13",[2,4,1,5],null,null],
+        ["Cmaj13",[7,4,5,8],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",1,"maj13",null],
+      "shapes": [
+        ["C#maj13",[8,6,6,8],null,null],
+        ["C#maj13",[10,10,11,9],null,null],
+        ["C#maj13",[11,10,11,8],null,null],
+        ["C#maj13",[3,5,2,6],null,null],
+        ["C#maj13",[8,5,6,9],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",4,"maj13",null],
+      "shapes": [
+        ["Emaj13",[1,1,2,0],null,null],
+        ["Emaj13",[11,9,9,11],null,null],
+        ["Emaj13",[14,13,14,11],null,null],
+        ["Emaj13",[2,6,4,4],null,null],
+        ["Emaj13",[6,8,5,9],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",5,"maj13",null],
+      "shapes": [
+        ["Fmaj13",[3,2,3,0],null,null],
+        ["Fmaj13",[2,2,3,1],null,null],
+        ["Fmaj13",[12,10,10,12],null,null],
+        ["Fmaj13",[3,7,5,5],null,null],
+        ["Fmaj13",[7,9,6,10],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",7,"maj13",null],
+      "shapes": [
+        ["Gmaj13",[2,0,0,2],null,null],
+        ["Gmaj13",[4,4,5,3],null,null],
+        ["Gmaj13",[5,4,5,2],null,null],
+        ["Gmaj13",[5,9,7,7],null,null],
+        ["Gmaj13",[9,11,8,12],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",10,"maj13",null],
+      "shapes": [
+        ["A#maj13",[5,3,3,5],null,null],
+        ["A#maj13",[7,7,8,6],null,null],
+        ["A#maj13",[8,7,8,5],null,null],
+        ["A#maj13",[5,2,3,6],null,null],
+        ["A#maj13",[7,3,3,3],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",0,"maj7#11",null],
+      "shapes": [
+        ["Cmaj7#11",[9,9,7,8],null,null],
+        ["Cmaj7#11",[10,11,12,12],null,null],
+        ["Cmaj7#11",[2,4,1,2],null,null],
+        ["Cmaj7#11",[4,5,5,7],null,null],
+        ["Cmaj7#11",[10,9,7,7],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",1,"maj7#11",null],
+      "shapes": [
+        ["C#maj7#11",[10,10,8,9],null,null],
+        ["C#maj7#11",[11,12,13,13],null,null],
+        ["C#maj7#11",[3,5,2,3],null,null],
+        ["C#maj7#11",[5,6,6,8],null,null],
+        ["C#maj7#11",[11,10,8,8],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",4,"maj7#11",null],
+      "shapes": [
+        ["Emaj7#11",[2,3,4,4],null,null],
+        ["Emaj7#11",[13,13,11,12],null,null],
+        ["Emaj7#11",[6,8,5,6],null,null],
+        ["Emaj7#11",[8,9,9,11],null,null],
+        ["Emaj7#11",[14,13,11,11],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",5,"maj7#11",null],
+      "shapes": [
+        ["Fmaj7#11",[2,2,0,1],null,null],
+        ["Fmaj7#11",[3,2,0,0],null,null],
+        ["Fmaj7#11",[3,4,5,5],null,null],
+        ["Fmaj7#11",[7,9,6,7],null,null],
+        ["Fmaj7#11",[9,10,10,12],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",7,"maj7#11",null],
+      "shapes": [
+        ["Gmaj7#11",[4,4,2,3],null,null],
+        ["Gmaj7#11",[5,6,7,7],null,null],
+        ["Gmaj7#11",[5,4,2,2],null,null],
+        ["Gmaj7#11",[9,11,8,9],null,null],
+        ["Gmaj7#11",[11,12,12,14],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",10,"maj7#11",null],
+      "shapes": [
+        ["A#maj7#11",[7,7,5,6],null,null],
+        ["A#maj7#11",[8,9,10,10],null,null],
+        ["A#maj7#11",[2,3,3,5],null,null],
+        ["A#maj7#11",[8,7,5,5],null,null],
+        ["A#maj7#11",[12,14,11,12],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",0,"m9",null],
+      "shapes": [["Cm9",[10,8,11,10],null,null],["Cm9",[8,7,4,8],null,null],["Cm9",[10,7,11,11],null,null],["Cm9",[12,8,11,8],null,null]]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",1,"m9",null],
+      "shapes": [["C#m9",[11,9,12,11],null,null],["C#m9",[9,8,5,9],null,null],["C#m9",[11,8,12,12],null,null],["C#m9",[13,9,12,9],null,null]]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",4,"m9",null],
+      "shapes": [["Em9",[2,0,3,2],null,null],["Em9",[4,7,5,3],null,null],["Em9",[12,11,8,12],null,null]]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",5,"m9",null],
+      "shapes": [["Fm9",[3,1,4,3],null,null],["Fm9",[5,1,4,1],null,null],["Fm9",[5,8,6,4],null,null],["Fm9",[13,12,9,13],null,null]]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",7,"m9",null],
+      "shapes": [["Gm9",[5,3,6,5],null,null],["Gm9",[5,2,6,6],null,null],["Gm9",[7,3,6,3],null,null],["Gm9",[7,10,8,6],null,null]]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",10,"m9",null],
+      "shapes": [
+        ["A#m9",[8,6,9,8],null,null],
+        ["A#m9",[6,5,2,6],null,null],
+        ["A#m9",[8,5,9,9],null,null],
+        ["A#m9",[10,6,9,6],null,null],
+        ["A#m9",[10,13,11,9],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",0,"m11",null],
+      "shapes": [
+        ["Cm11",[10,10,11,11],null,null],
+        ["Cm11",[1,3,1,1],null,null],
+        ["Cm11",[8,8,6,8],null,null],
+        ["Cm11",[3,5,4,6],null,null],
+        ["Cm11",[10,8,6,6],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",1,"m11",null],
+      "shapes": [
+        ["C#m11",[11,11,12,12],null,null],
+        ["C#m11",[2,4,2,2],null,null],
+        ["C#m11",[9,9,7,9],null,null],
+        ["C#m11",[4,6,5,7],null,null],
+        ["C#m11",[11,9,7,7],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",4,"m11",null],
+      "shapes": [
+        ["Em11",[2,2,3,3],null,null],
+        ["Em11",[5,7,5,5],null,null],
+        ["Em11",[12,12,10,12],null,null],
+        ["Em11",[7,9,8,10],null,null],
+        ["Em11",[7,7,5,3],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",5,"m11",null],
+      "shapes": [
+        ["Fm11",[3,3,4,4],null,null],
+        ["Fm11",[6,8,6,6],null,null],
+        ["Fm11",[13,13,11,13],null,null],
+        ["Fm11",[8,10,9,11],null,null],
+        ["Fm11",[8,8,6,4],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",7,"m11",null],
+      "shapes": [
+        ["Gm11",[5,5,6,6],null,null],
+        ["Gm11",[3,3,1,3],null,null],
+        ["Gm11",[8,10,8,8],null,null],
+        ["Gm11",[10,12,11,13],null,null],
+        ["Gm11",[5,3,1,1],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",10,"m11",null],
+      "shapes": [
+        ["A#m11",[8,8,9,9],null,null],
+        ["A#m11",[6,6,4,6],null,null],
+        ["A#m11",[11,13,11,11],null,null],
+        ["A#m11",[1,3,2,4],null,null],
+        ["A#m11",[8,6,4,4],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",0,"11",null],
+      "shapes": [
+        ["C11",[5,5,6,6],null,null],
+        ["C11",[3,3,1,1],null,null],
+        ["C11",[3,3,1,3],null,null],
+        ["C11",[8,10,8,8],null,null],
+        ["C11",[3,5,6,6],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",1,"11",null],
+      "shapes": [
+        ["C#11",[6,6,7,7],null,null],
+        ["C#11",[4,4,2,2],null,null],
+        ["C#11",[4,4,2,4],null,null],
+        ["C#11",[9,11,9,9],null,null],
+        ["C#11",[4,6,7,7],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",4,"11",null],
+      "shapes": [
+        ["E11",[0,2,0,0],null,null],
+        ["E11",[2,2,3,0],null,null],
+        ["E11",[0,2,3,0],null,null],
+        ["E11",[9,9,10,10],null,null],
+        ["E11",[7,7,5,5],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",5,"11",null],
+      "shapes": [
+        ["F11",[10,10,11,11],null,null],
+        ["F11",[1,3,1,1],null,null],
+        ["F11",[8,8,6,6],null,null],
+        ["F11",[8,8,6,8],null,null],
+        ["F11",[3,3,4,1],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",7,"11",null],
+      "shapes": [
+        ["G11",[0,0,1,1],null,null],
+        ["G11",[3,0,1,1],null,null],
+        ["G11",[3,0,1,3],null,null],
+        ["G11",[3,5,3,3],null,null],
+        ["G11",[10,10,8,8],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",10,"11",null],
+      "shapes": [
+        ["A#11",[3,3,4,4],null,null],
+        ["A#11",[6,8,6,6],null,null],
+        ["A#11",[13,13,11,11],null,null],
+        ["A#11",[13,13,11,13],null,null],
+        ["A#11",[1,3,4,4],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",0,"mMaj7",null],
+      "shapes": [
+        ["CmMaj7",[9,8,8,8],null,null],
+        ["CmMaj7",[10,12,12,11],null,null],
+        ["CmMaj7",[1,4,1,3],null,null],
+        ["CmMaj7",[5,5,4,7],null,null],
+        ["CmMaj7",[10,8,8,7],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",1,"mMaj7",null],
+      "shapes": [
+        ["C#mMaj7",[10,9,9,9],null,null],
+        ["C#mMaj7",[11,13,13,12],null,null],
+        ["C#mMaj7",[2,5,2,4],null,null],
+        ["C#mMaj7",[6,6,5,8],null,null],
+        ["C#mMaj7",[11,9,9,8],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",4,"mMaj7",null],
+      "shapes": [
+        ["EmMaj7",[1,0,0,0],null,null],
+        ["EmMaj7",[2,4,4,3],null,null],
+        ["EmMaj7",[5,8,5,7],null,null],
+        ["EmMaj7",[9,9,8,11],null,null],
+        ["EmMaj7",[14,12,12,11],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",5,"mMaj7",null],
+      "shapes": [
+        ["FmMaj7",[2,1,1,1],null,null],
+        ["FmMaj7",[3,1,1,0],null,null],
+        ["FmMaj7",[3,5,5,4],null,null],
+        ["FmMaj7",[6,9,6,8],null,null],
+        ["FmMaj7",[10,10,9,12],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",7,"mMaj7",null],
+      "shapes": [
+        ["GmMaj7",[4,3,3,3],null,null],
+        ["GmMaj7",[5,7,7,6],null,null],
+        ["GmMaj7",[5,3,3,2],null,null],
+        ["GmMaj7",[8,11,8,10],null,null],
+        ["GmMaj7",[12,12,11,14],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",10,"mMaj7",null],
+      "shapes": [
+        ["A#mMaj7",[7,6,6,6],null,null],
+        ["A#mMaj7",[8,10,10,9],null,null],
+        ["A#mMaj7",[3,3,2,5],null,null],
+        ["A#mMaj7",[8,6,6,5],null,null],
+        ["A#mMaj7",[11,14,11,13],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",0,"7#5",null],
+      "shapes": [
+        ["C7#5",[6,5,5,6],null,null],
+        ["C7#5",[8,9,9,8],null,null],
+        ["C7#5",[2,3,1,4],null,null],
+        ["C7#5",[10,13,11,12],null,null],
+        ["C7#5",[8,5,5,4],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",1,"7#5",null],
+      "shapes": [
+        ["C#7#5",[7,6,6,7],null,null],
+        ["C#7#5",[9,10,10,9],null,null],
+        ["C#7#5",[3,4,2,5],null,null],
+        ["C#7#5",[11,14,12,13],null,null],
+        ["C#7#5",[9,6,6,5],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",4,"7#5",null],
+      "shapes": [
+        ["E7#5",[0,1,1,0],null,null],
+        ["E7#5",[10,9,9,10],null,null],
+        ["E7#5",[2,5,3,4],null,null],
+        ["E7#5",[6,7,5,8],null,null],
+        ["E7#5",[12,9,9,8],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",5,"7#5",null],
+      "shapes": [
+        ["F7#5",[1,2,2,1],null,null],
+        ["F7#5",[11,10,10,11],null,null],
+        ["F7#5",[3,6,4,5],null,null],
+        ["F7#5",[7,8,6,9],null,null],
+        ["F7#5",[13,10,10,9],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",7,"7#5",null],
+      "shapes": [
+        ["G7#5",[1,0,0,1],null,null],
+        ["G7#5",[3,4,4,3],null,null],
+        ["G7#5",[5,8,6,7],null,null],
+        ["G7#5",[9,10,8,11],null,null],
+        ["G7#5",[5,4,4,1],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",10,"7#5",null],
+      "shapes": [
+        ["A#7#5",[4,3,3,4],null,null],
+        ["A#7#5",[6,7,7,6],null,null],
+        ["A#7#5",[8,11,9,10],null,null],
+        ["A#7#5",[12,13,11,14],null,null],
+        ["A#7#5",[6,3,3,2],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",0,"maj7#5",null],
+      "shapes": [
+        ["Cmaj7#5",[9,9,9,8],null,null],
+        ["Cmaj7#5",[6,5,5,7],null,null],
+        ["Cmaj7#5",[2,4,1,4],null,null],
+        ["Cmaj7#5",[10,9,9,7],null,null],
+        ["Cmaj7#5",[10,13,12,12],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",1,"maj7#5",null],
+      "shapes": [
+        ["C#maj7#5",[10,10,10,9],null,null],
+        ["C#maj7#5",[7,6,6,8],null,null],
+        ["C#maj7#5",[3,5,2,5],null,null],
+        ["C#maj7#5",[11,10,10,8],null,null],
+        ["C#maj7#5",[11,14,13,13],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",4,"maj7#5",null],
+      "shapes": [
+        ["Emaj7#5",[1,1,1,0],null,null],
+        ["Emaj7#5",[10,9,9,11],null,null],
+        ["Emaj7#5",[2,5,4,4],null,null],
+        ["Emaj7#5",[6,8,5,8],null,null],
+        ["Emaj7#5",[14,13,13,11],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",5,"maj7#5",null],
+      "shapes": [
+        ["Fmaj7#5",[2,2,2,1],null,null],
+        ["Fmaj7#5",[3,2,2,0],null,null],
+        ["Fmaj7#5",[11,10,10,12],null,null],
+        ["Fmaj7#5",[3,6,5,5],null,null],
+        ["Fmaj7#5",[7,9,6,9],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",7,"maj7#5",null],
+      "shapes": [
+        ["Gmaj7#5",[1,0,0,2],null,null],
+        ["Gmaj7#5",[4,4,4,3],null,null],
+        ["Gmaj7#5",[5,4,4,2],null,null],
+        ["Gmaj7#5",[5,8,7,7],null,null],
+        ["Gmaj7#5",[9,11,8,11],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",10,"maj7#5",null],
+      "shapes": [
+        ["A#maj7#5",[7,7,7,6],null,null],
+        ["A#maj7#5",[4,3,3,5],null,null],
+        ["A#maj7#5",[8,7,7,5],null,null],
+        ["A#maj7#5",[8,11,10,10],null,null],
+        ["A#maj7#5",[12,14,11,14],null,null]
+      ]
+    },
+    {"in": ["cavaqDgbe","Standard",0,"5",null], "shapes": [["C5",[5,5,8,8],null,null]]},
+    {"in": ["cavaqDgbe","Standard",1,"5",null], "shapes": [["C#5",[6,6,9,9],null,null]]},
+    {"in": ["cavaqDgbe","Standard",4,"5",null], "shapes": [["E5",[9,9,12,12],null,null]]},
+    {"in": ["cavaqDgbe","Standard",5,"5",null], "shapes": [["F5",[10,10,13,13],null,null]]},
+    {"in": ["cavaqDgbe","Standard",7,"5",null], "shapes": [["G5",[0,0,3,3],null,null]]},
+    {"in": ["cavaqDgbe","Standard",10,"5",null], "shapes": [["A#5",[3,3,6,6],null,null]]},
+    {
+      "in": ["cavaqDgbe","Standard",0,"7sus4",null],
+      "shapes": [
+        ["C7sus4",[5,5,6,6],null,null],
+        ["C7sus4",[3,3,1,1],null,null],
+        ["C7sus4",[3,3,1,3],null,null],
+        ["C7sus4",[8,10,8,8],null,null],
+        ["C7sus4",[3,5,6,6],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",1,"7sus4",null],
+      "shapes": [
+        ["C#7sus4",[6,6,7,7],null,null],
+        ["C#7sus4",[4,4,2,2],null,null],
+        ["C#7sus4",[4,4,2,4],null,null],
+        ["C#7sus4",[9,11,9,9],null,null],
+        ["C#7sus4",[4,6,7,7],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",4,"7sus4",null],
+      "shapes": [
+        ["E7sus4",[0,2,0,0],null,null],
+        ["E7sus4",[2,2,3,0],null,null],
+        ["E7sus4",[0,2,3,0],null,null],
+        ["E7sus4",[9,9,10,10],null,null],
+        ["E7sus4",[7,7,5,5],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",5,"7sus4",null],
+      "shapes": [
+        ["F7sus4",[10,10,11,11],null,null],
+        ["F7sus4",[1,3,1,1],null,null],
+        ["F7sus4",[8,8,6,6],null,null],
+        ["F7sus4",[8,8,6,8],null,null],
+        ["F7sus4",[3,3,4,1],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",7,"7sus4",null],
+      "shapes": [
+        ["G7sus4",[0,0,1,1],null,null],
+        ["G7sus4",[3,0,1,1],null,null],
+        ["G7sus4",[3,0,1,3],null,null],
+        ["G7sus4",[3,5,3,3],null,null],
+        ["G7sus4",[10,10,8,8],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",10,"7sus4",null],
+      "shapes": [
+        ["A#7sus4",[3,3,4,4],null,null],
+        ["A#7sus4",[6,8,6,6],null,null],
+        ["A#7sus4",[13,13,11,11],null,null],
+        ["A#7sus4",[13,13,11,13],null,null],
+        ["A#7sus4",[1,3,4,4],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",0,"7b5",null],
+      "shapes": [
+        ["C7b5",[2,3,1,2],null,null],
+        ["C7b5",[4,5,5,6],null,null],
+        ["C7b5",[8,9,7,8],null,null],
+        ["C7b5",[10,11,11,12],null,null],
+        ["C7b5",[10,9,7,6],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",1,"7b5",null],
+      "shapes": [
+        ["C#7b5",[3,4,2,3],null,null],
+        ["C#7b5",[5,6,6,7],null,null],
+        ["C#7b5",[9,10,8,9],null,null],
+        ["C#7b5",[11,12,12,13],null,null],
+        ["C#7b5",[5,4,2,1],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",4,"7b5",null],
+      "shapes": [
+        ["E7b5",[2,3,3,4],null,null],
+        ["E7b5",[6,7,5,6],null,null],
+        ["E7b5",[8,9,9,10],null,null],
+        ["E7b5",[12,13,11,12],null,null],
+        ["E7b5",[8,7,5,4],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",5,"7b5",null],
+      "shapes": [
+        ["F7b5",[1,2,0,1],null,null],
+        ["F7b5",[3,4,4,5],null,null],
+        ["F7b5",[7,8,6,7],null,null],
+        ["F7b5",[9,10,10,11],null,null],
+        ["F7b5",[9,8,6,5],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",7,"7b5",null],
+      "shapes": [
+        ["G7b5",[3,4,2,3],null,null],
+        ["G7b5",[5,6,6,7],null,null],
+        ["G7b5",[9,10,8,9],null,null],
+        ["G7b5",[11,12,12,13],null,null],
+        ["G7b5",[5,4,2,1],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",10,"7b5",null],
+      "shapes": [
+        ["A#7b5",[2,3,3,4],null,null],
+        ["A#7b5",[6,7,5,6],null,null],
+        ["A#7b5",[8,9,9,10],null,null],
+        ["A#7b5",[12,13,11,12],null,null],
+        ["A#7b5",[8,7,5,4],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",0,"7b9",null],
+      "shapes": [
+        ["C7b9",[10,9,11,9],null,null],
+        ["C7b9",[8,6,5,8],null,null],
+        ["C7b9",[11,9,11,8],null,null],
+        ["C7b9",[2,5,2,6],null,null],
+        ["C7b9",[8,5,5,9],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",1,"7b9",null],
+      "shapes": [
+        ["C#7b9",[11,10,12,10],null,null],
+        ["C#7b9",[9,7,6,9],null,null],
+        ["C#7b9",[12,10,12,9],null,null],
+        ["C#7b9",[3,6,3,7],null,null],
+        ["C#7b9",[9,6,6,10],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",4,"7b9",null],
+      "shapes": [
+        ["E7b9",[2,1,3,1],null,null],
+        ["E7b9",[3,1,3,0],null,null],
+        ["E7b9",[12,10,9,12],null,null],
+        ["E7b9",[3,7,5,4],null,null],
+        ["E7b9",[6,9,6,10],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",5,"7b9",null],
+      "shapes": [
+        ["F7b9",[3,2,4,2],null,null],
+        ["F7b9",[4,2,4,1],null,null],
+        ["F7b9",[13,11,10,13],null,null],
+        ["F7b9",[4,8,6,5],null,null],
+        ["F7b9",[7,10,7,11],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",7,"7b9",null],
+      "shapes": [
+        ["G7b9",[3,1,0,3],null,null],
+        ["G7b9",[5,4,6,4],null,null],
+        ["G7b9",[6,4,6,3],null,null],
+        ["G7b9",[6,10,8,7],null,null],
+        ["G7b9",[9,12,9,13],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",10,"7b9",null],
+      "shapes": [
+        ["A#7b9",[8,7,9,7],null,null],
+        ["A#7b9",[6,4,3,6],null,null],
+        ["A#7b9",[9,7,9,6],null,null],
+        ["A#7b9",[6,3,3,7],null,null],
+        ["A#7b9",[9,13,11,10],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",0,"6add9",null],
+      "shapes": [
+        ["C6add9",[0,2,1,0],null,null],
+        ["C6add9",[10,9,10,10],null,null],
+        ["C6add9",[2,5,3,5],null,null],
+        ["C6add9",[7,7,5,8],null,null],
+        ["C6add9",[12,9,10,8],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",1,"6add9",null],
+      "shapes": [
+        ["C#6add9",[11,10,11,11],null,null],
+        ["C#6add9",[1,3,2,1],null,null],
+        ["C#6add9",[3,6,4,6],null,null],
+        ["C#6add9",[8,8,6,9],null,null],
+        ["C#6add9",[13,10,11,9],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",4,"6add9",null],
+      "shapes": [
+        ["E6add9",[2,1,2,2],null,null],
+        ["E6add9",[4,6,5,4],null,null],
+        ["E6add9",[6,9,7,9],null,null],
+        ["E6add9",[11,11,9,12],null,null],
+        ["E6add9",[6,6,5,2],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",5,"6add9",null],
+      "shapes": [
+        ["F6add9",[3,2,3,3],null,null],
+        ["F6add9",[5,7,6,5],null,null],
+        ["F6add9",[7,10,8,10],null,null],
+        ["F6add9",[12,12,10,13],null,null],
+        ["F6add9",[5,2,3,1],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",7,"6add9",null],
+      "shapes": [
+        ["G6add9",[2,2,0,3],null,null],
+        ["G6add9",[5,4,5,5],null,null],
+        ["G6add9",[7,9,8,7],null,null],
+        ["G6add9",[9,12,10,12],null,null],
+        ["G6add9",[7,4,5,3],null,null]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe","Standard",10,"6add9",null],
+      "shapes": [
+        ["A#6add9",[8,7,8,8],null,null],
+        ["A#6add9",[0,3,1,3],null,null],
+        ["A#6add9",[10,12,11,10],null,null],
+        ["A#6add9",[5,5,3,6],null,null],
+        ["A#6add9",[10,7,8,6],null,null]
+      ]
+    },
+    {"in": ["cavaqDgbe","Standard",0,"m13",null], "shapes": []},
+    {"in": ["cavaqDgbe","Standard",1,"m13",null], "shapes": []},
+    {"in": ["cavaqDgbe","Standard",4,"m13",null], "shapes": []},
+    {"in": ["cavaqDgbe","Standard",5,"m13",null], "shapes": []},
+    {"in": ["cavaqDgbe","Standard",7,"m13",null], "shapes": []},
+    {"in": ["cavaqDgbe","Standard",10,"m13",null], "shapes": []}
+  ],
+  "pools": [
+    {
+      "in": ["cavaqDgbd",0,""],
+      "shapes": [["C",[2,0,1,2],null,"complete"],["C",[5,5,5,5],null,"complete"],["C",[10,9,8,10],null,"complete"]]
+    },
+    {
+      "in": ["cavaqDgbd",2,""],
+      "shapes": [["D",[4,2,3,4],null,"complete"],["D",[7,7,7,7],null,"complete"],["D",[12,11,10,12],null,"complete"]]
+    },
+    {"in": ["cavaqDgbd",7,""], "shapes": [["G",[0,0,0,0],null,"complete"],["G",[5,4,3,5],null,"complete"],["G",[9,7,8,9],null,"complete"]]},
+    {
+      "in": ["cavaqDgbd",0,"m"],
+      "shapes": [
+        ["Cm",[1,0,1,1],null,"complete"],
+        ["Cm",[5,5,4,5],null,"complete"],
+        ["Cm",[10,8,8,10],null,"complete"],
+        ["Cm",[10,12,13,13],null,"complete"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",2,"m"],
+      "shapes": [
+        ["Dm",[0,2,3,3],null,"complete"],
+        ["Dm",[3,2,3,3],null,"complete"],
+        ["Dm",[7,7,6,7],null,"complete"],
+        ["Dm",[12,10,10,12],null,"complete"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",7,"m"],
+      "shapes": [
+        ["Gm",[5,3,3,5],null,"complete"],
+        ["Gm",[5,7,8,8],null,"complete"],
+        ["Gm",[8,7,8,8],null,"complete"],
+        ["Gm",[12,12,11,12],null,"complete"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",0,"7"],
+      "shapes": [
+        ["C7",[5,5,5,8],null,"complete"],
+        ["C7",[8,5,5,5],null,"complete"],
+        ["C7",[8,9,8,10],null,"complete"],
+        ["C7",[10,9,8,8],null,"complete"],
+        ["C7",[2,3,5,5],null,"rootless"],
+        ["C7",[5,3,5,5],null,"rootless"],
+        ["C7",[8,9,8,8],null,"rootless"],
+        ["C7",[2,3,1,2],null,"shell"],
+        ["C7",[8,5,5,8],null,"shell"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",2,"7"],
+      "shapes": [
+        ["D7",[7,7,7,10],null,"complete"],
+        ["D7",[10,7,7,7],null,"complete"],
+        ["D7",[10,11,10,12],null,"complete"],
+        ["D7",[12,11,10,10],null,"complete"],
+        ["D7",[4,2,1,4],null,"rootless"],
+        ["D7",[4,5,7,7],null,"rootless"],
+        ["D7",[7,5,7,7],null,"rootless"],
+        ["D7",[4,5,3,4],null,"shell"],
+        ["D7",[10,7,7,10],null,"shell"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",7,"7"],
+      "shapes": [
+        ["G7",[0,0,0,3],null,"complete"],
+        ["G7",[3,0,0,0],null,"complete"],
+        ["G7",[3,4,3,5],null,"complete"],
+        ["G7",[5,4,3,3],null,"complete"],
+        ["G7",[3,4,3,3],null,"rootless"],
+        ["G7",[9,7,6,9],null,"rootless"],
+        ["G7",[9,10,12,12],null,"rootless"],
+        ["G7",[3,0,0,3],null,"shell"],
+        ["G7",[3,4,6,5],null,"shell"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",0,"maj7"],
+      "shapes": [
+        ["Cmaj7",[9,9,8,10],null,"complete"],
+        ["Cmaj7",[10,9,8,9],null,"complete"],
+        ["Cmaj7",[2,0,0,2],null,"rootless"],
+        ["Cmaj7",[2,4,5,5],null,"rootless"],
+        ["Cmaj7",[5,4,5,5],null,"rootless"],
+        ["Cmaj7",[2,4,1,2],null,"shell"],
+        ["Cmaj7",[9,9,12,10],null,"shell"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",2,"maj7"],
+      "shapes": [
+        ["Dmaj7",[11,11,10,12],null,"complete"],
+        ["Dmaj7",[12,11,10,11],null,"complete"],
+        ["Dmaj7",[4,2,2,4],null,"rootless"],
+        ["Dmaj7",[4,6,7,7],null,"rootless"],
+        ["Dmaj7",[7,6,7,7],null,"rootless"],
+        ["Dmaj7",[4,6,3,4],null,"shell"],
+        ["Dmaj7",[11,11,14,12],null,"shell"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",7,"maj7"],
+      "shapes": [
+        ["Gmaj7",[4,4,3,5],null,"complete"],
+        ["Gmaj7",[5,4,3,4],null,"complete"],
+        ["Gmaj7",[4,4,3,4],null,"rootless"],
+        ["Gmaj7",[9,7,7,9],null,"rootless"],
+        ["Gmaj7",[9,11,12,12],null,"rootless"],
+        ["Gmaj7",[4,4,7,5],null,"shell"],
+        ["Gmaj7",[5,4,7,5],null,"shell"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",0,"m7"],
+      "shapes": [
+        ["Cm7",[8,8,8,10],null,"complete"],
+        ["Cm7",[10,8,8,8],null,"complete"],
+        ["Cm7",[10,12,11,13],null,"complete"],
+        ["Cm7",[13,12,11,10],null,"complete"],
+        ["Cm7",[5,3,4,5],null,"rootless"],
+        ["Cm7",[8,8,8,8],null,"rootless"],
+        ["Cm7",[1,3,1,1],null,"shell"],
+        ["Cm7",[8,8,11,10],null,"shell"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",2,"m7"],
+      "shapes": [
+        ["Dm7",[0,2,1,3],null,"complete"],
+        ["Dm7",[3,2,1,0],null,"complete"],
+        ["Dm7",[10,10,10,12],null,"complete"],
+        ["Dm7",[12,10,10,10],null,"complete"],
+        ["Dm7",[3,2,1,3],null,"rootless"],
+        ["Dm7",[7,5,6,7],null,"rootless"],
+        ["Dm7",[3,5,3,3],null,"shell"],
+        ["Dm7",[10,10,13,12],null,"shell"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",7,"m7"],
+      "shapes": [
+        ["Gm7",[3,3,3,5],null,"complete"],
+        ["Gm7",[5,3,3,3],null,"complete"],
+        ["Gm7",[5,7,6,8],null,"complete"],
+        ["Gm7",[8,7,6,5],null,"complete"],
+        ["Gm7",[0,3,3,3],null,"rootless"],
+        ["Gm7",[3,3,3,3],null,"rootless"],
+        ["Gm7",[8,7,6,8],null,"rootless"],
+        ["Gm7",[3,3,6,5],null,"shell"],
+        ["Gm7",[5,3,6,5],null,"shell"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",0,"m7b5"],
+      "shapes": [
+        ["Cm7b5",[1,3,1,4],null,"complete"],
+        ["Cm7b5",[4,3,1,1],null,"complete"],
+        ["Cm7b5",[8,8,7,10],null,"complete"],
+        ["Cm7b5",[10,8,7,8],null,"complete"],
+        ["Cm7b5",[10,11,11,13],null,"complete"],
+        ["Cm7b5",[13,11,11,10],null,"complete"],
+        ["Cm7b5",[1,3,4,4],null,"rootless"],
+        ["Cm7b5",[4,3,4,4],null,"rootless"],
+        ["Cm7b5",[8,8,7,8],null,"rootless"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",2,"m7b5"],
+      "shapes": [
+        ["Dm7b5",[0,1,1,3],null,"complete"],
+        ["Dm7b5",[3,1,1,0],null,"complete"],
+        ["Dm7b5",[3,5,3,6],null,"complete"],
+        ["Dm7b5",[6,5,3,3],null,"complete"],
+        ["Dm7b5",[10,10,9,12],null,"complete"],
+        ["Dm7b5",[12,10,9,10],null,"complete"],
+        ["Dm7b5",[3,1,1,3],null,"rootless"],
+        ["Dm7b5",[3,5,6,6],null,"rootless"],
+        ["Dm7b5",[6,5,6,6],null,"rootless"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",7,"m7b5"],
+      "shapes": [
+        ["Gm7b5",[3,3,2,5],null,"complete"],
+        ["Gm7b5",[5,3,2,3],null,"complete"],
+        ["Gm7b5",[5,6,6,8],null,"complete"],
+        ["Gm7b5",[8,6,6,5],null,"complete"],
+        ["Gm7b5",[8,10,8,11],null,"complete"],
+        ["Gm7b5",[11,10,8,8],null,"complete"],
+        ["Gm7b5",[3,3,2,3],null,"rootless"],
+        ["Gm7b5",[8,6,6,8],null,"rootless"],
+        ["Gm7b5",[8,10,11,11],null,"rootless"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",0,"dim7"],
+      "shapes": [
+        ["Cdim7",[1,2,1,4],null,"complete"],
+        ["Cdim7",[4,2,1,1],null,"complete"],
+        ["Cdim7",[4,5,4,7],null,"complete"],
+        ["Cdim7",[7,5,4,4],null,"complete"],
+        ["Cdim7",[7,8,7,10],null,"complete"],
+        ["Cdim7",[10,8,7,7],null,"complete"],
+        ["Cdim7",[10,11,10,13],null,"complete"],
+        ["Cdim7",[13,11,10,10],null,"complete"],
+        ["Cdim7",[1,2,4,4],null,"rootless"],
+        ["Cdim7",[4,2,4,4],null,"rootless"],
+        ["Cdim7",[7,8,7,7],null,"rootless"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",2,"dim7"],
+      "shapes": [
+        ["Ddim7",[0,1,0,3],null,"complete"],
+        ["Ddim7",[3,1,0,0],null,"complete"],
+        ["Ddim7",[3,4,3,6],null,"complete"],
+        ["Ddim7",[6,4,3,3],null,"complete"],
+        ["Ddim7",[6,7,6,9],null,"complete"],
+        ["Ddim7",[9,7,6,6],null,"complete"],
+        ["Ddim7",[9,10,9,12],null,"complete"],
+        ["Ddim7",[12,10,9,9],null,"complete"],
+        ["Ddim7",[3,1,0,3],null,"rootless"],
+        ["Ddim7",[3,4,6,6],null,"rootless"],
+        ["Ddim7",[6,4,6,6],null,"rootless"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",7,"dim7"],
+      "shapes": [
+        ["Gdim7",[2,3,2,5],null,"complete"],
+        ["Gdim7",[5,3,2,2],null,"complete"],
+        ["Gdim7",[5,6,5,8],null,"complete"],
+        ["Gdim7",[8,6,5,5],null,"complete"],
+        ["Gdim7",[8,9,8,11],null,"complete"],
+        ["Gdim7",[11,9,8,8],null,"complete"],
+        ["Gdim7",[11,12,11,14],null,"complete"],
+        ["Gdim7",[14,12,11,11],null,"complete"],
+        ["Gdim7",[2,3,2,2],null,"rootless"],
+        ["Gdim7",[8,6,5,8],null,"rootless"],
+        ["Gdim7",[8,9,11,11],null,"rootless"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",0,"6"],
+      "shapes": [
+        ["C6",[5,5,5,7],null,"complete"],
+        ["C6",[7,5,5,5],null,"complete"],
+        ["C6",[7,9,8,10],null,"complete"],
+        ["C6",[10,9,8,7],null,"complete"],
+        ["C6",[2,2,5,5],null,"rootless"],
+        ["C6",[7,9,8,7],null,"rootless"],
+        ["C6",[2,2,1,2],null,"shell"],
+        ["C6",[7,5,5,7],null,"shell"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",2,"6"],
+      "shapes": [
+        ["D6",[7,7,7,9],null,"complete"],
+        ["D6",[9,7,7,7],null,"complete"],
+        ["D6",[9,11,10,12],null,"complete"],
+        ["D6",[12,11,10,9],null,"complete"],
+        ["D6",[4,4,7,7],null,"rootless"],
+        ["D6",[9,11,10,9],null,"rootless"],
+        ["D6",[4,4,3,4],null,"shell"],
+        ["D6",[9,7,7,9],null,"shell"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",7,"6"],
+      "shapes": [
+        ["G6",[0,0,0,2],null,"complete"],
+        ["G6",[2,0,0,0],null,"complete"],
+        ["G6",[2,4,3,5],null,"complete"],
+        ["G6",[5,4,3,2],null,"complete"],
+        ["G6",[2,4,3,2],null,"rootless"],
+        ["G6",[9,9,12,12],null,"rootless"],
+        ["G6",[2,0,0,2],null,"shell"],
+        ["G6",[2,4,5,5],null,"shell"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",0,"m6"],
+      "shapes": [
+        ["Cm6",[5,5,4,7],null,"complete"],
+        ["Cm6",[7,5,4,5],null,"complete"],
+        ["Cm6",[7,8,8,10],null,"complete"],
+        ["Cm6",[10,8,8,7],null,"complete"],
+        ["Cm6",[10,12,10,13],null,"complete"],
+        ["Cm6",[13,12,10,10],null,"complete"],
+        ["Cm6",[5,2,4,5],null,"rootless"],
+        ["Cm6",[5,8,8,7],null,"rootless"],
+        ["Cm6",[7,8,8,7],null,"rootless"],
+        ["Cm6",[1,2,1,1],null,"shell"],
+        ["Cm6",[7,5,4,7],null,"shell"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",2,"m6"],
+      "shapes": [
+        ["Dm6",[0,2,0,3],null,"complete"],
+        ["Dm6",[3,2,0,0],null,"complete"],
+        ["Dm6",[7,7,6,9],null,"complete"],
+        ["Dm6",[9,7,6,7],null,"complete"],
+        ["Dm6",[9,10,10,12],null,"complete"],
+        ["Dm6",[12,10,10,9],null,"complete"],
+        ["Dm6",[3,2,0,3],null,"rootless"],
+        ["Dm6",[7,4,6,7],null,"rootless"],
+        ["Dm6",[7,10,10,9],null,"rootless"],
+        ["Dm6",[3,4,3,3],null,"shell"],
+        ["Dm6",[9,7,6,9],null,"shell"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",7,"m6"],
+      "shapes": [
+        ["Gm6",[2,3,3,5],null,"complete"],
+        ["Gm6",[5,3,3,2],null,"complete"],
+        ["Gm6",[5,7,5,8],null,"complete"],
+        ["Gm6",[8,7,5,5],null,"complete"],
+        ["Gm6",[12,12,11,14],null,"complete"],
+        ["Gm6",[14,12,11,12],null,"complete"],
+        ["Gm6",[0,3,3,2],null,"rootless"],
+        ["Gm6",[2,3,3,2],null,"rootless"],
+        ["Gm6",[8,7,5,8],null,"rootless"],
+        ["Gm6",[2,3,5,5],null,"shell"],
+        ["Gm6",[5,3,5,5],null,"shell"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",0,"9"],
+      "shapes": [
+        ["C9",[0,3,3,2],null,"rootless"],
+        ["C9",[2,3,3,2],null,"rootless"],
+        ["C9",[2,3,3,5],null,"rootless"],
+        ["C9",[0,3,1,2],null,"shell"],
+        ["C9",[2,3,1,0],null,"shell"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",2,"9"],
+      "shapes": [
+        ["D9",[2,2,1,4],null,"rootless"],
+        ["D9",[4,2,1,2],null,"rootless"],
+        ["D9",[2,5,5,4],null,"rootless"],
+        ["D9",[2,5,3,4],null,"shell"],
+        ["D9",[4,5,3,2],null,"shell"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",7,"9"],
+      "shapes": [
+        ["G9",[0,2,0,3],null,"rootless"],
+        ["G9",[3,2,0,0],null,"rootless"],
+        ["G9",[3,2,0,3],null,"rootless"],
+        ["G9",[5,4,6,7],null,"shell"],
+        ["G9",[7,4,6,5],null,"shell"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",0,"13"],
+      "shapes": [["C13",[7,7,5,8],null,"rootless"],["C13",[8,7,5,7],null,"rootless"],["C13",[12,14,11,14],null,"rootless"]]
+    },
+    {
+      "in": ["cavaqDgbd",2,"13"],
+      "shapes": [["D13",[2,4,1,4],null,"rootless"],["D13",[4,4,1,2],null,"rootless"],["D13",[9,9,7,10],null,"rootless"]]
+    },
+    {
+      "in": ["cavaqDgbd",7,"13"],
+      "shapes": [["G13",[2,2,0,3],null,"rootless"],["G13",[3,2,0,2],null,"rootless"],["G13",[7,9,6,9],null,"rootless"]]
+    },
+    {
+      "in": ["cavaqDgbd",0,"m9"],
+      "shapes": [
+        ["Cm9",[0,3,1,1],null,"complete"],
+        ["Cm9",[1,3,1,0],null,"complete"],
+        ["Cm9",[0,3,3,1],null,"rootless"],
+        ["Cm9",[1,3,3,1],null,"rootless"],
+        ["Cm9",[12,12,11,13],null,"rootless"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",2,"m9"],
+      "shapes": [
+        ["Dm9",[2,5,3,3],null,"complete"],
+        ["Dm9",[3,5,3,2],null,"complete"],
+        ["Dm9",[2,2,1,3],null,"rootless"],
+        ["Dm9",[3,2,1,2],null,"rootless"],
+        ["Dm9",[2,5,5,3],null,"rootless"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",7,"m9"],
+      "shapes": [
+        ["Gm9",[7,10,8,8],null,"complete"],
+        ["Gm9",[8,10,8,7],null,"complete"],
+        ["Gm9",[7,7,6,8],null,"rootless"],
+        ["Gm9",[8,7,6,7],null,"rootless"],
+        ["Gm9",[7,10,10,8],null,"rootless"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",0,"7b9"],
+      "shapes": [
+        ["C7b9",[2,3,2,2],null,"rootless"],
+        ["C7b9",[2,3,2,5],null,"rootless"],
+        ["C7b9",[5,3,2,2],null,"rootless"],
+        ["C7b9",[10,9,11,11],null,"shell"],
+        ["C7b9",[11,9,11,10],null,"shell"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",2,"7b9"],
+      "shapes": [
+        ["D7b9",[1,2,1,4],null,"rootless"],
+        ["D7b9",[4,2,1,1],null,"rootless"],
+        ["D7b9",[4,5,4,4],null,"rootless"],
+        ["D7b9",[12,11,13,13],null,"shell"],
+        ["D7b9",[13,11,13,12],null,"shell"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbd",7,"7b9"],
+      "shapes": [
+        ["G7b9",[0,1,0,3],null,"rootless"],
+        ["G7b9",[3,1,0,0],null,"rootless"],
+        ["G7b9",[3,1,0,3],null,"rootless"],
+        ["G7b9",[5,4,6,6],null,"shell"],
+        ["G7b9",[6,4,6,5],null,"shell"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",0,""],
+      "shapes": [
+        ["C",[2,0,1,0],null,"complete"],
+        ["C",[2,0,1,3],null,"complete"],
+        ["C",[2,5,5,3],null,"complete"],
+        ["C",[5,5,5,3],null,"complete"],
+        ["C",[5,5,5,8],null,"complete"],
+        ["C",[10,9,8,8],null,"complete"],
+        ["C",[10,12,13,12],null,"complete"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",2,""],
+      "shapes": [
+        ["D",[0,2,3,2],null,"complete"],
+        ["D",[4,2,3,2],null,"complete"],
+        ["D",[4,2,3,5],null,"complete"],
+        ["D",[4,7,7,5],null,"complete"],
+        ["D",[7,7,7,5],null,"complete"],
+        ["D",[7,7,7,10],null,"complete"],
+        ["D",[12,11,10,10],null,"complete"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",7,""],
+      "shapes": [
+        ["G",[0,0,0,3],null,"complete"],
+        ["G",[5,4,3,3],null,"complete"],
+        ["G",[5,7,8,7],null,"complete"],
+        ["G",[9,7,8,7],null,"complete"],
+        ["G",[9,7,8,10],null,"complete"],
+        ["G",[9,12,12,10],null,"complete"],
+        ["G",[12,12,12,10],null,"complete"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",0,"m"],
+      "shapes": [
+        ["Cm",[1,0,1,3],null,"complete"],
+        ["Cm",[5,5,4,3],null,"complete"],
+        ["Cm",[10,8,8,8],null,"complete"],
+        ["Cm",[10,8,8,11],null,"complete"],
+        ["Cm",[10,12,13,11],null,"complete"],
+        ["Cm",[13,12,13,11],null,"complete"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",2,"m"],
+      "shapes": [
+        ["Dm",[0,2,3,1],null,"complete"],
+        ["Dm",[3,2,3,1],null,"complete"],
+        ["Dm",[3,2,3,5],null,"complete"],
+        ["Dm",[7,7,6,5],null,"complete"],
+        ["Dm",[12,10,10,10],null,"complete"],
+        ["Dm",[12,10,10,13],null,"complete"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",7,"m"],
+      "shapes": [
+        ["Gm",[0,3,3,3],null,"complete"],
+        ["Gm",[5,3,3,3],null,"complete"],
+        ["Gm",[5,3,3,6],null,"complete"],
+        ["Gm",[5,7,8,6],null,"complete"],
+        ["Gm",[8,7,8,6],null,"complete"],
+        ["Gm",[8,7,8,10],null,"complete"],
+        ["Gm",[12,12,11,10],null,"complete"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",0,"7"],
+      "shapes": [
+        ["C7",[2,3,1,3],null,"complete"],
+        ["C7",[5,5,5,6],null,"complete"],
+        ["C7",[8,9,8,8],null,"complete"],
+        ["C7",[10,12,11,12],null,"complete"],
+        ["C7",[2,3,5,3],null,"rootless"],
+        ["C7",[5,3,5,3],null,"rootless"],
+        ["C7",[5,3,5,6],null,"rootless"],
+        ["C7",[2,3,1,0],null,"shell"],
+        ["C7",[8,5,5,6],null,"shell"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",2,"7"],
+      "shapes": [
+        ["D7",[0,2,1,2],null,"complete"],
+        ["D7",[4,5,3,5],null,"complete"],
+        ["D7",[7,7,7,8],null,"complete"],
+        ["D7",[10,11,10,10],null,"complete"],
+        ["D7",[4,2,1,2],null,"rootless"],
+        ["D7",[4,5,7,5],null,"rootless"],
+        ["D7",[7,5,7,5],null,"rootless"],
+        ["D7",[4,5,3,2],null,"shell"],
+        ["D7",[10,7,7,8],null,"shell"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",7,"7"],
+      "shapes": [
+        ["G7",[0,0,0,1],null,"complete"],
+        ["G7",[3,4,3,3],null,"complete"],
+        ["G7",[5,7,6,7],null,"complete"],
+        ["G7",[9,10,8,10],null,"complete"],
+        ["G7",[3,4,3,1],null,"rootless"],
+        ["G7",[9,7,6,7],null,"rootless"],
+        ["G7",[9,10,12,10],null,"rootless"],
+        ["G7",[3,0,0,1],null,"shell"],
+        ["G7",[3,0,0,3],null,"shell"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",0,"maj7"],
+      "shapes": [
+        ["Cmaj7",[2,4,1,3],null,"complete"],
+        ["Cmaj7",[5,5,5,7],null,"complete"],
+        ["Cmaj7",[10,9,8,7],null,"complete"],
+        ["Cmaj7",[9,9,8,8],null,"complete"],
+        ["Cmaj7",[10,12,12,12],null,"complete"],
+        ["Cmaj7",[2,0,0,0],null,"rootless"],
+        ["Cmaj7",[2,0,0,3],null,"rootless"],
+        ["Cmaj7",[2,4,5,3],null,"rootless"],
+        ["Cmaj7",[10,9,12,12],null,"shell"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",2,"maj7"],
+      "shapes": [
+        ["Dmaj7",[0,2,2,2],null,"complete"],
+        ["Dmaj7",[4,6,3,5],null,"complete"],
+        ["Dmaj7",[7,7,7,9],null,"complete"],
+        ["Dmaj7",[12,11,10,9],null,"complete"],
+        ["Dmaj7",[11,11,10,10],null,"complete"],
+        ["Dmaj7",[4,2,2,2],null,"rootless"],
+        ["Dmaj7",[4,2,2,5],null,"rootless"],
+        ["Dmaj7",[4,6,7,5],null,"rootless"],
+        ["Dmaj7",[12,11,14,14],null,"shell"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",7,"maj7"],
+      "shapes": [
+        ["Gmaj7",[0,0,0,2],null,"complete"],
+        ["Gmaj7",[5,4,3,2],null,"complete"],
+        ["Gmaj7",[4,4,3,3],null,"complete"],
+        ["Gmaj7",[5,7,7,7],null,"complete"],
+        ["Gmaj7",[9,11,8,10],null,"complete"],
+        ["Gmaj7",[4,4,3,2],null,"rootless"],
+        ["Gmaj7",[9,7,7,7],null,"rootless"],
+        ["Gmaj7",[5,4,7,7],null,"shell"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",0,"m7"],
+      "shapes": [
+        ["Cm7",[1,3,1,3],null,"complete"],
+        ["Cm7",[5,5,4,6],null,"complete"],
+        ["Cm7",[8,8,8,8],null,"complete"],
+        ["Cm7",[10,12,11,11],null,"complete"],
+        ["Cm7",[1,3,4,3],null,"rootless"],
+        ["Cm7",[5,3,4,3],null,"rootless"],
+        ["Cm7",[5,3,4,6],null,"rootless"],
+        ["Cm7",[8,8,11,8],null,"shell"],
+        ["Cm7",[10,8,11,8],null,"shell"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",2,"m7"],
+      "shapes": [
+        ["Dm7",[0,2,1,1],null,"complete"],
+        ["Dm7",[3,5,3,5],null,"complete"],
+        ["Dm7",[7,7,6,8],null,"complete"],
+        ["Dm7",[10,10,10,10],null,"complete"],
+        ["Dm7",[3,2,1,1],null,"rootless"],
+        ["Dm7",[3,5,6,5],null,"rootless"],
+        ["Dm7",[7,5,6,5],null,"rootless"],
+        ["Dm7",[10,10,13,10],null,"shell"],
+        ["Dm7",[12,10,13,10],null,"shell"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",7,"m7"],
+      "shapes": [
+        ["Gm7",[3,3,3,3],null,"complete"],
+        ["Gm7",[5,7,6,6],null,"complete"],
+        ["Gm7",[8,10,8,10],null,"complete"],
+        ["Gm7",[12,12,11,13],null,"complete"],
+        ["Gm7",[0,3,3,1],null,"rootless"],
+        ["Gm7",[3,3,3,1],null,"rootless"],
+        ["Gm7",[3,3,3,6],null,"rootless"],
+        ["Gm7",[3,3,6,3],null,"shell"],
+        ["Gm7",[5,3,6,3],null,"shell"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",0,"m7b5"],
+      "shapes": [
+        ["Cm7b5",[1,3,1,2],null,"complete"],
+        ["Cm7b5",[4,5,4,6],null,"complete"],
+        ["Cm7b5",[8,8,7,8],null,"complete"],
+        ["Cm7b5",[10,11,11,11],null,"complete"],
+        ["Cm7b5",[1,3,4,2],null,"rootless"],
+        ["Cm7b5",[4,3,4,2],null,"rootless"],
+        ["Cm7b5",[4,3,4,6],null,"rootless"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",2,"m7b5"],
+      "shapes": [
+        ["Dm7b5",[0,1,1,1],null,"complete"],
+        ["Dm7b5",[3,5,3,4],null,"complete"],
+        ["Dm7b5",[6,7,6,8],null,"complete"],
+        ["Dm7b5",[10,10,9,10],null,"complete"],
+        ["Dm7b5",[3,1,1,1],null,"rootless"],
+        ["Dm7b5",[3,1,1,4],null,"rootless"],
+        ["Dm7b5",[3,5,6,4],null,"rootless"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",7,"m7b5"],
+      "shapes": [
+        ["Gm7b5",[3,3,2,3],null,"complete"],
+        ["Gm7b5",[5,6,6,6],null,"complete"],
+        ["Gm7b5",[8,10,8,9],null,"complete"],
+        ["Gm7b5",[11,12,11,13],null,"complete"],
+        ["Gm7b5",[3,3,2,1],null,"rootless"],
+        ["Gm7b5",[8,6,6,6],null,"rootless"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",0,"dim7"],
+      "shapes": [
+        ["Cdim7",[1,2,1,2],null,"complete"],
+        ["Cdim7",[4,5,4,5],null,"complete"],
+        ["Cdim7",[7,8,7,8],null,"complete"],
+        ["Cdim7",[10,11,10,11],null,"complete"],
+        ["Cdim7",[1,2,4,2],null,"rootless"],
+        ["Cdim7",[4,2,4,2],null,"rootless"],
+        ["Cdim7",[4,2,4,5],null,"rootless"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",2,"dim7"],
+      "shapes": [
+        ["Ddim7",[0,1,0,1],null,"complete"],
+        ["Ddim7",[3,4,3,4],null,"complete"],
+        ["Ddim7",[6,7,6,7],null,"complete"],
+        ["Ddim7",[9,10,9,10],null,"complete"],
+        ["Ddim7",[3,1,0,1],null,"rootless"],
+        ["Ddim7",[3,4,6,4],null,"rootless"],
+        ["Ddim7",[6,4,6,4],null,"rootless"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",7,"dim7"],
+      "shapes": [
+        ["Gdim7",[2,3,2,3],null,"complete"],
+        ["Gdim7",[5,6,5,6],null,"complete"],
+        ["Gdim7",[8,9,8,9],null,"complete"],
+        ["Gdim7",[11,12,11,12],null,"complete"],
+        ["Gdim7",[2,3,2,0],null,"rootless"],
+        ["Gdim7",[8,6,5,6],null,"rootless"],
+        ["Gdim7",[8,9,11,9],null,"rootless"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",0,"6"],
+      "shapes": [
+        ["C6",[2,2,1,3],null,"complete"],
+        ["C6",[5,5,5,5],null,"complete"],
+        ["C6",[7,9,8,8],null,"complete"],
+        ["C6",[10,12,10,12],null,"complete"],
+        ["C6",[2,2,5,3],null,"rootless"],
+        ["C6",[5,2,5,3],null,"rootless"],
+        ["C6",[2,2,1,0],null,"shell"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",2,"6"],
+      "shapes": [
+        ["D6",[0,2,0,2],null,"complete"],
+        ["D6",[4,4,3,5],null,"complete"],
+        ["D6",[7,7,7,7],null,"complete"],
+        ["D6",[9,11,10,10],null,"complete"],
+        ["D6",[4,4,7,5],null,"rootless"],
+        ["D6",[7,4,7,5],null,"rootless"],
+        ["D6",[4,4,3,2],null,"shell"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",7,"6"],
+      "shapes": [
+        ["G6",[0,0,0,0],null,"complete"],
+        ["G6",[2,4,3,3],null,"complete"],
+        ["G6",[5,7,5,7],null,"complete"],
+        ["G6",[9,9,8,10],null,"complete"],
+        ["G6",[9,9,12,10],null,"rootless"],
+        ["G6",[12,9,12,10],null,"rootless"],
+        ["G6",[2,0,0,0],null,"shell"],
+        ["G6",[2,0,0,3],null,"shell"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",0,"m6"],
+      "shapes": [
+        ["Cm6",[1,2,1,3],null,"complete"],
+        ["Cm6",[5,5,4,5],null,"complete"],
+        ["Cm6",[7,8,8,8],null,"complete"],
+        ["Cm6",[10,12,10,11],null,"complete"],
+        ["Cm6",[1,2,4,3],null,"rootless"],
+        ["Cm6",[5,2,4,3],null,"rootless"],
+        ["Cm6",[5,2,4,5],null,"rootless"],
+        ["Cm6",[7,5,4,5],null,"shell"],
+        ["Cm6",[7,8,10,8],null,"shell"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",2,"m6"],
+      "shapes": [
+        ["Dm6",[0,2,0,1],null,"complete"],
+        ["Dm6",[3,4,3,5],null,"complete"],
+        ["Dm6",[7,7,6,7],null,"complete"],
+        ["Dm6",[9,10,10,10],null,"complete"],
+        ["Dm6",[3,2,0,1],null,"rootless"],
+        ["Dm6",[3,4,6,5],null,"rootless"],
+        ["Dm6",[7,4,6,5],null,"rootless"],
+        ["Dm6",[3,4,3,1],null,"shell"],
+        ["Dm6",[9,7,6,7],null,"shell"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",7,"m6"],
+      "shapes": [
+        ["Gm6",[2,3,3,3],null,"complete"],
+        ["Gm6",[5,7,5,6],null,"complete"],
+        ["Gm6",[8,9,8,10],null,"complete"],
+        ["Gm6",[12,12,11,12],null,"complete"],
+        ["Gm6",[2,3,3,0],null,"rootless"],
+        ["Gm6",[0,3,3,0],null,"rootless"],
+        ["Gm6",[8,7,5,6],null,"rootless"],
+        ["Gm6",[2,3,5,3],null,"shell"],
+        ["Gm6",[5,3,5,3],null,"shell"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",0,"9"],
+      "shapes": [
+        ["C9",[2,3,3,0],null,"rootless"],
+        ["C9",[2,3,3,3],null,"rootless"],
+        ["C9",[0,3,3,0],null,"rootless"],
+        ["C9",[0,3,1,0],null,"shell"],
+        ["C9",[8,7,5,8],null,"shell"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",2,"9"],
+      "shapes": [
+        ["D9",[2,2,1,2],null,"rootless"],
+        ["D9",[2,5,5,2],null,"rootless"],
+        ["D9",[4,5,5,2],null,"rootless"],
+        ["D9",[2,5,3,2],null,"shell"],
+        ["D9",[10,9,7,10],null,"shell"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",7,"9"],
+      "shapes": [
+        ["G9",[0,2,0,1],null,"rootless"],
+        ["G9",[3,2,0,1],null,"rootless"],
+        ["G9",[3,4,3,5],null,"rootless"],
+        ["G9",[3,2,0,3],null,"shell"],
+        ["G9",[5,4,6,5],null,"shell"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",0,"13"],
+      "shapes": [["C13",[2,3,3,5],null,"rootless"],["C13",[7,7,5,6],null,"rootless"],["C13",[8,7,5,5],null,"rootless"]]
+    },
+    {
+      "in": ["cavaqDgbe",2,"13"],
+      "shapes": [["D13",[2,4,1,2],null,"rootless"],["D13",[4,5,5,7],null,"rootless"],["D13",[9,9,7,8],null,"rootless"]]
+    },
+    {
+      "in": ["cavaqDgbe",7,"13"],
+      "shapes": [["G13",[2,2,0,1],null,"rootless"],["G13",[3,2,0,0],null,"rootless"],["G13",[3,4,5,5],null,"rootless"]]
+    },
+    {
+      "in": ["cavaqDgbe",0,"m9"],
+      "shapes": [
+        ["Cm9",[10,8,11,10],null,"complete"],
+        ["Cm9",[1,3,3,3],null,"rootless"],
+        ["Cm9",[5,7,4,6],null,"rootless"],
+        ["Cm9",[8,8,8,10],null,"rootless"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",2,"m9"],
+      "shapes": [
+        ["Dm9",[12,10,13,12],null,"complete"],
+        ["Dm9",[2,2,1,1],null,"rootless"],
+        ["Dm9",[3,2,1,0],null,"rootless"],
+        ["Dm9",[3,5,5,5],null,"rootless"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",7,"m9"],
+      "shapes": [
+        ["Gm9",[5,3,6,5],null,"complete"],
+        ["Gm9",[3,3,3,5],null,"rootless"],
+        ["Gm9",[3,3,6,5],null,"rootless"],
+        ["Gm9",[8,7,6,5],null,"rootless"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",0,"7b9"],
+      "shapes": [
+        ["C7b9",[2,3,2,0],null,"rootless"],
+        ["C7b9",[2,3,2,3],null,"rootless"],
+        ["C7b9",[5,6,5,6],null,"rootless"],
+        ["C7b9",[8,6,5,8],null,"shell"],
+        ["C7b9",[11,9,11,8],null,"shell"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",2,"7b9"],
+      "shapes": [
+        ["D7b9",[1,2,1,2],null,"rootless"],
+        ["D7b9",[4,5,4,2],null,"rootless"],
+        ["D7b9",[4,5,4,5],null,"rootless"],
+        ["D7b9",[10,8,7,10],null,"shell"],
+        ["D7b9",[13,11,13,10],null,"shell"]
+      ]
+    },
+    {
+      "in": ["cavaqDgbe",7,"7b9"],
+      "shapes": [
+        ["G7b9",[0,1,0,1],null,"rootless"],
+        ["G7b9",[3,1,0,1],null,"rootless"],
+        ["G7b9",[3,4,3,4],null,"rootless"],
+        ["G7b9",[3,1,0,3],null,"shell"],
+        ["G7b9",[6,4,6,3],null,"shell"]
+      ]
+    }
+  ]
+}

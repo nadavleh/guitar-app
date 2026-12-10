@@ -864,7 +864,10 @@ export function swungOnsetMsExact(
   if (meter.beatUnit !== 4 || meter.division !== 16) return slot * base;
   const sw = Math.min(Math.max(swingPercent, 0), 100) / 100;
   const pos = ((slot % 4) + 4) % 4;
-  return (Math.floor(slot / 4) * 4 + pos + swingOffset(pos, sw, model)) * base;
+  // Same association as Kotlin — beatStart + (pos + offset) — or the last bit of the
+  // double differs (goldens: 60 onsets of tools/goldens/swing.json were off by 1 ulp).
+  const offsetSlots = pos + swingOffset(pos, sw, model);
+  return (Math.floor(slot / 4) * 4 + offsetSlots) * base;
 }
 
 /**

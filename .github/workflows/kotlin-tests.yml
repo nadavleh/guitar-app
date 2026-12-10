@@ -18,10 +18,12 @@ on:
       - "gradle/**"
       - "**/*.gradle.kts"
       - "gradle.properties"
+      - "tools/goldens/**"   # GoldensTest compares them to the generator
       - ".github/workflows/kotlin-tests.yml"
   pull_request:
     paths:
       - "theory/**"
+      - "tools/goldens/**"
       - "audio/**"
       - "gradle/**"
       - "**/*.gradle.kts"

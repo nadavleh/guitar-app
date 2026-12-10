@@ -52,7 +52,7 @@ There is **no POSIX `gradlew`** — only `gradlew.bat`. Use `./gradlew.bat`, nev
 
 **Run a subset (Kotlin).** Every test class carries a JUnit `@Tag`; `-Ptags=a,b` runs only those: `./gradlew.bat test -Ptags=cavaq,chords` (~4 s). Tags: `theory-core`, `chords`, `caged`, `cavaq`, `ear`, `drums`, `rhythm`, `songs`, `audio`. `--tests "*CavaqForms*"` still works; `:theory:test` and `:audio:test` run independently. Test classes run in parallel (`junit-platform.properties`), `audio` tests only the debug variant (the configuration cache is OFF — the app module's APK-copy doLast breaks it): full `./gradlew.bat test` is a few seconds warm (was ~18 s). **Tag every new test class.**
 
-**Run a subset (web).** `chorect-web/test/verify/<area>.ts` holds the checks, `test/verify.ts` is the runner: `npm run verify -- cavaq chords` runs only those areas; no args = all (what CI runs). Areas: `audio`, `caged`, `cavaq`, `chords`, `drums`, `ear`, `intervals`, `nav`, `persist`, `songs`, `theory`, `version`. A new area = new file + one line in the runner AREAS map.
+**Run a subset (web).** `chorect-web/test/verify/<area>.ts` holds the checks, `test/verify.ts` is the runner: `npm run verify -- cavaq chords` runs only those areas; no args = all (what CI runs). Areas: `audio`, `caged`, `cavaq`, `chords`, `drums`, `ear`, `intervals`, `nav`, `persist`, `songs`, `theory`, `version`, `goldens` (TS must reproduce `tools/goldens/*.json` exactly). A new area = new file + one line in the runner AREAS map.
 
 Tests live **only** in `theory/src/test/` and `audio/src/test/`. `app/` has no test source set — Compose code is verified by building, installing and screenshotting.
 
@@ -79,6 +79,7 @@ Bump all **three**, together, or the numbers drift:
 
 * `chorect-web/dist/`, `chorect-web/dist-test/`, `*/build/` — build output.
 * `tools/cavaco_g_shapes.json` — regenerate with `./gradlew.bat :theory:emitCavacoShapes`.
+* `tools/goldens/*.json` — Kotlin-engine golden fixtures; regenerate with `./gradlew.bat :theory:emitGoldens` (GoldensTest fails when stale; web verify area `goldens` checks the TS port against them).
 * `app/src/main/assets/drums/*.wav` and `chorect-web/public/drums/*.wav` — built by `tools/build_drum_samples.py`; both trees must hold the same files.
 * `docs/progression-library.md` is **hand-maintained**, despite what its header used to say.
 
