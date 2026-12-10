@@ -15,6 +15,7 @@ import { run as cavaq } from "./verify/cavaq";
 import { run as chords } from "./verify/chords";
 import { run as drums } from "./verify/drums";
 import { run as ear } from "./verify/ear";
+import { run as goldens } from "./verify/goldens";
 import { run as intervals } from "./verify/intervals";
 import { run as lifecycle } from "./verify/lifecycle";
 import { run as nav } from "./verify/nav";
@@ -32,6 +33,7 @@ const AREAS: Record<string, () => void> = {
   chords,
   drums,
   ear,
+  goldens,
   intervals,
   lifecycle,
   nav,

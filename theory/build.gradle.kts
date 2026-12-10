@@ -47,3 +47,15 @@ tasks.register<JavaExec>("emitCavacoShapes") {
     classpath = sourceSets["main"].runtimeClasspath
     args(rootDir.resolve("tools/cavaco_g_shapes.json").absolutePath)
 }
+
+// Golden fixtures (backend review G2): the theory engine's output for fixed inputs, as
+// JSON under tools/goldens/. chorect-web's verify area `goldens` asserts the TS port
+// reproduces them exactly; GoldensTest fails when they are stale. Regenerate after an
+// intended change: .\gradlew.bat :theory:emitGoldens
+tasks.register<JavaExec>("emitGoldens") {
+    group = "tools"
+    description = "Write the cross-platform golden fixtures to tools/goldens/"
+    mainClass.set("app.guitar.theory.tools.EmitGoldensKt")
+    classpath = sourceSets["main"].runtimeClasspath
+    args(rootDir.resolve("tools/goldens").absolutePath)
+}

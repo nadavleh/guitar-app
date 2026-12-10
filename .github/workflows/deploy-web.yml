@@ -19,6 +19,8 @@ on:
     branches: [main]
     paths:
       - "chorect-web/**"
+      # verify area `goldens` reads these Kotlin-generated fixtures
+      - "tools/goldens/**"
       - ".github/workflows/deploy-web.yml"
   workflow_dispatch:
 
