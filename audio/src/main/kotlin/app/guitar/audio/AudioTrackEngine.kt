@@ -3,6 +3,7 @@ package app.guitar.audio
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+import android.os.Process
 import android.util.Log
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
@@ -180,6 +181,11 @@ class AudioTrackEngine(
     )
 
     private fun runOutputLoop() {
+        // Audio-thread priority (nice -19), what Android's own audio threads use. The Java
+        // MAX_PRIORITY set on the Thread maps only to nice -8, which loses the CPU to UI
+        // work often enough to underrun — and every underrun grows the queue below.
+        try { Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO) }
+        catch (e: Exception) { Log.w(TAG, "could not raise the output thread to URGENT_AUDIO", e) }
         // Keep the stream alive while idle by writing silence, rather than parking and
         // letting the track drain: an unfed AudioTrack underruns, gets dropped from
         // AudioFlinger's active mix, and lets the audio HAL fall into standby — so the
@@ -270,7 +276,9 @@ class AudioTrackEngine(
             val tAdded = System.nanoTime()
             lastQueueMs = (tStart - tCall) / 1_000_000
             lastSynthMs = (tEnd - tStart) / 1_000_000
-            Log.i(
+            // Per-note trace, off by default (it builds a string and queries the track on
+            // the synth thread for every note). Enable: adb shell setprop log.tag.GuitarAudio DEBUG
+            if (Log.isLoggable(TAG, Log.DEBUG)) Log.d(
                 TAG,
                 "midi=$midiNote " +
                     "queue=${(tStart - tCall) / 1_000_000} ms " +
@@ -289,8 +297,9 @@ class AudioTrackEngine(
         synthesizer.execute {
             val inst = voiceInstrument
             if (inst != null) {
-                val midi = Math.round(69 + 12 * (Math.log(freqHz.toDouble() / 440.0) / Math.log(2.0))).toInt().coerceIn(0, 127)
-                addVoiceSource(SampleSource(inst, midi), gain = (timbre.amplitude / 0.6).toFloat() * voiceLevel,
+                // Exact pitch, not the nearest MIDI note: the tuner's reference tone must
+                // honour the A4 setting (432 / 445 Hz ...) on a sampled sound too.
+                addVoiceSource(SampleSource.forFrequency(inst, freqHz.toDouble()), gain = (timbre.amplitude / 0.6).toFloat() * voiceLevel,
                     reverbSend = voiceReverbSend, releaseMs = timbre.releaseMs,
                     group = AudioEngine.PITCHED_GROUP)
                 return@execute
@@ -457,8 +466,8 @@ class AudioTrackEngine(
 
     companion object {
         private const val TAG = "GuitarAudio"
-        // Headroom for a 4-instrument percussion loop ringing over guitar plucks.
-        private const val MAX_VOICES = 16
+        // Audible-voice cap (delayed and releasing voices don't count — see VoiceMixer).
+        private const val MAX_VOICES = VoiceMixer.DEFAULT_MAX_VOICES
         // Dual-rate KS damping (M6): < 1.0 makes high harmonics decay faster than the
         // fundamental over the note — bright attack, warmer tail. 1.0 = uniform decay
         // (PluckedSynth's own default, used by tests that need reproducible behavior).

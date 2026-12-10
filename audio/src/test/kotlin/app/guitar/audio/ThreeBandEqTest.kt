@@ -73,4 +73,37 @@ class ThreeBandEqTest {
         assertTrue(gainAt(80.0) > 4.5, "lows lifted")
         assertTrue(kotlin.math.abs(gainAt(4000.0)) < 0.5, "highs untouched")
     }
+
+    @Test fun `gain changes glide over about 20 ms instead of jumping`() {
+        // B9: a dragged slider swapped coefficients mid-stream (zipper noise). Now the
+        // applied gain walks to the target, so right after a +12 dB bass change an 80 Hz
+        // tone is still near its old level, and it reaches the full boost after ~20 ms.
+        val eq = ThreeBandEq(SR)
+        eq.setGainsDb(0f, 0.5f, 0f)                      // active, nearly flat
+        val warm = tone(80.0, SR / 2)
+        eq.process(warm, warm.copyOf(), warm.size)
+        eq.setGainsDb(12f, 0.5f, 0f)
+        val n = SR / 2
+        val l = FloatArray(n) { (0.5 * sin(2 * PI * 80.0 * (it + SR / 2) / SR)).toFloat() }
+        val src = l.copyOf()
+        eq.process(l, l.copyOf(), n)
+        // First 2 ms: well under the +12 dB (x4) boost.
+        val w = SR / 500
+        val early = (0 until w).maxOf { kotlin.math.abs(l[it]) } / (0 until w).maxOf { kotlin.math.abs(src[it]) }
+        assertTrue(early < 1.6f, "gain jumped immediately: x$early")
+        // Steady state (second half): the full boost.
+        val late = rms(l) / rms(src)
+        assertTrue(late > 3.0, "boost should be fully applied later: x$late")
+    }
+
+    @Test fun `gliding back to flat ends in exact bypass`() {
+        val eq = ThreeBandEq(SR)
+        eq.setGainsDb(6f, 0f, 0f)
+        val a = tone(200.0, SR / 10); eq.process(a, a.copyOf(), a.size)
+        eq.setGainsDb(0f, 0f, 0f)
+        val b = tone(200.0, SR / 10); eq.process(b, b.copyOf(), b.size)   // 100 ms > 20 ms glide
+        val c = tone(440.0, 1000); val ref = c.copyOf()
+        eq.process(c, c.copyOf(), c.size)
+        for (i in c.indices) assertEquals(ref[i], c[i], 0f, "bypassed again at $i")
+    }
 }

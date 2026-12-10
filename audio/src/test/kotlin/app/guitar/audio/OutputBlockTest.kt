@@ -43,7 +43,7 @@ class OutputBlockTest {
     fun `an active voice yields a block that carries audio`() {
         val m = VoiceMixer(sampleRate = 48000)
         m.add(MixVoice(BufferSource(FloatArray(64) { 0.5f })))
-        val frames = 8
+        val frames = 128   // > the limiter look-ahead, so the voice reaches the output in this block
         val l = FloatArray(frames); val r = FloatArray(frames)
         val chunk = ShortArray(frames * 2)
 
@@ -66,5 +66,25 @@ class OutputBlockTest {
 
         for (i in 0 until frames * 2) assertEquals(0, chunk[i], "short $i in block")
         for (i in frames * 2 until chunk.size) assertEquals(777, chunk[i], "short $i past block")
+    }
+
+    @Test
+    fun `16-bit conversion rounds to the nearest step instead of truncating`() {
+        assertEquals(1, floatToPcm16(0.7f / 32767f).toInt(), "0.7 LSB rounds up, truncation gave 0")
+        assertEquals(-1, floatToPcm16(-0.7f / 32767f).toInt())
+        assertEquals(0, floatToPcm16(0.3f / 32767f).toInt())
+        assertEquals(32767, floatToPcm16(2f).toInt())
+        assertEquals(-32768, floatToPcm16(-2f).toInt())
+        assertEquals(0, floatToPcm16(Float.NaN).toInt(), "NaN must not throw on the audio thread")
+    }
+
+    @Test
+    fun `a voice enqueued while idle is mixed, not skipped as silence`() {
+        // Commands are drained on the output thread; the idle check must drain them first.
+        val m = VoiceMixer(sampleRate = 48000)
+        val frames = 128
+        settled(m, frames)
+        m.add(MixVoice(BufferSource(FloatArray(256) { 0.5f })))
+        assertTrue(nextOutputBlock(m, FloatArray(frames), FloatArray(frames), ShortArray(frames * 2), frames))
     }
 }

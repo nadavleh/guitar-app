@@ -20,14 +20,20 @@ internal fun nextOutputBlock(
     chunk: ShortArray,
     frames: Int,
 ): Boolean {
-    if (mixer.activeCount == 0 && mixer.isRingingOut()) {
+    if (mixer.isIdle()) {
         java.util.Arrays.fill(chunk, 0, frames * 2, 0)
         return false
     }
     mixer.mixBlock(l, r, frames)
     for (i in 0 until frames) {
-        chunk[2 * i] = (l[i] * 32767f).toInt().coerceIn(-32768, 32767).toShort()
-        chunk[2 * i + 1] = (r[i] * 32767f).toInt().coerceIn(-32768, 32767).toShort()
+        chunk[2 * i] = floatToPcm16(l[i])
+        chunk[2 * i + 1] = floatToPcm16(r[i])
     }
     return true
 }
+
+/** One float sample (nominal -1..1) to 16-bit PCM, ROUNDED to the nearest step:
+ *  truncating toward zero (the old `toInt()`) adds a small signal-correlated
+ *  distortion on quiet tails. Clamped; NaN maps to 0 (Math.round never throws). */
+internal fun floatToPcm16(x: Float): Short =
+    Math.round(x * 32767f).coerceIn(-32768, 32767).toShort()

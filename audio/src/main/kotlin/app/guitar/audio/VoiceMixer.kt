@@ -1,5 +1,7 @@
 package app.guitar.audio
 
+import java.util.concurrent.ConcurrentLinkedQueue
+
 /** One active voice in the mixer: a pull [source] plus per-voice controls. In M1
  *  only [gain] and [delayFrames] were used; M2 adds [envelope] (attack declick +
  *  release-based stop/steal). [pan] arrives in M3: -1 = hard left, 0 = center,
@@ -46,84 +48,169 @@ class MixVoice(
     var releaseIn: Int = -1
     /** Peak |post-gain sample| of the most recent block this voice contributed to,
      *  for quietest-voice stealing. Initialized high so a freshly-added voice (not
-     *  yet mixed) is never chosen as the [VoiceMixer.capVoices] steal target. */
+     *  yet mixed) is the last [VoiceMixer.capVoices] steal target. */
     var lastPeak: Float = Float.MAX_VALUE
+
+    /** Insertion order, stamped by the mixer (the voice list itself is unordered). */
+    internal var seq: Long = 0L
 }
 
 /** Headless real-time mixer: sums active voices into stereo L/R blocks. No Android
  *  API — unit-testable on the JVM. Each voice is split into L/R via constant-power
- *  [Panner.gains] on [MixVoice.pan] (M3); center pan (0.0) still yields L == R.
- *  Remaining master-bus stages (reverb/limiter) are layered on in M4–M5. */
-class VoiceMixer(val sampleRate: Int) {
+ *  [Panner.gains] on [MixVoice.pan]; center pan (0.0) still yields L == R. The master
+ *  bus runs reverb return -> EQ -> speaker bass boost -> look-ahead limiter.
+ *
+ *  THREADING (single consumer, lock-free): every public mutator ([add], [addAndCap],
+ *  [releaseAll], [releaseGroup], [setEq], [clearReverb], ...) only enqueues a command on
+ *  a [ConcurrentLinkedQueue]; the commands are applied at the top of [mixBlock] (or
+ *  [isIdle]) on the output thread, which alone owns the voice list and the DSP state.
+ *  So a caller can never block the audio thread, and the audio thread never takes a
+ *  lock. A voice handed to the mixer must not be mutated by the caller afterwards.
+ *  [mixBlock] / [isIdle] / [activeCount] / [isRingingOut] belong to one thread. */
+class VoiceMixer(
+    val sampleRate: Int,
+    limiterLookaheadMs: Double = SoftLimiter.DEFAULT_LOOKAHEAD_MS,
+) {
     private val voices = ArrayList<MixVoice>()
+    private val commands = ConcurrentLinkedQueue<Command>()
     private val scratch = FloatArray(4096)
-    private val limiter = SoftLimiter(sampleRate)
+    private val limiter = SoftLimiter(sampleRate, lookaheadMs = limiterLookaheadMs)
     private val freeverb = Freeverb(sampleRate)
     private val eq = ThreeBandEq(sampleRate)
     private val speakerBoost = SpeakerBassBoost(sampleRate)
-    private val sendL = FloatArray(4096)
-    private val sendR = FloatArray(4096)
+    private var sendL = FloatArray(4096)
+    private var sendR = FloatArray(4096)
+    private var addSeq = 0L
 
+    /** Output delay (frames) added by the limiter's look-ahead. */
+    val latencyFrames: Int get() = limiter.latencyFrames
+
+    // Reverb return gain, ducked to 0 (~10 ms) around a [clearReverb] so the cut never clicks.
+    private var returnGain = 1f
+    private var duck = Duck.NONE
+    private val duckStep = 1f / (sampleRate * REVERB_DUCK_MS / 1000f).coerceAtLeast(1f)
+
+    private enum class Duck { NONE, DOWN, HELD, UP }
+
+    private sealed class Command {
+        class Add(val voice: MixVoice, val cap: Int) : Command()
+        class Cap(val max: Int) : Command()
+        object Clear : Command()
+        object ReleaseAll : Command()
+        class ReleaseGroup(val group: String) : Command()
+        class Eq(val bass: Float, val mid: Float, val treble: Float) : Command()
+        class SpeakerBoost(val on: Boolean) : Command()
+        object CutReverb : Command()
+    }
+
+    /** Voices the mixing thread currently owns (commands not yet drained are not counted). */
     val activeCount: Int get() = voices.size
 
     /** True once every voice has finished AND the reverb send bus has decayed below
-     *  its ringing-out threshold — used by the output loop to know it's safe to park
-     *  without truncating a held-chord's reverb tail. */
-    fun isRingingOut(): Boolean = voices.isEmpty() && freeverb.isRingingOut()
+     *  its ringing-out threshold AND the limiter's delay line is empty — the output loop
+     *  may then stop mixing without truncating a reverb tail. */
+    fun isRingingOut(): Boolean = voices.isEmpty() && freeverb.isRingingOut() && limiter.isFlushed
 
-    @Synchronized fun add(v: MixVoice) { voices.add(v) }
-    @Synchronized fun clear() { voices.clear() }
+    /** Output-thread check before skipping a block: applies pending commands first, so a
+     *  voice enqueued a moment ago is never mistaken for silence. */
+    fun isIdle(): Boolean {
+        drainCommands()
+        return duck == Duck.NONE && isRingingOut()
+    }
+
+    fun add(v: MixVoice) { commands.add(Command.Add(v, Int.MAX_VALUE)) }
+    fun clear() { commands.add(Command.Clear) }
 
     /** Release every active voice (fade-out) instead of hard-cutting. Voices
      *  self-remove from [mixBlock] once their envelope reaches silence. */
-    @Synchronized fun releaseAll() { for (v in voices) v.envelope.release() }
+    fun releaseAll() { commands.add(Command.ReleaseAll) }
 
     /** Release (fade out) every voice tagged [group], leaving every other voice alone.
      *  The chord bus uses this so a new chord damps the previous one without touching
      *  the drums or the metronome — a sampled voicing ignores `sustainMillis` and would
      *  otherwise ring straight through the next chord of a progression. */
-    @Synchronized fun releaseGroup(group: String) {
-        for (v in voices) if (v.group == group) v.envelope.release()
-    }
+    fun releaseGroup(group: String) { commands.add(Command.ReleaseGroup(group)) }
 
-    @Synchronized fun setEq(bassDb: Float, midDb: Float, trebleDb: Float) = eq.setGainsDb(bassDb, midDb, trebleDb)
+    fun setEq(bassDb: Float, midDb: Float, trebleDb: Float) { commands.add(Command.Eq(bassDb, midDb, trebleDb)) }
     /** Phone-speaker bass compensation (see [SpeakerBassBoost]); the app flips it on route changes. */
-    @Synchronized fun setSpeakerBassBoost(on: Boolean) { speakerBoost.enabled = on }
+    fun setSpeakerBassBoost(on: Boolean) { commands.add(Command.SpeakerBoost(on)) }
 
-    /** Flush the reverb tail so a previous chord's ambience doesn't ring over the next. */
-    @Synchronized fun clearReverb() = freeverb.clear()
+    /** Flush the reverb tail so a previous chord's ambience doesn't ring over the next:
+     *  the return is ramped to 0 over [REVERB_DUCK_MS], the reverb state cleared while
+     *  silent, and the return ramped back — no click from cutting a ringing tail. */
+    fun clearReverb() { commands.add(Command.CutReverb) }
 
-    @Synchronized fun capVoices(max: Int) {
-        while (voices.size > max) {
-            // Release the quietest (lowest recent peak) rather than hard-dropping.
-            val quietest = voices.minByOrNull { it.lastPeak } ?: break
-            quietest.envelope.release()
-            // If still over cap because releases haven't finished, hard-remove the quietest
-            // fully-released one; otherwise break to avoid dropping audible voices.
-            val doneIdx = voices.indexOfFirst { it.envelope.isSilent }
-            if (doneIdx >= 0) voices.removeAt(doneIdx) else break
-        }
-    }
+    /** Enforce the voice cap (see [applyCap]). */
+    fun capVoices(max: Int) { commands.add(Command.Cap(max)) }
 
-    /** Add a voice and atomically trim to the cap in one synchronized block,
-     *  preventing the output thread from briefly seeing voices over the max.
+    /** Add a voice and trim to the cap, applied together on the output thread.
      *  A voice with a [MixVoice.chokeKey] schedules the release of the previous
      *  same-key voice at its own start (a pandeiro hand damps the old stroke
      *  when the new one lands) — hits per key arrive in time order. */
-    @Synchronized fun addAndCap(v: MixVoice, max: Int) {
-        if (v.chokeKey != null) {
-            voices.lastOrNull { it.chokeKey == v.chokeKey }?.releaseIn = v.remainingDelay
+    fun addAndCap(v: MixVoice, max: Int) { commands.add(Command.Add(v, max)) }
+
+    private fun drainCommands() {
+        while (true) {
+            when (val c = commands.poll() ?: return) {
+                is Command.Add -> {
+                    val v = c.voice
+                    if (v.chokeKey != null) {
+                        // The most recently added voice with this key (the list is unordered —
+                        // removal swaps — so pick by sequence number).
+                        var prev: MixVoice? = null
+                        for (i in voices.indices) {
+                            val o = voices[i]
+                            if (o.chokeKey == v.chokeKey && (prev == null || o.seq > prev.seq)) prev = o
+                        }
+                        prev?.releaseIn = v.remainingDelay
+                    }
+                    v.seq = addSeq++
+                    voices.add(v)
+                    if (c.cap != Int.MAX_VALUE) applyCap(c.cap)
+                }
+                is Command.Cap -> applyCap(c.max)
+                Command.Clear -> voices.clear()
+                Command.ReleaseAll -> for (i in voices.indices) voices[i].envelope.release()
+                is Command.ReleaseGroup -> for (i in voices.indices) {
+                    val v = voices[i]
+                    if (v.group == c.group) v.envelope.release()
+                }
+                is Command.Eq -> eq.setGainsDb(c.bass, c.mid, c.treble)
+                is Command.SpeakerBoost -> speakerBoost.enabled = c.on
+                Command.CutReverb -> if (duck != Duck.HELD) duck = Duck.DOWN
+            }
         }
-        voices.add(v)
-        capVoices(max)
     }
 
-    /** Mix [count] frames. outL/outR must be >= count. */
-    @Synchronized fun mixBlock(outL: FloatArray, outR: FloatArray, count: Int) {
+    /** Voice stealing. Only AUDIBLE voices count toward [max]: a voice still waiting on its
+     *  scheduling delay (a pre-queued drum hit) or already fading out costs a few
+     *  multiplies, not a voice slot. While over the cap, release the quietest audible
+     *  voice (a fresh, not-yet-mixed voice reads as loudest and is taken last). */
+    private fun applyCap(max: Int) {
+        var audible = 0
+        for (i in voices.indices) if (countsTowardCap(voices[i])) audible++
+        while (audible > max) {
+            var quietest: MixVoice? = null
+            for (i in voices.indices) {
+                val v = voices[i]
+                if (countsTowardCap(v) && (quietest == null || v.lastPeak < quietest.lastPeak)) quietest = v
+            }
+            if (quietest == null) break
+            quietest.envelope.release()
+            audible--
+        }
+    }
+
+    private fun countsTowardCap(v: MixVoice): Boolean = v.remainingDelay == 0 && !v.envelope.isReleasing
+
+    /** Mix [count] frames. outL/outR must be >= count. Call from the output thread only. */
+    fun mixBlock(outL: FloatArray, outR: FloatArray, count: Int) {
+        drainCommands()
+        if (sendL.size < count) { sendL = FloatArray(count); sendR = FloatArray(count) }
         outL.fill(0f, 0, count); outR.fill(0f, 0, count); sendL.fill(0f, 0, count); sendR.fill(0f, 0, count)
-        val it = voices.iterator()
-        while (it.hasNext()) {
-            val v = it.next()
+        var idx = 0
+        while (idx < voices.size) {
+            val v = voices[idx]
             // Scheduled choke: release once the countdown reaches this block
             // (block-granular — well under the 20 ms release fade itself).
             if (v.releaseIn >= 0) {
@@ -163,12 +250,50 @@ class VoiceMixer(val sampleRate: Int) {
                 if (n < want) break
             }
             if (produced) v.lastPeak = peak
-            if (v.envelope.isSilent || (v.source.isFinished && v.remainingDelay == 0)) it.remove()
+            if (v.envelope.isSilent || (v.source.isFinished && v.remainingDelay == 0)) {
+                // Swap-remove: O(1), no iterator allocation; order does not matter (see seq).
+                val last = voices.size - 1
+                voices[idx] = voices[last]
+                voices.removeAt(last)
+            } else {
+                idx++
+            }
         }
-        freeverb.process(sendL, sendR, count)
-        for (i in 0 until count) { outL[i] += sendL[i]; outR[i] += sendR[i] }
+        freeverb.process(sendL, sendR, count)       // the send bus now holds the wet signal only
+        mixReverbReturn(outL, outR, count)
         eq.process(outL, outR, count)
         speakerBoost.process(outL, outR, count)
         limiter.process(outL, outR, count)
+    }
+
+    private fun mixReverbReturn(outL: FloatArray, outR: FloatArray, count: Int) {
+        if (duck == Duck.NONE) {
+            for (i in 0 until count) { outL[i] += sendL[i]; outR[i] += sendR[i] }
+            return
+        }
+        var g = returnGain
+        for (i in 0 until count) {
+            when (duck) {
+                Duck.DOWN -> { g -= duckStep; if (g <= 0f) { g = 0f; duck = Duck.HELD } }
+                Duck.UP -> { g += duckStep; if (g >= 1f) { g = 1f; duck = Duck.NONE } }
+                else -> {}
+            }
+            outL[i] += sendL[i] * g; outR[i] += sendR[i] * g
+        }
+        returnGain = g
+        if (duck == Duck.HELD) {
+            // Fully ducked: the tail is inaudible, so flushing it now cannot click. The
+            // next block's reverb starts clean and the return glides back up.
+            freeverb.clear()
+            duck = Duck.UP
+        }
+    }
+
+    companion object {
+        /** Voice cap (audible voices only — see [applyCap]). Mixing is cheap; this only
+         *  guards against a runaway, not against a busy groove. */
+        const val DEFAULT_MAX_VOICES = 48
+        /** Reverb-return duck time around [clearReverb]. */
+        const val REVERB_DUCK_MS = 10f
     }
 }
