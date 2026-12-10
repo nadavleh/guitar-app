@@ -38,6 +38,7 @@ import { Timbres } from "../audio";
 import { Colors, withAlpha } from "./theme";
 import { el, clear, btn, segmented, chipRow, valueSlider, switchRow, labelSm } from "./dom";
 import { toneSheet } from "./transport";
+import { routeHash, parseRouteHash } from "./route";
 import {
   PC, Instrument, InstrumentInfo, ChordShape, ScalePosition, VoicingStyle,
   spellPc, spellNote, midiPitchClass, midiOctave, noteAt, stringCount, suggestFingering,
@@ -356,9 +357,154 @@ export class App {
       if (this.state.themeMode === "Auto") this.scheduleRender();
     });
     this.render();
-    // Deep link: #EarTraining / #Tuner / #Options / … opens that tool on load.
-    const hash = location.hash.replace("#", "");
-    if (hash && (Object.values(Sheet) as string[]).includes(hash)) state.openSheet(hash as Sheet);
+    // Deep link: #ear/progressions, #drums, #tuner, … (and the old #EarTraining-style
+    // Sheet names) open that tool on load; then the Back-button history is set up.
+    this.applyRouteHash(location.hash);
+    this.initHistory();
+  }
+
+  // ---------- Back button, URL hash, Escape (GUI_DESIGN.md §3.3) ----------
+  //
+  // History holds at most two of our entries: a HOME entry ({chorect: 0}, #neck) and,
+  // while anything is open above home (a screen, sheet or overlay), one DEEP entry
+  // ({chorect: 1}, hash = current screen). Browser Back pops DEEP -> HOME; the popstate
+  // handler then runs ONE step of the shared priority chain (overlay -> car mode ->
+  // in-flight challenge -> home) and re-pushes DEEP if something is still open. Back on
+  // HOME leaves the site. Mirrors Android's BackHandler in App().
+
+  /** Whether we currently sit on our DEEP history entry. */
+  private histDeep = false;
+  /** history.back() calls of our own whose popstate must not run a Back step. */
+  private ignorePops = 0;
+  /** False until initHistory() has set up the HOME entry (the first render runs before it). */
+  private histReady = false;
+
+  private initHistory(): void {
+    const st = history.state as { chorect?: number } | null;
+    this.histDeep = st !== null && st.chorect === 1;
+    if (!this.histDeep) history.replaceState({ chorect: 0 }, "", "#" + routeHash(null, this.ear.progSubMode));
+    window.addEventListener("popstate", (e) => this.onPopState(e));
+    this.histReady = true;
+    this.syncHistory();
+  }
+
+  /** Open the screen a hash names (no-op for an empty/unknown hash). */
+  private applyRouteHash(hash: string): void {
+    const r = parseRouteHash(hash);
+    if (r === null) return;
+    if (r.sheet === null) {
+      if (this.state.currentSheet !== null) this.state.closeSheet();
+      return;
+    }
+    if (!(Object.values(Sheet) as string[]).includes(r.sheet)) return;
+    const sheet = r.sheet as Sheet;
+    if (this.state.currentSheet !== sheet) this.state.openSheet(sheet);
+    const sub = r.earSub;
+    if (sheet === Sheet.EarTraining && sub !== null &&
+        (Object.values(EarSubMode) as string[]).includes(sub) && this.ear.progSubMode !== sub) {
+      this.ear.switchTab(sub as EarSubMode);
+    }
+  }
+
+  /** Is anything open above home (a screen, a sheet, or an overlay)? */
+  private isDeep(): boolean {
+    return this.state.currentSheet !== null || this.moreOpen || this.moreStatsOpen ||
+      this.toneSheetOpen || this.topOverlay() !== null;
+  }
+
+  /** Bring the history entry and the hash in line with what is on screen. Runs after
+   *  every render (and after the shortcuts popup toggles, which skips render). */
+  private syncHistory(): void {
+    if (!this.histReady || this.ignorePops > 0) return;   // not set up yet, or our own history.back() is in flight
+    const deep = this.isDeep();
+    const hash = "#" + routeHash(this.state.currentSheet, this.ear.progSubMode);
+    if (deep) {
+      if (!this.histDeep) { history.pushState({ chorect: 1 }, "", hash); this.histDeep = true; }
+      else if (location.hash !== hash) history.replaceState({ chorect: 1 }, "", hash);
+    } else if (this.histDeep) {
+      // Everything closed by other means (tab bar, a Back/Done button): drop DEEP so the
+      // next browser Back leaves the site instead of doing nothing.
+      this.ignorePops++;
+      this.histDeep = false;
+      history.back();
+    } else if (location.hash !== hash) {
+      history.replaceState({ chorect: 0 }, "", hash);
+    }
+  }
+
+  private onPopState(e: PopStateEvent): void {
+    const st = e.state as { chorect?: number } | null;
+    if (this.ignorePops > 0) {
+      this.ignorePops--;
+      this.histDeep = st !== null && st.chorect === 1;
+      this.scheduleRender();
+      return;
+    }
+    if (st === null || st.chorect === undefined) {
+      // A hash typed into the address bar: a deep link to that screen.
+      this.applyRouteHash(location.hash);
+      const deep = this.isDeep();
+      history.replaceState({ chorect: deep ? 1 : 0 }, "", location.hash);
+      this.histDeep = deep;
+      this.scheduleRender();
+      return;
+    }
+    this.histDeep = st.chorect === 1;
+    // Landing on HOME from DEEP = the user pressed Back: one step of the chain.
+    if (!this.histDeep) this.backStep();
+    this.scheduleRender();   // render() ends in syncHistory(), which re-pushes DEEP if still open
+  }
+
+  /** One level of the Back priority chain. */
+  private backStep(): void {
+    const overlay = this.topOverlay();
+    if (overlay) { this.closeOverlay(overlay); return; }
+    if (this.moreStatsOpen) { this.moreStatsOpen = false; return; }
+    if (this.moreOpen) { this.closeMore(); return; }
+    if (this.toneSheetOpen) { this.toneSheetOpen = false; return; }
+    const sheet = this.state.currentSheet;
+    if (sheet === Sheet.EarTraining) {
+      const ear = this.ear;
+      if (ear.earMode === EarMode.Car && ear.progSubMode === EarSubMode.Progression) {
+        if (window.confirm("Leave car mode? The current exercise stops.")) ear.exitCarMode();
+        return;
+      }
+      const inFlight = ear.progSubMode === EarSubMode.Progression && ear.earMode === EarMode.Challenge &&
+        (ear.specialProgMode
+          ? ear.advChActive && ear.advChIndex < ear.advChallengeTotal
+          : ear.challengeActive && ear.challengeIndex < ear.challengeTotal);
+      if (inFlight) {
+        if (window.confirm("Quit this challenge? This run ends here.")) {
+          if (ear.specialProgMode) ear.exitAdvChallenge(); else ear.exitChallenge();
+        }
+        return;
+      }
+      ear.release();   // same as Ear's own Back button
+    }
+    if (sheet !== null) this.state.closeSheet();
+  }
+
+  /** The topmost open overlay layer (sheet scrim, dialog scrim, context-menu backdrop),
+   *  found in the DOM so screen-local popups are covered without each one registering. */
+  private topOverlay(): HTMLElement | null {
+    const nodes = Array.from(document.querySelectorAll<HTMLElement>(
+      '.sheet-scrim, .ctx-backdrop, div[style*="position:fixed;inset:0"]'));
+    let best: HTMLElement | null = null;
+    let bestZ = Number.NEGATIVE_INFINITY;
+    for (const n of nodes) {
+      const cs = getComputedStyle(n);
+      if (cs.display === "none") continue;
+      const z = Number.parseInt(cs.zIndex, 10);
+      const zz = Number.isNaN(z) ? 0 : z;
+      if (zz >= bestZ) { best = n; bestZ = zz; }   // ties: the later one in the DOM is on top
+    }
+    return best;
+  }
+
+  /** Close an overlay the way a click on its backdrop does. */
+  private closeOverlay(o: HTMLElement): void {
+    if (o.classList.contains("ctx-backdrop")) o.dispatchEvent(new Event("pointerdown"));
+    else o.dispatchEvent(new MouseEvent("click", { bubbles: true }));
   }
 
   // ---------- derived ----------
@@ -535,6 +681,11 @@ export class App {
   private setupSpacebarShortcut(): void {
     document.addEventListener("keydown", (e) => {
       if (e.repeat) return;
+      // Escape closes the topmost overlay (sheet, dialog, menu), even from a text field in it.
+      if (e.key === "Escape") {
+        const o = this.topOverlay();
+        if (o) { e.preventDefault(); this.closeOverlay(o); return; }
+      }
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
 
@@ -619,7 +770,7 @@ export class App {
   /** Toggle the keyboard-shortcuts help popup. Lists the bindings for the active screen. */
   private shortcutsScrim: HTMLElement | null = null;
   private toggleShortcuts(): void {
-    if (this.shortcutsScrim) { this.shortcutsScrim.remove(); this.shortcutsScrim = null; return; }
+    if (this.shortcutsScrim) { this.shortcutsScrim.remove(); this.shortcutsScrim = null; this.syncHistory(); return; }
     const sheet = this.state.currentSheet;
     const rows: [string, string][] = [["?", "Show / hide this help"]];
     if (sheet === Sheet.CavaqProgressions) {
@@ -653,6 +804,7 @@ export class App {
     scrim.addEventListener("click", () => this.toggleShortcuts());
     document.body.appendChild(scrim);
     this.shortcutsScrim = scrim;
+    this.syncHistory();
   }
 
   /** Coalesced, press-aware render request. Prefer this over render() for state changes. */
@@ -680,6 +832,7 @@ export class App {
     else document.documentElement.dataset.accent = this.state.accent;
     try {
       this.renderInner();
+      this.syncHistory();
       // Every settings change ends in a render, so this catches them all; the debounced
       // save writes only when something actually changed.
       this.scheduleSessionSave();

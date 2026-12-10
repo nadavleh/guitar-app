@@ -1,8 +1,8 @@
 # Chorect — GUI Design
 
-This document is the **single source of truth** for the app's look-and-feel and primary interactions. The Compose code in `app/` should match these specs. Update this doc before changing visual code so we don't drift.
+The **single source of truth** for look, feel and interaction, on BOTH platforms (Compose `app/` and `chorect-web/src/app/` + `style.css`). Update this doc **before** changing visual code.
 
-Status: **v2 — "Studio"** (app version **1.6.0**) — the architecture is a persistent left **navigation rail** plus a content area that is, by default, the full-height fretboard. Tools open as draggable bottom sheets (Fretboard, Options) or full-screen routes (Loop, Tuner, Ear, Drums). This superseded the earlier v1 "single screen + bottom mode bar" concept; this doc now reflects the as-built v2.
+Status: **Signal** (shipped v2.0.0, rewritten here to the as-built state of v2.105) plus the **target rules** adopted from the 2026-12-08 GUI review (`docs/reviews/2026-12-08-gui-review.md`). Sections marked **(target)** are rules new and touched code must follow; untouched code may still lag. The original Signal spec is `docs/superpowers/specs/2026-07-10-signal-gui-redesign-design.md`.
 
 ---
 
@@ -10,89 +10,176 @@ Status: **v2 — "Studio"** (app version **1.6.0**) — the architecture is a pe
 
 > An instrument, not a textbook.
 
-**The fretboard is the home screen.** With no tool open, the content area is a full-height neck the user can play, zoom, and pan. The navigation rail on the left is always present so the user can reach any tool in one tap and come straight back to the instrument. Tools layer over or beside the neck rather than replacing the app's identity.
-
-**Mood**: warm, tactile, focused. Dark by default. Strings look like real strings; wood looks like real wood; lit-up notes feel like the instrument is responding to you. Bright accents are the chord/scale tones lighting up under your fingers.
-
-The brand wordmark is **Chorect**: the trailing `c`+`t` are kerned so tightly (negative letter-spacing on the `c`) that "ct" reads as a single `d`-like glyph — i.e. "Chore**ct**" winks at "chord". It is drawn in the amber primary color in the top status bar.
+- The fretboard (Neck) is the **home** screen; every tool is one tap from the tab bar and one Back from home.
+- Indigo ground, dark-first, with a matching warm-cream light theme. Two accents with fixed meaning: **act** = "press me / selected", **feedback** = "correct / in tune / now sounding".
+- Every screen opens on its primary action; configuration folds behind sheets and summary rows.
+- Brand wordmark **Chorect**: the `c` carries strong negative letter-spacing so "ct" reads as one `d`-like glyph (winks at "chord").
 
 ---
 
-## 2. Design tokens
+## 2. Design tokens (as built)
 
-### 2.1 Colors (hex)
+### 2.1 Colour
 
-```
-Background ───── #0E1014   matte near-black, faint cool tint
-Surface ──────── #181B22   lifted card / panel
-Surface elev ─── #20242E   highest-level sheets, dialogs
-Divider ──────── #262A33
+Android: `SignalColors` + `Accent` + `SignalPalette` in `Theme.kt`, read via `LocalSignal` (and mapped onto the M3 `ColorScheme`). Web: CSS custom properties in `style.css` `:root`, `:root.light`, `[data-accent]`. The two must stay byte-identical.
 
-Text primary ─── #F5F0E6   warm off-white
-Text secondary ─ #9098A6   muted slate
-Text disabled ── #4A5060
+| token | dark | light | role |
+|---|---|---|---|
+| `bg` | `#10141E` | `#F3EDDF` | screen ground |
+| `surface` | `#191F2E` | `#FBF7EC` | cards, sheets, dock |
+| `surface2` | `#20283C` | `#EAE1CD` | insets, answer keys, selected rows, popovers |
+| `line` | `#273049` | `#DCD1B8` | hairlines, outlines |
+| `text` | `#EAEEF7` | `#2B241A` | primary text |
+| `muted` | `#7C86A2` | `#7C7159` | secondary text, unselected icons |
+| `act` | Coral `#FF5C57` | `#E03E39` | Play, the one primary action, selection |
+| `onAct` | `#2A0A09` | `#FFFFFF` | text on act (fixed per theme, not per accent) |
+| `actContainer` | act @ 20 % | act @ 18 % | selected chips / segmented thumbs (web `--primary-container`) |
+| `feedback` | `#3DDCC8` | `#159C8B` | correct, in tune, current tone, drum accents |
+| `error` | `#D34D52` | `#B3282E` | wrong, destructive — never tied to `act` |
+| scale tone | `#8AA3FF` | `#3D5CC7` | fretboard scale dots |
 
-Primary accent ─ #F2A93B   warm amber — selection / active mode
-On primary ──── #1A1206
-
-Root tone ───── #D34D52   crimson, for chord/scale root dots
-Chord tone ──── #3FB8AF   teal
-Scale tone ──── #9B7BF7   lavender
-Pick mode ──── #F2A93B   amber outline on selected fret cells
-
-Fretboard wood ─ #3D2817   warm dark walnut
-Wood grain ──── #2C1C10   subtle horizontal striping over wood
-Nut ─────────── #0A0A0B
-Fret wire ──── #6F6F75   nickel
-Inlay ──────── #E8E4D9   pearl
-
-String – wound  see §3.2 — bronze base + winding stripes
-String – plain  see §3.2 — bright steel gradient
-```
+- **Accent picker** (Settings > Personalize): `act` is one of Coral `#FF5C57`/`#E03E39`, Amber `#FFB454`/`#B8720E`, Teal `#3DDCC8`/`#159C8B`, Blue `#8AA3FF`/`#3D5CC7`, Purple `#C98ADF`/`#9C4FBD` (dark/light). When act is Teal, feedback falls back to Blue.
+- **Theme**: Dark / Light / Auto (follows the system live). Persisted with the accent.
+- **Fretboard wood** is non-token art (`BoardColors.Dark` walnut / `.Light` maple), chosen by `SignalPalette.isDark`.
+- Legacy: Android `GuitarColors` and web `--root-tone/--chord-tone/--tuned` are fixed compat aliases at the default dark/Coral values. Do not add call sites; move them to `LocalSignal` / `--act`/`--feedback` when touched.
+- **(target)** add `warning` (`#FFB454` / `#B8720E`) for "unsaved edits", "applies from next question" banners.
+- **(target) Colour-role rule:** full-strength `act` fill is only for (a) the Play button and (b) at most one primary button per screen. Selection uses `actContainer` + act text. Screen titles use `text`, never `act`. Destructive = `error` outline + text, never filled. Right/wrong always pair colour with an icon (tick / cross) — never colour alone (Coral and error are neighbours).
 
 ### 2.2 Typography
 
-System fonts only in v1.
+System sans (`FontFamily.SansSerif` / `system-ui`). Scale in `Theme.kt` `GuitarTypography`.
 
-```
-Display    32 / 28 / 22 sp   Bold     (titles, big numbers)
-Title      18 sp             SemiBold (section headers)
-Body       14 sp             Regular  (most UI)
-Caption    12 sp             Regular  (hints, fret numbers, position labels)
-Mono       13 sp             Medium   (note/interval rows on chord cards)
-```
+| role | style | size | notes |
+|---|---|---|---|
+| screen title (app bar) | titleMedium | 16 sp semibold | **sentence case, `text` colour** (target: no ALL-CAPS titles) |
+| section label | labelMedium | 12 sp, `muted`, +0.5 sp tracking, caps | `SectionLabel` — the only place caps are used |
+| control label | bodyMedium | 14 sp | |
+| helper / caption | bodySmall | 12 sp, `muted` | max two lines; longer text behind an info icon |
+| answer keys, Roman numerals, chord symbols | titleLarge | 18–22 sp semibold | the content — largest text on screen |
+| big numerals (BPM, tuner note, car mode) | displaySmall+ | 22–64 sp bold | tabular figures |
+| minimum anywhere | labelSmall | 11 sp | |
 
-### 2.3 Spacing scale
+Musical symbols: real `♭ ♯ °` glyphs from one helper per platform, never ad-hoc `b`/`#` in display text.
 
-`4 · 8 · 12 · 16 · 24 · 32 · 48` dp. Screen edge padding = 16dp. Inter-panel gap = 12dp.
+### 2.3 Spacing, size, shape
 
-### 2.4 Radii
-
-```
-Pill / chip ── 999 dp  (Material FilterChip / SegmentedButton)
-Card ──────── 12–16 dp
-Bottom sheet  Material 3 default top-corner radius
-Rail button ─ 12 dp
-Dot ────────  circle
-```
-
-### 2.5 Motion
-
-Motion is currently deliberately minimal — most state changes redraw instantly. What exists today:
-
-- **Bottom sheets** (Fretboard, Options) use the standard Material 3 `ModalBottomSheet` slide-up / drag-to-dismiss animation.
-- **Tap on a fret** → the tapped cell gets a static amber selection ring (no spring/halo animation yet).
-- **Audio strum spread** → notes sound low-to-high with a per-note delay set by the *Strum spread* slider (0–150 ms; 0 = struck at once). This is an audio-timing effect, not a visual one.
-
-Aspirational (not yet implemented): tap-pulse spring, staggered tuning-change crossfade, and live note-lighting during a strum. Keep these out of the doc's "as-built" claims until they ship.
+- Grid `4 · 8 · 12 · 16 · 24 · 32`. **(target)** screen edge padding 16 dp portrait, 12 dp landscape; between groups 16, inside a group 8, label to control 4.
+- **Touch targets ≥ 44 dp** both axes (visual height may be 32 dp with padded hit area). Use `heightIn(min=…)`, not fixed `height(…)`, so 1.3× font scale does not clip.
+- Heights: tab bar 60 (`--tabbar-h`) · app bar 48 (40 landscape) · transport dock 56 · list row 56 · sheet header 48.
+- Radii: chips/pills 999 · buttons 12 · cards/panels 16 · sheets 24 top · drum cells 6 · popovers 12.
+- Elevation by colour, not shadow: `bg` < `surface` < `surface2`; a hairline `line` border on anything floating.
+- Icons: Material Outlined/Rounded (Android, `ShellIcons` for custom ones) and the `icons.ts` SVG set (web), 22 dp in bars, 18 dp in chips. **No emoji and no typed glyphs as icons** (`◀ ▶ ← → ‹ › ▲ ▼ ✕ ⋯ ↶ ⟲ ↻`): use ChevronLeft/Right, ArrowUpward/Downward, Close, MoreVert, Undo, Refresh, Casino, VolumeUp, Save, Headphones.
 
 ---
 
-## 3. Component library
+## 3. Shell and navigation
 
-### 3.1 `FretboardView` — the centerpiece
+### 3.1 Tabs (as built; owner decision 2026-12-08: KEEP)
 
-Fills the content area to the right of the rail (on the bare fretboard screen, the whole area below the status bar). Horizontal orientation. Implemented as a single `Canvas` draw, `FretboardView.kt`.
+- **4 user-picked tabs + More.** `TabDest` enum + `SignalTabBar` (portrait, bottom) / `SignalTabRail` (landscape, left) in `Shell.kt`; web `renderNav()` in `ui.ts`. Both share one item renderer. Default Neck / Ear / Rhythm / Tuner; set and order edited in Settings > Personalize (`TabOrderEditor`), persisted as enum names (never rename `TabDest` entries).
+- **More** lists every destination not tabbed (filtered by instrument via `availableFor`), plus Challenge stats and Settings. **(target)** sort More into Neck / Ear / Rhythm / Harmony / Library groups with headers; Settings becomes a gear in the app bar.
+- Routing is the single `Sheet` enum + `AppState.openSheet / closeSheet`. `currentSheet == null` is home (the Neck). `Fretboard` and `Options` (Settings) open as modal bottom sheets over the neck; every other sheet is a full-screen route in the content area. The More overlay is a transient flag (`moreOpen`), not a route.
+- The app restores the last screen and its choices on launch (`session` export/import).
+
+### 3.2 Screen frame (target, review §3.0)
+
+- One shared **app bar** per screen: title (sentence case, `text`), optional context chip (the one piece of state always wanted, e.g. `Q 3/10`), at most three icon actions, then `⋮`. **No per-screen Back button** — the tab bar is always visible and system Back works (§3.3).
+- Fixed action slots: Setup (Tune icon) opens that screen's setup sheet; Tone lives only in the transport dock's tone chip; Help in `⋮`.
+- Body scrolls; an optional pinned quick row; the **transport dock** (`TransportDock` / `transport.ts`: Play leftmost 44 dp act-filled circle, BPM, tone chip) at the bottom on screens that sound.
+
+### 3.3 Back (as built since v2.106; review §4.6)
+
+One priority chain, the same on both platforms. Each Back press handles exactly one level:
+
+1. an open popover / dialog / menu closes;
+2. an open sheet or panel closes (Fretboard, Settings, More, Tone, stats, setup sheets);
+3. **Ear car mode**: asks "Leave car mode?" before exiting it;
+4. **in-flight progression challenge** (diatonic or advanced, Q < total): asks "Quit this challenge?"; Quit ends the run and stays on Ear;
+5. a non-home screen goes home (the Neck), stopping its audio exactly like leaving by the tab bar;
+6. on home, Back exits the app / leaves the site.
+
+- **Android**: one `BackHandler` in `App()` (`MainActivity.kt`) for levels 3–5; levels 1–2 are dialogs, menus and `ModalBottomSheet`s, which are their own windows and consume Back first. Disabled on home, so the system exits.
+- **Web**: `location.hash` is written on every screen change (`#neck`, `#ear/progressions`, `#drums`, `#loop`, `#tuner`, `#settings`, …). A two-entry history (home entry + one "deep" entry while anything is open) makes the browser Back button run the same chain via `popstate`; `Escape` closes the topmost overlay. A hash on load deep-links (new slugs and the legacy `#EarTraining`-style Sheet names).
+- **(target)** predictive-back preview for sheets; rotation keeps transient UI state (`rememberSaveable` / state holders).
+
+### 3.4 Future work (owner decision 2026-12-08, not built yet)
+
+- **Loops keep playing across screens: YES.** Backing tracks (Drums, Looper, Metronome) keep sounding when you navigate away, with a mini "now playing" dock above the tab bar; question loops (Ear) still stop on leave. Today every screen stops its audio when left.
+- Review items 8–15 (unified/mini dock, full-screen Settings with search, swipe layer, Ear restructure, responsive web) wait for the mockup `docs/design/2026-12-08-redesign-mockup.html` to be approved.
+
+---
+
+## 4. Component rules — one control per job (target, review §5.4)
+
+| job | component | not |
+|---|---|---|
+| switch tool within a screen | **Tab strip** (text, underline) | chips, dropdown, header pill |
+| pick 1 of 2–4, always visible | **Segmented** — the Signal `SegmentedRow` / web `segmented()` only | stock `SingleChoiceSegmentedButtonRow`, two chips |
+| pick 1 of 5–12 | **Choice chips** in a fixed grid, `actContainer` fill when selected | FlowRow that reflows |
+| pick 1 of many / long names | **Picker row** (`Label    Value ›`) opening a bottom-sheet list | `DropdownMenu` anchored to a button |
+| pick many | **Filter chips** with a leading check when on | the single-select chip style |
+| on / off setting | **Switch** in a labelled row (label left, helper, switch right) | chip, or a button with a tick in its label |
+| on / off tool in a toolbar | **Icon toggle** (filled background when on) | text button |
+| numeric value | **Stepper** `[−] value [+]` (tap value to type, long-press repeats); slider only when > 20 steps | bespoke rows |
+| key selection | **Key stepper** `‹ G ›` + 12-key grid popover + dice for random | four different key rows |
+| primary action | **Filled button**, one per screen | several filled buttons |
+| secondary action | **Tonal button** (`surface2` fill) | outlined (reserved for destructive) |
+| tertiary / inline | **Text button** | |
+| destructive | **Outlined, error-coloured**; confirm only if not undoable; single deletes use an Undo snackbar | next to a safe action without a gap |
+| command with an icon in a bar | **Icon button** 44 dp with `contentDescription` / `aria-label` + `title` | text glyph |
+| reveal hidden answer | **Reveal card** | |
+| transient result | **Snackbar** above the dock, Undo where relevant | silent state change |
+| options for the current screen | **Setup sheet** (bottom sheet) | AlertDialog, DropdownMenu holding a Column, inline fold |
+| confirm / name something | **Dialog** — destructive confirms and text entry only | settings |
+
+- Labels: `Prev` / `Next` everywhere; the icon carries the direction. Sentence case on every button. Trailing `…` only when a dialog follows; never a typed `▾` — pickers show a chevron icon.
+- **Answer keys (owner decision: YES):** tap answers; **long-press plays the chord** (audition without answering), with a `LONG_PRESS` haptic.
+- Web keyboard parity: Space = Play/Stop, `?` = shortcuts, `1–7` answer keys where the pad is visible, `Escape` closes the top overlay.
+
+---
+
+## 5. Feedback: haptics and motion (target, review §4.3, §4.5)
+
+### 5.1 Haptics
+
+Android `HapticFeedbackConstants`; web `navigator.vibrate` where supported (absent on iOS Safari and desktop — silently). All behind **Settings > Haptics** (on by default).
+
+| event | haptic |
+|---|---|
+| step cell placed / cleared, chip toggled, segmented change | `CLOCK_TICK` (light) |
+| value scrub detent (BPM, key stepper wrap) | `CLOCK_TICK` |
+| correct answer | `CONFIRM` |
+| wrong answer | `REJECT` |
+| long-press recognised (audition, context menu) | `LONG_PRESS` |
+| drag-reorder pickup / drop | `GESTURE_START` / `GESTURE_END` |
+| tuner enters ±5 cents | `CONFIRM`, once per entry |
+| destructive action committed | `REJECT` |
+
+Never fire a haptic on the audio beat while a loop plays: the motor is audible and fights the click.
+
+### 5.2 Motion
+
+Small and fast; all of it off under **Settings > Reduce motion** and under the OS setting (Android animator duration scale 0, CSS `prefers-reduced-motion`).
+
+| element | motion | duration |
+|---|---|---|
+| screen change | cross-fade | 120 ms |
+| sheet / panel | spring to detent | M3 default |
+| answer correct | fill `feedback` from centre + 1.04 scale pulse | 180 ms |
+| answer wrong | 3-cycle 4 dp horizontal shake + error outline | 240 ms |
+| reveal card | fade-through | 160 ms |
+| drum cell place | 0.85 → 1.0 scale pop | 90 ms |
+| playhead column | **no tween** (sample-honest); highlight only | — |
+| progress bar / score ring | value tween | 300 ms |
+| chip / segmented selection | background colour tween | 100 ms |
+
+---
+
+## 6. `FretboardView` — the centerpiece
+
+`FretboardView.kt` (single `Canvas`) / `fretboardCanvas.ts`. Dot colours: root = coral (`--root-tone`), chord tone = teal, scale tone = blue (scale-tone token), picked = act outline ring; wood from `BoardColors`.
+
+Fills the home screen's content area between the status bar and the context bar. Horizontal orientation.
 
 - **`DISPLAY_FRETS` = 14 frets** drawn (frets 1–14, plus the open-string column). There is **no horizontal scroll** and no 24-fret extension — the whole 14-fret neck is always present; the user reaches detail by zooming/panning instead.
 - **Empty on launch.** With no tool yet used, the neck renders with **nothing lit** — no chord, scale, or picked notes. Notes light up only once the user opens the Fretboard tool and selects a chord/scale/strum.
@@ -107,14 +194,13 @@ Fills the content area to the right of the rail (on the bare fretboard screen, t
 - **Strings ordered low-to-high from bottom to top**:
   - Row 0 (bottom)  = string 6 = lowest pitch (string index 0)
   - Row 5 (top)     = string 1 = highest pitch
-- **Wood background**: dark walnut (`#3D2817`) with low-alpha horizontal grain stripes (9 streaks at varying y, 5–10% alpha).
 - **Open-string column** on the left (~8% of width) holds the open-note letters and fret-0 marks; a faint separator line, then the **nut** (thin black bar). In **left-handed** mode the whole neck is mirrored horizontally (nut on the right, frets ascend right-to-left).
 - **Fret wires**: nickel-colored vertical lines, drawn after the wood.
 - **Inlays**: pearl dots at frets 3, 5, 7, 9 (single) and 12 (double); the 15/17/19/21/24 inlays only appear if `numFrets` reaches them (it doesn't at 14).
 - **Open-string letters**: drawn at the left edge of the open column, amber, SemiBold. Convention: the **highest** string is lowercase, the rest uppercase — standard tuning reads `E A D G B e`.
 - **Fret numbers below**: a dark strip under the wood with caption-color digits centered under each fret, plus a `0` under the open column.
 
-#### Strings — realistic rendering
+### 6.1 Strings — realistic rendering
 
 The bottom 3 strings (E2, A2, D3 in standard tuning — indices 0, 1, 2) are **wound bass strings**. The top 3 (G3, B3, E4 — indices 3, 4, 5) are **plain steel**.
 
@@ -142,128 +228,14 @@ string 1 (high E) ─── 1.4 px, plain, bright steel
 
 This matches a standard light gauge (.010-.046) acoustic/electric set. We don't model "string color affected by tuning" — strings keep their thickness regardless of what they're tuned to.
 
-#### Dots
+### 6.2 Tap behavior
 
-- **Root** = crimson filled circle with a pearl inner ring (extra highlight).
-- **Chord tone** (non-root) = teal filled circle.
-- **Scale tone** (non-root) = lavender filled circle.
-- **Pick / Strum selected** = amber outlined ring around the cell, no fill (so the underlying note label remains readable).
-- **Muted string** (Strum mode) = a crimson `✕` drawn at the nut in the open column, chord-diagram style (see §3.4 Strum).
-- **Selected/inspected cell** = a static amber ring on the most recently tapped position (all modes).
-- Label inside a filled dot follows the global **LabelMode** (Notes / Intervals / Empty): bold, cream text. Pick/Strum rings show the note name only when LabelMode = Notes, otherwise no label.
-
-#### Tap behavior
-
-- **Default (`tapOnTouchDown` off):** a note fires on **tap-release** only, so a drag is claimed by the pan/zoom gesture and **dragging the neck never sounds a note**. Toggleable in Options.
+- **Default (`tapOnTouchDown` off):** a note fires on **tap-release** only, so a drag is claimed by the pan/zoom gesture and **dragging the neck never sounds a note**. Toggleable in Settings.
 - **`tapOnTouchDown` on:** a note fires the instant you touch down (more immediate, but a swipe-start also sounds).
 - Tap a fret cell → that position is **selected & sounded** (and inspected in the info line below the neck) in Chord/Scale modes.
 - In **Strum (Pick)** mode, tap → toggles that position's inclusion in the strum set.
 
-### 3.2 4+More tab shell (`Shell.kt`) — superseded the NavRail
-
-> **Update (Signal v2.0.0)**: the left `NavRail` described in earlier revisions of this
-> section was replaced by a **4+More tab shell** (`Shell.kt`: `TabDest` enum + `SignalTabBar`
-> / `SignalTabRail`, Material icons — no emoji). Portrait gets a bottom `SignalTabBar`;
-> landscape gets a compact `SignalTabRail` on the left; both share one `TabBarItem`
-> composable so they can't drift. Exactly **4 user-chosen tabs** (from `AppState.tabOrder`,
-> default Neck/Ear/Rhythm/Tuner, reorderable in Settings → Personalize) plus a fixed
-> **More** slot for everything else (Tuner, Decompose, Challenge Stats, Settings). Neck
-> (the bare fretboard) is the implicit home screen and reads as selected whenever no
-> sheet is open, matching the rail's old "Fretboard active when nothing else is" rule.
-> `Tuner` and `Decompose` are no longer always-tabbed — they live in **More** unless
-> the user puts them in their 4. Treat `Shell.kt` as the source of truth for current
-> navigation; the design spec is
-> `docs/superpowers/specs/2026-07-10-signal-gui-redesign-design.md`.
-
-### 3.3 `StatusBar` + `ContextBar` — around the neck
-
-The bare fretboard screen stacks: **StatusBar** (top) → neck → **selected-position info line** → **ContextBar** (bottom).
-
-**StatusBar** (`MainActivity.kt`): the **Chorect** wordmark (amber) + a one-line tuning summary (`name* · E A D G B e`, `*` = unsaved edits, ellipsized). Trailing controls, right-aligned: an `↑ <LastTool>` shortcut to re-open the last sheet, a `⏹ Stop` shown only while a loop is playing, and the compact **AudioQuick** button (strum-spread + ring-sustain quick popup).
-
-**Selected-position info line**: when a cell is tapped, shows `string N · fret F · note` (plus the interval relative to the current chord root when a chord is set). With nothing selected it instead shows the current tuning notes as a hint.
-
-**ContextBar** (the action bar under the neck) is mode-dependent:
-- **Chord / Scale, Positions view** → a `◀  label  ▶` **PositionScroller**. Chord label = `Cmaj7 · frets 3–5 · 2 / 6`; scale label = `A minor · anchor B · frets 10–14 · 3 / 7`.
-- **Chord / Scale, All-notes view** → no bar.
-- **Strum (Pick)** → the **strum action bar**: per-string mute toggles (`StringMuteRow`, red `✕ <note>` chips, high→low) above a row of `Picked: N · muted: M` + **Strum** / **Arp** / **Clear** buttons. Strum/Arp are disabled if every picked note's string is muted.
-
-### 3.4 `FretboardSheet` — unified Chord / Scale / Strum (`Screens.kt`)
-
-The three former separate Chord / Scale / Pick entries are now **one Fretboard tool** opened from the rail, with a full-width **segmented selector** at the top — **Chord · Scale · Strum** — that drives `DisplayMode`. Opens as a draggable bottom sheet (`ModalBottomSheet`, scrollable, capped ~600 dp). Header is the small `FRETBOARD` caption + AudioQuick button; footer is a `Done` button.
-
-**Chord** body: a `Root` `FilterChip` row (FlowRow, C…B) + a `Quality` FlowRow (`major, m, 7, maj7, m7, dim, aug, sus4, sus2, 6, m6, m7b5, dim7, 9, add9, 13`), then a full-width **Display** segmented control (`All notes` / `Positions`) and a **Labels** segmented control (`Notes` / `Intervals` / `Empty`). A live read-out shows the chord's notes and interval formula, or `(chord not recognized)`.
-
-**Scale** body: `Root` chips + a `Scale` FlowRow (all `ScaleLibrary` names), the same **Display** and **Labels** segmented controls, and a monospace `notes` / `formula` read-out.
-
-**Strum** body: instructions + `Picked: N · muted: M`, the **Mute strings** `StringMuteRow`, and `Strum` / `Arpeggio` / `Clear` buttons. (This is the same selection/strum state surfaced by the ContextBar's strum action bar, so the user can strum without re-opening the sheet.)
-
-- **All notes** = every chord/scale-tone instance across the 14 frets, color-coded by interval. **Positions** = one shape at a time, stepped with the ContextBar `◀/▶`.
-- Chord positions come from `ChordShapeGenerator` (CAGED in Standard voicing, drop-2 inversions in Shell voicing). Scale positions use the `ScalePosition` algorithm (§7).
-- Portrait was tightened so nothing wraps oddly: full-width segmented controls, FlowRow chip groups, single-line labels.
-
-### 3.5 `OptionsSheet` — settings (`Screens.kt`)
-
-Draggable bottom sheet opened from the rail. Sections, top to bottom:
-
-- **Instrument** — segmented (`Guitar` / `Cavaquinho`); changes preset tunings and chord fret-span allowance.
-- **Tuning** — preset `FilterChip`s for the current instrument, a `My tunings` group (each with a trailing `✕` to delete), the live open-strings read-out (`low → high`), an `(unsaved edits)` warning, and a `Customize… / Close editor` toggle. The editor is a card with per-string `− / + / −oct / +oct` buttons and a `Save as…` field + `Save`.
-- **Display** — `Labels on dots` segmented (`Notes / Intervals / Empty`), `Left-handed` switch, `Play note on touch-down` switch (with explanation), `Jazz / shell voicings` switch.
-- **Tuner & audio** — `A4 reference` slider (435–445 Hz), `Ring sustain` slider (0.3–4.0 s), `Strum spread` slider (0–150 ms; 0 = struck at once).
-- **Data (v2.74)** — the **only** place recorded practice history can be erased, and each list has its own button:
-  - `Challenge stats — N recorded runs` → `Delete single runs…` (expands a per-run list, each with a `✕`) and `Delete all` (behind a confirm).
-  - `Drill list — N progressions tracked` → `Clear drill list` (behind a confirm).
-
-  The two are **independent by design**: the score log records what you did, the Drill list is a curated set of what you still get wrong, so clearing one must never silently throw away the other — both button captions say so. This moved here **out of** the Challenge-stats popup, which is now **read-only** (its `Clear all` / per-kind `Clear` / per-row `✕` are gone, replaced by the line "To delete runs, open Settings → Data"): those buttons sat a thumb-width from a score you had just set, and hitting one wiped a history that took weeks to build.
-
-### 3.6 Full-screen tool routes
-
-Loop, Tuner, Ear, Drums, Songs and Guitar practice replace the content area (right of the rail) rather than opening as sheets; each has its own Back/Watch control. See §4.2.
-
----
-
-## 4. Screen layout
-
-### 4.1 Home (bare fretboard)
-
-```
-┌────┬──────────────────────────────────────────────────────┐
-│ 🎸 │ Chorect   Standard · E A D G B e        ↑Fretboard ♪ │ ← StatusBar
-│ ⟲ ├──────────────────────────────────────────────────────┤
-│ 👂 │                                                      │
-│ 🥁 │        ▣ FRETBOARD — 14 frets, pinch/pan,            │ ← fills all
-│ 🎛 │           fixed aspect, centered + letterboxed       │   remaining
-│ ⚙ │                                                      │   height
-│    ├──────────────────────────────────────────────────────┤
-│    │ string 3 · fret 5 · A          (selected-pos info)   │
-│    ├──────────────────────────────────────────────────────┤
-│    │ ◀  Cmaj7 · frets 3–5 · 2 / 6  ▶   (ContextBar)        │
-└────┴──────────────────────────────────────────────────────┘
-```
-
-- **NavRail (left)**: always visible, both orientations (§3.2).
-- **Content column (right)**: StatusBar → neck (`weight(1f)`, all remaining height) → selected-position info line → ContextBar.
-- The neck never scrolls; the user zooms/pans within it (§3.1).
-- The whole thing sits inside `safeDrawingPadding()` so it clears the status bar and gesture-nav insets.
-- **Bottom sheets** (Fretboard, Options) slide up *over* this layout; the neck stays full-height behind them.
-
-This is the same layout in portrait and landscape — only the neck's letterbox proportions change.
-
-### 4.2 Full-screen tool routes
-
-When Loop / Tuner / Ear / Drums is active, the content column to the right of the rail is replaced entirely by that tool (the rail stays). Each manages its own header with a Back button (Loop's reads `Watch on neck ▶` while a loop is playing, so the user can return to the live neck without stopping playback).
-
-- **Loop** — chord-progression looper. Transport (Play/Stop) + AudioQuick + Back; full-width Tempo slider; `Slots/bar` (1/2/4) and `Bars` (±, 1–16) controls; a collapsible **Build by degree** panel (Key chips + Random, Major/Minor mode, diatonic Level, quality override, 7 Roman-numeral degree buttons that write into the cursor/selected slot); then a bars grid of `BarCard`s (slots show chord symbol + strum glyph, the playing bar/slot is tinted) with a `SlotEditor` panel to the right when a slot is selected (chord field, voicing chips, strum-pattern segmented control). While a loop plays, the **main neck** lights up the sounding chord and the StatusBar shows a Stop control.
-- **Tuner** — see §9.
-- **Ear training** — see §10.
-- **Drums** — see §11.
-- **Songs** — see §12.
-- **Guitar practice** (guitar only) — see §13.
-- **Theory** — interval song references (`TheoryScreen.kt` / `theoryUI.ts`; the same block is the interval trainer's "♪ Song refs" dialog). **Master–detail, never one long list:** a wrapping row of 12 interval chips (m2 … P8), an `↑ Ascending` / `↓ Descending` chip pair, then ONE interval in ONE direction: `‹ m2 Minor 2nd 1 st ›` header (‹ › wrap around), the bare-interval ▶, and its songs. From the trainer it opens preselected on the question just asked.
-
----
-
-## 5. Wound vs plain strings (Canvas draw detail)
+### 6.3 Wound vs plain strings
 
 The neck draws realistic strings; the wound/plain split depends on string count, not on tuning.
 
@@ -271,16 +243,6 @@ The neck draws realistic strings; the wound/plain split depends on string count,
 - **Cavaquinho (4 strings):** all strings render **plain** (no wound bronze), reflecting its short scale and similar-gauge nylon/steel set.
 
 Dot and label sizes are scaled by the *smaller* of string-spacing and fret-spacing, so they stay round and sensible at any letterboxed aspect (a tall portrait neck has huge string spacing but the dots don't balloon).
-
----
-
-## 6. Decisions in force
-
-- **Single dark theme only** — `GuitarTheme` ignores the system light/dark setting and is always dark.
-- **6-string guitar + 4-string cavaquinho** — selectable in Options. The "bottom half wound" rule is computed from string count, so both render correctly.
-- **Audio** uses the continuous-mixer `AudioTrackEngine`; strum submits multiple voices spread by the *Strum spread* slider; the Tuner uses the mic (`RECORD_AUDIO`, requested on first Tuner open).
-- **Settings live in the Options bottom sheet** (§3.5), reached from the rail — there is no separate gear icon.
-- **Persistence** (`TuningRepository`, DataStore): selected/custom tunings, left-handed, voicing style, label mode, A4, ring sustain, strum spread, tap-on-touch-down, instrument, and ear-training challenge high scores.
 
 ---
 
@@ -342,11 +304,19 @@ Tests will assert (for C major, standard tuning):
 
 ---
 
-## 8. Note on the rail-vs-modebar pivot
+---
 
-The §3.2 NavRail replaced the v1 bottom `ModeBar`. The old `ActionBarItem` helper still lives in the code in case rail items ever need to be surfaced elsewhere, but the rail is the single navigation surface today. "Pick" mode is now labeled **Strum**; tap-to-toggle selection is unchanged.
+## 8. Decisions in force
+
+- Dark / Light / Auto theme, five accents, user-picked tabs — all persisted on both platforms.
+- 6-string guitar + 4-string cavaquinho (Settings > Instrument); wound/plain split is computed from string count.
+- No emoji anywhere in the UI.
+- The neck rendering stays as-is (only recoloured by the palette).
+- Owner decisions 2026-12-08: keep user-picked tabs; long-press-to-audition on answer keys; loops keep playing across screens (future, §3.4).
 
 ---
+
+> Sections 9–13 are per-screen detail. Their header descriptions (ALL-CAPS titles, `Back` buttons, AudioQuick) predate §3.2 and are being replaced screen by screen; §3–§5 win where they disagree.
 
 ## 9. Tuner screen (`TunerScreen.kt`)
 
