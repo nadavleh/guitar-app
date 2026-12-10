@@ -142,17 +142,19 @@ One priority chain, the same on both platforms. Each Back press handles exactly 
 - **No typed glyphs or emoji in button / chip / menu labels** (◀ ▶ ← → ‹ › ▲ ▼ ▾ ▸ ■, ♪ ⚙ ✔ ✘ ✓ ✗ ↻ ↶ ✎ ✕ 🎲 🔊 …). An arrow *between two words* is harmonic notation (`I → iii focus`, `V7 → i`) and stays; musical accidentals ♭ ♯ are text. Verdict / status text (`✔ correct`) is not a label.
 - **Shared pieces (as built).** Android `Components.kt`: `SegmentedRow` (the only user of the stock M3 segmented row), `TonalButton`, `DangerButton`, `IconLabel` (button content: leading/trailing icon + text), `PrevButton` / `NextButton` / `PlayStopButton` / `PlayActionButton` / `ForwardButton` / `PickerButton`, `StepPrevButton` / `StepNextButton` (icon-only steppers), `SwitchSettingRow`, `CheckChip`, `ChoiceGrid`, `DeleteIconButton`, and the `UiIcons` set. Web `dom.ts`: `segmented`, `switchRow` / `inlineSwitch`, `checkChip`, `choiceGrid`, `iconTextButton`, `prevButton` / `nextButton` / `playStopButton` / `playActionButton` / `pickerButton`, `stepButton`; `.btn` is the tonal button, `.btn.primary` filled, `.btn.text` text, `.btn.danger` outlined error; icons in `icons.ts`.
 - Fixed grids in use: 12 roots (Fretboard chord / scale sheet) and the Theory interval picker in 6 columns; the interval-trainer answer chips in 4 columns.
-- Pinned by `theory/src/test/.../ComponentLintTest.kt` (tag `gui`): no `SingleChoiceSegmentedButtonRow` outside `Components.kt`, no typed glyph / emoji in a label on either platform. The Drums screen (`SambaLooperScreen.kt`, `sambaLooperUI.ts`) is on an explicit allow-list until its own consolidation pass.
+- Pinned by `theory/src/test/.../ComponentLintTest.kt` (tag `gui`): no `SingleChoiceSegmentedButtonRow` outside `Components.kt`, no typed glyph / emoji in a label on either platform. Every screen is scanned — the Drums screen too since its consolidation pass (2026-12-10: icons for every row action and picker, tonal buttons, `SegmentedRow` for the tool / swing-model / export-length picks, a Switch row for Seamless loop); the allow-list is empty and must stay so.
 - **Answer keys (owner decision: YES):** tap answers; **long-press plays the chord** (audition without answering), with a `LONG_PRESS` haptic.
 - Web keyboard parity: Space = Play/Stop, `?` = shortcuts, `1–7` answer keys where the pad is visible, `Escape` closes the top overlay.
 
 ---
 
-## 5. Feedback: haptics and motion (target, review §4.3, §4.5)
+## 5. Feedback: haptics and motion (as built 2026-12-10; review §4.3, §4.5)
+
+**One helper per platform.** Android `FeedbackFx.kt` (`rememberFeedback().haptic(kind)`, `Modifier.answerFx` / `answerFill` / `cellPop`, `animatedProgress`, `selectionColor`, `FadeThrough`, `VerdictHaptics`, provided by `ProvideFeedback` in `MainActivity`); web `src/app/fx.ts` (`haptic`, `answerFx`, `verdictHaptics`, `fxOnce`, `selectionFx`, `tweenWidth`, plus the `fx-*` classes in `style.css`). The shared spec — durations, shake / pulse curves, the tuner and verdict edge detectors — is `theory/.../FeedbackSpec.kt` / `src/theory/feedbackSpec.ts`, pinned by `FeedbackSpecTest` (tag `gui`) and the web `feedback` verify area, which also forbid any haptic outside the helper or from state / sequencer / audio code. Both switches live in **Settings > Look & tabs** and are persisted (Android DataStore, web localStorage) and carried in the user-data export (`settings.haptics`, `settings.reduceMotion`). Because the web DOM is rebuilt on every state change, its one-shot effects fire only when a slot's token changes (a new verdict, a new selection), never on a plain re-render.
 
 ### 5.1 Haptics
 
-Android `HapticFeedbackConstants`; web `navigator.vibrate` where supported (absent on iOS Safari and desktop — silently). All behind **Settings > Haptics** (on by default).
+Android `HapticFeedbackConstants`; web `navigator.vibrate` where supported (absent on iOS Safari and desktop — silently). All behind **Settings > Look & tabs > Haptics** (on by default). Wired: `SegmentedRow` / `segmented()`, `CheckChip` / `checkChip()` / `chipRow()`, drum step cells, M / S / mixer toggles and palette chips (tick); answer verdicts in the progression challenge, intervals, inversions, aug / dim and flavor (confirm / reject, once per newly judged answer, silent when Prev lands on an answered question); the answer pad's long-press-to-audition, the web `pressable()` and the drum hold-to-clear (long press); the tuner (confirm once per entry into ±5 ¢, exit hysteresis 8 ¢, not while locked to the reference tone); destructive commits — `DangerButton`, `DeleteIconButton`, the Settings data confirms, drum track / phrase / beat / block deletes (reject). Android maps CONFIRM / REJECT to VIRTUAL_KEY / LONG_PRESS below API 30.
 
 | event | haptic |
 |---|---|
@@ -169,7 +171,7 @@ Never fire a haptic on the audio beat while a loop plays: the motor is audible a
 
 ### 5.2 Motion
 
-Small and fast; all of it off under **Settings > Reduce motion** and under the OS setting (Android animator duration scale 0, CSS `prefers-reduced-motion`).
+Small and fast; all of it off under **Settings > Look & tabs > Reduce motion** (off by default) and under the OS setting (Android animator duration scale 0, CSS `prefers-reduced-motion`, which `style.css` now consults). Built: answer pulse / shake (bar squares, the picked interval key, the single-answer verdict lines), the correct square's centre fill, the drum cell place pop (only after a tap, never on a load or a playhead pass), the challenge progress bar tween, segmented / check-chip selection tween, reveal card fade-through. Not built yet: screen cross-fade and sheet spring (they belong to the navigation refactor, review items 8–15).
 
 | element | motion | duration |
 |---|---|---|

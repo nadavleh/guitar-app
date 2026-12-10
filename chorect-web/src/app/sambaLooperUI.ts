@@ -10,8 +10,10 @@ import { SambaLooperState, DrumTool } from "./sambaLooperState";
 import { BlocksState } from "./blocksState";
 import { EarTrainingState } from "./earTrainingState";
 import { Colors } from "./theme";
-import { el, btn, valueSlider, segmented, switchRow, labelSm, appBar, AppBarMenuItem } from "./dom";
+import { el, btn, valueSlider, segmented, switchRow, labelSm, appBar, AppBarMenuItem, iconTextButton, stepButton } from "./dom";
 import { icon } from "./icons";
+import type { IconName } from "./icons";
+import { haptic, reducedMotion } from "./fx";
 import { transportDock, toneSheet } from "./transport";
 import { AppState } from "./appState";
 import {
@@ -51,6 +53,25 @@ const TOOLS: readonly { readonly tool: DrumTool; readonly label: string }[] = [
   { tool: "draw", label: "Draw" }, { tool: "accent", label: "Accent" },
   { tool: "dynamics", label: "Dynamics" }, { tool: "erase", label: "Erase" },
 ];
+
+const SWING_MODEL_OPTIONS: { value: SwingModel; label: string }[] = [
+  { value: SwingModel.Default, label: "Default" }, { value: SwingModel.Hemiola, label: "Hemiola" },
+  { value: SwingModel.Brazilian, label: "Brazilian" }, { value: SwingModel.Static, label: "Static" },
+];
+
+/** `[+] Label ⌄` — leading icon, label, trailing chevron (Android IconLabel with both). */
+function addPickerButton(text: string, open: boolean, onClick: () => void, cls = "btn"): HTMLButtonElement {
+  const b = el("button", { class: cls + " icon-text" }, [icon("add", 18), el("span", {}, [text]), icon(open ? "chevronUp" : "chevronDown", 18)]);
+  b.addEventListener("click", onClick);
+  return b;
+}
+
+/** Small icon-only row action (lists, grid headers); `destructive` adds the Reject haptic. */
+function rowAction(name: IconName, label: string, onClick: () => void, destructive = false): HTMLButtonElement {
+  const b = stepButton(name, label, () => undefined, false, "btn text");
+  b.addEventListener("click", (e) => { e.stopPropagation(); if (destructive) haptic("Reject"); onClick(); });
+  return b;
+}
 
 export class SambaLooperUI {
   /** Instrument id whose voice popup (overall + per-voice volume, Remove) is open. */
@@ -100,6 +121,8 @@ export class SambaLooperUI {
   // element kinds can join later by tagging themselves the same way.
   /** The selected rectangle (inclusive), or null. */
   private selRect: { inOpening: boolean; t0: number; t1: number; s0: number; s1: number } | null = null;
+  /** The cell a tap just edited ("o|l:instId:slot"): its next render plays the place pop. */
+  private pendingPop: string | null = null;
   /** Cell the mouse is currently over — the Ctrl+V paste anchor. */
   private hoverCell: { track: number; slot: number; inOpening: boolean } | null = null;
   /** Copied region (rows × slots of raw cell values). */
@@ -276,6 +299,7 @@ export class SambaLooperUI {
     const m = this.trackMenu!;
     return this.floatingMenu(m.x, m.y, [
       { label: "Delete track", danger: true, onClick: () => {
+          haptic("Reject");
           const s = this.samba;
           s.editOpening(m.inOpening);
           const inst = s.editPattern.instruments.find((i) => i.id === m.instId);
@@ -599,12 +623,12 @@ export class SambaLooperUI {
     // loop by a bold rule, so it reads as "played once, then the loop".
     const op = s.opening;
     if (op) {
-      const removeBtn = btn("✕", () => s.removeOpening(), "btn text");
+      const removeBtn = iconTextButton("close", "Remove", () => s.removeOpening(), "btn text");
       removeBtn.title = "Remove opening";
       const minusB = btn("−", () => { s.editOpening(true); s.setBars(op.meter.bars - 1); });
       const plusB = btn("+", () => { s.editOpening(true); s.setBars(op.meter.bars + 1); });
       wrap.appendChild(el("div", { class: "drum-section-head opening" }, [
-        el("span", { class: "drum-section-title" }, ["OPENING — plays once ▶¹"]),
+        el("span", { class: "drum-section-title" }, ["Opening — plays once"]),
         el("span", { class: "drum-setup-label", style: "margin-left:12px" }, ["Bars"]),
         minusB, el("span", { class: "drum-setup-val" }, [String(op.meter.bars)]), plusB,
         el("span", { style: "flex:1" }),
@@ -616,7 +640,7 @@ export class SambaLooperUI {
       // Bold divider between the opening and the loop.
       wrap.appendChild(el("div", { class: "drum-opening-divider" }));
       wrap.appendChild(el("div", { class: "drum-section-head" }, [
-        el("span", { class: "drum-section-title" }, ["LOOP"]),
+        el("span", { class: "drum-section-title" }, ["Loop"]),
       ]));
     }
     const loop = s.pattern;
@@ -624,7 +648,7 @@ export class SambaLooperUI {
     loop.instruments.forEach((inst, i) => wrap.appendChild(this.instrumentRow(inst, i, loop, false)));
     if (loop.instruments.length === 0) {
       wrap.appendChild(el("div", { class: "et-muted", style: "margin:10px 0" }, [
-        "Clean slate — add a track with ＋ Track ▾ below, or tap a groove / track preset in the side panel.",
+        "Clean slate — add a track with the Track button below, or tap a groove / track preset in the side panel.",
       ]));
     }
     wrap.appendChild(el("div", { class: "drum-caption" }, [loop.meter.describe()]));
@@ -646,9 +670,9 @@ export class SambaLooperUI {
     const swingActive = s.meter.beatUnit === 4 && s.meter.division === 16;
 
     const meterWrap = el("div", { style: "position:relative" });
-    meterWrap.appendChild(btn(meterChipLabel(s.meter) + " ▾", () => {
+    meterWrap.appendChild(iconTextButton("chevronDown", meterChipLabel(s.meter), () => {
       this.meterPopOpen = !this.meterPopOpen; this.swingPopOpen = false; this.openingMenuOpen = false; this.rerender();
-    }, "line-chip"));
+    }, "line-chip", true));
     if (this.meterPopOpen) {
       const pop = el("div", { class: "drum-load-pop line-pop" }, [
         el("div", { style: "font-weight:700;font-size:12px" }, [s.editingOpening ? "Opening meter" : "Loop meter"]),
@@ -658,7 +682,7 @@ export class SambaLooperUI {
         // The opening (intro, plays once) renders as its own grid section above the
         // loop; start one empty or pre-filled with a preset chunk (entrada).
         const opWrap = el("div", { style: "position:relative" });
-        opWrap.appendChild(btn(this.openingMenuOpen ? "＋ Opening ✕" : "＋ Opening ▾", () => {
+        opWrap.appendChild(addPickerButton("Opening", this.openingMenuOpen, () => {
           this.openingMenuOpen = !this.openingMenuOpen; this.rerender();
         }));
         if (this.openingMenuOpen) {
@@ -668,7 +692,7 @@ export class SambaLooperUI {
           opPop.appendChild(emptyRow);
           opPop.appendChild(el("div", { class: "lrow", style: "color:var(--text-secondary);cursor:default;font-size:11px" }, ["From a preset track"]));
           for (const p of this.blocks.allPresets()) {
-            const row = el("div", { class: "lrow" }, [`★ ${p.label}`]);
+            const row = el("div", { class: "lrow" }, [icon("star", 14), p.label]);
             row.addEventListener("click", () => { this.openingMenuOpen = false; this.meterPopOpen = false; s.addOpeningFromPreset(p); });
             opPop.appendChild(row);
           }
@@ -681,9 +705,10 @@ export class SambaLooperUI {
     }
 
     const swingWrap = el("div", { style: "position:relative" });
-    swingWrap.appendChild(btn(
-      !swingActive ? "Swing –" : s.swing === 0 ? "Swing off ▾" : `Swing ${s.swing}% ▾`,
-      () => { this.swingPopOpen = !this.swingPopOpen; this.meterPopOpen = false; this.rerender(); }, "line-chip"));
+    const swingToggle = (): void => { this.swingPopOpen = !this.swingPopOpen; this.meterPopOpen = false; this.rerender(); };
+    swingWrap.appendChild(!swingActive
+      ? btn("Swing –", swingToggle, "line-chip")
+      : iconTextButton("chevronDown", s.swing === 0 ? "Swing off" : `Swing ${s.swing}%`, swingToggle, "line-chip", true));
     if (this.swingPopOpen) {
       // Brazilian 16th-note swing (0 = straight). Only meaningful on a 1/16 grid: it
       // keeps the 1st & 2nd 16ths on the grid and pulls the 3rd and (more so) the 4th
@@ -696,12 +721,8 @@ export class SambaLooperUI {
         el("div", { class: "label-sm" }, [swingVS.label]), swingVS.input,
       ]);
       if (swingActive) {
-        const modelChip = (label: string, m: SwingModel) =>
-          btn(label, () => { s.setSwingModel(m); this.rerender(); }, s.swingModel === m ? "btn primary" : "btn");
         pop.appendChild(el("div", { class: "label-sm", style: "margin-top:6px" }, ["Swing model  ·  p = swing%/100"]));
-        pop.appendChild(el("div", { class: "row", style: "gap:6px;flex-wrap:wrap" }, [
-          modelChip("Default", SwingModel.Default), modelChip("Hemiola", SwingModel.Hemiola), modelChip("Brazilian", SwingModel.Brazilian), modelChip("Static", SwingModel.Static),
-        ]));
+        pop.appendChild(segmented<SwingModel>(SWING_MODEL_OPTIONS, s.swingModel, (m) => { s.setSwingModel(m); this.rerender(); }));
         pop.appendChild(el("div", { class: "mono", style: "font-size:11px;opacity:0.85;margin-top:4px" }, [SWING_MODEL_FORMULA[s.swingModel]]));
       }
       swingWrap.appendChild(pop);
@@ -760,8 +781,8 @@ export class SambaLooperUI {
     const selInst = s.selectedInstrument();
     const shift = el("div", { class: "drum-setup-item" }, [
       el("span", { class: "drum-setup-label" }, [selInst ? `Shift · ${selInst.displayName}` : "Shift"]),
-      btn("◀", () => s.translate(-1)),
-      btn("▶", () => s.translate(1)),
+      stepButton("chevronLeft", "Shift left", () => s.translate(-1)),
+      stepButton("chevronRight", "Shift right", () => s.translate(1)),
       shiftInput,
       btn("Go", () => { const n = parseInt(shiftInput.value, 10); if (!Number.isNaN(n)) s.translate(n); }),
     ]);
@@ -805,7 +826,7 @@ export class SambaLooperUI {
     const tSwing = pat.trackSwingOf(inst.id);
     const swingBadge = tSwing > 0 ? ` ~${tSwing}%` : "";
     const name = el("span", { class: selected ? "name track-sel" : "name", title: "tap to select · drag to reorder · right-click for options" },
-      [inst.displayName + (selected ? " ✓" : "")]);
+      [selected ? icon("check", 12) : null, inst.displayName]);
     if (swingBadge) {
       name.appendChild(el("span", {
         style: `font-size:10px;opacity:${s.swing > 0 ? 0.35 : 0.8}`,
@@ -827,11 +848,11 @@ export class SambaLooperUI {
     if (this.openVoiceMenu === inst.id && s.editingOpening === inOpening) labelInner.appendChild(this.voicePopup(inst));
 
     const mTag = el("button", { class: s.muted.has(inst.id) ? "ms-tag on-m" : "ms-tag" }, ["M"]);
-    mTag.addEventListener("click", () => s.toggleMute(inst));
+    mTag.addEventListener("click", () => { haptic("Tick"); s.toggleMute(inst); });
     const sTag = el("button", { class: s.soloed.has(inst.id) ? "ms-tag on-s" : "ms-tag" }, ["S"]);
-    sTag.addEventListener("click", () => s.toggleSolo(inst));
+    sTag.addEventListener("click", () => { haptic("Tick"); s.toggleSolo(inst); });
     // Mixer right next to M/S: opens this track's volume/swing popup directly.
-    const mixTag = el("button", { class: this.openVoiceMenu === inst.id ? "ms-tag on-s" : "ms-tag", title: "Mixer (volumes + track swing)" }, ["≡"]);
+    const mixTag = el("button", { class: this.openVoiceMenu === inst.id ? "ms-tag on-s" : "ms-tag", title: "Mixer (volumes + track swing)", "aria-label": "Mixer" }, [icon("tune", 14)]);
     mixTag.addEventListener("click", () => {
       s.editOpening(inOpening);
       this.openVoiceMenu = this.openVoiceMenu === inst.id ? null : inst.id;
@@ -907,6 +928,7 @@ export class SambaLooperUI {
     const inSel = r !== null && r.inOpening === inOpening &&
       trackIndex >= r.t0 && trackIndex <= r.t1 && slot >= r.s0 && slot <= r.s1;
     const cls = "drum-cell" + (isPlayhead ? " playhead" : "") + (accented ? " accent" : "") + (inSel ? " sel" : "");
+    const cellKey = `${inOpening ? "o" : "l"}:${inst.id}:${slot}`;
     const c = el("div", {
       class: cls,
       style: `background:${fill}${dynStyle}`,
@@ -916,6 +938,10 @@ export class SambaLooperUI {
       "data-track": String(trackIndex),
       "data-slot": String(slot),
     }, [voice !== null ? voiceOf(inst, voice).glyph : ""]);
+    if (this.pendingPop === cellKey) {
+      this.pendingPop = null;
+      if (voice !== null && !reducedMotion()) c.classList.add("fx-pop");
+    }
 
     // tap = cycle/erase/accent; long-press = clear. The RIGHT button is handled
     // app-wide (ui.ts setupMarquee): drag = rectangle selection, plain click on a
@@ -935,7 +961,7 @@ export class SambaLooperUI {
       // A left-click outside the selection dismisses it (then paints normally).
       if (this.selRect) { this.selRect = null; this.rerender(); }
       longPressed = false;
-      timer = window.setTimeout(() => { longPressed = true; s.editOpening(inOpening); s.clearCell(inst, slot); }, LONG_PRESS_MS);
+      timer = window.setTimeout(() => { longPressed = true; haptic("LongPress"); s.editOpening(inOpening); s.clearCell(inst, slot); }, LONG_PRESS_MS);
     });
     const cancel = () => { if (timer) { clearTimeout(timer); timer = undefined; } };
     c.addEventListener("pointerenter", () => {
@@ -962,6 +988,10 @@ export class SambaLooperUI {
       cancel();
       if (longPressed) return;
       s.editOpening(inOpening);
+      // Feedback (GUI_DESIGN.md §5): a tick, and the 90 ms pop when the re-rendered cell
+      // holds a hit. User input only — the playhead pass never animates or buzzes.
+      this.pendingPop = cellKey;
+      haptic("Tick");
       s.tapCell(inst, slot);   // the current tool (Draw / Accent / Dynamics / Erase)
     });
     c.addEventListener("pointerleave", cancel);
@@ -1009,29 +1039,28 @@ export class SambaLooperUI {
       // Built-in blocks first (not deletable), then the user's saved blocks.
       pop.appendChild(el("div", { class: "lrow", style: "color:var(--text-secondary);cursor:default;font-size:11px" }, ["Built-in"]));
       for (const { name, block } of b.builtinBlocks()) {
-        const row = el("div", { class: "lrow" }, [`★ ${name}`]);
+        const row = el("div", { class: "lrow" }, [icon("star", 14), name]);
         row.addEventListener("click", () => { b.loadBlock(block); this.blockLoadOpen = false; this.rerender(); });
         pop.appendChild(row);
       }
       pop.appendChild(el("div", { class: "lrow", style: "color:var(--text-secondary);cursor:default;font-size:11px" }, ["Saved"]));
       const saved = b.savedBlocks();
       for (const [name, blkSaved] of saved) {
-        const del = el("button", { class: "btn text" }, ["✕"]);
-        del.addEventListener("click", (e) => { e.stopPropagation(); b.deleteSaved(name); this.rerender(); });
+        const del = rowAction("close", `Delete block ${name}`, () => { b.deleteSaved(name); this.rerender(); }, true);
         const row = el("div", { class: "lrow" }, [el("span", { style: "flex:1" }, [name]), del]);
         row.addEventListener("click", () => { b.loadBlock(blkSaved); this.blockLoadOpen = false; this.rerender(); });
         pop.appendChild(row);
       }
       if (saved.size === 0) pop.appendChild(el("div", { class: "lrow", style: "color:var(--text-secondary)" }, ["(no saved blocks yet)"]));
-      const closeLoad = btn("✕", () => { this.blockLoadOpen = false; this.rerender(); }, "btn text");
-      closeLoad.title = "Close";
+      const closeLoad = stepButton("close", "Close", () => { this.blockLoadOpen = false; this.rerender(); }, false, "btn text");
       pop.insertBefore(el("div", { class: "row", style: "justify-content:space-between" }, [
         el("b", { style: "font-size:12px" }, ["Load block"]), closeLoad,
       ]), pop.firstChild);
       loadWrap.appendChild(pop);
     }
     const mergeWrap = el("div", { style: "position:relative" });
-    mergeWrap.appendChild(btn(this.blockMergeOpen ? "Merge ✕" : "Merge with…", () => { this.blockMergeOpen = !this.blockMergeOpen; this.blockLoadOpen = false; this.blockAddOpen = false; this.rerender(); }));
+    const toggleMerge = (): void => { this.blockMergeOpen = !this.blockMergeOpen; this.blockLoadOpen = false; this.blockAddOpen = false; this.rerender(); };
+    mergeWrap.appendChild(this.blockMergeOpen ? iconTextButton("close", "Merge", toggleMerge, "btn", true) : btn("Merge with…", toggleMerge));
     if (this.blockMergeOpen) {
       const pop = el("div", { class: "drum-load-pop" });
       const candidates = b.mergeCandidates();
@@ -1044,7 +1073,7 @@ export class SambaLooperUI {
       mergeWrap.appendChild(pop);
     }
     const addWrap = el("div", { style: "position:relative" });
-    addWrap.appendChild(btn(this.blockAddOpen ? "+ Track ✕" : "+ Track ▾", () => { this.blockAddOpen = !this.blockAddOpen; this.blockLoadOpen = false; this.blockMergeOpen = false; this.rerender(); }, "btn primary"));
+    addWrap.appendChild(addPickerButton("Track", this.blockAddOpen, () => { this.blockAddOpen = !this.blockAddOpen; this.blockLoadOpen = false; this.blockMergeOpen = false; this.rerender(); }, "btn primary"));
     if (this.blockAddOpen) {
       const pop = el("div", { class: "drum-load-pop" });
       for (const inst of b.instrumentsToAdd()) {
@@ -1127,8 +1156,7 @@ export class SambaLooperUI {
     };
     const headRow = el("div", { class: "block-grid-row" }, [el("div", { class: "block-rowlabel" }, [""])]);
     blk.tracks.forEach((t, ti) => {
-      const rm = el("button", { class: "btn text", title: "Remove track" }, ["✕"]);
-      rm.addEventListener("click", () => { this.blockPick = null; b.removeTrack(ti); });
+      const rm = rowAction("close", `Remove ${t.instrument.displayName}`, () => { this.blockPick = null; b.removeTrack(ti); });
       headRow.appendChild(el("div", { class: "block-col-head" }, [
         el("span", { class: "block-track-label" }, [t.instrument.displayName]), rm,
       ]));
@@ -1157,7 +1185,7 @@ export class SambaLooperUI {
         chip.addEventListener("click", () => { b.setCell(pick.track, pick.col, p); this.rerender(); });
         chips.appendChild(chip);
       }
-      const close = el("button", { class: "pal-chip pal-tool", "aria-label": "Close" }, ["✕"]);
+      const close = el("button", { class: "pal-chip pal-tool", "aria-label": "Close", title: "Close" }, [icon("close", 14)]);
       close.addEventListener("click", () => { this.blockPick = null; this.rerender(); });
       wrap.appendChild(el("div", { class: "drum-palette", style: "margin-top:10px" }, [
         el("span", { class: "pal-name" }, [`${track.instrument.displayName} · ${pick.col === -1 ? "opening ▶¹" : `phrase ${pick.col + 1}`}`]),
@@ -1193,19 +1221,17 @@ export class SambaLooperUI {
    *  review item 13, replaces them). Mirrors Kotlin ToolRow. */
   private toolRow(inst: PercussionInstrument | null): HTMLElement {
     const s = this.samba;
-    const chip = (label: string, active: boolean, onTap: () => void, title = ""): HTMLElement => {
-      const b = el("button", { class: active ? "pal-chip on" : "pal-chip", title }, [label]);
-      b.addEventListener("click", onTap);
+    const chip = (label: string, active: boolean, onTap: () => void, title = "", glyph: IconName | null = null): HTMLElement => {
+      const b = el("button", { class: active ? "pal-chip on" : "pal-chip", title }, [glyph ? icon(glyph, 14) : null, label]);
+      b.addEventListener("click", () => { haptic("Tick"); onTap(); });
       return b;
     };
     const row = el("div", { class: "drum-palette drum-tool-row", role: "toolbar", "aria-label": "Cell tool" });
-    const radio = el("div", { class: "pal-chips", role: "radiogroup", style: "flex:0 0 auto" });
-    for (const t of TOOLS) {
-      const c = chip(t.label, s.tool === t.tool, () => s.setTool(t.tool));
-      c.setAttribute("role", "radio");
-      c.setAttribute("aria-checked", String(s.tool === t.tool));
-      radio.appendChild(c);
-    }
+    // Draw | Accent | Dynamics | Erase: pick 1 of 4 = the segmented control (GUI_DESIGN.md §4).
+    const radio = segmented<DrumTool>(TOOLS.map((t) => ({ value: t.tool, label: t.label })), s.tool, (v) => s.setTool(v), false);
+    radio.style.flex = "0 0 auto";
+    radio.setAttribute("role", "radiogroup");
+    radio.setAttribute("aria-label", "Cell tool");
     row.appendChild(radio);
     if (!inst) return row;
 
@@ -1213,7 +1239,7 @@ export class SambaLooperUI {
     row.appendChild(el("span", { class: "pal-name" }, [inst.displayName]));
     const drawing = s.tool === "draw";
     const chips = el("div", { class: "pal-chips" });
-    chips.appendChild(chip("↻", drawing && s.drawVoice === null, () => s.setDrawVoice(null), "tap steps through the voices (classic)"));
+    chips.appendChild(chip("Cycle", drawing && s.drawVoice === null, () => s.setDrawVoice(null), "tap steps through the voices (classic)", "refresh"));
     voicesFor(inst).forEach((v, idx) => {
       chips.appendChild(chip(`${v.glyph} ${v.displayName}`, drawing && s.drawVoice === idx, () => {
         s.setDrawVoice(idx);
@@ -1223,12 +1249,12 @@ export class SambaLooperUI {
 
     const mixer = el("button", { class: "pal-chip pal-tool" }, ["Mixer"]);
     mixer.addEventListener("click", () => { this.openVoiceMenu = this.openVoiceMenu === inst.id ? null : inst.id; this.rerender(); });
-    const dup = el("button", { class: "pal-chip pal-tool", title: "Duplicate this track (same sound + pattern)" }, ["⧉ Dup"]);
+    const dup = el("button", { class: "pal-chip pal-tool", title: "Duplicate this track (same sound + pattern)" }, [icon("copy", 14), "Dup"]);
     dup.addEventListener("click", () => s.duplicateTrack(inst));
     // Save this track's row as a named PHRASE (custom preset): joins the library
     // everywhere (+ Track, opening picker, beats list, Blocks palette). Using a
     // built-in's name REPLACES it (edit-and-resave of presaved tracks).
-    const savePhrase = el("button", { class: "pal-chip pal-tool", title: "Save this track as a phrase / preset" }, ["💾 Phrase"]);
+    const savePhrase = el("button", { class: "pal-chip pal-tool", title: "Save this track as a phrase / preset" }, [icon("save", 14), "Phrase"]);
     savePhrase.addEventListener("click", () => {
       const r = s.editPattern.grid.get(inst.id);
       if (!r) return;
@@ -1239,7 +1265,7 @@ export class SambaLooperUI {
         window.alert("Name can't be empty or contain = : , | @ ~ ^");
       }
     });
-    const close = el("button", { class: "pal-chip pal-tool", "aria-label": "Deselect track" }, ["✕"]);
+    const close = el("button", { class: "pal-chip pal-tool", "aria-label": "Deselect track", title: "Deselect track" }, [icon("close", 14)]);
     close.addEventListener("click", () => s.selectTrack(inst.id));
     chips.appendChild(mixer);
     chips.appendChild(dup);
@@ -1264,9 +1290,8 @@ export class SambaLooperUI {
       (v) => `Track swing: ${Math.round(v)}%` + (s.swing > 0 ? " (overridden by global swing)" : ""),
       0, 100, tSwing, (v) => s.setTrackSwing(inst, v));
     // Per-track swing MODEL (default V2), toggled here; drives this track's own swing.
-    const tModelChip = (label: string, m: SwingModel) =>
-      btn(label, () => { s.setTrackSwingModel(inst.id, m); this.rerender(); },
-        s.effectiveTrackSwingModel(inst.id) === m ? "btn primary" : "btn");
+    const tModel = segmented<SwingModel>(SWING_MODEL_OPTIONS, s.effectiveTrackSwingModel(inst.id),
+      (m) => { s.setTrackSwingModel(inst.id, m); this.rerender(); });
     const pop = el("div", { class: "drum-voice-pop" }, [
       el("div", { style: "font-weight:600;font-size:13px" }, [volVS.label]),
       volVS.input,
@@ -1274,9 +1299,7 @@ export class SambaLooperUI {
       el("div", { style: "font-weight:600;font-size:13px" }, [swingVS.label]),
       swingVS.input,
       el("div", { class: "ans-label", style: "margin-top:6px" }, ["Track swing model"]),
-      el("div", { class: "row", style: "gap:6px;flex-wrap:wrap" }, [
-        tModelChip("Default", SwingModel.Default), tModelChip("Hemiola", SwingModel.Hemiola), tModelChip("Brazilian", SwingModel.Brazilian), tModelChip("Static", SwingModel.Static),
-      ]),
+      tModel,
       el("div", { class: "mono", style: "font-size:11px;opacity:0.85" }, [SWING_MODEL_FORMULA[s.effectiveTrackSwingModel(inst.id)]]),
       el("div", { class: "divider-line" }),
       el("div", { class: "ans-label" }, ["Per-voice volume (tap name to audition)"]),
@@ -1297,20 +1320,20 @@ export class SambaLooperUI {
     });
     // Duplicate / Remove this track.
     pop.appendChild(el("div", { class: "divider-line" }));
-    const dup = el("div", { class: "vrow" }, [`⧉ Duplicate ${inst.displayName}`]);
+    const dup = el("div", { class: "vrow" }, [icon("copy", 14), ` Duplicate ${inst.displayName}`]);
     dup.addEventListener("click", (e) => { e.stopPropagation(); this.openVoiceMenu = null; s.duplicateTrack(inst); this.rerender(); });
     pop.appendChild(dup);
     const remove = el("div", { class: "vrow", style: `color:${Colors.textSecondary}` }, [`Remove ${inst.displayName}`]);
-    remove.addEventListener("click", (e) => { e.stopPropagation(); this.openVoiceMenu = null; s.removeInstrument(inst); this.rerender(); });
+    remove.addEventListener("click", (e) => { e.stopPropagation(); haptic("Reject"); this.openVoiceMenu = null; s.removeInstrument(inst); this.rerender(); });
     pop.appendChild(remove);
     return pop;
   }
 
-  /** "+ Add ▾" button + dropdown of catalog instruments not yet in the kit. */
+  /** "+ Track ⌄" button + dropdown of catalog instruments not yet in the kit. */
   private addInstrumentControl(): HTMLElement {
     const s = this.samba;
     const wrap = el("div", { style: "position:relative" });
-    wrap.appendChild(btn(this.addMenuOpen ? "＋ Track ✕" : "＋ Track ▾", () => {
+    wrap.appendChild(addPickerButton("Track", this.addMenuOpen, () => {
       this.addMenuOpen = !this.addMenuOpen; this.rerender();
     }));
     if (this.addMenuOpen) {
@@ -1318,7 +1341,7 @@ export class SambaLooperUI {
       // One-press preset tracks first (instrument + a filled row in one go).
       pop.appendChild(el("div", { class: "lrow", style: "color:var(--text-secondary);cursor:default;font-size:11px" }, ["Track presets"]));
       for (const p of this.blocks.allPresets()) {
-        const row = el("div", { class: "lrow" }, [`★ ${p.label}`]);
+        const row = el("div", { class: "lrow" }, [icon("star", 14), p.label]);
         row.addEventListener("click", () => { s.addPresetTrack(p); this.addMenuOpen = false; this.rerender(); });
         pop.appendChild(row);
       }
@@ -1348,40 +1371,37 @@ export class SambaLooperUI {
     const side = el("div", { class: "drum-side" });
     side.addEventListener("scroll", () => { this.sideScrollTop = side.scrollTop; });
     const header = (t: string) => side.appendChild(el("div", { class: "drum-side-head" }, [t]));
-    // A header that folds/unfolds its section (▸ folded, ▾ open); both start folded.
+    // A header that folds/unfolds its section (chevron icon: right = folded, down = open);
+    // both start folded.
     const foldHeader = (t: string, open: boolean, toggle: () => void) => {
-      const h = el("div", { class: "drum-side-head", style: "cursor:pointer" }, [(open ? "▾ " : "▸ ") + t]);
+      const h = el("div", { class: "drum-side-head", style: "cursor:pointer;display:flex;align-items:center;gap:4px" },
+        [icon(open ? "chevronDown" : "chevronRight", 14), t]);
       h.addEventListener("click", () => { toggle(); this.rerender(); });
       side.appendChild(h);
     };
     const beatRow = (b: BuiltinPattern): void => {
       const cls = s.loadedName === b.name ? "lrow sel" : "lrow";
-      const row = el("div", { class: cls }, [b.name + (b.opening ? " ▶¹" : "")]);
+      const row = el("div", { class: cls }, [icon("star", 14), b.name + (b.opening ? " ▶¹" : "")]);
       row.addEventListener("click", () => { s.loadPattern(b.pattern, b.name, b.bpm ?? null, null, b.opening ?? null); this.rerender(); });
       side.appendChild(row);
     };
     // Track presets: tap to ADD the chunk as a track to the current beat.
-    // User-defined phrases (👤) can be deleted; save one via the track palette's 💾.
+    // User-defined phrases (person badge) can be deleted; save one via the palette's Save.
     foldHeader("Track presets", this.presetsOpen, () => { this.presetsOpen = !this.presetsOpen; });
     const customs = this.blocks.customLabels();
     if (this.presetsOpen) for (const p of this.blocks.allPresets()) {
       const isCustom = customs.has(p.label);
-      const label = `★ ${p.label}` + (p.swing ? ` ~${p.swing}%` : "") + (isCustom ? " 👤" : "");
+      const label = p.label + (p.swing ? ` ~${p.swing}%` : "");
       const row = el("div", { class: "lrow", title: p.note ?? "tap to add this track to the current beat" },
-        [el("span", { style: "flex:1" }, [label])]);
-      // ◎ loops the phrase ALONE: replaces the whole beat with just this track
-      // (Undo brings the previous beat back).
-      const solo = el("button", { class: "btn text", title: "Loop this phrase alone (replaces the current beat; Undo restores it)" }, ["◎"]);
-      solo.addEventListener("click", (e) => { e.stopPropagation(); s.loadPresetAsBeat(p); this.rerender(); });
-      row.appendChild(solo);
+        [icon("star", 14), el("span", { style: "flex:1" }, [label, isCustom ? icon("user", 12) : null])]);
+      // Loop the phrase ALONE: replaces the whole beat with just this track (Undo
+      // brings the previous beat back).
+      row.appendChild(rowAction("loop", "Loop this phrase alone (replaces the current beat; Undo restores it)",
+        () => { s.loadPresetAsBeat(p); this.rerender(); }));
       if (isCustom) {
-        // ⤓ exports the phrase as a .chorect-phrase.json (Import reads it back).
-        const exp = el("button", { class: "btn text", title: "Export this phrase" }, ["⤓"]);
-        exp.addEventListener("click", (e) => { e.stopPropagation(); this.exportPhrase(p); });
-        row.appendChild(exp);
-        const del = el("button", { class: "btn text" }, ["✕"]);
-        del.addEventListener("click", (e) => { e.stopPropagation(); this.blocks.deleteTrackPreset(p.label); this.rerender(); });
-        row.appendChild(del);
+        // Export the phrase as a .chorect-phrase.json (Import reads it back).
+        row.appendChild(rowAction("download", "Export this phrase", () => this.exportPhrase(p)));
+        row.appendChild(rowAction("close", `Delete ${p.label}`, () => { this.blocks.deleteTrackPreset(p.label); this.rerender(); }, true));
       }
       row.addEventListener("click", () => { s.addPresetTrack(p); this.rerender(); });
       side.appendChild(row);
@@ -1391,11 +1411,10 @@ export class SambaLooperUI {
     header("Saved");
     const saved = s.savedPatterns();
     for (const [name, beat] of saved) {
-      const del = el("button", { class: "btn text" }, ["✕"]);
-      del.addEventListener("click", (e) => { e.stopPropagation(); s.deleteSaved(name); this.rerender(); });
+      const del = rowAction("close", `Delete ${name}`, () => { s.deleteSaved(name); this.rerender(); }, true);
       const cls = s.loadedName === name ? "lrow sel" : "lrow";
       const row = el("div", { class: cls }, [
-        el("span", { style: "flex:1" }, [name + (beat.opening ? " ▶¹" : "") + (beat.notes ? " 📝" : "")]),
+        el("span", { style: "flex:1" }, [name + (beat.opening ? " ▶¹" : ""), beat.notes ? icon("fileText", 12) : null]),
         del,
       ]);
       row.addEventListener("click", () => { s.loadPattern(beat.main, name, null, null, beat.opening, beat.notes); this.rerender(); });
@@ -1431,10 +1450,8 @@ export class SambaLooperUI {
       card.appendChild(el("div", { style: "font-weight:600;margin-bottom:8px" }, ["Export audio"]));
 
       card.appendChild(labelSm("Length"));
-      card.appendChild(el("div", { class: "chip-row" }, [1, 2, 4, 8].map((n) =>
-        btn(n === 1 ? "1 cycle" : `${n} cycles`,
-          () => { s.exportCycles = n; build(); },
-          s.exportCycles === n ? "btn primary" : "btn"))));
+      card.appendChild(segmented<string>(["1", "2", "4", "8"].map((n) => ({ value: n, label: n === "1" ? "1 cycle" : `${n} cycles` })),
+        String(s.exportCycles), (v) => { s.exportCycles = Number(v); build(); }));
 
       card.appendChild(el("div", { class: "v-gap-8" }));
       card.appendChild(switchRow("Seamless loop",

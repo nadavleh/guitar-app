@@ -1453,3 +1453,35 @@ select.et-select {
 @keyframes drum-side-flash { 0% { box-shadow: 0 0 0 3px var(--primary); } 100% { box-shadow: 0 0 0 0 transparent; } }
 .drum-side.flash { animation: drum-side-flash 0.9s ease-out; }
 @media (prefers-reduced-motion: reduce) { .drum-side.flash { animation: none; outline: 2px solid var(--primary); } }
+
+/* ---------- Feedback motion (GUI_DESIGN.md §5.2; durations: theory/feedbackSpec.ts) ----------
+   One-shot classes added by src/app/fx.ts (fxOnce), never on a plain re-render. The playhead
+   column has NO transition (sample-honest). All of it is off under Settings > Reduce motion
+   (html.reduce-motion) and under the OS prefers-reduced-motion. */
+@keyframes fx-pulse { 0% { transform: scale(1); } 50% { transform: scale(1.04); } 100% { transform: scale(1); } }
+@keyframes fx-shake {
+  0% { transform: translateX(0); } 8% { transform: translateX(3.7px); } 25% { transform: translateX(-2.9px); }
+  42% { transform: translateX(2.2px); } 58% { transform: translateX(-1.5px); } 75% { transform: translateX(0.9px); }
+  92% { transform: translateX(-0.3px); } 100% { transform: translateX(0); }
+}
+@keyframes fx-pop { from { transform: scale(0.85); } to { transform: scale(1); } }
+@keyframes fx-sel { from { background: var(--surface2); } }
+@keyframes fx-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fx-fill { from { background-size: 0% 0%; } to { background-size: 160% 160%; } }
+.fx-correct { animation: fx-pulse 180ms linear; }
+/* A correct answer square fills the feedback colour from its centre and keeps it. */
+.fx-filled {
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--feedback) 22%, transparent) 69%, transparent 70%);
+  background-repeat: no-repeat; background-position: center; background-size: 160% 160%;
+}
+.fx-correct.fx-filled { animation: fx-pulse 180ms linear, fx-fill 180ms ease-out; }
+.fx-wrong { animation: fx-shake 240ms linear; }
+.fx-pop { animation: fx-pop 90ms ease-out; }
+.fx-sel { animation: fx-sel 100ms ease-out; }
+.fx-reveal { animation: fx-fade 160ms ease-out; }
+html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after {
+  animation: none !important; transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

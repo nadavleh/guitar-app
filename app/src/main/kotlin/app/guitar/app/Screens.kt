@@ -429,7 +429,7 @@ private fun AppearanceSection(state: AppState) {
             Column(modifier = Modifier.weight(1f)) {
                 Text("Look & tabs", style = MaterialTheme.typography.bodyMedium)
                 Text(
-                    "Theme, accent, which 4 tabs show",
+                    "Theme, accent, haptics, motion, which 4 tabs show",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -455,6 +455,20 @@ private fun AppearanceSection(state: AppState) {
                 Text("Accent", style = MaterialTheme.typography.labelMedium)
                 Spacer(Modifier.height(6.dp))
                 AccentRow(state)
+
+                Spacer(Modifier.height(10.dp))
+                SwitchSettingRow(
+                    label = "Haptics",
+                    sub = "Light taps for answers, steps and toggles",
+                    checked = state.hapticsEnabled,
+                    onCheckedChange = { state.setHaptics(it) },
+                )
+                SwitchSettingRow(
+                    label = "Reduce motion",
+                    sub = "No answer pulses, pops or tweens",
+                    checked = state.reduceMotion,
+                    onCheckedChange = { state.setReduceMotion(it) },
+                )
 
                 Spacer(Modifier.height(14.dp))
                 Text("Tabs & order", style = MaterialTheme.typography.labelMedium)
@@ -837,13 +851,15 @@ private fun DataSection(state: AppState) {
         enabled = mistakes.isNotEmpty(),
     ) { Text("Clear drill list") }
 
+    val fx = rememberFeedback()
     confirm?.let { (title, body, action) ->
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { confirm = null },
             title = { Text(title) },
             text = { Text(body) },
             confirmButton = {
-                TextButton(onClick = { action(); confirm = null }) {
+                // Every confirm here commits a destructive action: REJECT haptic (§5.1).
+                TextButton(onClick = { fx.haptic(app.guitar.theory.HapticKind.Reject); action(); confirm = null }) {
                     Text("Delete", color = MaterialTheme.colorScheme.error)
                 }
             },

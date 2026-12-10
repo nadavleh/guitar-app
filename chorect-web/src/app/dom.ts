@@ -2,6 +2,7 @@
 
 import { icon } from "./icons";
 import type { IconName } from "./icons";
+import { haptic, selectionFx } from "./fx";
 
 type Child = Node | string | null | undefined | false;
 
@@ -29,7 +30,9 @@ export function clear(node: HTMLElement): void {
 /** A button with text + click handler. */
 export function btn(text: string, onClick: () => void, cls = "btn", title = ""): HTMLButtonElement {
   const b = el("button", title ? { class: cls, title } : { class: cls }, [text]);
-  b.addEventListener("click", onClick);
+  // A destructive button (`.btn.danger`, Android DangerButton) commits with the Reject haptic.
+  const danger = cls.split(" ").includes("danger");
+  b.addEventListener("click", danger ? () => { haptic("Reject"); onClick(); } : onClick);
   return b;
 }
 
@@ -87,7 +90,10 @@ export function stepButton(name: IconName, label: string, onClick: () => void, d
 export function checkChip(label: string, selected: boolean, onClick: () => void): HTMLButtonElement {
   const b = el("button", { class: selected ? "chip selected check-chip" : "chip check-chip", "aria-pressed": String(selected) },
     selected ? [icon("check", 14), label] : [label]);
-  b.addEventListener("click", onClick);
+  // Selection colour tween (100 ms) only when this chip just turned on.
+  selectionFx(b, `check:${label}`, selected ? "on" : "off");
+  if (!selected) b.classList.remove("fx-sel");
+  b.addEventListener("click", () => { haptic("Tick"); onClick(); });
   return b;
 }
 
@@ -129,7 +135,7 @@ export function pressable(target: HTMLElement, onTap: () => void, onLong: () => 
     if (e.button !== 0) return;
     fired = false; sx = e.clientX; sy = e.clientY;
     cancel();
-    timer = window.setTimeout(() => { timer = 0; fired = true; onLong(); }, PRESS_HOLD_MS);
+    timer = window.setTimeout(() => { timer = 0; fired = true; haptic("LongPress"); onLong(); }, PRESS_HOLD_MS);
   });
   // A finger that slides off (a scroll) is not a hold.
   target.addEventListener("pointermove", (e) => {
@@ -144,7 +150,7 @@ export function pressable(target: HTMLElement, onTap: () => void, onLong: () => 
     onTap();
   });
   target.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && e.shiftKey) { e.preventDefault(); e.stopPropagation(); onLong(); }
+    if (e.key === "Enter" && e.shiftKey) { e.preventDefault(); e.stopPropagation(); haptic("LongPress"); onLong(); }
   });
 }
 
@@ -156,9 +162,12 @@ export function segmented<T extends string>(
   full = true,
 ): HTMLElement {
   const row = el("div", { class: full ? "seg full" : "seg" });
+  const slot = "seg:" + options.map((o) => o.value).join(",");
   for (const opt of options) {
     const b = el("button", { class: opt.value === selected ? "selected" : "" }, [opt.label]);
-    b.addEventListener("click", () => onSelect(opt.value));
+    // Selection colour tween (100 ms) on the segment that just became selected.
+    if (opt.value === selected) selectionFx(b, slot, selected);
+    b.addEventListener("click", () => { if (opt.value !== selected) haptic("Tick"); onSelect(opt.value); });
     row.appendChild(b);
   }
   return row;
@@ -173,7 +182,7 @@ export function chipRow<T>(
   const row = el("div", { class: "chip-row" });
   for (const opt of options) {
     const b = el("button", { class: isSelected(opt.value) ? "chip selected" : "chip" }, [opt.label]);
-    b.addEventListener("click", () => onSelect(opt.value));
+    b.addEventListener("click", () => { haptic("Tick"); onSelect(opt.value); });
     row.appendChild(b);
   }
   return row;

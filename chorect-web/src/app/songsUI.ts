@@ -129,7 +129,7 @@ export class SongsUI {
           this.status = "cache cleared";
           this.rerender();
         });
-      }));
+      }, "btn danger"));
     }
     const bar = el("div", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap" }, kids);
     if (this.status.length > 0) {

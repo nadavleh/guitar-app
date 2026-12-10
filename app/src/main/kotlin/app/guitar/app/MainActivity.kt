@@ -104,7 +104,7 @@ class MainActivity : ComponentActivity() {
             }
             GuitarTheme(dark = dark, accent = accent) {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    App(vm.state, repo)
+                    ProvideFeedback(vm.state) { App(vm.state, repo) }
                 }
             }
         }
@@ -135,6 +135,8 @@ fun App(state: AppState, repo: TuningRepository) {
     val savedSelected by state.savedSelectedName.collectAsState(initial = null)
     val persistedLeftHanded by repo.leftHanded.collectAsState(initial = state.leftHanded)
     val persistedAppearanceExpanded by repo.appearanceExpanded.collectAsState(initial = state.appearanceExpanded)
+    val persistedHaptics by repo.haptics.collectAsState(initial = state.hapticsEnabled)
+    val persistedReduceMotion by repo.reduceMotion.collectAsState(initial = state.reduceMotion)
     val persistedVoicingShell by repo.voicingShell.collectAsState(
         initial = state.voicingStyle == app.guitar.theory.VoicingStyle.Shell)
     val persistedLabelMode by repo.labelMode.collectAsState(initial = state.labelMode.name)
@@ -158,6 +160,8 @@ fun App(state: AppState, repo: TuningRepository) {
     }
     LaunchedEffect(persistedLeftHanded) { state.leftHanded = persistedLeftHanded }
     LaunchedEffect(persistedAppearanceExpanded) { state.appearanceExpanded = persistedAppearanceExpanded }
+    LaunchedEffect(persistedHaptics) { state.hapticsEnabled = persistedHaptics }
+    LaunchedEffect(persistedReduceMotion) { state.reduceMotion = persistedReduceMotion }
     LaunchedEffect(persistedVoicingShell) {
         state.voicingStyle =
             if (persistedVoicingShell) app.guitar.theory.VoicingStyle.Shell

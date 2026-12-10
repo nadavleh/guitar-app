@@ -56,6 +56,8 @@ class TuningRepository(private val context: Context) {
     private val keySelected = stringPreferencesKey("selected_tuning")
     private val keyLeftHanded = booleanPreferencesKey("left_handed")
     private val keyAppearanceExpanded = booleanPreferencesKey("settings_appearance_expanded")
+    private val keyHaptics = booleanPreferencesKey("haptics")
+    private val keyReduceMotion = booleanPreferencesKey("reduce_motion")
 
     /** Custom tunings. An entry this build cannot decode is skipped here (not the
      *  whole map), and kept verbatim in storage by [saveTuning]/[deleteTuning] (E6). */
@@ -106,6 +108,21 @@ class TuningRepository(private val context: Context) {
         context.tuningDataStore.edit { prefs ->
             prefs[keyAppearanceExpanded] = value
         }
+    }
+
+    /** Settings > Look & tabs > "Haptics" (GUI_DESIGN.md §5.1). On by default. */
+    val haptics: Flow<Boolean> = pref(keyHaptics) { it ?: true }
+
+    suspend fun setHaptics(value: Boolean) {
+        context.tuningDataStore.edit { prefs -> prefs[keyHaptics] = value }
+    }
+
+    /** Settings > Look & tabs > "Reduce motion" (GUI_DESIGN.md §5.2). Off by default; the OS
+     *  "Remove animations" setting turns motion off as well. */
+    val reduceMotion: Flow<Boolean> = pref(keyReduceMotion) { it ?: false }
+
+    suspend fun setReduceMotion(value: Boolean) {
+        context.tuningDataStore.edit { prefs -> prefs[keyReduceMotion] = value }
     }
 
     /** Legacy pre-Signal boolean theme pref — no longer read/written directly
@@ -635,6 +652,8 @@ class TuningRepository(private val context: Context) {
         settings["labelMode"] = labelMode.first()
         settings["leftHanded"] = leftHanded.first()
         settings["themeMode"] = themeMode.first()
+        settings["haptics"] = haptics.first()
+        settings["reduceMotion"] = reduceMotion.first()
         settings["accent"] = accent.first().lowercase()
         settings["tabOrder"] = tabOrder.first().split(",").map { it.trim() }.filter { it.isNotEmpty() }
         settings["voicingShell"] = voicingShell.first()
@@ -746,6 +765,8 @@ class TuningRepository(private val context: Context) {
         str("labelMode")?.takeIf { n -> LabelMode.entries.any { it.name == n } }?.let { prefs[keyLabelMode] = it }
         bool("leftHanded")?.let { prefs[keyLeftHanded] = it }
         str("themeMode")?.lowercase()?.takeIf { it in setOf("dark", "light", "auto") }?.let { prefs[keyThemeMode] = it }
+        bool("haptics")?.let { prefs[keyHaptics] = it }
+        bool("reduceMotion")?.let { prefs[keyReduceMotion] = it }
         str("accent")?.let { a -> Accent.entries.firstOrNull { it.name.equals(a, ignoreCase = true) } }?.let { prefs[keyAccent] = it.name }
         strings("tabOrder")?.let { prefs[keyTabOrder] = it.joinToString(",") }
         bool("voicingShell")?.let { prefs[keyVoicingShell] = it }

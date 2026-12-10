@@ -19,6 +19,7 @@ import {
 import { WebAudioEngine, Timbre, Timbres, midiToFreqA4, SampleBank } from "../audio";
 import { LoopState, LoopSlot, StrumPattern } from "./loopState";
 import { Kv } from "./session";
+import { setFeedbackPrefs } from "./fx";
 import {
   SCHEMA_VERSION, StoredBlob, backupKey, parseBlob, applyFields, decodeEntries, decodeRows, withKept,
   unknownFields, safeSetItem, isRecord, DebouncedSaver,
@@ -148,6 +149,9 @@ interface Persisted {
   labelMode: string;
   leftHanded: boolean;
   appearanceExpanded?: boolean;
+  /** Settings > Look & tabs > Haptics / Reduce motion (GUI_DESIGN.md §5); absent before v2.10x. */
+  haptics?: boolean;
+  reduceMotion?: boolean;
   darkTheme: boolean;
   themeMode: string;
   accent: string;
@@ -211,6 +215,11 @@ export class AppState {
    *  it survives the sheet being dismissed/reopened and page reloads, mirroring
    *  Android's AppState.appearanceExpanded. */
   appearanceExpanded = false;
+  /** Settings > Look & tabs > "Haptics" (default on) and "Reduce motion" (default off),
+   *  GUI_DESIGN.md §5; pushed to fx.ts on every load / change. Android twin:
+   *  AppState.hapticsEnabled / reduceMotion. */
+  haptics = true;
+  reduceMotion = false;
   /** UI theme; dark is the original look. Dead now that `themeMode` drives the
    *  UI (Settings' Theme segmented) — kept only as the migration fallback's
    *  source (see `load()`), mirroring Android's AppState.darkTheme. */
@@ -426,6 +435,8 @@ export class AppState {
       labelMode: (v) => { if (typeof v === "string" && v in LabelMode) this.labelMode = v as LabelMode; },
       leftHanded: bool((b) => { this.leftHanded = b; }),
       appearanceExpanded: bool((b) => { this.appearanceExpanded = b; }),
+      haptics: bool((b) => { this.haptics = b; }),
+      reduceMotion: bool((b) => { this.reduceMotion = b; }),
       darkTheme: bool((b) => { this.darkTheme = b; }),
       // themeMode migration: prefer the new field; a profile that predates it falls back
       // to the old boolean below (mirrors Android's theme_mode/dark_theme fallback).
@@ -508,6 +519,7 @@ export class AppState {
       schemaVersion: () => { /* informational: fields are read by shape, not by version */ },
     };
     const failed = applyFields(p, appliers);
+    setFeedbackPrefs(this.haptics, this.reduceMotion);
     try {
       if (!isThemeMode(p.themeMode) && typeof p.darkTheme === "boolean") this.themeMode = p.darkTheme ? "Dark" : "Light";
     } catch { failed.push("themeMode"); }
@@ -559,6 +571,8 @@ export class AppState {
       labelMode: this.labelMode,
       leftHanded: this.leftHanded,
       themeMode: this.themeMode.toLowerCase(),
+      haptics: this.haptics,
+      reduceMotion: this.reduceMotion,
       accent: this.accent,
       tabOrder: [...this.tabOrder],
       voicingShell: this.voicingStyle === VoicingStyle.Shell,
@@ -663,6 +677,8 @@ export class AppState {
       if (mode !== undefined) blob.themeMode = mode;
     }
     if (typeof s.accent === "string") blob.accent = s.accent.toLowerCase();
+    copy("haptics", "haptics");
+    copy("reduceMotion", "reduceMotion");
     copy("tabOrder", "tabOrder");
     copy("voicingShell", "voicingShell");
     clampTo("a4Hz", "a4Hz", 435, 445, false);
@@ -691,6 +707,8 @@ export class AppState {
       labelMode: this.labelMode,
       leftHanded: this.leftHanded,
       appearanceExpanded: this.appearanceExpanded,
+      haptics: this.haptics,
+      reduceMotion: this.reduceMotion,
       darkTheme: this.darkTheme,
       themeMode: this.themeMode,
       accent: this.accent,
@@ -1012,6 +1030,14 @@ export class AppState {
   setLabelMode(m: LabelMode): void { this.commit(() => { this.labelMode = m; }); }
   toggleLeftHanded(v: boolean): void { this.commit(() => { this.leftHanded = v; }); }
   setAppearanceExpanded(v: boolean): void { this.commit(() => { this.appearanceExpanded = v; }); }
+  setHaptics(v: boolean): void {
+    this.commit(() => { this.haptics = v; });
+    setFeedbackPrefs(this.haptics, this.reduceMotion);
+  }
+  setReduceMotion(v: boolean): void {
+    this.commit(() => { this.reduceMotion = v; });
+    setFeedbackPrefs(this.haptics, this.reduceMotion);
+  }
   /** Persist the chosen Theme mode (Personalize's segmented Dark/Light/Auto).
    *  Resolving "Auto" against the live system preference happens in ui.ts's
    *  render() (a DOM/`matchMedia` concern, not state). */

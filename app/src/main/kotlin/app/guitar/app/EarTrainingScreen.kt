@@ -5,8 +5,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
+import app.guitar.theory.HapticKind
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -1031,13 +1030,16 @@ private fun RevealCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(2.dp))
-            Text(
-                if (hidden) "tap to reveal" else content,
-                fontSize = if (hidden) 14.sp else contentSizeSp.sp,
-                fontWeight = if (hidden) FontWeight.Normal else FontWeight.SemiBold,
-                color = if (hidden) MaterialTheme.colorScheme.onSurfaceVariant
-                        else MaterialTheme.colorScheme.onTertiaryContainer,
-            )
+            // Fade-through on reveal / hide, 160 ms (GUI_DESIGN.md §5.2).
+            FadeThrough(hidden) { h ->
+                Text(
+                    if (h) "tap to reveal" else content,
+                    fontSize = if (h) 14.sp else contentSizeSp.sp,
+                    fontWeight = if (h) FontWeight.Normal else FontWeight.SemiBold,
+                    color = if (h) MaterialTheme.colorScheme.onSurfaceVariant
+                            else MaterialTheme.colorScheme.onTertiaryContainer,
+                )
+            }
         }
     }
 }
@@ -1490,6 +1492,8 @@ private fun FlavorChallengeView(ear: EarTrainingState) {
             }
         }
         Spacer(Modifier.height(10.dp))
+        VerdictHaptics(ear.flavorChIndex, listOf(if (ear.flavorChAnswered)
+            ear.flavorGuessDegree == ear.flavorDegree && ear.flavorGuessQuality == ear.flavorQuality else null))
         if (!ear.flavorChAnswered) {
             Button(onClick = { ear.submitFlavorGuess() },
                 enabled = ear.flavorGuessDegree != null && ear.flavorGuessQuality != null,
@@ -1498,7 +1502,8 @@ private fun FlavorChallengeView(ear: EarTrainingState) {
             val degOk = ear.flavorGuessDegree == ear.flavorDegree
             val qualOk = ear.flavorGuessQuality == ear.flavorQuality
             Text(
-                "Answer: degree ${ear.flavorDegree} (${ear.flavorDegreeRoman()}) · " +
+                modifier = Modifier.answerFx(degOk && qualOk),
+                text = "Answer: degree ${ear.flavorDegree} (${ear.flavorDegreeRoman()}) · " +
                     (if (ear.flavorQuality.isEmpty()) "maj" else ear.flavorQuality) +
                     "  [${ear.flavorChordSymbol()}, ${if (ear.flavorMode == TrainingMode.Major) "major" else "minor"}]",
                 style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
@@ -1653,9 +1658,11 @@ private fun ProgressionChallengeView(state: AppState, ear: EarTrainingState) {
                 .clip(RoundedCornerShape(2.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant),
         ) {
+            // Value tween, 300 ms (GUI_DESIGN.md §5.2).
+            val progress by animatedProgress(ear.challengeIndex.toFloat() / ear.challengeTotal.coerceAtLeast(1))
             Box(
                 modifier = Modifier
-                    .fillMaxWidth(ear.challengeIndex.toFloat() / ear.challengeTotal.coerceAtLeast(1))
+                    .fillMaxWidth(progress)
                     .height(3.dp)
                     .background(MaterialTheme.colorScheme.primary),
             )
@@ -1682,6 +1689,9 @@ private fun ProgressionChallengeView(state: AppState, ear: EarTrainingState) {
         // long-press a key in the answer pad to hear that degree (Setup can swap tap and
         // long-press); Play lives in the dock.
 
+        // Confirm / Reject as each bar is judged (re-primed per question, so Prev onto an
+        // answered question is silent).
+        VerdictHaptics(ear.challengeIndex, List(4) { ear.challengeBarCorrect(it) })
         // The four bar squares: tap one to target it, answer from the pad below.
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1860,6 +1870,9 @@ private fun BarSquare(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(CHALLENGE_SQUARE_H)
+                // Correct: pulse + fill from centre; wrong: shake (GUI_DESIGN.md §5.2). The
+                // playhead highlight itself never tweens (sample-honest).
+                .answerFx(verdict)
                 .clip(RoundedCornerShape(8.dp))
                 .background(
                     when {
@@ -1868,6 +1881,7 @@ private fun BarSquare(
                         else -> MaterialTheme.colorScheme.surfaceVariant
                     },
                 )
+                .answerFill(verdict, playheadColor.copy(alpha = 0.22f))
                 .border(if (playhead || (selected && verdict == null)) 3.dp else 2.dp, border, RoundedCornerShape(8.dp))
                 .clickable { onTap() },
             contentAlignment = Alignment.Center,
@@ -1937,7 +1951,7 @@ private fun DegreeKey(
     selected: Boolean,
     onAnswer: () -> Unit,
 ) {
-    val haptic = LocalHapticFeedback.current
+    val fx = rememberFeedback()
     val shape = RoundedCornerShape(8.dp)
     val hear = { auditionDegreeKey(ear, majorRelativeDegree) }
     val swap = ear.degreeKeyTapAuditions
@@ -1953,7 +1967,7 @@ private fun DegreeKey(
                 onLongClickLabel = if (swap) "Answer $label" else "Hear $label",
                 onClick = { if (swap) hear() else onAnswer() },
                 onLongClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    fx.haptic(HapticKind.LongPress)
                     if (swap) onAnswer() else hear()
                 },
             )
@@ -2561,12 +2575,13 @@ private fun InversionsChallengeView(state: AppState, ear: EarTrainingState) {
         Spacer(Modifier.height(12.dp))
         InversionGuessChips(ear, enabled = !ear.invChAnswered)
         Spacer(Modifier.height(10.dp))
+        VerdictHaptics(ear.invChIndex, listOf(if (ear.invChAnswered) ear.invGuessCorrect else null))
         if (!ear.invChAnswered) {
             Button(onClick = { ear.submitInvGuess() }, enabled = ear.invGuess != null,
                 modifier = Modifier.fillMaxWidth()) { Text("Submit") }
         } else {
             val ok = ear.invGuessCorrect
-            Text((if (ok) "✔ correct" else "✘ answer: ${app.guitar.theory.Inversions.name(ear.invInversion)}") +
+            Text(modifier = Modifier.answerFx(ok), text = (if (ok) "✔ correct" else "✘ answer: ${app.guitar.theory.Inversions.name(ear.invInversion)}") +
                 "   (${NoteSpeller.spell(ear.invRoot)}${if (ear.invQuality.isEmpty()) "" else ear.invQuality})",
                 style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary)
@@ -2708,12 +2723,13 @@ private fun AugDimChallengeView(state: AppState, ear: EarTrainingState) {
         Spacer(Modifier.height(12.dp))
         AugDimGuessChips(ear, enabled = !ear.adChAnswered)
         Spacer(Modifier.height(10.dp))
+        VerdictHaptics(ear.adChIndex, listOf(if (ear.adChAnswered) ear.adGuess == ear.adQuality else null))
         if (!ear.adChAnswered) {
             Button(onClick = { ear.submitAugDimGuess() }, enabled = ear.adGuess != null,
                 modifier = Modifier.fillMaxWidth()) { Text("Submit") }
         } else {
             val ok = ear.adGuess == ear.adQuality
-            Text((if (ok) "✔ correct" else "✘ answer: ${augDimLabel(ear.adQuality)}") +
+            Text(modifier = Modifier.answerFx(ok), text = (if (ok) "✔ correct" else "✘ answer: ${augDimLabel(ear.adQuality)}") +
                 "   (${NoteSpeller.spell(ear.adRoot)}${ear.adQuality})",
                 style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary)
@@ -2740,13 +2756,16 @@ private fun IntervalGuessChips(ear: EarTrainingState) {
     Text(if (ear.intervalChAnswered) "Tap any interval to hear it from this tonic"
          else "Which interval? (tap = answer)", style = MaterialTheme.typography.labelMedium)
     // Pick 1 of up to 13: a fixed 4-column grid, so the answer keys never move (GUI_DESIGN.md §4).
+    VerdictHaptics(Unit, listOf(if (ear.intervalChAnswered) ear.intervalGuess == ear.intervalSemitones else null))
     ChoiceGrid(options = ear.intervalAnswerChoices(), columns = 4) { iv ->
             val isAnswer = ear.intervalChAnswered && iv.semitones == ear.intervalSemitones
             val isWrongPick = ear.intervalChAnswered && iv.semitones == ear.intervalGuess && !isAnswer
+            // The picked key pulses (right) or shakes (wrong) as the answer lands.
+            val picked = ear.intervalChAnswered && iv.semitones == ear.intervalGuess
             FilterChip(
                 selected = isAnswer || isWrongPick,
                 onClick = { ear.chooseIntervalGuess(iv.semitones) },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().answerFx(if (picked) isAnswer else null),
                 label = { Text(iv.shortName, maxLines = 1) },
                 leadingIcon = if (isAnswer || isWrongPick) {
                     { Icon(if (isAnswer) UiIcons.Check else UiIcons.Close, contentDescription = if (isAnswer) "answer" else "your pick",

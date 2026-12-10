@@ -40,6 +40,8 @@ import { Colors, withAlpha } from "./theme";
 import { el, clear, btn, segmented, chipRow, valueSlider, switchRow, labelSm, iconTextButton, stepButton, choiceGrid } from "./dom";
 import { toneSheet } from "./transport";
 import { routeHash, parseRouteHash, earChallengeInFlight } from "./route";
+import { haptic } from "./fx";
+import { InTuneEdge } from "../theory/feedbackSpec";
 import {
   PC, Instrument, InstrumentInfo, ChordShape, ScalePosition, VoicingStyle,
   spellPc, spellNote, midiPitchClass, midiOctave, noteAt, stringCount, suggestFingering,
@@ -155,6 +157,7 @@ export class App {
   private editingChordSlot = -1;
 
   private tuner: TunerState | null = null;
+  private readonly inTuneEdge = new InTuneEdge();
   private tunerDialCanvas: HTMLCanvasElement | null = null;
   private tunerNoteEl: HTMLElement | null = null;
   private tunerHzEl: HTMLElement | null = null;
@@ -1458,7 +1461,7 @@ export class App {
         chip.addEventListener("click", () => s.selectTuning(name, t));
         const x = el("span", { style: `margin-left:6px;color:var(--root-tone);display:inline-flex`,
           "aria-label": `Delete tuning ${name}`, title: `Delete tuning ${name}` }, [icon("close", 14)]);
-        x.addEventListener("click", (e) => { e.stopPropagation(); s.deleteCustomTuning(name); });
+        x.addEventListener("click", (e) => { e.stopPropagation(); haptic("Reject"); s.deleteCustomTuning(name); });
         chip.appendChild(x);
         myRow.appendChild(chip);
       }
@@ -1599,6 +1602,7 @@ export class App {
       if (!confirm("Reset saved state?\n\n" +
         "Every screen's settings and the last-opened screen go back to the defaults. " +
         "Challenge stats, drill lists and saved beats are not affected.")) return;
+      haptic("Reject");   // destructive commit (GUI_DESIGN.md §5.1)
       this.resetSavedSession();
     }, "btn");
     sheet.appendChild(el("div", { style: "margin-top:6px" }, [resetSessionBtn]));
@@ -1620,7 +1624,7 @@ export class App {
             `${r.kind ?? "progression"}  ·  ${r.score}/${r.total}  ·  ${new Date(r.dateMillis).toLocaleDateString()}`,
           ]),
           // A single row is small enough to delete without a confirm.
-          stepButton("close", "Delete this run", () => { s.deleteChallengeScore(r); row.remove(); }, false, "btn text"),
+          stepButton("close", "Delete this run", () => { haptic("Reject"); s.deleteChallengeScore(r); row.remove(); }, false, "btn text"),
         ]);
         runsWrap.appendChild(row);
       }
@@ -1632,6 +1636,7 @@ export class App {
 
 ` +
         "Your Drill list is not affected.")) return;
+      haptic("Reject");
       s.clearChallengeScores();
       this.scheduleRender();
     }, "btn");
@@ -1651,6 +1656,7 @@ export class App {
 
 ` +
         "Your challenge stats are not affected.")) return;
+      haptic("Reject");
       s.clearProgressionMistakes();
       this.scheduleRender();
     }, "btn");
@@ -1669,7 +1675,7 @@ export class App {
     const head = el("div", { class: "settings-fold-head" }, [
       el("div", { style: "flex:1" }, [
         el("div", {}, ["Look & tabs"]),
-        el("div", { class: "settings-hint", style: "margin:0" }, ["Theme, accent, which 4 tabs show"]),
+        el("div", { class: "settings-hint", style: "margin:0" }, ["Theme, accent, haptics, motion, which 4 tabs show"]),
       ]),
       el("span", { class: "settings-fold-chevron" }, [icon(open ? "chevronUp" : "chevronDown", 18)]),
     ]);
@@ -1687,6 +1693,9 @@ export class App {
 
     body.appendChild(labelSm("Accent"));
     body.appendChild(this.accentRow());
+
+    body.appendChild(switchRow("Haptics", "Light taps for answers, steps and toggles", s.haptics, (v) => s.setHaptics(v)));
+    body.appendChild(switchRow("Reduce motion", "No answer pulses, pops or tweens", s.reduceMotion, (v) => s.setReduceMotion(v)));
 
     body.appendChild(labelSm("Tabs & order"));
     body.appendChild(el("div", { class: "settings-hint" }, ["Pick 4 tabs; everything else lives in More"]));
@@ -1942,6 +1951,9 @@ export class App {
     // Signal spec: the needle/note turn FEEDBACK (teal) once within ±5 cents
     // (was ±10) — a display-threshold change only, not detector logic.
     const inTune = cents !== null && Math.abs(cents) <= 5;
+    // Confirm once per entry into ±5 ¢ (hysteresis in InTuneEdge); a dial locked to the
+    // reference tone is not a reading of the string. Android twin: TunerDial.
+    if (this.inTuneEdge.update(this.tuner.lockedMidi !== null ? null : cents)) haptic("Confirm");
     drawTunerDial(ctx, w, h, cents, inTune);
 
     if (this.tunerNoteEl && this.tuner.capturing) {
