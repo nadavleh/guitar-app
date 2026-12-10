@@ -40,12 +40,10 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
@@ -56,6 +54,19 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import app.guitar.theory.HapticKind
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Save
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.FileDownload
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.automirrored.rounded.Notes
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -298,7 +309,7 @@ fun SambaLooperScreen(state: AppState) {
                         notesOpen = !notesOpen
                     },
                     AppBarMenuItem(if (legendShown) "Hide gesture help" else "Gesture help") { legendShown = !legendShown },
-                    AppBarMenuItem(if (landscape) "Lock landscape ✓" else "Lock landscape") {
+                    AppBarMenuItem(if (landscape) "Unlock landscape" else "Lock landscape") {
                         samba.lockLandscape = !landscape
                     },
                 ),
@@ -567,7 +578,7 @@ private fun PatternSection(
     if (op != null) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Text(
-                "OPENING — plays once ▶¹",
+                "Opening — plays once",
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
                 color = LocalSignal.current.feedback,
@@ -575,11 +586,11 @@ private fun PatternSection(
             Spacer(Modifier.width(12.dp))
             Text("Bars", style = MaterialTheme.typography.labelMedium)
             Spacer(Modifier.width(4.dp))
-            OutlinedButton(onClick = { samba.editOpening(true); samba.setBars(op.meter.bars - 1) }, contentPadding = STEP_PAD) { Text("−") }
+            TonalButton(onClick = { samba.editOpening(true); samba.setBars(op.meter.bars - 1) }, contentPadding = STEP_PAD) { Text("−") }
             Text("  ${op.meter.bars}  ", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-            OutlinedButton(onClick = { samba.editOpening(true); samba.setBars(op.meter.bars + 1) }, contentPadding = STEP_PAD) { Text("+") }
+            TonalButton(onClick = { samba.editOpening(true); samba.setBars(op.meter.bars + 1) }, contentPadding = STEP_PAD) { Text("+") }
             Spacer(Modifier.weight(1f))
-            TextButton(onClick = { samba.removeOpening() }, contentPadding = STEP_PAD) { Text("✕ Remove") }
+            TextButton(onClick = { samba.removeOpening() }, contentPadding = STEP_PAD) { IconLabel("Remove", leading = UiIcons.Close) }
         }
         Spacer(Modifier.height(4.dp))
     }
@@ -703,7 +714,7 @@ private fun PatternSection(
                 }
                 if (kit.isEmpty() && !inOpening) {
                     Text(
-                        "Clean slate — add a track with ＋ Track ▾ below, or load a groove / track preset from the beat name ▾ (Load…)",
+                        "Clean slate — add a track with the Track button below, or load a groove / track preset from the beat name (Load…)",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(vertical = 10.dp),
@@ -722,7 +733,7 @@ private fun PatternSection(
                         .background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f)),
                 )
                 Spacer(Modifier.height(3.dp))
-                Text("LOOP", style = MaterialTheme.typography.labelSmall,
+                Text("Loop", style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
             }
             section(samba.pattern, loopKit, inOpening = false)
@@ -754,19 +765,22 @@ private fun PatternSection(
     )
 }
 
-/** "＋ Track ▾": add an instrument / preset track to the kit (moved under the grid). */
+/** "+ Track ⌄": add an instrument / preset track to the kit (moved under the grid). */
 @Composable
 private fun AddTrackControl(samba: SambaLooperState, blocks: BlocksState) {
     var addMenu by remember { mutableStateOf(false) }
     Box {
-        OutlinedButton(onClick = { addMenu = true }, contentPadding = STEP_PAD, modifier = STEP_MOD) { Text("＋ Track ▾") }
+        TonalButton(onClick = { addMenu = true }, contentPadding = STEP_PAD, modifier = STEP_MOD) {
+            IconLabel("Track", leading = Icons.Rounded.Add, trailing = UiIcons.Down)
+        }
         DropdownMenu(expanded = addMenu, onDismissRequest = { addMenu = false }) {
             DropdownMenuItem(text = { Text("Track presets",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant) }, enabled = false, onClick = {})
             for (p in blocks.allPresets()) {
                 DropdownMenuItem(
-                    text = { Text("★ ${p.label}") },
+                    text = { Text(p.label) },
+                    leadingIcon = { Icon(Icons.Rounded.Star, contentDescription = null, modifier = Modifier.size(16.dp)) },
                     onClick = { samba.addPresetTrack(p); addMenu = false },
                 )
             }
@@ -795,7 +809,7 @@ private fun MeterSwingLine(samba: SambaLooperState, blocks: BlocksState) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
         var meterOpen by remember { mutableStateOf(false) }
         Box {
-            LineChip(meterChipLabel(samba.meter) + " ▾") { meterOpen = true }
+            LineChip(meterChipLabel(samba.meter), picker = true) { meterOpen = true }
             DropdownMenu(expanded = meterOpen, onDismissRequest = { meterOpen = false }) {
                 Column(Modifier.width(320.dp).padding(horizontal = 12.dp, vertical = 6.dp)) {
                     Text(
@@ -812,8 +826,8 @@ private fun MeterSwingLine(samba: SambaLooperState, blocks: BlocksState) {
                         // above the loop; start one empty or pre-filled with a preset chunk.
                         var openingMenu by remember { mutableStateOf(false) }
                         Box {
-                            OutlinedButton(onClick = { openingMenu = true }, contentPadding = STEP_PAD,
-                                modifier = STEP_MOD) { Text("＋ Opening ▾") }
+                            TonalButton(onClick = { openingMenu = true }, contentPadding = STEP_PAD,
+                                modifier = STEP_MOD) { IconLabel("Opening", leading = Icons.Rounded.Add, trailing = UiIcons.Down) }
                             DropdownMenu(expanded = openingMenu, onDismissRequest = { openingMenu = false }) {
                                 DropdownMenuItem(
                                     text = { Text("(empty opening)") },
@@ -824,7 +838,8 @@ private fun MeterSwingLine(samba: SambaLooperState, blocks: BlocksState) {
                                     color = MaterialTheme.colorScheme.onSurfaceVariant) }, enabled = false, onClick = {})
                                 for (p in blocks.allPresets()) {
                                     DropdownMenuItem(
-                                        text = { Text("★ ${p.label}") },
+                                        text = { Text(p.label) },
+                                        leadingIcon = { Icon(Icons.Rounded.Star, contentDescription = null, modifier = Modifier.size(16.dp)) },
                                         onClick = { openingMenu = false; meterOpen = false; samba.addOpeningFromPreset(p) },
                                     )
                                 }
@@ -840,9 +855,10 @@ private fun MeterSwingLine(samba: SambaLooperState, blocks: BlocksState) {
             LineChip(
                 when {
                     !swingActive -> "Swing –"
-                    samba.swing == 0 -> "Swing off ▾"
-                    else -> "Swing ${samba.swing}% ▾"
+                    samba.swing == 0 -> "Swing off"
+                    else -> "Swing ${samba.swing}%"
                 },
+                picker = swingActive,
             ) { swingOpen = true }
             DropdownMenu(expanded = swingOpen, onDismissRequest = { swingOpen = false }) {
                 Column(Modifier.width(300.dp).padding(horizontal = 12.dp, vertical = 6.dp)) {
@@ -868,15 +884,12 @@ private fun MeterSwingLine(samba: SambaLooperState, blocks: BlocksState) {
                     if (swingActive) {
                         Text("Swing model  ·  p = swing%/100", style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            for (m in app.guitar.theory.SwingModel.entries) {
-                                FilterChip(
-                                    selected = samba.swingModel == m,
-                                    onClick = { samba.swingModel = m },
-                                    label = { Text(m.name) },
-                                )
-                            }
-                        }
+                        SegmentedRow(
+                            options = app.guitar.theory.SwingModel.entries,
+                            selected = samba.swingModel,
+                            onSelect = { samba.swingModel = it },
+                            label = { it.name },
+                        )
                         Text(
                             app.guitar.theory.SWING_MODEL_FORMULA[samba.swingModel] ?: "",
                             style = MaterialTheme.typography.labelSmall,
@@ -890,9 +903,10 @@ private fun MeterSwingLine(samba: SambaLooperState, blocks: BlocksState) {
     }
 }
 
-/** Outlined pill used by the meter / swing chips above the grid. */
+/** Outlined pill used by the meter / swing chips above the grid; [picker] adds the
+ *  chevron icon (never a typed marker). */
 @Composable
-private fun LineChip(label: String, onClick: () -> Unit) {
+private fun LineChip(label: String, picker: Boolean = false, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(999.dp))
@@ -900,12 +914,19 @@ private fun LineChip(label: String, onClick: () -> Unit) {
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 6.dp),
     ) {
-        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+            if (picker) {
+                Spacer(Modifier.width(4.dp))
+                Icon(UiIcons.Down, contentDescription = null, modifier = Modifier.size(16.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
     }
 }
 
 private const val ROW_LABEL_DP = 128
-private const val ROW_HEIGHT_DP = 70   // per-instrument row: name + ▾ + M/S all fit
+private const val ROW_HEIGHT_DP = 70   // per-instrument row: name + M/S/mixer all fit
 private const val CAPTION_DP = 18      // bar/beat caption strip below the rows
 private const val COUNT_ROW_DP = 16    // "1 e & a…" count strip above each grid
 private const val OPENING_DIVIDER_DP = 30  // bold rule + LOOP label between sections
@@ -940,10 +961,10 @@ private fun LoopSetupControls(samba: SambaLooperState) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Bars", style = MaterialTheme.typography.labelMedium)
             Spacer(Modifier.width(4.dp))
-            OutlinedButton(onClick = { samba.setBars(meter.bars - 1) }, enabled = meter.bars > 1,
+            TonalButton(onClick = { samba.setBars(meter.bars - 1) }, enabled = meter.bars > 1,
                 contentPadding = STEP_PAD) { Text("−") }
             Text(" ${meter.bars} ", style = MaterialTheme.typography.bodyMedium)
-            OutlinedButton(onClick = { samba.setBars(meter.bars + 1) }, enabled = meter.bars < 8,
+            TonalButton(onClick = { samba.setBars(meter.bars + 1) }, enabled = meter.bars < 8,
                 contentPadding = STEP_PAD) { Text("+") }
         }
         // Time signature
@@ -952,8 +973,8 @@ private fun LoopSetupControls(samba: SambaLooperState) {
             Spacer(Modifier.width(4.dp))
             var open by remember { mutableStateOf(false) }
             Box {
-                OutlinedButton(onClick = { open = true }, contentPadding = STEP_PAD) {
-                    Text("${meter.beatsPerBar}/${meter.beatUnit}  ▾")
+                TonalButton(onClick = { open = true }, contentPadding = STEP_PAD) {
+                    IconLabel("${meter.beatsPerBar}/${meter.beatUnit}", trailing = UiIcons.Down)
                 }
                 DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                     for ((b, u) in TIME_SIGNATURES) {
@@ -969,8 +990,8 @@ private fun LoopSetupControls(samba: SambaLooperState) {
             Spacer(Modifier.width(4.dp))
             var open by remember { mutableStateOf(false) }
             Box {
-                OutlinedButton(onClick = { open = true }, contentPadding = STEP_PAD) {
-                    Text("1/${meter.division}  ▾")
+                TonalButton(onClick = { open = true }, contentPadding = STEP_PAD) {
+                    IconLabel("1/${meter.division}", trailing = UiIcons.Down)
                 }
                 DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                     for (d in PercussionMeter.DIVISIONS.filter { it % meter.beatUnit == 0 }) {
@@ -1002,9 +1023,9 @@ private fun TranslateControl(samba: SambaLooperState) {
             style = MaterialTheme.typography.labelMedium,
         )
         Spacer(Modifier.width(4.dp))
-        OutlinedButton(onClick = { samba.translate(-1) }, contentPadding = STEP_PAD) { Text("◀") }
+        TonalButton(onClick = { samba.translate(-1) }, contentPadding = STEP_PAD) { Icon(UiIcons.Prev, contentDescription = "Shift left") }
         Spacer(Modifier.width(2.dp))
-        OutlinedButton(onClick = { samba.translate(1) }, contentPadding = STEP_PAD) { Text("▶") }
+        TonalButton(onClick = { samba.translate(1) }, contentPadding = STEP_PAD) { Icon(UiIcons.Next, contentDescription = "Shift right") }
         Spacer(Modifier.width(6.dp))
         OutlinedTextField(
             value = n,
@@ -1013,7 +1034,7 @@ private fun TranslateControl(samba: SambaLooperState) {
             modifier = Modifier.width(64.dp),
         )
         Spacer(Modifier.width(4.dp))
-        OutlinedButton(
+        TonalButton(
             onClick = { (n.toIntOrNull())?.let { samba.translate(it) } },
             contentPadding = STEP_PAD,
         ) { Text("Go") }
@@ -1041,15 +1062,15 @@ private fun BlocksSection(blocks: BlocksState, miniGrid: Boolean) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Phrases", style = MaterialTheme.typography.labelMedium)
             Spacer(Modifier.width(4.dp))
-            OutlinedButton(onClick = { blocks.setPhraseCount(blk.phraseCount - 1) },
+            TonalButton(onClick = { blocks.setPhraseCount(blk.phraseCount - 1) },
                 enabled = blk.phraseCount > 1, contentPadding = STEP_PAD, modifier = STEP_MOD) { Text("−") }
             Text("  ${blk.phraseCount}  ", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-            OutlinedButton(onClick = { blocks.setPhraseCount(blk.phraseCount + 1) },
+            TonalButton(onClick = { blocks.setPhraseCount(blk.phraseCount + 1) },
                 enabled = blk.phraseCount < 8, contentPadding = STEP_PAD, modifier = STEP_MOD) { Text("+") }
         }
         var mergeOpen by remember { mutableStateOf(false) }
         Box {
-            OutlinedButton(onClick = { mergeOpen = true }, contentPadding = STEP_PAD, modifier = STEP_MOD) { Text("Merge with…") }
+            TonalButton(onClick = { mergeOpen = true }, contentPadding = STEP_PAD, modifier = STEP_MOD) { Text("Merge with…") }
             DropdownMenu(expanded = mergeOpen, onDismissRequest = { mergeOpen = false }) {
                 val candidates =
                     blocks.builtinBlocks.filter { it.phraseCount == blk.phraseCount && it.name != blk.name }
@@ -1065,7 +1086,9 @@ private fun BlocksSection(blocks: BlocksState, miniGrid: Boolean) {
         }
         var addOpen by remember { mutableStateOf(false) }
         Box {
-            Button(onClick = { addOpen = true }, contentPadding = STEP_PAD, modifier = STEP_MOD) { Text("+ Track ▾") }
+            Button(onClick = { addOpen = true }, contentPadding = STEP_PAD, modifier = STEP_MOD) {
+                IconLabel("Track", leading = Icons.Rounded.Add, trailing = UiIcons.Down)
+            }
             DropdownMenu(expanded = addOpen, onDismissRequest = { addOpen = false }) {
                 for (inst in blocks.instrumentsToAdd()) {
                     DropdownMenuItem(text = { Text(inst.displayName) },
@@ -1106,12 +1129,7 @@ private fun BlocksSection(blocks: BlocksState, miniGrid: Boolean) {
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                     )
-                    Text("✕", style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(4.dp))
-                            .clickable { pick = null; blocks.removeTrack(ti) }
-                            .padding(4.dp))
+                    SmallIconAction(UiIcons.Close, "Remove ${t.instrument.displayName}") { pick = null; blocks.removeTrack(ti) }
                 }
             }
         }
@@ -1234,13 +1252,13 @@ private fun BlocksSection(blocks: BlocksState, miniGrid: Boolean) {
                     TextButton(
                         onClick = { if (c > 0) { blocks.moveCell(ti, c, c - 1); pick = ti to (c - 1) } },
                         enabled = c > 0, contentPadding = STEP_PAD,
-                    ) { Text("▲") }
+                    ) { Icon(UiIcons.Up, contentDescription = "Move phrase up") }
                     TextButton(
                         onClick = { if (c < blk.phraseCount - 1) { blocks.moveCell(ti, c, c + 1); pick = ti to (c + 1) } },
                         enabled = c < blk.phraseCount - 1, contentPadding = STEP_PAD,
-                    ) { Text("▼") }
+                    ) { Icon(UiIcons.Down, contentDescription = "Move phrase down") }
                 }
-                TextButton(onClick = { pick = null }, contentPadding = STEP_PAD) { Text("✕") }
+                SmallIconAction(UiIcons.Close, "Close") { pick = null }
             }
             Spacer(Modifier.height(4.dp))
             Row(
@@ -1328,29 +1346,21 @@ private fun ExportWavDialog(samba: SambaLooperState, onDismiss: () -> Unit) {
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 Text("Length", style = MaterialTheme.typography.labelMedium)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    for (n in listOf(1, 2, 4, 8)) {
-                        FilterChip(
-                            selected = samba.exportCycles == n,
-                            onClick = { samba.exportCycles = n },
-                            label = { Text(if (n == 1) "1 cycle" else "$n cycles") },
-                        )
-                    }
-                }
+                SegmentedRow(
+                    options = listOf(1, 2, 4, 8),
+                    selected = samba.exportCycles,
+                    onSelect = { samba.exportCycles = it },
+                    label = { if (it == 1) "1 cycle" else "$it cycles" },
+                )
                 Spacer(Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("Seamless loop", style = MaterialTheme.typography.bodyMedium)
-                        Text(
-                            if (samba.exportLoopExact)
-                                "Exactly ${samba.exportCycles} cycle(s); a ring-out past the end wraps to the start"
-                            else "Ends one-shot — the last hit is allowed to ring out past the loop",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Switch(checked = samba.exportLoopExact, onCheckedChange = { samba.exportLoopExact = it })
-                }
+                SwitchSettingRow(
+                    label = "Seamless loop",
+                    sub = if (samba.exportLoopExact)
+                        "Exactly ${samba.exportCycles} cycle(s); a ring-out past the end wraps to the start"
+                    else "Ends one-shot — the last hit is allowed to ring out past the loop",
+                    checked = samba.exportLoopExact,
+                    onCheckedChange = { samba.exportLoopExact = it },
+                )
                 HorizontalDivider(Modifier.padding(vertical = 8.dp))
                 Text("Tap what to render — one file each", style = MaterialTheme.typography.labelMedium)
                 Spacer(Modifier.height(4.dp))
@@ -1358,7 +1368,7 @@ private fun ExportWavDialog(samba: SambaLooperState, onDismiss: () -> Unit) {
                     Text("Full mix (${tracks.count { samba.isAudible(it) }} track(s))")
                 }
                 for (inst in tracks) {
-                    OutlinedButton(
+                    TonalButton(
                         onClick = { export(inst.id, inst.displayName) },
                         modifier = Modifier.fillMaxWidth(),
                     ) {
@@ -1411,7 +1421,8 @@ private fun BlockLoadMenu(blocks: BlocksState, expanded: Boolean, onDismiss: () 
             color = MaterialTheme.colorScheme.onSurfaceVariant) }, enabled = false, onClick = {})
         for (b in blocks.builtinBlocks) {
             DropdownMenuItem(
-                text = { Text("★ ${b.name}") },
+                text = { Text(b.name) },
+                leadingIcon = { Icon(Icons.Rounded.Star, contentDescription = null, modifier = Modifier.size(16.dp)) },
                 onClick = { blocks.loadBlock(b); onDismiss() },
             )
         }
@@ -1423,7 +1434,7 @@ private fun BlockLoadMenu(blocks: BlocksState, expanded: Boolean, onDismiss: () 
                 text = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(name, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { blocks.deleteSaved(name) }) { Text("✕") }
+                        DeleteIconButton("Delete block $name") { blocks.deleteSaved(name) }
                     }
                 },
                 onClick = { blocks.loadBlock(b); onDismiss() },
@@ -1455,24 +1466,37 @@ private fun BeatList(
             .padding(6.dp)
             .verticalScroll(listScroll),
     ) {
-        /** Section header; with [onToggle] it folds/unfolds its section (▸ folded, ▾ open). */
+        /** Section header; with [onToggle] it folds/unfolds its section (chevron icon:
+         *  right = folded, down = open). Sentence case, no ALL-CAPS. */
         @Composable
         fun header(t: String, open: Boolean = true, onToggle: (() -> Unit)? = null) {
-            Text(
-                (if (onToggle != null) (if (open) "▾ " else "▸ ") else "") + t.uppercase(),
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
                     .then(if (onToggle != null) Modifier.clickable(onClick = onToggle) else Modifier)
                     .padding(start = 8.dp, top = 8.dp, bottom = 2.dp),
-            )
+            ) {
+                if (onToggle != null) {
+                    Icon(if (open) UiIcons.Down else Icons.Rounded.ChevronRight, contentDescription = null,
+                        modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.width(4.dp))
+                }
+                Text(t, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary)
+            }
             HorizontalDivider()
         }
 
         @Composable
-        fun beatRow(label: String, selected: Boolean, trailing: (@Composable () -> Unit)? = null, onTap: () -> Unit) {
+        fun beatRow(
+            label: String,
+            selected: Boolean,
+            leading: ImageVector? = null,
+            badge: ImageVector? = null,
+            trailing: (@Composable () -> Unit)? = null,
+            onTap: () -> Unit,
+        ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
@@ -1482,59 +1506,48 @@ private fun BeatList(
                     .clickable(onClick = onTap)
                     .padding(horizontal = 8.dp, vertical = 6.dp),
             ) {
+                if (leading != null) {
+                    Icon(leading, contentDescription = null, modifier = Modifier.size(14.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.width(4.dp))
+                }
                 Text(
                     label,
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                     color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f, fill = false),
                 )
+                if (badge != null) {
+                    Spacer(Modifier.width(4.dp))
+                    Icon(badge, contentDescription = null, modifier = Modifier.size(14.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Spacer(Modifier.weight(1f))
                 trailing?.invoke()
             }
         }
 
         // Track presets: tap to ADD the chunk as a track to the current beat.
-        // User-defined phrases (👤) can be deleted; save one via the track palette's 💾.
+        // User-defined phrases (person badge) can be deleted; save one via the palette's Save.
         header("Track presets", presetsOpen, onTogglePresets)
         val customs = blocks.customPresets.keys
         if (presetsOpen) for (p in blocks.allPresets()) {
             val isCustom = p.label in customs
             beatRow(
-                "★ ${p.label}" + (if (p.swing > 0) " ~${p.swing}%" else "") + (if (isCustom) " 👤" else ""),
+                p.label + (if (p.swing > 0) " ~${p.swing}%" else ""),
                 selected = false,
+                leading = Icons.Rounded.Star,
+                badge = if (isCustom) Icons.Rounded.Person else null,
                 trailing = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        // ◎ loops the phrase ALONE: replaces the whole beat with just
-                        // this track (Undo brings the previous beat back).
-                        Text(
-                            "◎",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(4.dp))
-                                .clickable { samba.loadPresetAsBeat(p) }
-                                .padding(4.dp),
-                        )
+                        // Loop the phrase ALONE: replaces the whole beat with just this
+                        // track (Undo brings the previous beat back).
+                        SmallIconAction(UiIcons.Loop, "Loop ${p.label} alone") { samba.loadPresetAsBeat(p) }
                         if (isCustom) {
-                            // ⤓ exports the phrase as a .chorect-phrase.json (Import reads it back).
-                            Text(
-                                "⤓",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(4.dp))
-                                    .clickable { onExportPhrase(p) }
-                                    .padding(4.dp),
-                            )
-                            Text(
-                                "✕",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(4.dp))
-                                    .clickable { blocks.deleteTrackPreset(p.label) }
-                                    .padding(4.dp),
-                            )
+                            // Export the phrase as a .chorect-phrase.json (Import reads it back).
+                            SmallIconAction(Icons.Rounded.FileDownload, "Export ${p.label}") { onExportPhrase(p) }
+                            SmallIconAction(UiIcons.Close, "Delete ${p.label}", destructive = true) { blocks.deleteTrackPreset(p.label) }
                         }
                     }
                 },
@@ -1544,7 +1557,7 @@ private fun BeatList(
         }
         header("Compound grooves", groovesOpen, onToggleGrooves)
         if (groovesOpen) for (b in app.guitar.theory.PercussionBuiltins.ALL + app.guitar.theory.PercussionBuiltins.STUDY) {
-            beatRow(b.name + if (b.opening != null) " ▶¹" else "", samba.loadedName == b.name) {
+            beatRow(b.name + if (b.opening != null) " ▶¹" else "", samba.loadedName == b.name, leading = Icons.Rounded.Star) {
                 samba.loadPattern(b.pattern, b.name, b.bpm, opening = b.opening)
                 onLoaded()
             }
@@ -1552,18 +1565,11 @@ private fun BeatList(
         header("Saved")
         for ((name, beat) in saved) {
             beatRow(
-                name + (if (beat.opening != null) " ▶¹" else "") + (if (beat.notes.isNotEmpty()) " 📝" else ""),
+                name + (if (beat.opening != null) " ▶¹" else ""),
                 samba.loadedName == name,
+                badge = if (beat.notes.isNotEmpty()) Icons.AutoMirrored.Rounded.Notes else null,
                 trailing = {
-                    Text(
-                        "✕",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(4.dp))
-                            .clickable { samba.deleteSaved(name) }
-                            .padding(4.dp),
-                    )
+                    SmallIconAction(UiIcons.Close, "Delete $name", destructive = true) { samba.deleteSaved(name) }
                 },
             ) {
                 samba.loadPattern(beat.main, name, opening = beat.opening, notes = beat.notes)
@@ -1657,7 +1663,8 @@ private fun InstrumentRow(
                     // label width, so the grid to the right never shifts (was: appending
                     // " ✓" to the text, which reflowed the row).
                     Box(Modifier.width(13.dp), contentAlignment = Alignment.Center) {
-                        if (selected) Text("✓", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                        if (selected) Icon(UiIcons.Check, contentDescription = "Selected", modifier = Modifier.size(13.dp),
+                            tint = MaterialTheme.colorScheme.primary)
                     }
                     Text(
                         instrument.displayName,
@@ -1719,18 +1726,14 @@ private fun InstrumentRow(
                             valueRange = 0f..100f,
                         )
                         // Per-track swing MODEL (default V2), drives this track's own swing.
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Model  ", style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            for (m in app.guitar.theory.SwingModel.entries) {
-                                FilterChip(
-                                    selected = samba.effectiveTrackSwingModel(instrument.id) == m,
-                                    onClick = { samba.setTrackSwingModel(instrument.id, m) },
-                                    label = { Text(m.name) },
-                                    modifier = Modifier.padding(end = 4.dp),
-                                )
-                            }
-                        }
+                        Text("Track swing model", style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        SegmentedRow(
+                            options = app.guitar.theory.SwingModel.entries,
+                            selected = samba.effectiveTrackSwingModel(instrument.id),
+                            onSelect = { samba.setTrackSwingModel(instrument.id, it) },
+                            label = { it.name },
+                        )
                         Text(
                             app.guitar.theory.SWING_MODEL_FORMULA[samba.effectiveTrackSwingModel(instrument.id)] ?: "",
                             style = MaterialTheme.typography.labelSmall,
@@ -1765,7 +1768,8 @@ private fun InstrumentRow(
                     }
                     HorizontalDivider()
                     DropdownMenuItem(
-                        text = { Text("⧉ Duplicate ${instrument.displayName}") },
+                        text = { Text("Duplicate ${instrument.displayName}") },
+                        leadingIcon = { Icon(Icons.Rounded.ContentCopy, contentDescription = null) },
                         onClick = { onMixerDismiss(); samba.editOpening(inOpening); samba.duplicateTrack(instrument) },
                     )
                     DropdownMenuItem(
@@ -1781,22 +1785,18 @@ private fun InstrumentRow(
                 ToggleTag("S", on = instrument in samba.soloed,
                     onColor = MaterialTheme.colorScheme.primary) { samba.toggleSolo(instrument) }
                 // Mixer right next to M/S: opens this track's volume/swing popup.
-                ToggleTag("≡", on = mixerOpen,
+                ToggleTag("", on = mixerOpen, icon = Icons.Rounded.Tune, description = "Mixer",
                     onColor = MaterialTheme.colorScheme.primary) {
                     samba.editOpening(inOpening)
                     if (mixerOpen) onMixerDismiss() else onMixerOpen()
                 }
                 // Reorder this track up / down (raise / lower to sit two tracks together).
-                Text("▲", style = MaterialTheme.typography.bodySmall,
-                    color = if (index > 0) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.surfaceVariant,
-                    modifier = Modifier.clip(RoundedCornerShape(4.dp))
-                        .clickable(enabled = index > 0) { samba.editOpening(inOpening); samba.reorderInstrument(index, index - 1) }
-                        .padding(horizontal = 2.dp))
-                Text("▼", style = MaterialTheme.typography.bodySmall,
-                    color = if (index < kitSize - 1) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.surfaceVariant,
-                    modifier = Modifier.clip(RoundedCornerShape(4.dp))
-                        .clickable(enabled = index < kitSize - 1) { samba.editOpening(inOpening); samba.reorderInstrument(index, index + 1) }
-                        .padding(horizontal = 2.dp))
+                SmallIconAction(UiIcons.Up, "Move ${instrument.displayName} up", enabled = index > 0) {
+                    samba.editOpening(inOpening); samba.reorderInstrument(index, index - 1)
+                }
+                SmallIconAction(UiIcons.Down, "Move ${instrument.displayName} down", enabled = index < kitSize - 1) {
+                    samba.editOpening(inOpening); samba.reorderInstrument(index, index + 1)
+                }
             }
         }
         // ---- step cells (dimmed when the track isn't audible) ----
@@ -1873,9 +1873,13 @@ private fun ToolRow(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        for (t in DrumTool.entries) {
-            PalChip(t.name, samba.tool == t) { samba.changeTool(t) }
-        }
+        SegmentedRow(
+            options = DrumTool.entries,
+            selected = samba.tool,
+            onSelect = { samba.changeTool(it) },
+            label = { it.name },
+            fill = false,
+        )
         if (inst != null) {
             Box(Modifier.width(1.dp).height(22.dp).background(MaterialTheme.colorScheme.outline))
             Text(
@@ -1886,7 +1890,7 @@ private fun ToolRow(
                 maxLines = 1,
             )
             val drawing = samba.tool == DrumTool.Draw
-            PalChip("↻", drawing && samba.drawVoice == null) { samba.changeDrawVoice(null) }
+            PalChip("Cycle", drawing && samba.drawVoice == null, icon = Icons.Rounded.Sync) { samba.changeDrawVoice(null) }
             PercussionVoices.voicesFor(inst).forEachIndexed { idx, v ->
                 PalChip("${v.glyph} ${v.displayName}", drawing && samba.drawVoice == idx) {
                     samba.changeDrawVoice(idx)
@@ -1894,20 +1898,29 @@ private fun ToolRow(
                 }
             }
             PalChip("Mixer", selected = false, tool = true, onTap = onMixer)
-            PalChip("⧉ Dup", selected = false, tool = true) { samba.duplicateTrack(inst) }
+            PalChip("Dup", selected = false, tool = true, icon = Icons.Rounded.ContentCopy) { samba.duplicateTrack(inst) }
             // Save this track's row as a named PHRASE (custom preset): joins the
             // library everywhere; a built-in's name REPLACES it (edit-and-resave).
-            PalChip("💾", selected = false, tool = true, onTap = onSavePhrase)
-            PalChip("✕", selected = false, tool = true) { samba.selectTrack(inst.id) }
+            PalChip("Phrase", selected = false, tool = true, icon = Icons.Rounded.Save, onTap = onSavePhrase)
+            PalChip(null, selected = false, tool = true, icon = UiIcons.Close, description = "Deselect track") { samba.selectTrack(inst.id) }
         }
     }
 }
 
 /** One palette chip: pill outline; filled with the act color when selected;
- *  teal (feedback) outline for the tool chips (Mixer / ✕). */
+ *  teal (feedback) outline for the tool chips (Mixer / close). An [icon] replaces any
+ *  typed glyph (GUI_DESIGN.md §4); a null [label] makes it icon-only ([description]). */
 @Composable
-private fun PalChip(label: String, selected: Boolean, tool: Boolean = false, onTap: () -> Unit) {
+private fun PalChip(
+    label: String?,
+    selected: Boolean,
+    tool: Boolean = false,
+    icon: ImageVector? = null,
+    description: String? = null,
+    onTap: () -> Unit,
+) {
     val palette = LocalSignal.current
+    val fx = rememberFeedback()
     val borderColor = when {
         selected -> MaterialTheme.colorScheme.primary
         tool -> palette.feedback
@@ -1918,27 +1931,70 @@ private fun PalChip(label: String, selected: Boolean, tool: Boolean = false, onT
             .clip(RoundedCornerShape(999.dp))
             .background(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent)
             .border(1.dp, borderColor, RoundedCornerShape(999.dp))
-            .clickable(onClick = onTap)
+            .clickable(onClick = { fx.haptic(HapticKind.Tick); onTap() })
             .padding(horizontal = 10.dp, vertical = 5.dp),
     ) {
-        Text(
-            label,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-            maxLines = 1,
-            color = when {
-                selected -> MaterialTheme.colorScheme.onPrimary
-                tool -> palette.feedback
-                else -> MaterialTheme.colorScheme.onSurface
-            },
-        )
+        val tint = when {
+            selected -> MaterialTheme.colorScheme.onPrimary
+            tool -> palette.feedback
+            else -> MaterialTheme.colorScheme.onSurface
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (icon != null) {
+                Icon(icon, contentDescription = if (label == null) description else null,
+                    modifier = Modifier.size(16.dp), tint = tint)
+            }
+            if (label != null) {
+                if (icon != null) Spacer(Modifier.width(4.dp))
+                Text(
+                    label,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                    maxLines = 1,
+                    color = tint,
+                )
+            }
+        }
+    }
+}
+
+/** A small tappable icon (row actions in lists and grid headers): 28 dp target box,
+ *  content description for screen readers; [destructive] adds the REJECT haptic. */
+@Composable
+private fun SmallIconAction(
+    icon: ImageVector,
+    description: String,
+    enabled: Boolean = true,
+    destructive: Boolean = false,
+    onClick: () -> Unit,
+) {
+    val fx = rememberFeedback()
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(28.dp)
+            .clip(RoundedCornerShape(6.dp))
+            .clickable(enabled = enabled) { if (destructive) fx.haptic(HapticKind.Reject); onClick() },
+    ) {
+        Icon(icon, contentDescription = description, modifier = Modifier.size(16.dp),
+            tint = if (enabled) MaterialTheme.colorScheme.onSurfaceVariant
+                   else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f))
     }
 }
 
 /** Small square toggle used for Mute (M) and Solo (S). Outlined when off (so the
  *  letter stays legible), filled with [onColor] when on. */
 @Composable
-private fun ToggleTag(label: String, on: Boolean, onColor: Color, onClick: () -> Unit) {
+private fun ToggleTag(
+    label: String,
+    on: Boolean,
+    onColor: Color,
+    icon: ImageVector? = null,
+    description: String? = null,
+    onClick: () -> Unit,
+) {
+    val fx = rememberFeedback()
+    val tint = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(6.dp))
@@ -1948,16 +2004,19 @@ private fun ToggleTag(label: String, on: Boolean, onColor: Color, onClick: () ->
                 color = if (on) onColor else MaterialTheme.colorScheme.outline,
                 shape = RoundedCornerShape(6.dp),
             )
-            .pointerInput(on) { detectTapGestures(onTap = { onClick() }) }
+            .pointerInput(on, fx) { detectTapGestures(onTap = { fx.haptic(HapticKind.Tick); onClick() }) }
             .padding(horizontal = 10.dp, vertical = 3.dp),
     ) {
-        Text(
-            label,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold,
-            color = if (on) MaterialTheme.colorScheme.onPrimary
-                    else MaterialTheme.colorScheme.onSurface,
-        )
+        if (icon != null) {
+            Icon(icon, contentDescription = description, modifier = Modifier.size(16.dp), tint = tint)
+        } else {
+            Text(
+                label,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = tint,
+            )
+        }
     }
 }
 
@@ -2008,12 +2067,18 @@ private fun Cell(
         accented -> palette.feedback
         else -> Color.Transparent
     }
+    // Feedback (GUI_DESIGN.md §5): a tick on place / clear, a long-press haptic on the
+    // hold-to-clear, a 90 ms pop when a tap places a hit. User input only — the playhead
+    // pass never fires a haptic or a tween.
+    val fx = rememberFeedback()
+    var popTrigger by remember { mutableIntStateOf(0) }
     Box(
         modifier = modifier
+            .cellPop(popTrigger, filled = voice != null)
             .clip(RoundedCornerShape(4.dp))
             .background(fill)
             .border(borderWidth, borderColor, RoundedCornerShape(4.dp))
-            .pointerInput(instrument, slot) {
+            .pointerInput(instrument, slot, fx) {
                 // Tap = the current tool (samba.tapCell reads it live). A DELIBERATE long press (≥1.5 s) clears the
                 // cell — long enough that it won't fire by accident while tapping.
                 awaitEachGesture {
@@ -2026,12 +2091,15 @@ private fun Cell(
                         null
                     }
                     if (heldLongEnough) {
+                        fx.haptic(HapticKind.LongPress)
                         samba.editOpening(inOpening)
                         samba.clearCell(instrument, slot)
                         waitForUpOrCancellation()   // swallow the eventual release
                     } else if (up != null) {
                         samba.editOpening(inOpening)   // edits target this cell's section
                         samba.tapCell(instrument, slot)
+                        fx.haptic(HapticKind.Tick)
+                        popTrigger++
                     }
                     // up == null && !heldLongEnough → gesture cancelled; do nothing.
                 }

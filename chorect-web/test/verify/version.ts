@@ -46,10 +46,10 @@ export function run(): void {
       "nextButton(", "playStopButton(", "pickerButton(", "stepButton("]) {
       check(`dom.ts exports ${fn.replace(/[<(]$/, "")}()`, dom.includes(`export function ${fn}`));
     }
-    // Drums (sambaLooperUI.ts) is reworked separately and is not scanned yet.
+    // Every screen is scanned, Drums (sambaLooperUI.ts) included since its consolidation pass.
     const typed = /(?<![\w.])(?:btn|chip|checkChip|iconTextButton|prevButton|nextButton)\(\s*"[^"]*(?:◀|▶|‹|›|▾|▲|▼|■|♪|⚙|✔|✘|✓|✗|↻|↶|✎|✕)/;
     for (const f of ["cavaqProgUI.ts", "decomposeUI.ts", "earTrainingUI.ts", "metronomeUI.ts", "rhythmUnitsUI.ts",
-      "cagedTrainerUI.ts", "songsUI.ts", "theoryUI.ts", "loopUI.ts", "ui.ts", "transport.ts"]) {
+      "cagedTrainerUI.ts", "songsUI.ts", "theoryUI.ts", "loopUI.ts", "ui.ts", "transport.ts", "sambaLooperUI.ts"]) {
       const hit = typed.exec(read(`../src/app/${f}`));
       check(`${f}: no typed glyph / emoji in a button label${hit ? ` (${hit[0]})` : ""}`, hit === null);
     }

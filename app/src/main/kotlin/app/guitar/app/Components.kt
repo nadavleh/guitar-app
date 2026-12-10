@@ -26,6 +26,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import app.guitar.theory.HapticKind
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -66,6 +67,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.SegmentedButton
@@ -255,14 +258,19 @@ fun <T> SegmentedRow(
     modifier: Modifier = Modifier,
     fill: Boolean = true,
 ) {
+    val fx = rememberFeedback()
     SingleChoiceSegmentedButtonRow(modifier = if (fill) modifier.fillMaxWidth() else modifier) {
         options.forEachIndexed { i, opt ->
+            val on = opt == selected
+            // Selection background tween (GUI_DESIGN.md §5.2, 100 ms).
+            val bg by selectionColor(if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface)
             SegmentedButton(
-                selected = opt == selected,
-                onClick = { onSelect(opt) },
+                selected = on,
+                onClick = { if (!on) fx.haptic(HapticKind.Tick); onSelect(opt) },
                 shape = SegmentedButtonDefaults.itemShape(index = i, count = options.size),
                 colors = SegmentedButtonDefaults.colors(
-                    activeContainerColor = MaterialTheme.colorScheme.primary,
+                    activeContainerColor = bg,
+                    inactiveContainerColor = bg,
                     activeContentColor = MaterialTheme.colorScheme.onPrimary,
                     activeBorderColor = MaterialTheme.colorScheme.primary,
                 ),
@@ -437,10 +445,13 @@ fun SwitchSettingRow(
 /** Filter chip for pick-many: a leading check when on. */
 @Composable
 fun CheckChip(label: String, selected: Boolean, onClick: () -> Unit, enabled: Boolean = true) {
+    val fx = rememberFeedback()
+    val bg by selectionColor(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
     FilterChip(
         selected = selected,
-        onClick = onClick,
+        onClick = { fx.haptic(HapticKind.Tick); onClick() },
         enabled = enabled,
+        colors = FilterChipDefaults.filterChipColors(containerColor = bg, selectedContainerColor = bg),
         label = { Text(label, maxLines = 1) },
         leadingIcon = if (selected) {
             { Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
@@ -473,8 +484,10 @@ fun <T> ChoiceGrid(
 /** Destructive action: outlined, error-coloured (never next to a safe action without a gap). */
 @Composable
 fun DangerButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) {
+    val fx = rememberFeedback()
     androidx.compose.material3.OutlinedButton(
-        onClick = onClick,
+        // A destructive commit gets the REJECT haptic (GUI_DESIGN.md §5.1).
+        onClick = { fx.haptic(HapticKind.Reject); onClick() },
         modifier = modifier,
         enabled = enabled,
         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
@@ -486,7 +499,8 @@ fun DangerButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Bo
 /** Delete-this-row icon button (replaces a typed ✕ in a TextButton). */
 @Composable
 fun DeleteIconButton(description: String, onClick: () -> Unit) {
-    IconButton(onClick = onClick, modifier = Modifier.size(40.dp)) {
+    val fx = rememberFeedback()
+    IconButton(onClick = { fx.haptic(HapticKind.Reject); onClick() }, modifier = Modifier.size(40.dp)) {
         Icon(Icons.Rounded.Close, contentDescription = description,
             tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }

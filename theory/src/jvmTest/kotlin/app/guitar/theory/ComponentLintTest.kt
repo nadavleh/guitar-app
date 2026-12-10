@@ -20,11 +20,9 @@ class ComponentLintTest {
     private val androidDir = File("../app/src/main/kotlin/app/guitar/app")
     private val webDir = File("../chorect-web/src/app")
 
-    /**
-     * Drums is being reworked separately (GUI review top-15 #5); its consolidation pass
-     * comes later. Remove these entries once that screen is migrated.
-     */
-    private val allowList = setOf("SambaLooperScreen.kt", "sambaLooperUI.ts")
+    /** Files exempt from the scan. Empty since the Drums consolidation pass (2026-12-10):
+     *  every screen is covered. Keep it empty — fix a hit instead of listing its file. */
+    private val allowList = emptySet<String>()
 
     /** Typed direction / disclosure glyphs that an icon must replace in a label. */
     private val glyphs = "◀▶←→‹›▲▼▾▴▸■"

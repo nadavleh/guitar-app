@@ -18,6 +18,7 @@ package app.guitar.theory
  *  - progressionMistakes: key -> count; progressionMistakeTakes: key -> MissedTake encoding
  *  - intervalMisses: the [IntervalMisses.encode] string
  *  - settings: {instrument, tuning, labelMode, leftHanded, themeMode (dark|light|auto),
+ *    haptics, reduceMotion,
  *    accent (lowercase), tabOrder [..], voicingShell, a4Hz, ringSustainMs, strumMs,
  *    tapOnTouchDown, guitarVolumePct, cavaquinhoVolumePct, sound, eq {Sound: {bass,mid,treble}},
  *    reverb {Sound: 0..1}, chordSlots [..]}, carried as raw JSON and read by each app.

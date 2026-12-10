@@ -403,6 +403,11 @@ class AppState(
      *  sheet being dismissed/reopened — and app restarts. */
     var appearanceExpanded by mutableStateOf(false)
 
+    /** Settings > Look & tabs > "Haptics" (default on) and "Reduce motion" (default off),
+     *  GUI_DESIGN.md §5. Read by [FeedbackFx]'s LocalFeedback; persisted in the repository. */
+    var hapticsEnabled by mutableStateOf(true)
+    var reduceMotion by mutableStateOf(false)
+
     // v1 GUI state.
     // Start with NOTHING lit on the neck (task #5): the user wants a clean
     // fretboard on launch. Opening the Fretboard tool flips this to Chord (see
@@ -914,6 +919,17 @@ class AppState(
     fun toggleAppearanceExpanded(value: Boolean) {
         appearanceExpanded = value
         scope.launch { repo.setAppearanceExpanded(value) }
+    }
+
+    fun setHaptics(value: Boolean) {
+        hapticsEnabled = value
+        scope.launch { repo.setHaptics(value) }
+    }
+
+    @JvmName("applyReduceMotion")
+    fun setReduceMotion(value: Boolean) {
+        reduceMotion = value
+        scope.launch { repo.setReduceMotion(value) }
     }
 
     // ---------- Sheet / display-mode interactions ----------
