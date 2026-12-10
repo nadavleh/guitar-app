@@ -3,7 +3,9 @@
 
 import { CarMode, PercussionCatalog, voiceCount } from "../../src/theory";
 import { synthClick, clickAt } from "../../src/app/woodClick";
-import { PluckedSynth, midiToFreq, loopTuning, loopGainFor, DECAY_REF_HZ, MAX_LOOP_GAIN, PitchDetector, analyzePitch, PercussionSynth, panGains, nearestRoot, pitchRate, renderCueBeep } from "../../src/audio";
+import { PluckedSynth, midiToFreq, loopTuning, loopGainFor, DECAY_REF_HZ, MAX_LOOP_GAIN, PitchDetector, analyzePitch, PercussionSynth, panGains, nearestRoot, pitchRate, renderCueBeep,
+  frequencyRate, nearestMidiForFreq, softClip, fillSoftClipCurve,
+  SOFT_CLIP_KNEE, SOFT_CLIP_CEILING, SOFT_CLIP_RANGE } from "../../src/audio";
 import { check } from "./harness";
 
 export function run(): void {
@@ -93,6 +95,38 @@ export function run(): void {
   // --- Sampled guitar voices: nearest-root selection + playback-rate math ---
   check("nearestRoot ties lower", nearestRoot([40, 44, 48], 42) === 40);
   check("pitchRate octave", pitchRate(72, 60) === 2);
+
+  // --- A5: the tuner reference on a sampled sound honours A4 (mirrors SampleInstrumentTest) ---
+  check("midiToFreq(69) = 440", midiToFreq(69) === 440);
+  check("frequencyRate(432, 69) = 432/440", Math.abs(frequencyRate(432, 69) - 432 / 440) < 1e-12);
+  check("frequencyRate(440, 69) = 1", Math.abs(frequencyRate(440, 69) - 1) < 1e-12);
+  check("nearestMidiForFreq(432) = 69 (picks the A recording)", nearestMidiForFreq(432) === 69);
+  check("nearestMidiForFreq clamps", nearestMidiForFreq(1) === 0 && nearestMidiForFreq(1e6) === 127);
+
+  // --- B11: master soft clip — identity below the knee, smooth, bounded, odd ---
+  let clipOk = true;
+  for (let k = -80; k <= 80; k++) { const x = (k / 80) * SOFT_CLIP_KNEE; if (softClip(x) !== x) clipOk = false; }
+  check("softClip is the identity below the knee", clipOk);
+  let monotone = true, bounded = true, odd = true;
+  let prevY = -Infinity;
+  for (let x = -8; x <= 8; x += 0.001) {
+    const y = softClip(x);
+    if (y < prevY) monotone = false;
+    if (Math.abs(y) > SOFT_CLIP_CEILING + 1e-12) bounded = false;
+    if (softClip(-x) !== -y) odd = false;
+    prevY = y;
+  }
+  check("softClip is monotone, odd and never exceeds the ceiling", monotone && bounded && odd);
+  const eps = 1e-6;
+  const slopeAtKnee = (softClip(SOFT_CLIP_KNEE + eps) - softClip(SOFT_CLIP_KNEE)) / eps;
+  check("softClip slope is continuous at the knee (no hard corner)", Math.abs(slopeAtKnee - 1) < 1e-3);
+  const curve = new Float32Array(8193);
+  fillSoftClipCurve(curve);
+  check("soft-clip curve: centre sample is 0", curve[4096] === 0);
+  check("soft-clip curve spans ±RANGE", Math.abs(curve[8192] - softClip(SOFT_CLIP_RANGE)) < 1e-6 && Math.abs(curve[0] + softClip(SOFT_CLIP_RANGE)) < 1e-6);
+  // A unit at 0.5 in → curve index for u = 0.5 / RANGE is the identity region.
+  const idx = Math.round(((0.5 / SOFT_CLIP_RANGE + 1) / 2) * 8192);
+  check("soft-clip curve is the identity at 0.5", Math.abs(curve[idx] - 0.5) < 1e-6);
 
   // --- YIN: detect a synthetic 220 Hz sine ---
   const sr = 44100;
