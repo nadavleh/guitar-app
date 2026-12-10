@@ -17,6 +17,8 @@ import app.guitar.theory.WavFile
 import app.guitar.theory.SavedBeat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -273,7 +275,26 @@ class SambaLooperState(
     fun setMasterVolume(value: Float) {
         val v = value.coerceIn(0f, 1f)
         volumes = volumes + (MASTER_VOLUME_KEY to v)
-        scope.launch { repo.setDrumVolume(MASTER_VOLUME_KEY, v) }
+        persistVolume(MASTER_VOLUME_KEY, v)
+    }
+
+    /** Mixer entries changed since the last write; flushed in ONE DataStore write
+     *  [VOLUME_PERSIST_DEBOUNCE_MS] after the last change, so a slider drag no longer
+     *  rewrites the whole preferences file per drag event (review E5). */
+    private val pendingVolumes = LinkedHashMap<String, Float>()
+    private var volumeFlush: Job? = null
+
+    private fun persistVolume(key: String, v: Float) {
+        pendingVolumes[key] = v
+        volumeFlush?.cancel()
+        volumeFlush = scope.launch {
+            delay(VOLUME_PERSIST_DEBOUNCE_MS)
+            val batch = LinkedHashMap(pendingVolumes)
+            pendingVolumes.clear()
+            // Once taken off the pending map the batch must land even if a newer
+            // change cancels this job mid-write.
+            withContext(NonCancellable) { repo.setDrumVolumes(batch) }
+        }
     }
 
     /** PLAYHEAD LEAD (ms): the highlight moves this much BEFORE its hit's audio
@@ -286,7 +307,7 @@ class SambaLooperState(
     fun setPlayheadLeadMs(ms: Int) {
         val v = ms.coerceIn(0, PLAYHEAD_LEAD_MAX_MS) / 1000f
         volumes = volumes + (PLAYHEAD_LEAD_KEY to v)
-        scope.launch { repo.setDrumVolume(PLAYHEAD_LEAD_KEY, v) }
+        persistVolume(PLAYHEAD_LEAD_KEY, v)
     }
 
     /** Combined gain a hit of [voiceIndex] actually plays at: master × track (from [pat]) × per-voice. */
@@ -301,7 +322,7 @@ class SambaLooperState(
         val v = value.coerceIn(0f, 1f)
         val key = voiceKey(inst, voiceIndex)
         volumes = volumes + (key to v)
-        scope.launch { repo.setDrumVolume(key, v) }
+        persistVolume(key, v)
     }
 
     companion object {
@@ -310,6 +331,9 @@ class SambaLooperState(
          *  leading "~" can never collide with one — and an old build simply
          *  ignores the unknown key. */
         const val MASTER_VOLUME_KEY = "~master"
+
+        /** Quiet time after the last mixer change before it is written to disk (E5). */
+        const val VOLUME_PERSIST_DEBOUNCE_MS = 300L
 
         /** Per-device PLAYHEAD LEAD, stored in the same map (seconds, 0..0.25). */
         const val PLAYHEAD_LEAD_KEY = "~playheadLead"
