@@ -33,6 +33,81 @@ export function btn(text: string, onClick: () => void, cls = "btn", title = ""):
   return b;
 }
 
+// ---------- Component consolidation (GUI_DESIGN.md §4, GUI review §5.4) ----------
+// One control per job; Android twins in Components.kt. Typed arrow glyphs and emoji never
+// appear in button labels — the icon carries the meaning (pinned by ComponentLintTest).
+// `.btn` is the tonal secondary button; `.btn.primary` filled; `.btn.text` text;
+// `.btn.danger` outlined error (destructive only).
+
+/** A button with an icon and a text label (icon leading unless `trailing`). */
+export function iconTextButton(name: IconName, text: string, onClick: () => void, cls = "btn",
+  trailing = false): HTMLButtonElement {
+  const ic = icon(name, 18);
+  const b = el("button", { class: cls + " icon-text" }, trailing ? [el("span", {}, [text]), ic] : [ic, el("span", {}, [text])]);
+  b.addEventListener("click", onClick);
+  return b;
+}
+
+/** `‹ Prev` — the icon carries the direction. */
+export function prevButton(onClick: () => void, label = "Prev", cls = "btn"): HTMLButtonElement {
+  return iconTextButton("chevronLeft", label, onClick, cls);
+}
+
+/** `Next ›` — the icon carries the direction. */
+export function nextButton(onClick: () => void, label = "Next", cls = "btn"): HTMLButtonElement {
+  return iconTextButton("chevronRight", label, onClick, cls, true);
+}
+
+/** Filled Play / Stop with the play / stop icon (no typed ▶ ■). */
+export function playStopButton(playing: boolean, onClick: () => void, playLabel = "Play", stopLabel = "Stop",
+  cls = "btn primary"): HTMLButtonElement {
+  return iconTextButton(playing ? "stop" : "play", playing ? stopLabel : playLabel, onClick, cls);
+}
+
+/** An action that plays / starts something (Start challenge, Replay, Generate). */
+export function playActionButton(text: string, onClick: () => void, cls = "btn primary"): HTMLButtonElement {
+  return iconTextButton("play", text, onClick, cls);
+}
+
+/** A picker button: `Value ⌄` with a chevron icon (never a typed ▾). */
+export function pickerButton(text: string, onClick: () => void, cls = "btn"): HTMLButtonElement {
+  return iconTextButton("chevronDown", text, onClick, cls, true);
+}
+
+/** Icon-only stepper / command button with aria-label + title. */
+export function stepButton(name: IconName, label: string, onClick: () => void, disabled = false,
+  cls = "btn"): HTMLButtonElement {
+  const b = el("button", { class: cls + " icon-only", "aria-label": label, title: label }, [icon(name, 18)]);
+  b.disabled = disabled;
+  b.addEventListener("click", onClick);
+  return b;
+}
+
+/** Filter chip for pick-many: a leading check when on. */
+export function checkChip(label: string, selected: boolean, onClick: () => void): HTMLButtonElement {
+  const b = el("button", { class: selected ? "chip selected check-chip" : "chip check-chip", "aria-pressed": String(selected) },
+    selected ? [icon("check", 14), label] : [label]);
+  b.addEventListener("click", onClick);
+  return b;
+}
+
+/** Choice chips in a FIXED grid (pick 1 of 5–12): `columns` equal cells per row, so every
+ *  option keeps its position (no reflowing chip row). Android twin: ChoiceGrid. */
+export function choiceGrid<T>(
+  options: readonly { value: T; label: string }[],
+  columns: number,
+  isSelected: (v: T) => boolean,
+  onSelect: (v: T) => void,
+): HTMLElement {
+  const grid = el("div", { class: "choice-grid", style: `grid-template-columns:repeat(${columns},minmax(0,1fr))` });
+  for (const opt of options) {
+    const b = el("button", { class: isSelected(opt.value) ? "chip selected" : "chip" }, [opt.label]);
+    b.addEventListener("click", () => onSelect(opt.value));
+    grid.appendChild(b);
+  }
+  return grid;
+}
+
 /** Press-and-hold threshold for a long press (GUI review §4.1), the same 450 ms the
  *  drum grid's long-press-to-clear uses. */
 export const PRESS_HOLD_MS = 450;
@@ -170,6 +245,15 @@ export function switchRow(label: string, sub: string | null, checked: boolean, o
   return el("div", { class: "switch-row" }, [text, sw]);
 }
 
+/** A compact inline on/off: label then a switch (for a toolbar row; full settings use switchRow). */
+export function inlineSwitch(label: string, checked: boolean, onChange: (v: boolean) => void): HTMLElement {
+  const input = el("input", { type: "checkbox", "aria-label": label });
+  input.checked = checked;
+  input.addEventListener("change", () => onChange(input.checked));
+  const sw = el("label", { class: "switch" }, [input, el("span", { class: "track" }), el("span", { class: "thumb" })]);
+  return el("div", { class: "inline-switch", style: "display:inline-flex;align-items:center;gap:6px" }, [el("span", {}, [label]), sw]);
+}
+
 export function labelSm(text: string): HTMLElement {
   return el("span", { class: "label-sm" }, [text]);
 }
@@ -189,7 +273,7 @@ export function externalSongRow(title: string, artist: string, extra = ""): HTML
     style: `padding:0 6px;min-width:0;font-size:12px;color:${colour};text-decoration:none;font-weight:600`,
   }, [text]);
   return el("div", { style: "display:flex;align-items:center;gap:6px;font-size:14px;padding:2px 0;flex-wrap:wrap" }, [
-    el("span", { style: "flex:1;min-width:140px" }, [`🔗  ${label}`]),
+    el("span", { style: "flex:1;min-width:140px;display:inline-flex;align-items:center;gap:6px" }, [icon("link", 14), label]),
     link("YouTube", `https://www.youtube.com/results?search_query=${q}`, "#FF0000"),
     link("Spotify", `https://open.spotify.com/search/${q}`, "#1DB954"),
   ]);
@@ -204,25 +288,24 @@ export function songLinkRow(title: string, artist: string, extra = ""): HTMLElem
     rel: "noopener",
     style: "flex:1;color:inherit;text-decoration:none;cursor:pointer",
     title: "Search on YouTube",
-  }, [`▶  ${label}`]);
+  }, [icon("link", 14), `  ${label}`]);
   // Spotify alternative — search the same query on open.spotify.com.
   const spotify = el("a", {
     href: `https://open.spotify.com/search/${q}`,
     target: "_blank",
     rel: "noopener",
     class: "btn text",
-    style: "padding:0 6px;min-width:0;color:#1DB954;text-decoration:none;font-weight:700",
+    style: "padding:0 6px;min-width:0;color:#1DB954;text-decoration:none;font-weight:600;font-size:12px",
     title: "Search on Spotify",
-  }, ["♫"]);
+  }, ["Spotify"]);
   spotify.addEventListener("click", (e) => e.stopPropagation());
-  const copy = el("button", { class: "btn text", style: "padding:0 6px;min-width:0", title: "Copy" }, ["⧉"]);
+  const copy = el("button", { class: "btn text", style: "padding:0 6px;min-width:0", title: "Copy", "aria-label": "Copy" }, [icon("copy", 16)]);
   copy.addEventListener("click", (e) => {
     e.preventDefault();
     e.stopPropagation();
     navigator.clipboard?.writeText(label);
-    const prev = copy.textContent;
-    copy.textContent = "✓";
-    setTimeout(() => { copy.textContent = prev; }, 900);
+    copy.replaceChildren(icon("check", 16));
+    setTimeout(() => { copy.replaceChildren(icon("copy", 16)); }, 900);
   });
   return el("div", { style: "display:flex;align-items:center;gap:6px;font-size:14px;padding:2px 0" }, [link, spotify, copy]);
 }

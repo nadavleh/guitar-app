@@ -53,11 +53,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -338,7 +334,8 @@ private fun SubModeChipRow(ear: EarTrainingState) {
                 selected = inOverflow,
                 modifier = Modifier.height(SUBMODE_CHIP_H),
                 onClick = { moreOpen = true },
-                label = { Text((if (inOverflow) subModeLabel(ear.progSubMode) else "More") + "  ▾") },
+                label = { Text(if (inOverflow) subModeLabel(ear.progSubMode) else "More") },
+                trailingIcon = { Icon(UiIcons.Down, contentDescription = null, modifier = Modifier.size(18.dp)) },
             )
             DropdownMenu(expanded = moreOpen, onDismissRequest = { moreOpen = false }) {
                 for (s in overflowChips) {
@@ -375,35 +372,26 @@ private fun ChallengeQuickRow(ear: EarTrainingState) {
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SingleChoiceSegmentedButtonRow(modifier = Modifier.width(160.dp)) {
-            listOf(true, false).forEachIndexed { i, chords ->
-                SegmentedButton(
-                    selected = ear.degreeRefChords == chords,
-                    onClick = { ear.degreeRefChords = chords },
-                    shape = SegmentedButtonDefaults.itemShape(index = i, count = 2),
-                    colors = SegmentedButtonDefaults.colors(
-                        activeContainerColor = MaterialTheme.colorScheme.primary,
-                        activeContentColor = MaterialTheme.colorScheme.onPrimary,
-                        activeBorderColor = MaterialTheme.colorScheme.primary,
-                    ),
-                    icon = {},
-                    label = { Text(if (chords) "Chords" else "Notes", maxLines = 1) },
-                )
-            }
-        }
-        OutlinedButton(onClick = { ear.playProgKeyCadence() }, contentPadding = COMPACT_BUTTON_PADDING) {
+        SegmentedRow(
+            options = listOf(true, false),
+            selected = ear.degreeRefChords,
+            onSelect = { ear.degreeRefChords = it },
+            label = { if (it) "Chords" else "Notes" },
+            modifier = Modifier.width(160.dp),
+        )
+        TonalButton(onClick = { ear.playProgKeyCadence() }, contentPadding = COMPACT_BUTTON_PADDING) {
             Text("Hear ${ear.progCadenceLabel()}", maxLines = 1)
         }
         // Key & mode hint: hidden until tapped; the answer replaces the "?" in place.
-        OutlinedButton(onClick = { ear.toggleKeyModeReveal() }, contentPadding = COMPACT_BUTTON_PADDING) {
+        TonalButton(onClick = { ear.toggleKeyModeReveal() }, contentPadding = COMPACT_BUTTON_PADDING) {
             Text(
                 if (!ear.keyRevealed) "Key ?"
                 else NoteSpeller.spell(ear.progKey) + " " + if (ear.progMode == TrainingMode.Major) "Major" else "Minor",
                 maxLines = 1,
             )
         }
-        OutlinedButton(onClick = { ear.rerollChallengeQuestion() }, contentPadding = COMPACT_BUTTON_PADDING) {
-            Text("↻ Re-roll", maxLines = 1)
+        TonalButton(onClick = { ear.rerollChallengeQuestion() }, contentPadding = COMPACT_BUTTON_PADDING) {
+            IconLabel("Re-roll", leading = UiIcons.Refresh)
         }
         ProgressionSongsButton(ear)
     }
@@ -528,8 +516,8 @@ private fun generatorCaption(ear: EarTrainingState): String = when {
 private fun GeneratorDropdown(ear: EarTrainingState, modifier: Modifier = Modifier) {
     var open by remember { mutableStateOf(false) }
     Box(modifier) {
-        OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
-            Text("Generator: ${generatorLabel(ear)}  ▾", maxLines = 1)
+        TonalButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
+            IconLabel("Generator: ${generatorLabel(ear)}", trailing = UiIcons.Down)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             DropdownMenuItem(text = { Text("Diatonic") },
@@ -618,7 +606,7 @@ private fun GeneratorSettingsSheet(state: AppState, ear: EarTrainingState, onDis
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 GeneratorDropdown(ear, modifier = Modifier.weight(1f))
-                OutlinedButton(onClick = { libOpen = true }) { Text("Library") }
+                TonalButton(onClick = { libOpen = true }) { Text("Library") }
             }
             Text(generatorCaption(ear), style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -658,7 +646,7 @@ private fun ProgressionView(state: AppState, ear: EarTrainingState) {
             Button(
                 onClick = { ear.nextProgression() },
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text("Generate progression ▶", style = MaterialTheme.typography.titleMedium) }
+            ) { IconLabel("Generate progression", leading = UiIcons.Play, style = MaterialTheme.typography.titleMedium) }
             if (settingsOpen) GeneratorSettingsSheet(state, ear, onDismiss = { settingsOpen = false })
             return@Column
         }
@@ -720,7 +708,7 @@ private fun ProgressionView(state: AppState, ear: EarTrainingState) {
                     contentColor = MaterialTheme.colorScheme.onSurface,
                 ),
                 contentPadding = COMPACT_BUTTON_PADDING,
-            ) { Text("← Prev progression") }
+            ) { IconLabel("Prev", leading = UiIcons.Prev) }
             Button(
                 onClick = { ear.nextProgression() },
                 colors = ButtonDefaults.buttonColors(
@@ -728,16 +716,16 @@ private fun ProgressionView(state: AppState, ear: EarTrainingState) {
                     contentColor = MaterialTheme.colorScheme.onSurface,
                 ),
                 contentPadding = COMPACT_BUTTON_PADDING,
-            ) { Text("Next progression →") }
+            ) { IconLabel("Next", trailing = UiIcons.Next) }
             // #1: hear the tonic — plays I-V-I (or i-V-i) in the current key.
-            OutlinedButton(onClick = { ear.playProgKeyCadence() }, contentPadding = COMPACT_BUTTON_PADDING) {
+            TonalButton(onClick = { ear.playProgKeyCadence() }, contentPadding = COMPACT_BUTTON_PADDING) {
                 Text("Hear ${ear.progCadenceLabel()}")
             }
             // #2: push the current progression's chords into the Looper.
-            OutlinedButton(
+            TonalButton(
                 onClick = { state.loadProgressionIntoLoop(ear.progResolved.map { it.symbol }) },
                 contentPadding = COMPACT_BUTTON_PADDING,
-            ) { Text("→ Looper") }
+            ) { IconLabel("Looper", trailing = UiIcons.Forward) }
             ProgressionSongsButton(ear)
         }
 
@@ -799,7 +787,7 @@ private val COMPACT_BUTTON_PADDING = PaddingValues(horizontal = 10.dp, vertical 
 @Composable
 private fun ProgressionSongsButton(ear: EarTrainingState) {
     var open by remember { mutableStateOf(false) }
-    OutlinedButton(onClick = { open = true }, contentPadding = COMPACT_BUTTON_PADDING) { Text("Songs ♪") }
+    TonalButton(onClick = { open = true }, contentPadding = COMPACT_BUTTON_PADDING) { IconLabel("Songs", leading = UiIcons.Music) }
     if (open) {
         // Curated hits first; PDF-imported extras fold behind a "Show more" expander.
         val songs = ear.currentProgressionSongs()
@@ -820,7 +808,7 @@ private fun ProgressionSongsButton(ear: EarTrainingState) {
                         if (extra.isNotEmpty()) {
                             if (!showExtra) {
                                 TextButton(onClick = { showExtra = true }, contentPadding = COMPACT_BUTTON_PADDING) {
-                                    Text("Show ${extra.size} more from the songbook ▾")
+                                    IconLabel("Show ${extra.size} more from the songbook", trailing = UiIcons.Down)
                                 }
                             } else {
                                 if (songs.isNotEmpty()) {
@@ -845,8 +833,8 @@ private fun ProgressionSongsButton(ear: EarTrainingState) {
 private fun KeyDropdown(ear: EarTrainingState) {
     var keyMenu by remember { mutableStateOf(false) }
     Box {
-        OutlinedButton(onClick = { keyMenu = true }) {
-            Text((ear.fixedKey?.let { NoteSpeller.spell(it) } ?: "Random") + " ▾")
+        TonalButton(onClick = { keyMenu = true }) {
+            IconLabel(ear.fixedKey?.let { NoteSpeller.spell(it) } ?: "Random", trailing = UiIcons.Down)
         }
         DropdownMenu(expanded = keyMenu, onDismissRequest = { keyMenu = false }) {
             DropdownMenuItem(text = { Text("Random") }, onClick = { ear.fixedKey = null; keyMenu = false })
@@ -921,14 +909,14 @@ private fun TransposeClicker(ear: EarTrainingState) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text("Transpose", style = MaterialTheme.typography.labelMedium)
         Spacer(Modifier.width(8.dp))
-        OutlinedButton(
+        TonalButton(
             onClick = { ear.transposeProgression(-1) },
             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 4.dp),
         ) { Text("−") }
         // Running net offset from the generated key (e.g. "+3 semitones").
         Text("  ${transposeLabel(ear.progTranspose)}  ", style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
-        OutlinedButton(
+        TonalButton(
             onClick = { ear.transposeProgression(1) },
             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 4.dp),
         ) { Text("+") }
@@ -965,31 +953,19 @@ private fun ProgressionSettings(ear: EarTrainingState) {
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             KeyDropdown(ear)
-            FilterChip(
-                selected = ear.includeMajor,
-                onClick = { ear.includeMajor = !ear.includeMajor },
-                label = { Text("Major") },
-            )
-            FilterChip(
-                selected = ear.includeMinor,
-                onClick = { ear.includeMinor = !ear.includeMinor },
-                label = { Text("Minor") },
-            )
+            CheckChip("Major", selected = ear.includeMajor, onClick = { ear.includeMajor = !ear.includeMajor })
+            CheckChip("Minor", selected = ear.includeMinor, onClick = { ear.includeMinor = !ear.includeMinor })
         }
 
         // Chord type — full-width segmented control.
         Column {
             Text("Chord type", style = MaterialTheme.typography.labelMedium)
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                ChordTypeLevel.entries.forEachIndexed { i, lvl ->
-                    SegmentedButton(
-                        selected = ear.chordTypeLevel == lvl && !ear.earMixAll,
-                        onClick = { ear.chordTypeLevel = lvl; ear.reresolveCurrent() },
-                        shape = SegmentedButtonDefaults.itemShape(index = i, count = ChordTypeLevel.entries.size),
-                        label = { Text(lvl.displayName, maxLines = 1) },
-                    )
-                }
-            }
+            SegmentedRow(
+                options = ChordTypeLevel.entries,
+                selected = if (ear.earMixAll) null else ear.chordTypeLevel,
+                onSelect = { ear.chordTypeLevel = it; ear.reresolveCurrent() },
+                label = { it.displayName },
+            )
         }
 
         // Voicing style + mix-and-match.
@@ -1114,11 +1090,11 @@ private fun ChordSlotCard(
                 maxLines = 1,
             )
             Spacer(Modifier.height(6.dp))
-            OutlinedButton(
+            TonalButton(
                 onClick = onPlay,
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(
                     horizontal = 8.dp, vertical = 2.dp),
-            ) { Text("▶") }
+            ) { Icon(UiIcons.Play, contentDescription = "Play", modifier = Modifier.size(18.dp)) }
         }
     }
 }
@@ -1150,16 +1126,16 @@ private fun Note2ChordView(state: AppState, ear: EarTrainingState) {
             Button(
                 onClick = { ear.playN2c() },
                 enabled = !ear.n2cPlaying,
-            ) { Text(if (ear.n2cPlaying) "Playing…" else "Replay both ▶") }
-            OutlinedButton(onClick = { ear.n2cPrev(); ear.playN2c(restart = true) }, enabled = ear.n2cHasPrev) { Text("◀ Prev") }
-            OutlinedButton(onClick = { ear.n2cNext(); ear.playN2c(restart = true) }, enabled = ear.n2cHasNext) { Text("Next ▶") }
-            OutlinedButton(onClick = { ear.nextN2cChallenge(); ear.playN2c(restart = true) }) { Text("New +") }
+            ) { IconLabel(if (ear.n2cPlaying) "Playing…" else "Replay both", leading = UiIcons.Play) }
+            PrevButton(onClick = { ear.n2cPrev(); ear.playN2c(restart = true) }, enabled = ear.n2cHasPrev)
+            NextButton(onClick = { ear.n2cNext(); ear.playN2c(restart = true) }, enabled = ear.n2cHasNext)
+            TonalButton(onClick = { ear.nextN2cChallenge(); ear.playN2c(restart = true) }) { Text("New +") }
         }
         Spacer(Modifier.height(8.dp))
         // #2: audition the chord and the test note independently.
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton(onClick = { ear.playN2cChord() }) { Text("♪ Chord") }
-            OutlinedButton(onClick = { ear.playN2cNote() }) { Text("• Note") }
+            TonalButton(onClick = { ear.playN2cChord() }) { IconLabel("Chord", leading = UiIcons.Play) }
+            TonalButton(onClick = { ear.playN2cNote() }) { Text("• Note") }
         }
 
         Spacer(Modifier.height(14.dp))
@@ -1242,11 +1218,8 @@ private fun FlavorView(state: AppState, ear: EarTrainingState) {
         Text("Allowed flavors", style = MaterialTheme.typography.labelMedium)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             for (sym in ear.flavorPalette) {
-                FilterChip(
-                    selected = sym in ear.flavorAllowed,
-                    onClick = { ear.toggleFlavorAllowed(sym) },
-                    label = { Text(if (sym.isEmpty()) "maj" else sym) },
-                )
+                CheckChip(if (sym.isEmpty()) "maj" else sym, selected = sym in ear.flavorAllowed,
+                    onClick = { ear.toggleFlavorAllowed(sym) })
             }
         }
 
@@ -1270,13 +1243,13 @@ private fun FlavorView(state: AppState, ear: EarTrainingState) {
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Button(onClick = { ear.newFlavorChallenge() }, enabled = !ear.flavorPlaying) {
-                Text(if (ear.flavorPlaying) "Playing…" else "New chord ▶")
+                IconLabel(if (ear.flavorPlaying) "Playing…" else "New chord", leading = UiIcons.Play)
             }
-            OutlinedButton(
+            TonalButton(
                 onClick = { ear.replayFlavorCadence() },
                 enabled = ear.flavorStarted && !ear.flavorPlaying,
             ) { Text("Replay ${ear.flavorCadenceLabel()}") }
-            OutlinedButton(onClick = { ear.playFlavorChord() }, enabled = ear.flavorStarted) {
+            TonalButton(onClick = { ear.playFlavorChord() }, enabled = ear.flavorStarted) {
                 Text("Play chord")
             }
         }
@@ -1378,7 +1351,7 @@ private fun Note2ChordChallengeView(ear: EarTrainingState) {
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(16.dp))
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Button(onClick = { ear.startN2cChallenge() }) { Text("Start challenge ▶") }
+                PlayActionButton("Start challenge", onClick = { ear.startN2cChallenge() })
             }
             return@Column
         }
@@ -1407,10 +1380,10 @@ private fun Note2ChordChallengeView(ear: EarTrainingState) {
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Button(onClick = { ear.playN2c() }, enabled = !ear.n2cPlaying) {
-                Text(if (ear.n2cPlaying) "Playing…" else "Replay both ▶")
+                IconLabel(if (ear.n2cPlaying) "Playing…" else "Replay both", leading = UiIcons.Play)
             }
-            OutlinedButton(onClick = { ear.playN2cChord() }) { Text("♪ Chord") }
-            OutlinedButton(onClick = { ear.playN2cNote() }) { Text("• Note") }
+            TonalButton(onClick = { ear.playN2cChord() }) { IconLabel("Chord", leading = UiIcons.Play) }
+            TonalButton(onClick = { ear.playN2cNote() }) { Text("• Note") }
         }
         Spacer(Modifier.height(12.dp))
         val guess = ear.n2cChGuess
@@ -1431,7 +1404,7 @@ private fun Note2ChordChallengeView(ear: EarTrainingState) {
                 style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(8.dp))
             Button(onClick = { ear.advanceN2cChallenge() }, modifier = Modifier.fillMaxWidth()) {
-                Text(if (ear.n2cChIndex == ear.n2cChallengeTotal - 1) "See score →" else "Next →")
+                IconLabel(if (ear.n2cChIndex == ear.n2cChallengeTotal - 1) "See score" else "Next", trailing = UiIcons.Next)
             }
         }
         Spacer(Modifier.height(20.dp))
@@ -1450,9 +1423,8 @@ private fun FlavorChallengeView(ear: EarTrainingState) {
             Text("Allowed flavors", style = MaterialTheme.typography.labelMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 for (sym in ear.flavorPalette) {
-                    FilterChip(selected = sym in ear.flavorAllowed,
-                        onClick = { ear.toggleFlavorAllowed(sym) },
-                        label = { Text(if (sym.isEmpty()) "maj" else sym) })
+                    CheckChip(if (sym.isEmpty()) "maj" else sym, selected = sym in ear.flavorAllowed,
+                        onClick = { ear.toggleFlavorAllowed(sym) })
                 }
             }
             Spacer(Modifier.height(6.dp))
@@ -1467,7 +1439,7 @@ private fun FlavorChallengeView(ear: EarTrainingState) {
             }
             Spacer(Modifier.height(16.dp))
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Button(onClick = { ear.startFlavorChallenge() }) { Text("Start challenge ▶") }
+                PlayActionButton("Start challenge", onClick = { ear.startFlavorChallenge() })
             }
             return@Column
         }
@@ -1495,10 +1467,10 @@ private fun FlavorChallengeView(ear: EarTrainingState) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            OutlinedButton(onClick = { ear.replayFlavorCadence() }, enabled = !ear.flavorPlaying) {
+            TonalButton(onClick = { ear.replayFlavorCadence() }, enabled = !ear.flavorPlaying) {
                 Text("Replay ${ear.flavorCadenceLabel()}")
             }
-            OutlinedButton(onClick = { ear.playFlavorChord() }) { Text("Play chord") }
+            TonalButton(onClick = { ear.playFlavorChord() }) { Text("Play chord") }
         }
         Spacer(Modifier.height(12.dp))
         Text("Degree  (tap to hear & compare)", style = MaterialTheme.typography.labelMedium)
@@ -1535,7 +1507,7 @@ private fun FlavorChallengeView(ear: EarTrainingState) {
                 style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(8.dp))
             Button(onClick = { ear.advanceFlavorChallenge() }, modifier = Modifier.fillMaxWidth()) {
-                Text(if (ear.flavorChIndex == ear.flavorChallengeTotal - 1) "See score →" else "Next →")
+                IconLabel(if (ear.flavorChIndex == ear.flavorChallengeTotal - 1) "See score" else "Next", trailing = UiIcons.Next)
             }
         }
         Spacer(Modifier.height(20.dp))
@@ -1561,7 +1533,7 @@ private fun SimpleDoneCard(score: Int, total: Int, onRestart: () -> Unit, onExit
             Spacer(Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = onRestart) { Text("Restart") }
-                OutlinedButton(onClick = onExit) { Text("Exit") }
+                TonalButton(onClick = onExit) { Text("Exit") }
             }
         }
     }
@@ -1628,7 +1600,7 @@ private fun ProgressionChallengeView(state: AppState, ear: EarTrainingState) {
                 contentAlignment = Alignment.Center,
             ) {
                 Button(onClick = { ear.startChallenge() }) {
-                    Text("Start challenge ▶", style = MaterialTheme.typography.titleMedium)
+                    IconLabel("Start challenge", leading = UiIcons.Play, style = MaterialTheme.typography.titleMedium)
                 }
             }
 
@@ -1638,7 +1610,7 @@ private fun ProgressionChallengeView(state: AppState, ear: EarTrainingState) {
             // the mode picker: this is the screen you sit on before driving, it honours
             // the generator settings shown just above, and it cannot be mis-tapped
             // while you are jabbing at Roman numerals mid-question.
-            OutlinedButton(
+            TonalButton(
                 onClick = { ear.enterCarMode() },
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -1801,23 +1773,24 @@ private fun ProgressionChallengeView(state: AppState, ear: EarTrainingState) {
                     disabledContentColor = Color.White.copy(alpha = 0.7f),
                 ),
                 modifier = Modifier.weight(1f),
-            ) { Text("← Prev") }
+            ) { IconLabel("Prev", leading = UiIcons.Prev) }
             Button(
                 onClick = { ear.advanceChallenge() },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Color(0xFF2E9E4F), contentColor = Color.White,
                 ),
                 modifier = Modifier.weight(1f),
-            ) { Text(if (ear.challengeIndex == ear.challengeTotal - 1) "See score →" else "Next →") }
+            ) { IconLabel(if (ear.challengeIndex == ear.challengeTotal - 1) "See score" else "Next", trailing = UiIcons.Next) }
         }
         // "Mark wrong": got there only after several tries → still send it to the Drill list.
         if (!ear.specialProgMode) {
             val marked = ear.challengeCurrentMarked
-            OutlinedButton(
+            TonalButton(
                 onClick = { ear.markCurrentChallengeWrong() },
                 enabled = !marked,
                 modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-            ) { Text(if (marked) "✓ On the Drill list" else "✗ Mark wrong (add to Drill)") }
+            ) { IconLabel(if (marked) "On the Drill list" else "Mark wrong (add to Drill)",
+                leading = if (marked) UiIcons.Check else UiIcons.Close) }
         }
         Text(
             "Unanswered bars count as correct.",
@@ -1922,11 +1895,11 @@ private fun BarSquare(
             }
         }
         Spacer(Modifier.height(2.dp))
-        OutlinedButton(
+        TonalButton(
             onClick = onPlay,
             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 0.dp),
             modifier = Modifier.height(CHALLENGE_SQUARE_PLAY_H),
-        ) { Text("▶", fontSize = 13.sp, maxLines = 1) }
+        ) { Icon(UiIcons.Play, contentDescription = "Play", modifier = Modifier.size(16.dp)) }
         if (verdict != null) {
             Text(
                 if (verdict) "✔" else "✘ ${answer ?: ""}",
@@ -2134,7 +2107,8 @@ private fun ChallengeAnswerPad(ear: EarTrainingState, bar: Int) {
                         selected = extOpen,
                         modifier = Modifier.height(CHALLENGE_CHIP_H),
                         onClick = { extOpen = !extOpen },
-                        label = { Text("7th ▾") },
+                        label = { Text("7th") },
+                        trailingIcon = { Icon(if (extOpen) UiIcons.Up else UiIcons.Down, contentDescription = null, modifier = Modifier.size(16.dp)) },
                     )
                 }
             }
@@ -2280,7 +2254,7 @@ private fun ChallengeDoneCard(
             Spacer(Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = onRestart) { Text("Restart") }
-                OutlinedButton(onClick = onExit) { Text("Exit") }
+                TonalButton(onClick = onExit) { Text("Exit") }
             }
         }
     }
@@ -2324,9 +2298,9 @@ private fun AdvancedProgressionBody(ear: EarTrainingState) {
                     onClick = { ear.playProgChordDirect(i) },
                     contentPadding = pad,
                     colors = ButtonDefaults.buttonColors(containerColor = teal, contentColor = Color.White),
-                ) { Text("▶ ${i + 1}") }
+                ) { IconLabel("${i + 1}", leading = UiIcons.Play) }
             } else {
-                OutlinedButton(onClick = { ear.playProgChordDirect(i) }, contentPadding = pad) { Text("▶ ${i + 1}") }
+                TonalButton(onClick = { ear.playProgChordDirect(i) }, contentPadding = pad) { IconLabel("${i + 1}", leading = UiIcons.Play) }
             }
         }
     }
@@ -2395,7 +2369,7 @@ private fun AdvancedProgressionView(state: AppState, ear: EarTrainingState) {
         Spacer(Modifier.height(10.dp))
         if (ear.advProg == null) {
             Button(onClick = { ear.nextAdvancedProgression() }, modifier = Modifier.fillMaxWidth()) {
-                Text("Generate progression ▶", style = MaterialTheme.typography.titleMedium)
+                IconLabel("Generate progression", leading = UiIcons.Play, style = MaterialTheme.typography.titleMedium)
             }
             if (settingsOpen) GeneratorSettingsSheet(state, ear, onDismiss = { settingsOpen = false })
             return@Column
@@ -2406,11 +2380,11 @@ private fun AdvancedProgressionView(state: AppState, ear: EarTrainingState) {
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             // #7: ← Prev restores the previously generated progression (reveal reset).
-            OutlinedButton(
+            TonalButton(
                 onClick = { ear.previousAdvancedProgression() },
                 enabled = ear.canGoPrevAdvanced,
-            ) { Text("← Prev") }
-            OutlinedButton(onClick = { ear.nextAdvancedProgression() }) { Text("Next →") }
+            ) { IconLabel("Prev", leading = UiIcons.Prev) }
+            NextButton(onClick = { ear.nextAdvancedProgression() })
             ProgressionSongsButton(ear)
         }
         Spacer(Modifier.height(10.dp))
@@ -2435,7 +2409,7 @@ private fun AdvancedChallengeView(state: AppState, ear: EarTrainingState) {
             GeneratorSummaryCard(ear, onClick = { settingsOpen = true })
             Spacer(Modifier.height(16.dp))
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Button(onClick = { ear.startAdvChallenge() }) { Text("Start challenge ▶") }
+                PlayActionButton("Start challenge", onClick = { ear.startAdvChallenge() })
             }
             if (settingsOpen) GeneratorSettingsSheet(state, ear, onDismiss = { settingsOpen = false })
             return@Column
@@ -2458,12 +2432,12 @@ private fun AdvancedChallengeView(state: AppState, ear: EarTrainingState) {
             Text("Reveal the answer, then mark yourself:", style = MaterialTheme.typography.labelMedium)
             Spacer(Modifier.height(4.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { ear.markAdv(true) }, enabled = ear.advRevealed) { Text("✔ I got it") }
-                OutlinedButton(onClick = { ear.markAdv(false) }, enabled = ear.advRevealed) { Text("✘ Missed") }
+                Button(onClick = { ear.markAdv(true) }, enabled = ear.advRevealed) { IconLabel("I got it", leading = UiIcons.Check) }
+                TonalButton(onClick = { ear.markAdv(false) }, enabled = ear.advRevealed) { IconLabel("Missed", leading = UiIcons.Close) }
             }
         } else {
             Button(onClick = { ear.advanceAdvChallenge() }, modifier = Modifier.fillMaxWidth()) {
-                Text(if (ear.advChIndex == ear.advChallengeTotal - 1) "See score →" else "Next →")
+                IconLabel(if (ear.advChIndex == ear.advChallengeTotal - 1) "See score" else "Next", trailing = UiIcons.Next)
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -2482,11 +2456,8 @@ private fun InversionQualityPalette(ear: EarTrainingState) {
     Text("Chord types", style = MaterialTheme.typography.labelMedium)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         for (sym in ear.invPalette) {
-            FilterChip(
-                selected = sym in ear.invAllowed,
-                onClick = { ear.toggleInvAllowed(sym) },
-                label = { Text(if (sym.isEmpty()) "maj" else sym) },
-            )
+            CheckChip(if (sym.isEmpty()) "maj" else sym, selected = sym in ear.invAllowed,
+                onClick = { ear.toggleInvAllowed(sym) })
         }
     }
 }
@@ -2520,11 +2491,11 @@ private fun InversionsView(state: AppState, ear: EarTrainingState) {
         Spacer(Modifier.height(10.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = { ear.playInversion() }, enabled = ear.invStarted && !ear.invPlaying) {
-                Text(if (ear.invPlaying) "Playing…" else "Replay ▶")
+                IconLabel(if (ear.invPlaying) "Playing…" else "Replay", leading = UiIcons.Play)
             }
-            OutlinedButton(onClick = { ear.inversionPrev() }, enabled = ear.invHasPrev) { Text("◀ Prev") }
-            OutlinedButton(onClick = { ear.inversionNext() }, enabled = ear.invHasNext) { Text("Next ▶") }
-            OutlinedButton(onClick = { ear.newInversion() }, enabled = !ear.invPlaying) { Text("New chord +") }
+            PrevButton(onClick = { ear.inversionPrev() }, enabled = ear.invHasPrev)
+            NextButton(onClick = { ear.inversionNext() }, enabled = ear.invHasNext)
+            TonalButton(onClick = { ear.newInversion() }, enabled = !ear.invPlaying) { Text("New chord +") }
         }
         if (!ear.invStarted) return@Column
         Spacer(Modifier.height(14.dp))
@@ -2563,7 +2534,7 @@ private fun InversionsChallengeView(state: AppState, ear: EarTrainingState) {
             InversionQualityPalette(ear)
             Spacer(Modifier.height(16.dp))
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Button(onClick = { ear.startInvChallenge() }) { Text("Start challenge ▶") }
+                PlayActionButton("Start challenge", onClick = { ear.startInvChallenge() })
             }
             return@Column
         }
@@ -2586,7 +2557,7 @@ private fun InversionsChallengeView(state: AppState, ear: EarTrainingState) {
             }
         }
         Spacer(Modifier.height(8.dp))
-        OutlinedButton(onClick = { ear.playInversion() }) { Text("Replay ▶") }
+        PlayActionButton("Replay", onClick = { ear.playInversion() }, tonal = true)
         Spacer(Modifier.height(12.dp))
         InversionGuessChips(ear, enabled = !ear.invChAnswered)
         Spacer(Modifier.height(10.dp))
@@ -2601,7 +2572,7 @@ private fun InversionsChallengeView(state: AppState, ear: EarTrainingState) {
                 color = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.height(8.dp))
             Button(onClick = { ear.advanceInvChallenge() }, modifier = Modifier.fillMaxWidth()) {
-                Text(if (ear.invChIndex == ear.invChallengeTotal - 1) "See score →" else "Next →")
+                IconLabel(if (ear.invChIndex == ear.invChallengeTotal - 1) "See score" else "Next", trailing = UiIcons.Next)
             }
             Spacer(Modifier.height(10.dp))
             // Post-answer only: showing the chord earlier would leak the answer.
@@ -2632,11 +2603,8 @@ private fun AugDimPalette(ear: EarTrainingState) {
     Text("Chord types", style = MaterialTheme.typography.labelMedium)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         for (sym in ear.augDimPalette) {
-            FilterChip(
-                selected = sym in ear.augDimAllowed,
-                onClick = { ear.toggleAugDimAllowed(sym) },
-                label = { Text(augDimLabel(sym)) },
-            )
+            CheckChip(augDimLabel(sym), selected = sym in ear.augDimAllowed,
+                onClick = { ear.toggleAugDimAllowed(sym) })
         }
     }
 }
@@ -2670,10 +2638,10 @@ private fun AugDimView(state: AppState, ear: EarTrainingState) {
         // Replay is the primary (filled) action so it isn't confused with the
         // chord-advancing buttons (#1). New/Previous/Next are secondary.
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { ear.playAugDim() }, enabled = ear.adStarted) { Text("Replay ▶") }
-            OutlinedButton(onClick = { ear.augDimPrev() }, enabled = ear.adHasPrev) { Text("◀ Prev") }
-            OutlinedButton(onClick = { ear.augDimNext() }, enabled = ear.adHasNext) { Text("Next ▶") }
-            OutlinedButton(onClick = { ear.newAugDim() }) { Text("New chord +") }
+            PlayActionButton("Replay", onClick = { ear.playAugDim() }, enabled = ear.adStarted)
+            PrevButton(onClick = { ear.augDimPrev() }, enabled = ear.adHasPrev)
+            NextButton(onClick = { ear.augDimNext() }, enabled = ear.adHasNext)
+            TonalButton(onClick = { ear.newAugDim() }) { Text("New chord +") }
         }
         if (!ear.adStarted) return@Column
         Spacer(Modifier.height(14.dp))
@@ -2713,7 +2681,7 @@ private fun AugDimChallengeView(state: AppState, ear: EarTrainingState) {
             Spacer(Modifier.height(16.dp))
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Button(onClick = { ear.startAugDimChallenge() },
-                    enabled = ear.augDimAllowed.isNotEmpty()) { Text("Start challenge ▶") }
+                    enabled = ear.augDimAllowed.isNotEmpty()) { IconLabel("Start challenge", leading = UiIcons.Play) }
             }
             return@Column
         }
@@ -2736,7 +2704,7 @@ private fun AugDimChallengeView(state: AppState, ear: EarTrainingState) {
             }
         }
         Spacer(Modifier.height(8.dp))
-        OutlinedButton(onClick = { ear.playAugDim() }) { Text("Replay ▶") }
+        PlayActionButton("Replay", onClick = { ear.playAugDim() }, tonal = true)
         Spacer(Modifier.height(12.dp))
         AugDimGuessChips(ear, enabled = !ear.adChAnswered)
         Spacer(Modifier.height(10.dp))
@@ -2751,7 +2719,7 @@ private fun AugDimChallengeView(state: AppState, ear: EarTrainingState) {
                 color = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.height(8.dp))
             Button(onClick = { ear.advanceAugDimChallenge() }, modifier = Modifier.fillMaxWidth()) {
-                Text(if (ear.adChIndex == ear.augDimChallengeTotal - 1) "See score →" else "Next →")
+                IconLabel(if (ear.adChIndex == ear.augDimChallengeTotal - 1) "See score" else "Next", trailing = UiIcons.Next)
             }
             Spacer(Modifier.height(10.dp))
             // Post-answer only: showing the chord earlier would leak the answer.
@@ -2771,20 +2739,25 @@ private fun AugDimChallengeView(state: AppState, ear: EarTrainingState) {
 private fun IntervalGuessChips(ear: EarTrainingState) {
     Text(if (ear.intervalChAnswered) "Tap any interval to hear it from this tonic"
          else "Which interval? (tap = answer)", style = MaterialTheme.typography.labelMedium)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        for (iv in ear.intervalAnswerChoices()) {
+    // Pick 1 of up to 13: a fixed 4-column grid, so the answer keys never move (GUI_DESIGN.md §4).
+    ChoiceGrid(options = ear.intervalAnswerChoices(), columns = 4) { iv ->
             val isAnswer = ear.intervalChAnswered && iv.semitones == ear.intervalSemitones
             val isWrongPick = ear.intervalChAnswered && iv.semitones == ear.intervalGuess && !isAnswer
             FilterChip(
                 selected = isAnswer || isWrongPick,
                 onClick = { ear.chooseIntervalGuess(iv.semitones) },
-                label = { Text((if (isAnswer) "✔ " else if (isWrongPick) "✘ " else "") + iv.shortName) },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(iv.shortName, maxLines = 1) },
+                leadingIcon = if (isAnswer || isWrongPick) {
+                    { Icon(if (isAnswer) UiIcons.Check else UiIcons.Close, contentDescription = if (isAnswer) "answer" else "your pick",
+                        modifier = Modifier.size(16.dp)) }
+                } else null,
                 colors = if (isWrongPick) FilterChipDefaults.filterChipColors(
                     selectedContainerColor = MaterialTheme.colorScheme.errorContainer,
                     selectedLabelColor = MaterialTheme.colorScheme.onErrorContainer,
+                    selectedLeadingIconColor = MaterialTheme.colorScheme.onErrorContainer,
                 ) else FilterChipDefaults.filterChipColors(),
             )
-        }
     }
 }
 
@@ -2854,11 +2827,8 @@ private fun IntervalSettings(ear: EarTrainingState, keyName: String) {
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 4.dp))
     } else {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            FilterChip(selected = ear.intervalIncludeUnison,
-                onClick = { ear.intervalIncludeUnison = !ear.intervalIncludeUnison },
-                label = { Text("Include unison") })
-        }
+        SwitchSettingRow("Include unison", checked = ear.intervalIncludeUnison,
+            onCheckedChange = { ear.intervalIncludeUnison = it })
     }
     Spacer(Modifier.height(8.dp))
     Text("Direction", style = MaterialTheme.typography.labelMedium)
@@ -2895,9 +2865,9 @@ private fun IntervalSettings(ear: EarTrainingState, keyName: String) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Key: $keyName",
                 style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(150.dp))
-            OutlinedButton(onClick = { ear.intervalTranspose(-1) }) { Text("♭") }
+            TonalButton(onClick = { ear.intervalTranspose(-1) }) { Text("♭") }
             Spacer(Modifier.width(6.dp))
-            OutlinedButton(onClick = { ear.intervalTranspose(1) }) { Text("♯") }
+            TonalButton(onClick = { ear.intervalTranspose(1) }) { Text("♯") }
             Spacer(Modifier.width(8.dp))
             Text(transposeLabel(ear.intervalTransposeSteps), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -2993,9 +2963,9 @@ private fun IntervalsView(state: AppState, ear: EarTrainingState) {
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                Button(onClick = { ear.startIntervalChallenge() }) { Text("Start challenge ▶") }
+                PlayActionButton("Start challenge", onClick = { ear.startIntervalChallenge() })
                 Spacer(Modifier.width(8.dp))
-                OutlinedButton(onClick = { refsOpen = true }) { Text("♪ Song refs") }
+                TonalButton(onClick = { refsOpen = true }) { IconLabel("Song refs", leading = UiIcons.Music) }
             }
             Spacer(Modifier.height(12.dp))
             IntervalSettings(ear, keyName)
@@ -3005,15 +2975,15 @@ private fun IntervalsView(state: AppState, ear: EarTrainingState) {
         if (ear.intervalChIndex >= ear.intervalChallengeTotal) {
             SimpleDoneCard(ear.intervalChScore, ear.intervalChallengeTotal,
                 onRestart = { ear.startIntervalChallenge() }, onExit = { ear.exitIntervalChallenge() })
-            OutlinedButton(onClick = { settingsOpen = true }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                Text("⚙ Settings")
+            TonalButton(onClick = { settingsOpen = true }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                IconLabel("Settings", leading = UiIcons.Settings)
             }
             return@Column
         }
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             // ‹ Prev: back to the previous question as it was (key, notes and your answer).
             TextButton(onClick = { ear.previousIntervalQuestion() }, enabled = ear.intervalCanGoBack,
-                contentPadding = PaddingValues(horizontal = 6.dp)) { Text("‹ Prev") }
+                contentPadding = PaddingValues(horizontal = 6.dp)) { IconLabel("Prev", leading = UiIcons.Prev) }
             Text("Q ${ear.intervalChIndex + 1} / ${ear.intervalChallengeTotal}",
                 style = MaterialTheme.typography.titleSmall)
             Spacer(Modifier.width(10.dp))
@@ -3032,12 +3002,12 @@ private fun IntervalsView(state: AppState, ear: EarTrainingState) {
         Text("Key: $keyName", style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Button(onClick = { ear.playIntervalQuestion() }, enabled = !ear.intervalPlaying) { Text("Replay ▶") }
-            OutlinedButton(onClick = { ear.playIntervalTonic() }) { Text("♪ Tonic") }
-            OutlinedButton(onClick = { ear.playIntervalTarget() }) { Text("♪ Note") }
-            OutlinedButton(onClick = { ear.playIntervalTogether() }) { Text("♪ Together") }
-            OutlinedButton(onClick = { ear.playIntervalTonicCadence() }) { Text("I–V–I") }
-            OutlinedButton(onClick = { refsOpen = true }) { Text("♪ Songs") }
+            PlayActionButton("Replay", onClick = { ear.playIntervalQuestion() }, enabled = !ear.intervalPlaying)
+            TonalButton(onClick = { ear.playIntervalTonic() }) { IconLabel("Tonic", leading = UiIcons.Play) }
+            TonalButton(onClick = { ear.playIntervalTarget() }) { IconLabel("Note", leading = UiIcons.Play) }
+            TonalButton(onClick = { ear.playIntervalTogether() }) { IconLabel("Together", leading = UiIcons.Play) }
+            TonalButton(onClick = { ear.playIntervalTonicCadence() }) { Text("I–V–I") }
+            TonalButton(onClick = { refsOpen = true }) { IconLabel("Songs", leading = UiIcons.Music) }
         }
         Spacer(Modifier.height(8.dp))
         IntervalGuessChips(ear)
@@ -3055,18 +3025,19 @@ private fun IntervalsView(state: AppState, ear: EarTrainingState) {
                     style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
                 // Misclick: take the answer back; the next tap is the answer.
-                TextButton(onClick = { ear.changeIntervalAnswer() }) { Text("↶ Re-answer") }
+                TextButton(onClick = { ear.changeIntervalAnswer() }) { IconLabel("Re-answer", leading = UiIcons.Undo) }
             }
             Spacer(Modifier.height(6.dp))
             // Songs + Next on one row, right under the chips, so Next needs no scrolling.
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 if (ear.intervalSemitones > 0) {
-                    OutlinedButton(onClick = { songsFor = ear.intervalSemitones }) {
-                        Text("♪ Songs for ${choice.shortName} ${if (ear.intervalAscending) "↑" else "↓"}")
+                    TonalButton(onClick = { songsFor = ear.intervalSemitones }) {
+                        IconLabel("Songs for ${choice.shortName}", leading = UiIcons.Music,
+                            trailing = if (ear.intervalAscending) UiIcons.ArrowUp else UiIcons.ArrowDown)
                     }
                 }
                 Button(onClick = { ear.advanceIntervalChallenge() }, modifier = Modifier.weight(1f)) {
-                    Text(if (ear.intervalChIndex == ear.intervalChallengeTotal - 1) "See score →" else "Next →")
+                    IconLabel(if (ear.intervalChIndex == ear.intervalChallengeTotal - 1) "See score" else "Next", trailing = UiIcons.Next)
                 }
             }
         }
@@ -3145,9 +3116,9 @@ private fun DrillView(state: AppState, ear: EarTrainingState) {
                             Text("${if (prog.mode == app.guitar.theory.TrainingMode.Major) "Major" else "Minor"} · missed ${count}×$heard",
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        if (drilling) Button(onClick = { ear.stopDrill() }) { Text("■ Stop") }
-                        else OutlinedButton(onClick = { ear.startDrill(key) }) { Text("▶ Loop") }
-                        TextButton(onClick = { if (drilling) ear.stopDrill(); state.clearProgressionMistake(key) }) { Text("✕") }
+                        if (drilling) Button(onClick = { ear.stopDrill() }) { IconLabel("Stop", leading = UiIcons.Stop) }
+                        else TonalButton(onClick = { ear.startDrill(key) }) { IconLabel("Loop", leading = UiIcons.Play) }
+                        TextButton(onClick = { if (drilling) ear.stopDrill(); state.clearProgressionMistake(key) }) { Icon(UiIcons.Close, contentDescription = "Remove from the Drill list") }
                     }
                     if (drilling) DrillControls(ear)
                 }
@@ -3180,9 +3151,9 @@ private fun DrillControls(ear: EarTrainingState) {
     }
     Spacer(Modifier.height(6.dp))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        OutlinedButton(onClick = { ear.setAllDrillInversions(2) }) { Text("5th in bass (all)") }
-        OutlinedButton(onClick = { ear.setAllDrillInversions(0) }) { Text("Root (all)") }
-        OutlinedButton(onClick = { ear.setAllDrillInversions(null) }) {
+        TonalButton(onClick = { ear.setAllDrillInversions(2) }) { Text("5th in bass (all)") }
+        TonalButton(onClick = { ear.setAllDrillInversions(0) }) { Text("Root (all)") }
+        TonalButton(onClick = { ear.setAllDrillInversions(null) }) {
             Text(if (ear.drillTake != null) "Auto (as heard)" else "Auto (voice-led shell)")
         }
     }
@@ -3543,8 +3514,8 @@ private fun LibraryRow(
     ) {
         Text(label, style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-        Text(if (isOpen) "▾" else "▸", style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.primary)
+        Icon(if (isOpen) UiIcons.Down else UiIcons.Next, contentDescription = if (isOpen) "Collapse" else "Expand",
+            tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
     }
     if (isOpen) {
         var showFb by remember { mutableStateOf(false) }
@@ -3552,9 +3523,9 @@ private fun LibraryRow(
         Column(modifier = Modifier.fillMaxWidth().padding(start = 12.dp, top = 4.dp, bottom = 6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 if (isPlaying) {
-                    Button(onClick = { ear.libraryStop() }) { Text("Stop ■") }
+                    Button(onClick = { ear.libraryStop() }) { IconLabel("Stop", leading = UiIcons.Stop) }
                 } else {
-                    Button(onClick = { ear.libraryPlay(key, chords) }) { Text("Play ▶") }
+                    PlayActionButton("Play", onClick = { ear.libraryPlay(key, chords) })
                 }
                 Spacer(Modifier.weight(1f))
                 Text("Fretboard", style = MaterialTheme.typography.labelMedium)
@@ -3774,11 +3745,11 @@ private fun CarModeView(state: AppState, ear: EarTrainingState) {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                OutlinedButton(
+                TonalButton(
                     onClick = { ear.previousCarExercise() },
                     enabled = ear.canGoPrevCar,
                     modifier = Modifier.weight(0.7f).height(56.dp),
-                ) { Text("← Prev") }
+                ) { IconLabel("Prev", leading = UiIcons.Prev) }
                 Button(
                     onClick = { ear.replayCarExercise() },
                     modifier = Modifier.weight(1f).height(56.dp),
@@ -3787,7 +3758,7 @@ private fun CarModeView(state: AppState, ear: EarTrainingState) {
                     onClick = { ear.startCarExercise() },
                     modifier = Modifier.weight(1f).height(56.dp),
                 ) { Text("Next") }
-                OutlinedButton(
+                TonalButton(
                     onClick = { ear.stopCarExercise() },
                     modifier = Modifier.weight(1f).height(56.dp),
                 ) { Text("Stop") }

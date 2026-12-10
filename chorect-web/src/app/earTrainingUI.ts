@@ -7,7 +7,7 @@ import { EarTrainingState, EarSubMode, EarMode, CarPhase } from "./earTrainingSt
 import { acquireWakeLock, releaseWakeLock, WakeLockHandle } from "./wakeLock";
 import { FretboardCanvas } from "./fretboardCanvas";
 import { shapeMarks } from "./marks";
-import { el, btn, segmented, switchRow, labelSm, songLinkRow, externalSongRow, slider, appBar, pressable } from "./dom";
+import { el, btn, segmented, switchRow, labelSm, songLinkRow, externalSongRow, slider, appBar, pressable, iconTextButton, prevButton, nextButton, playStopButton, playActionButton, pickerButton, stepButton, checkChip } from "./dom";
 import type { AppBarAction, AppBarMenuItem } from "./dom";
 import { transportDock, toneSheet } from "./transport";
 import { icon } from "./icons";
@@ -191,10 +191,13 @@ export class EarTrainingUI {
 
     const inOverflow = overflow.includes(ear.progSubMode);
     const wrap = el("div", { class: "et-submode-wrap", style: "position:relative" });
-    wrap.appendChild(chip((inOverflow ? label(ear.progSubMode) : "More") + "  ▾", inOverflow, () => {
+    const moreChip = chip(inOverflow ? label(ear.progSubMode) : "More", inOverflow, () => {
       this.subModeMoreOpen = !this.subModeMoreOpen;
       this.rerender();
-    }));
+    });
+    moreChip.classList.add("check-chip");
+    moreChip.appendChild(icon("chevronDown", 14));
+    wrap.appendChild(moreChip);
     if (this.subModeMoreOpen) {
       const pop = el("div", { class: "et-submenu-pop" });
       for (const s of overflow) {
@@ -636,7 +639,12 @@ export class EarTrainingUI {
         if (!needsExt) commit(null); else this.rerender();
       }));
     }
-    if (needsExt) grid.appendChild(chip("7th ▾", this.padExtOpen, () => { this.padExtOpen = !this.padExtOpen; this.rerender(); }));
+    if (needsExt) {
+      const ext = chip("7th", this.padExtOpen, () => { this.padExtOpen = !this.padExtOpen; this.rerender(); });
+      ext.classList.add("check-chip");
+      ext.appendChild(icon(this.padExtOpen ? "chevronUp" : "chevronDown", 14));
+      grid.appendChild(ext);
+    }
 
     const children: HTMLElement[] = [header, el("div", { class: "v-gap-8" }), grid];
     if (needsExt && this.padExtOpen) {
@@ -852,11 +860,11 @@ export class EarTrainingUI {
     // Expanded detail: play/stop, fretboard toggle + follow-along board, then songs.
     const detail = (key: string, songs: SongExample[], chords: ResolvedChord[]): HTMLElement => {
       const playing = ear.libPlayingId === key;
-      const playBtn = btn(playing ? "Stop ■" : "Play ▶", () => {
+      const playBtn = playStopButton(playing, () => {
         saveScroll();
         if (playing) ear.libraryStop(); else ear.libraryPlay(key, chords);
         this.rerender();
-      }, "btn primary");
+      });
       const children: HTMLElement[] = [
         el("div", { style: "margin:4px 0" }, [playBtn]),
         switchRow("Show fretboard", null, this.libShowFb, (v) => { saveScroll(); this.libShowFb = v; this.rerender(); }),
@@ -880,7 +888,7 @@ export class EarTrainingUI {
         style: `font-size:13px;display:flex;gap:8px;align-items:baseline;cursor:pointer`,
       }, [
         el("span", { style: "flex:1" }, [label]),
-        el("span", { style: `color:var(--act)` }, [open ? "▾" : "▸"]),
+        el("span", { style: `color:var(--act)` }, [icon(open ? "chevronDown" : "chevronRight", 16)]),
       ]);
       head.addEventListener("click", () => {
         saveScroll();
@@ -988,8 +996,8 @@ export class EarTrainingUI {
     parent.appendChild(labelSm("Key & modes"));
     parent.appendChild(el("div", { class: "et-row-gap" }, [
       this.keySelectInline(),
-      chip("Major", ear.includeMajor, () => { ear.includeMajor = !ear.includeMajor; this.rerender(); }),
-      chip("Minor", ear.includeMinor, () => { ear.includeMinor = !ear.includeMinor; this.rerender(); }),
+      checkChip("Major", ear.includeMajor, () => { ear.includeMajor = !ear.includeMajor; this.rerender(); }),
+      checkChip("Minor", ear.includeMinor, () => { ear.includeMinor = !ear.includeMinor; this.rerender(); }),
     ]));
     parent.appendChild(labelSm("Chord type"));
     parent.appendChild(el("div", { class: "seg full" }, [ChordTypeLevel.Triads, ChordTypeLevel.Sevenths, ChordTypeLevel.Extended].map((lvl) => {
@@ -1117,7 +1125,7 @@ export class EarTrainingUI {
   /** "Songs ♪" button that pops a modal listing famous songs built on the CURRENT
    *  progression (library data). Used in Practice and Challenge, all generators. */
   private songsButton(): HTMLElement {
-    return btn("Songs ♪", () => this.showSongsPopup());
+    return iconTextButton("note", "Songs", () => this.showSongsPopup());
   }
 
   private showSongsPopup(): void {
@@ -1132,7 +1140,7 @@ export class EarTrainingUI {
       songs.forEach((sg) => body.appendChild(songRow(sg)));
       if (extra.length) {
         const moreWrap = el("div", {});
-        const moreBtn = btn(`Show ${extra.length} more from the songbook ▾`, () => {
+        const moreBtn = pickerButton(`Show ${extra.length} more from the songbook`, () => {
           moreWrap.remove();
           if (songs.length) {
             body.appendChild(el("hr", { style: "border:none;border-top:1px solid var(--divider);margin:6px 0" }));
@@ -1247,7 +1255,7 @@ export class EarTrainingUI {
       // first progression is generated (so it honors them from the start).
       parent.appendChild(this.generatorSummaryCard(() => this.openSettingsSheet()));
       parent.appendChild(el("div", { class: "v-gap-12" }));
-      parent.appendChild(btn("Generate progression ▶", () => ear.nextProgression(), "btn primary"));
+      parent.appendChild(playActionButton("Generate progression", () => ear.nextProgression()));
       return;
     }
 
@@ -1267,18 +1275,18 @@ export class EarTrainingUI {
     // #7: Prev/Next get transparent red/green tints so they're clearly distinct from
     // the accent Play button (users misclicked Next for Play). ← Prev restores the
     // previously generated progression.
-    const prevBtn = btn("← Prev progression", () => ear.previousProgression());
+    const prevBtn = prevButton(() => ear.previousProgression());
     prevBtn.disabled = !ear.canGoPrevProgression;
     prevBtn.style.background = "rgba(211,47,47,0.16)";
     prevBtn.style.borderColor = "rgba(211,47,47,0.5)";
-    const nextBtn = btn("Next progression →", () => ear.nextProgression());
+    const nextBtn = nextButton(() => ear.nextProgression());
     nextBtn.style.background = "rgba(46,125,50,0.18)";
     nextBtn.style.borderColor = "rgba(46,125,50,0.5)";
     parent.appendChild(el("div", { class: "et-row-gap" }, [
       prevBtn,
       nextBtn,
       btn(`Hear ${ear.progCadenceLabel()}`, () => ear.playProgKeyCadence()),
-      btn("→ Looper", () => this.onToLooper(ear.progResolved.map((rc) => rc.symbol))),
+      iconTextButton("arrowRight", "Looper", () => this.onToLooper(ear.progResolved.map((rc) => rc.symbol)), "btn", true),
       this.songsButton(),
     ]));
 
@@ -1302,7 +1310,7 @@ export class EarTrainingUI {
       const slot = el("div", { class: "et-slot", style: `background:${bg}` }, [
         el("div", { class: "ans-label" }, [`Bar ${i + 1}`]),
         el("div", { style: `margin:6px 0;font-weight:600;${hidden ? "font-size:13px;color:var(--text-secondary)" : "font-size:24px"}` }, [hidden ? "tap" : (resolved ? ear.barRoman(i) : "—")]),
-        btn("▶", () => ear.playBarOnce(i)),
+        stepButton("play", "Play bar", () => ear.playBarOnce(i)),
       ]);
       slot.querySelector(".ans-label")!.addEventListener("click", () => ear.toggleBarReveal(i));
       (slot.childNodes[1] as HTMLElement).addEventListener("click", () => ear.toggleBarReveal(i));
@@ -1323,7 +1331,7 @@ export class EarTrainingUI {
       parent.appendChild(el("div", { class: "v-gap-8" }));
       parent.appendChild(this.generatorSummaryCard(() => this.openSettingsSheet()));
       parent.appendChild(el("div", { class: "v-gap-12" }));
-      parent.appendChild(btn("Start challenge ▶", () => ear.startChallenge(), "btn primary"));
+      parent.appendChild(playActionButton("Start challenge", () => ear.startChallenge()));
       // Hands-free car mode. Deliberately HERE and not in the transport dock or the
       // mode picker: this is the screen you sit on before driving, it honours the
       // generator settings shown just above, and it cannot be mis-tapped while you
@@ -1408,17 +1416,17 @@ export class EarTrainingUI {
     const tintRed = (b: HTMLElement) => { b.style.background = "#c0392b"; b.style.color = "#fff"; b.style.border = "none"; };
     const tintGreen = (b: HTMLElement) => { b.style.background = "#2e9e4f"; b.style.color = "#fff"; b.style.border = "none"; };
     const lastQ = ear.challengeIndex === ear.challengeTotal - 1;
-    const prevBtn = btn("← Prev", () => ear.previousChallengeQuestion(), "btn");
+    const prevBtn = prevButton(() => ear.previousChallengeQuestion());
     prevBtn.style.flex = "1"; tintRed(prevBtn);
     if (!ear.canGoPrevChallenge) prevBtn.disabled = true;
-    const nextBtn = btn(lastQ ? "See score →" : "Next →", () => ear.advanceChallenge(), "btn");
+    const nextBtn = nextButton(() => ear.advanceChallenge(), lastQ ? "See score" : "Next", "btn");
     nextBtn.style.flex = "1"; tintGreen(nextBtn);
     parent.appendChild(el("div", { class: "v-gap-8" }));
     parent.appendChild(el("div", { class: "row", style: "gap:8px" }, [prevBtn, nextBtn]));
     // "Mark wrong": got there only after several tries → still send it to the Drill list.
     if (!ear.specialProgMode) {
       const marked = ear.challengeCurrentMarked;
-      const markBtn = btn(marked ? "✓ On the Drill list" : "✗ Mark wrong (add to Drill)", () => ear.markCurrentChallengeWrong(), "btn");
+      const markBtn = iconTextButton(marked ? "check" : "close", marked ? "On the Drill list" : "Mark wrong (add to Drill)", () => ear.markCurrentChallengeWrong(), "btn");
       markBtn.style.width = "100%"; markBtn.style.marginTop = "4px";
       if (marked) markBtn.disabled = true;
       parent.appendChild(markBtn);
@@ -1457,7 +1465,7 @@ export class EarTrainingUI {
       ref,
       btn(`Hear ${ear.progCadenceLabel()}`, () => ear.playProgKeyCadence()),
       key,
-      btn("↻ Re-roll", () => ear.rerollChallengeQuestion()),
+      iconTextButton("refresh", "Re-roll", () => ear.rerollChallengeQuestion()),
       this.songsButton(),
     ]);
   }
@@ -1588,7 +1596,7 @@ export class EarTrainingUI {
       el("div", { class: "ans-label" }, [`Bar ${i + 1}`]),
       box,
       // Playing a bar also selects it, so it becomes the target of the answer keyboard.
-      btn("▶", () => { onSelect(); ear.playBarOnce(i); }),
+      stepButton("play", "Play bar", () => { onSelect(); ear.playBarOnce(i); }),
     ]);
     if (verdict !== null) {
       const answer = ear.challengeAnswerLabel(i);
@@ -1654,7 +1662,7 @@ export class EarTrainingUI {
     // loop is currently sounding gets a playing-"head" highlight (mirrors the
     // diatonic chordSlots / barSquare treatment).
     parent.appendChild(el("div", { class: "et-row-gap" }, ear.progResolved.map((_, i) => {
-      const b = btn(`▶ ${i + 1}`, () => ear.playProgChordDirect(i));
+      const b = iconTextButton("play", `${i + 1}`, () => ear.playProgChordDirect(i));
       if (ear.isLooping && ear.currentBar === i) {
         b.style.background = BG_PLAYHEAD;
         b.style.boxShadow = "0 0 0 3px var(--feedback)";
@@ -1694,15 +1702,15 @@ export class EarTrainingUI {
     parent.appendChild(this.generatorSummaryCard(() => this.openSettingsSheet()));
     if (!ear.advProg) {
       parent.appendChild(el("div", { class: "v-gap-8" }));
-      parent.appendChild(btn("Generate progression ▶", () => ear.nextAdvancedProgression(), "btn primary"));
+      parent.appendChild(playActionButton("Generate progression", () => ear.nextAdvancedProgression()));
       return;
     }
     // #7: ← Prev (left of Next) restores the previously generated progression.
-    const advPrevBtn = btn("← Prev", () => ear.previousAdvancedProgression());
+    const advPrevBtn = prevButton(() => ear.previousAdvancedProgression());
     advPrevBtn.disabled = !ear.canGoPrevAdvanced;
     parent.appendChild(el("div", { class: "et-row-gap", style: "margin-top:8px" }, [
       advPrevBtn,
-      btn("Next →", () => ear.nextAdvancedProgression()),
+      nextButton(() => ear.nextAdvancedProgression()),
       this.songsButton(),
     ]));
     parent.appendChild(this.transposeRow());
@@ -1717,7 +1725,7 @@ export class EarTrainingUI {
       parent.appendChild(el("div", { class: "v-gap-8" }));
       parent.appendChild(this.generatorSummaryCard(() => this.openSettingsSheet()));
       parent.appendChild(el("div", { class: "v-gap-12" }));
-      parent.appendChild(btn("Start challenge ▶", () => ear.startAdvChallenge(), "btn primary"));
+      parent.appendChild(playActionButton("Start challenge", () => ear.startAdvChallenge()));
       return;
     }
     if (ear.advChIndex >= ear.advChallengeTotal) {
@@ -1732,12 +1740,12 @@ export class EarTrainingUI {
     parent.appendChild(el("div", { class: "v-gap-8" }));
     if (!ear.advChMarked) {
       parent.appendChild(labelSm("Reveal the answer, then mark yourself:"));
-      const got = btn("✔ I got it", () => ear.markAdv(true), "btn primary");
-      const missed = btn("✘ Missed", () => ear.markAdv(false));
+      const got = iconTextButton("check", "I got it", () => ear.markAdv(true), "btn primary");
+      const missed = iconTextButton("close", "Missed", () => ear.markAdv(false));
       if (!ear.advRevealed) { got.disabled = true; missed.disabled = true; }
       parent.appendChild(el("div", { class: "row" }, [got, missed]));
     } else {
-      parent.appendChild(btn(ear.advChIndex === ear.advChallengeTotal - 1 ? "See score →" : "Next →", () => ear.advanceAdvChallenge(), "btn primary"));
+      parent.appendChild(nextButton(() => ear.advanceAdvChallenge(), ear.advChIndex === ear.advChallengeTotal - 1 ? "See score" : "Next", "btn primary"));
       parent.appendChild(this.songsButton());
     }
   }
@@ -1748,14 +1756,14 @@ export class EarTrainingUI {
     const ear = this.ear;
     const c = ear.n2cChallenge;
     parent.appendChild(el("div", { class: "et-muted" }, ["A triad plays, then a single note from its diatonic scale sounds above. Identify the test note's degree relative to the chord (e.g. 9, b7, maj7)."]));
-    const replayN2c = btn(ear.n2cPlaying ? "Playing…" : "Replay both ▶", () => ear.playN2c(), "btn primary");
-    const prevN2c = btn("◀ Prev", () => { ear.n2cPrev(); ear.playN2c(true); }); if (!ear.n2cHasPrev) prevN2c.disabled = true;
-    const nextN2c = btn("Next ▶", () => { ear.n2cNext(); ear.playN2c(true); }); if (!ear.n2cHasNext) nextN2c.disabled = true;
+    const replayN2c = playActionButton(ear.n2cPlaying ? "Playing…" : "Replay both", () => ear.playN2c(), "btn primary");
+    const prevN2c = prevButton(() => { ear.n2cPrev(); ear.playN2c(true); }); if (!ear.n2cHasPrev) prevN2c.disabled = true;
+    const nextN2c = nextButton(() => { ear.n2cNext(); ear.playN2c(true); }); if (!ear.n2cHasNext) nextN2c.disabled = true;
     parent.appendChild(el("div", { class: "et-row-gap", style: "margin-top:10px" }, [
       replayN2c, prevN2c, nextN2c, btn("New +", () => { ear.nextN2cChallenge(); ear.playN2c(true); }),
     ]));
     parent.appendChild(el("div", { class: "et-row-gap", style: "margin-top:8px" }, [
-      btn("♪ Chord", () => ear.playN2cChord()), btn("• Note", () => ear.playN2cNote()),
+      iconTextButton("play", "Chord", () => ear.playN2cChord()), iconTextButton("play", "Note", () => ear.playN2cNote()),
     ]));
     parent.appendChild(el("div", { class: "v-gap-12" }));
     const revealed = ear.n2cRevealed;
@@ -1782,7 +1790,7 @@ export class EarTrainingUI {
     if (!ear.n2cChActive) {
       parent.appendChild(el("div", { class: "et-muted" }, [`Identify the test note's degree over the chord. ${ear.n2cChallengeTotal} rounds, scored.`]));
       parent.appendChild(el("div", { class: "v-gap-12" }));
-      parent.appendChild(btn("Start challenge ▶", () => ear.startN2cChallenge(), "btn primary"));
+      parent.appendChild(playActionButton("Start challenge", () => ear.startN2cChallenge()));
       return;
     }
     if (ear.n2cChIndex >= ear.n2cChallengeTotal) {
@@ -1792,8 +1800,8 @@ export class EarTrainingUI {
     this.challengeHeader(parent, `Question ${ear.n2cChIndex + 1} / ${ear.n2cChallengeTotal}`, `Score: ${ear.n2cChScore}`,
       () => ear.startN2cChallenge(), () => ear.exitN2cChallenge());
     parent.appendChild(el("div", { class: "et-row-gap" }, [
-      btn(ear.n2cPlaying ? "Playing…" : "Replay both ▶", () => ear.playN2c(), "btn primary"),
-      btn("♪ Chord", () => ear.playN2cChord()), btn("• Note", () => ear.playN2cNote()),
+      playActionButton(ear.n2cPlaying ? "Playing…" : "Replay both", () => ear.playN2c(), "btn primary"),
+      iconTextButton("play", "Chord", () => ear.playN2cChord()), iconTextButton("play", "Note", () => ear.playN2cNote()),
     ]));
     parent.appendChild(el("div", { class: "v-gap-8" }));
     const guess = ear.n2cChGuess;
@@ -1802,7 +1810,7 @@ export class EarTrainingUI {
       chip(opt, guess === opt || (guess !== null && opt === correct), () => ear.guessN2c(opt), guess === null))));
     if (guess !== null) {
       parent.appendChild(el("div", { style: "font-weight:600;margin-top:8px" }, [guess === correct ? "✔ correct" : `✘ answer: ${correct}`]));
-      parent.appendChild(btn(ear.n2cChIndex === ear.n2cChallengeTotal - 1 ? "See score →" : "Next →", () => ear.advanceN2cChallenge(), "btn primary"));
+      parent.appendChild(nextButton(() => ear.advanceN2cChallenge(), ear.n2cChIndex === ear.n2cChallengeTotal - 1 ? "See score" : "Next", "btn primary"));
     }
   }
 
@@ -1813,14 +1821,14 @@ export class EarTrainingUI {
     parent.appendChild(el("div", { class: "et-muted" }, ['Pick which flavors can appear. Tap "New chord" — a cadence plays to set the key, then a random diatonic chord sounds. Identify its scale degree and flavor.']));
     parent.appendChild(labelSm("Allowed flavors"));
     parent.appendChild(chipsRow(ear.flavorPalette.map((sym) =>
-      chip(sym === "" ? "maj" : sym, ear.flavorAllowed.has(sym), () => ear.toggleFlavorAllowed(sym)))));
+      checkChip(sym === "" ? "maj" : sym, ear.flavorAllowed.has(sym), () => ear.toggleFlavorAllowed(sym)))));
     parent.appendChild(el("div", { class: "et-row-gap", style: "margin-top:6px" }, [
       el("span", { class: "ans-label" }, ["Modes"]),
       chip("Major", ear.flavorIncludeMajor, () => { ear.flavorIncludeMajor = !ear.flavorIncludeMajor; this.rerender(); }),
       chip("Minor", ear.flavorIncludeMinor, () => { ear.flavorIncludeMinor = !ear.flavorIncludeMinor; this.rerender(); }),
     ]));
     parent.appendChild(el("div", { class: "et-row-gap", style: "margin-top:10px" }, [
-      btn(ear.flavorPlaying ? "Playing…" : "New chord ▶", () => ear.newFlavorChallenge(), "btn primary"),
+      playActionButton(ear.flavorPlaying ? "Playing…" : "New chord", () => ear.newFlavorChallenge(), "btn primary"),
       btn(`Replay ${ear.flavorCadenceLabel()}`, () => ear.replayFlavorCadence()),
       btn("Play chord", () => ear.playFlavorChord()),
     ]));
@@ -1858,14 +1866,14 @@ export class EarTrainingUI {
       parent.appendChild(el("div", { class: "et-muted" }, [`${ear.flavorChallengeTotal} rounds. A cadence sets the key, then a random chord plays — identify its degree and flavor.`]));
       parent.appendChild(labelSm("Allowed flavors"));
       parent.appendChild(chipsRow(ear.flavorPalette.map((sym) =>
-        chip(sym === "" ? "maj" : sym, ear.flavorAllowed.has(sym), () => ear.toggleFlavorAllowed(sym)))));
+        checkChip(sym === "" ? "maj" : sym, ear.flavorAllowed.has(sym), () => ear.toggleFlavorAllowed(sym)))));
       parent.appendChild(el("div", { class: "et-row-gap", style: "margin-top:6px" }, [
         el("span", { class: "ans-label" }, ["Modes"]),
         chip("Major", ear.flavorIncludeMajor, () => { ear.flavorIncludeMajor = !ear.flavorIncludeMajor; this.rerender(); }),
         chip("Minor", ear.flavorIncludeMinor, () => { ear.flavorIncludeMinor = !ear.flavorIncludeMinor; this.rerender(); }),
       ]));
       parent.appendChild(el("div", { class: "v-gap-12" }));
-      parent.appendChild(btn("Start challenge ▶", () => ear.startFlavorChallenge(), "btn primary"));
+      parent.appendChild(playActionButton("Start challenge", () => ear.startFlavorChallenge()));
       return;
     }
     if (ear.flavorChIndex >= ear.flavorChallengeTotal) {
@@ -1894,7 +1902,7 @@ export class EarTrainingUI {
       const qualOk = ear.flavorGuessQuality === ear.flavorQuality;
       parent.appendChild(el("div", { style: `font-weight:700;color:var(--act)` }, [`Answer: degree ${ear.flavorDegree} (${ear.flavorDegreeRoman()}) · ${ear.flavorQuality === "" ? "maj" : ear.flavorQuality}  [${ear.flavorChordSymbol()}, ${ear.flavorMode === TrainingMode.Major ? "major" : "minor"}]`]));
       parent.appendChild(el("div", { style: "font-weight:600" }, [`you: degree ${degOk ? "✔" : "✘"} · flavor ${qualOk ? "✔" : "✘"}`]));
-      parent.appendChild(btn(ear.flavorChIndex === ear.flavorChallengeTotal - 1 ? "See score →" : "Next →", () => ear.advanceFlavorChallenge(), "btn primary"));
+      parent.appendChild(nextButton(() => ear.advanceFlavorChallenge(), ear.flavorChIndex === ear.flavorChallengeTotal - 1 ? "See score" : "Next", "btn primary"));
     }
   }
 
@@ -1904,7 +1912,7 @@ export class EarTrainingUI {
     const ear = this.ear;
     parent.appendChild(labelSm("Chord types"));
     parent.appendChild(chipsRow(ear.invPalette.map((sym) =>
-      chip(sym === "" ? "maj" : sym, ear.invAllowed.has(sym), () => ear.toggleInvAllowed(sym)))));
+      checkChip(sym === "" ? "maj" : sym, ear.invAllowed.has(sym), () => ear.toggleInvAllowed(sym)))));
   }
 
   private invGuessChips(parent: HTMLElement, enabled: boolean): void {
@@ -1919,10 +1927,10 @@ export class EarTrainingUI {
     const ear = this.ear;
     parent.appendChild(el("div", { class: "et-muted" }, ["A chord plays in some inversion (which chord tone is in the bass). Identify it. Pick which chord types can appear below."]));
     this.invPalette(parent);
-    const replay = btn(ear.invPlaying ? "Playing…" : "Replay ▶", () => ear.playInversion(), "btn primary");
+    const replay = playActionButton(ear.invPlaying ? "Playing…" : "Replay", () => ear.playInversion(), "btn primary");
     if (!ear.invStarted || ear.invPlaying) replay.disabled = true;
-    const prev = btn("◀ Prev", () => ear.inversionPrev()); if (!ear.invHasPrev) prev.disabled = true;
-    const next = btn("Next ▶", () => ear.inversionNext()); if (!ear.invHasNext) next.disabled = true;
+    const prev = prevButton(() => ear.inversionPrev()); if (!ear.invHasPrev) prev.disabled = true;
+    const next = nextButton(() => ear.inversionNext()); if (!ear.invHasNext) next.disabled = true;
     parent.appendChild(el("div", { class: "et-row-gap", style: "margin-top:10px" }, [
       replay, prev, next, btn("New chord +", () => ear.newInversion()),
     ]));
@@ -1945,7 +1953,7 @@ export class EarTrainingUI {
       parent.appendChild(el("div", { class: "et-muted" }, [`${ear.invChallengeTotal} rounds. A chord plays in an inversion — identify which. Choose which chord types can appear:`]));
       this.invPalette(parent);
       parent.appendChild(el("div", { class: "v-gap-12" }));
-      parent.appendChild(btn("Start challenge ▶", () => ear.startInvChallenge(), "btn primary"));
+      parent.appendChild(playActionButton("Start challenge", () => ear.startInvChallenge()));
       return;
     }
     if (ear.invChIndex >= ear.invChallengeTotal) {
@@ -1954,7 +1962,7 @@ export class EarTrainingUI {
     }
     this.challengeHeader(parent, `Round ${ear.invChIndex + 1} / ${ear.invChallengeTotal}`, `Score: ${ear.invChScore}`,
       () => ear.startInvChallenge(), () => ear.exitInvChallenge());
-    parent.appendChild(btn("Replay ▶", () => ear.playInversion()));
+    parent.appendChild(playActionButton("Replay", () => ear.playInversion(), "btn"));
     this.invGuessChips(parent, !ear.invChAnswered);
     parent.appendChild(el("div", { class: "v-gap-8" }));
     if (!ear.invChAnswered) {
@@ -1964,7 +1972,7 @@ export class EarTrainingUI {
     } else {
       const ok = ear.invGuessCorrect;
       parent.appendChild(el("div", { style: `font-weight:700;color:var(--act)` }, [`${ok ? "✔ correct" : `✘ answer: ${inversionName(ear.invInversion)}`}   (${spellPc(ear.invRoot)}${ear.invQuality})`]));
-      parent.appendChild(btn(ear.invChIndex === ear.invChallengeTotal - 1 ? "See score →" : "Next →", () => ear.advanceInvChallenge(), "btn primary"));
+      parent.appendChild(nextButton(() => ear.advanceInvChallenge(), ear.invChIndex === ear.invChallengeTotal - 1 ? "See score" : "Next", "btn primary"));
       // Post-answer only: showing the chord earlier would leak the answer.
       parent.appendChild(el("div", { class: "v-gap-8" }));
       this.chordFretboardPanel(parent, spellPc(ear.invRoot) + ear.invQuality, ear.invShowFretboard,
@@ -1990,7 +1998,7 @@ export class EarTrainingUI {
     const ear = this.ear;
     parent.appendChild(labelSm("Chord types"));
     parent.appendChild(chipsRow(ear.augDimPalette.map((sym) =>
-      chip(this.augDimLabel(sym), ear.augDimAllowed.has(sym), () => ear.toggleAugDimAllowed(sym)))));
+      checkChip(this.augDimLabel(sym), ear.augDimAllowed.has(sym), () => ear.toggleAugDimAllowed(sym)))));
   }
 
   private augDimGuessChips(parent: HTMLElement, enabled: boolean): void {
@@ -2005,10 +2013,10 @@ export class EarTrainingUI {
     parent.appendChild(el("div", { class: "et-muted" }, ["Tell augmented from diminished by ear. Enable the qualities you want to drill (add 7th/extended forms), then identify each chord."]));
     this.augDimPalette(parent);
     // Replay is primary so it isn't confused with the chord-advancing buttons (#1).
-    const replay = btn("Replay ▶", () => ear.playAugDim(), "btn primary");
+    const replay = playActionButton("Replay", () => ear.playAugDim());
     if (!ear.adStarted) replay.disabled = true;
-    const prev = btn("◀ Prev", () => ear.augDimPrev()); if (!ear.adHasPrev) prev.disabled = true;
-    const next = btn("Next ▶", () => ear.augDimNext()); if (!ear.adHasNext) next.disabled = true;
+    const prev = prevButton(() => ear.augDimPrev()); if (!ear.adHasPrev) prev.disabled = true;
+    const next = nextButton(() => ear.augDimNext()); if (!ear.adHasNext) next.disabled = true;
     parent.appendChild(el("div", { class: "et-row-gap", style: "margin-top:10px" }, [
       replay, prev, next, btn("New chord +", () => ear.newAugDim()),
     ]));
@@ -2031,7 +2039,7 @@ export class EarTrainingUI {
       parent.appendChild(el("div", { class: "et-muted" }, [`${ear.augDimChallengeTotal} rounds. Identify each augmented/diminished chord. Choose which qualities can appear:`]));
       this.augDimPalette(parent);
       parent.appendChild(el("div", { class: "v-gap-12" }));
-      const b = btn("Start challenge ▶", () => ear.startAugDimChallenge(), "btn primary");
+      const b = playActionButton("Start challenge", () => ear.startAugDimChallenge());
       if (ear.augDimAllowed.size === 0) b.disabled = true;
       parent.appendChild(b);
       return;
@@ -2042,7 +2050,7 @@ export class EarTrainingUI {
     }
     this.challengeHeader(parent, `Round ${ear.adChIndex + 1} / ${ear.augDimChallengeTotal}`, `Score: ${ear.adChScore}`,
       () => ear.startAugDimChallenge(), () => ear.exitAugDimChallenge());
-    parent.appendChild(btn("Replay ▶", () => ear.playAugDim()));
+    parent.appendChild(playActionButton("Replay", () => ear.playAugDim(), "btn"));
     this.augDimGuessChips(parent, !ear.adChAnswered);
     parent.appendChild(el("div", { class: "v-gap-8" }));
     if (!ear.adChAnswered) {
@@ -2052,7 +2060,7 @@ export class EarTrainingUI {
     } else {
       const ok = ear.adGuess === ear.adQuality;
       parent.appendChild(el("div", { style: `font-weight:700;color:var(--act)` }, [`${ok ? "✔ correct" : `✘ answer: ${this.augDimLabel(ear.adQuality)}`}   (${spellPc(ear.adRoot)}${ear.adQuality})`]));
-      parent.appendChild(btn(ear.adChIndex === ear.augDimChallengeTotal - 1 ? "See score →" : "Next →", () => ear.advanceAugDimChallenge(), "btn primary"));
+      parent.appendChild(nextButton(() => ear.advanceAugDimChallenge(), ear.adChIndex === ear.augDimChallengeTotal - 1 ? "See score" : "Next", "btn primary"));
       // Post-answer only: showing the chord earlier would leak the answer.
       parent.appendChild(el("div", { class: "v-gap-8" }));
       this.chordFretboardPanel(parent, spellPc(ear.adRoot) + ear.adQuality, ear.adShowFretboard,
@@ -2100,9 +2108,7 @@ export class EarTrainingUI {
         "Descending plays the same degree an octave below the tonic, so every note stays in the key.",
       ]));
     } else {
-      parent.appendChild(chipsRow([
-        chip("Include unison", ear.intervalIncludeUnison, () => ear.setIntervalIncludeUnison(!ear.intervalIncludeUnison)),
-      ]));
+      parent.appendChild(switchRow("Include unison", null, ear.intervalIncludeUnison, (v) => ear.setIntervalIncludeUnison(v)));
     }
     parent.appendChild(labelSm("Direction"));
     parent.appendChild(chipsRow([IntervalDirection.Ascending, IntervalDirection.Descending, IntervalDirection.Mixed].map((d) =>
@@ -2144,8 +2150,8 @@ export class EarTrainingUI {
       ]));
       parent.appendChild(el("div", { class: "v-gap-8" }));
       parent.appendChild(el("div", { class: "et-row-gap" }, [
-        btn("Start challenge ▶", () => ear.startIntervalChallenge(), "btn primary"),
-        btn("♪ Song refs", openRefs),
+        playActionButton("Start challenge", () => ear.startIntervalChallenge()),
+        iconTextButton("note", "Song refs", openRefs),
       ]));
       this.intervalSettings(parent, keyName);
       return;
@@ -2154,40 +2160,43 @@ export class EarTrainingUI {
     if (ear.intervalChIndex >= ear.intervalChallengeTotal) {
       this.simpleDone(parent, ear.intervalChScore, ear.intervalChallengeTotal,
         () => ear.startIntervalChallenge(), () => ear.exitIntervalChallenge());
-      parent.appendChild(el("div", { class: "row", style: "justify-content:center" }, [btn("⚙ Settings", openSettings)]));
+      parent.appendChild(el("div", { class: "row", style: "justify-content:center" }, [iconTextButton("gear", "Settings", openSettings)]));
       return;
     }
     // ‹ Prev: back to the previous question as it was (key, notes and your answer).
-    const prev = btn("‹ Prev", () => ear.previousIntervalQuestion(), "btn text");
+    const prev = prevButton(() => ear.previousIntervalQuestion(), "Prev", "btn text");
     if (!ear.intervalCanGoBack) prev.disabled = true;
     parent.appendChild(el("div", { class: "row" }, [
       prev,
       el("div", { style: "font-weight:600" }, [`Q ${ear.intervalChIndex + 1} / ${ear.intervalChallengeTotal}`]),
       el("div", { style: "flex:1;color:var(--act);font-weight:600;margin-left:10px" }, [`Score: ${ear.intervalChScore}`]),
-      btn("⚙", openSettings, "btn text"),
+      stepButton("gear", "Settings", openSettings, false, "btn text"),
       btn("Restart", () => ear.startIntervalChallenge(), "btn text"),
       btn("Quit", () => ear.exitIntervalChallenge(), "btn text"),
     ]));
-    const replay = btn("Replay ▶", () => ear.playIntervalQuestion(), "btn primary");
+    const replay = playActionButton("Replay", () => ear.playIntervalQuestion());
     if (ear.intervalPlaying) replay.disabled = true;
     parent.appendChild(el("div", { class: "et-muted", style: "font-size:12px" }, [`Key: ${keyName}`]));
     parent.appendChild(el("div", { class: "et-row-gap" }, [
       replay,
-      btn("♪ Tonic", () => ear.playIntervalTonic()),
-      btn("♪ Note", () => ear.playIntervalTarget()),
-      btn("♪ Together", () => ear.playIntervalTogether()),
+      iconTextButton("play", "Tonic", () => ear.playIntervalTonic()),
+      iconTextButton("play", "Note", () => ear.playIntervalTarget()),
+      iconTextButton("play", "Together", () => ear.playIntervalTogether()),
       btn("I–V–I", () => ear.playIntervalTonicCadence()),
-      btn("♪ Songs", openRefs),
+      iconTextButton("note", "Songs", openRefs),
     ]));
     parent.appendChild(labelSm(ear.intervalChAnswered ? "Tap any interval to hear it from this tonic" : "Which interval? (tap = answer)"));
-    parent.appendChild(chipsRow(ear.intervalAnswerChoices().map((iv) => {
+    // Pick 1 of up to 13: a fixed 4-column grid, so the answer keys never move (GUI_DESIGN.md §4).
+    const ivGrid = el("div", { class: "choice-grid", style: "grid-template-columns:repeat(4,minmax(0,1fr))" });
+    for (const iv of ear.intervalAnswerChoices()) {
       const isAnswer = ear.intervalChAnswered && iv.semitones === ear.intervalSemitones;
       const isWrongPick = ear.intervalChAnswered && iv.semitones === ear.intervalGuess && !isAnswer;
-      const c = chip((isAnswer ? "✔ " : isWrongPick ? "✘ " : "") + iv.shortName, isAnswer || isWrongPick,
-        () => ear.chooseIntervalGuess(iv.semitones));
+      const c = chip(iv.shortName, isAnswer || isWrongPick, () => ear.chooseIntervalGuess(iv.semitones));
+      if (isAnswer || isWrongPick) { c.classList.add("check-chip"); c.prepend(icon(isAnswer ? "check" : "close", 14)); }
       if (isWrongPick) { c.style.background = "var(--primary-container)"; c.style.color = "var(--text-primary)"; }
-      return c;
-    })));
+      ivGrid.appendChild(c);
+    }
+    parent.appendChild(ivGrid);
     if (ear.intervalChAnswered) {
       parent.appendChild(el("div", { class: "v-gap-8" }));
       const ok = ear.intervalGuess === ear.intervalSemitones;
@@ -2202,15 +2211,14 @@ export class EarTrainingUI {
           `${ok ? "✔ correct" : `✘ answer: ${choice.longName}`}` + (parts.length ? `  (${parts.join(", ")})` : ""),
         ]),
         // Misclick: take the answer back; the next tap is the answer.
-        btn("↶ Re-answer", () => ear.changeIntervalAnswer(), "btn text"),
+        iconTextButton("undo", "Re-answer", () => ear.changeIntervalAnswer(), "btn text"),
       ]));
       // Songs + Next on one row, right under the chips, so Next needs no scrolling.
-      const next = btn(ear.intervalChIndex === ear.intervalChallengeTotal - 1 ? "See score →" : "Next →",
-        () => ear.advanceIntervalChallenge(), "btn primary");
+      const next = nextButton(() => ear.advanceIntervalChallenge(), ear.intervalChIndex === ear.intervalChallengeTotal - 1 ? "See score" : "Next", "btn primary");
       next.style.flex = "1";
       const row: HTMLElement[] = [];
       if (ear.intervalSemitones > 0) {
-        row.push(btn(`♪ Songs for ${choice.shortName} ${ear.intervalAscending ? "↑" : "↓"}`,
+        row.push(iconTextButton(ear.intervalAscending ? "arrowUp" : "arrowDown", `Songs for ${choice.shortName}`,
           () => { this.intervalSongsFor = ear.intervalSemitones; this.intervalOverlayScroll = 0; this.rerender(); }));
       }
       row.push(next);
@@ -2288,8 +2296,8 @@ export class EarTrainingUI {
               : "   ◆ no-tonic (hard)")]),
           el("div", { class: "et-muted", style: "font-size:12px" }, [`${modeName} · missed ${e.count}×${this.heardInSuffix(e.key, e.prog!.mode)}`]),
         ]),
-        btn(drilling ? "■ Stop" : "▶ Loop", () => { if (drilling) ear.stopDrill(); else ear.startDrill(e.key); this.rerender(); }, drilling ? "btn primary" : "btn"),
-        btn("✕", () => { if (drilling) ear.stopDrill(); this.state.clearProgressionMistake(e.key); this.rerender(); }, "btn text"),
+        iconTextButton(drilling ? "stop" : "play", drilling ? "Stop" : "Loop", () => { if (drilling) ear.stopDrill(); else ear.startDrill(e.key); this.rerender(); }, drilling ? "btn primary" : "btn"),
+        stepButton("close", "Remove from the Drill list", () => { if (drilling) ear.stopDrill(); this.state.clearProgressionMistake(e.key); this.rerender(); }, false, "btn text"),
       ]));
       if (drilling) row.appendChild(this.drillControls());
       parent.appendChild(row);
@@ -2309,7 +2317,7 @@ export class EarTrainingUI {
     const open = this.workoutOpen.has(key);
     const head = el("div", { style: "display:flex;gap:8px;align-items:baseline;cursor:pointer;padding:6px 0" }, [
       el("span", { style: "flex:1;font-weight:700;color:var(--act)" }, [title]),
-      el("span", { style: "color:var(--act)" }, [open ? "▾" : "▸"]),
+      el("span", { style: "color:var(--act)" }, [icon(open ? "chevronDown" : "chevronRight", 16)]),
     ]);
     head.addEventListener("click", () => {
       if (open) this.workoutOpen.delete(key); else this.workoutOpen.add(key);
@@ -2337,7 +2345,7 @@ export class EarTrainingUI {
         const playing = ear.libPlayingId === `workout:${key}`;
         const keyPc = loop.mode === TrainingMode.Major ? 0 : 9;
         children.push(el("div", { style: "margin-top:4px" }, [
-          btn(playing ? "Stop ■" : "▶ Hear the loop", () => {
+          iconTextButton(playing ? "stop" : "play", playing ? "Stop" : "Hear the loop", () => {
             if (playing) ear.libraryStop();
             else ear.libraryPlay(`workout:${key}`, resolveProgression(loop, keyPc, ChordTypeLevel.Triads));
             this.rerender();
@@ -2399,7 +2407,7 @@ export class EarTrainingUI {
         el("div", { style: "font-weight:700;font-size:15px" }, [`MONTH ${m.number} — ${m.title}`]),
         el("div", { class: "et-muted", style: "font-size:11px;letter-spacing:0.5px" }, [m.phase.toUpperCase()]),
       ]),
-      el("span", { style: "color:var(--act)" }, [open ? "▾" : "▸"]),
+      el("span", { style: "color:var(--act)" }, [icon(open ? "chevronDown" : "chevronRight", 16)]),
     ]);
     head.addEventListener("click", () => {
       if (open) this.workoutOpen.delete(key); else this.workoutOpen.add(key);
@@ -2530,7 +2538,7 @@ export class EarTrainingUI {
     const close = () => { this.ear.stopIntervalPreview(); this.intervalSongsFor = null; this.rerender(); };
     const body = this.intervalOverlayCard([
       el("div", { style: "display:flex;align-items:baseline;gap:8px;margin-bottom:8px" }, [
-        btn("‹ Back", close, "btn text"),
+        prevButton(close, "Back", "btn text"),
         el("div", { style: "font-weight:700;font-size:16px;flex:1" }, [`Songs: ${intervalChoiceFor(semitones).longName}`]),
         btn("Close", close, "btn text"),
       ]),
@@ -2571,7 +2579,7 @@ export class EarTrainingUI {
     const close = () => { this.ear.stopIntervalPreview(); this.intervalRefsOpen = false; this.rerender(); };
     const body = this.intervalOverlayCard([
       el("div", { style: "display:flex;align-items:baseline;gap:8px;margin-bottom:8px" }, [
-        btn("‹ Back", close, "btn text"),
+        prevButton(close, "Back", "btn text"),
         el("div", { style: "font-weight:700;font-size:16px;flex:1" }, ["Interval song references"]),
         btn("Close", close, "btn text"),
       ]),

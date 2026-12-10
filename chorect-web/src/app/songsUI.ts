@@ -1,4 +1,4 @@
-import { el, btn, clear, appBar } from "./dom";
+import { el, btn, clear, appBar, prevButton } from "./dom";
 import {
   SongPack, PackSong, PackIndexRow, canPickDirectory, loadCachedPack, pickAndLoadPack,
   refreshFromRememberedDirectory, clearPack,
@@ -214,7 +214,7 @@ export class SongsUI {
     const flats = prefersFlats(key);
     const shownKey = key !== null ? transposeKey(key, this.shift, flats) : "—";
 
-    const back = btn("← Songs", () => { this.selected = null; this.rerender(); });
+    const back = prevButton(() => { this.selected = null; this.rerender(); }, "Songs");
     const head = el("div", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap" }, [
       back,
       el("span", { style: "font-weight:700" }, [song.title]),

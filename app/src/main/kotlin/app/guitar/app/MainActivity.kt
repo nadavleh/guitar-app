@@ -43,7 +43,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -575,8 +574,11 @@ private fun StatusBar(state: AppState) {
                     onClick = { state.reopenLastSheet() },
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                 ) {
+                    Icon(UiIcons.Up, contentDescription = null, tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(4.dp))
                     Text(
-                        "↑ ${sheetLabel(sh)}",
+                        sheetLabel(sh),
                         color = MaterialTheme.colorScheme.primary,
                         style = MaterialTheme.typography.titleSmall
                     )
@@ -686,14 +688,14 @@ private fun PositionScroller(label: String, onPrev: () -> Unit, onNext: () -> Un
             .background(MaterialTheme.colorScheme.surface)
             .padding(horizontal = 8.dp, vertical = 6.dp)
     ) {
-        TextButton(onClick = onPrev) { Text("◀", style = MaterialTheme.typography.titleLarge) }
+        IconButton(onClick = onPrev) { Icon(UiIcons.Prev, contentDescription = "Previous") }
         Text(
             label,
             modifier = Modifier.weight(1f),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             style = MaterialTheme.typography.bodyMedium,
         )
-        TextButton(onClick = onNext) { Text("▶", style = MaterialTheme.typography.titleLarge) }
+        IconButton(onClick = onNext) { Icon(UiIcons.Next, contentDescription = "Next") }
     }
 }
 
@@ -721,13 +723,16 @@ private fun PickActionBar(state: AppState) {
                 FilterChip(
                     selected = state.activeChordSlot == i,
                     onClick = { if (editSlots) editingSlot = i else state.applyChordSlot(i) },
-                    label = { Text(if (editSlots) "✎ $sym" else sym) },
+                    label = { Text(sym) },
+                    leadingIcon = if (editSlots) {
+                        { Icon(UiIcons.Edit, contentDescription = "Edit", modifier = Modifier.size(16.dp)) }
+                    } else null,
                 )
             }
             FilterChip(
                 selected = editSlots,
                 onClick = { editSlots = !editSlots },
-                label = { Text("✎") },
+                label = { Icon(UiIcons.Edit, contentDescription = "Edit chord slots", modifier = Modifier.size(18.dp)) },
             )
         }
         if (editingSlot >= 0) {
@@ -779,8 +784,8 @@ private fun PickActionBar(state: AppState) {
                 modifier = Modifier.weight(1f),
             )
             Button(onClick = { state.strumPicked(false) }, enabled = canStrum) { Text("Strum") }
-            OutlinedButton(onClick = { state.strumPicked(true) }, enabled = canStrum) { Text("Arp") }
-            OutlinedButton(onClick = { state.clearPicked() }, enabled = state.pickedPositions.isNotEmpty() || state.mutedStrings.isNotEmpty()) { Text("Clear") }
+            TonalButton(onClick = { state.strumPicked(true) }, enabled = canStrum) { Text("Arp") }
+            TonalButton(onClick = { state.clearPicked() }, enabled = state.pickedPositions.isNotEmpty() || state.mutedStrings.isNotEmpty()) { Text("Clear") }
         }
     }
 }

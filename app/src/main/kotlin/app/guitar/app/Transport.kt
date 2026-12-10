@@ -32,9 +32,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -201,7 +198,8 @@ fun TransportDock(
         // it is the control you reach for while the loop is running.
         if (volume != null && onVolume != null) {
             Spacer(Modifier.width(8.dp))
-            Text("🔊", style = MaterialTheme.typography.labelMedium)
+            Icon(UiIcons.Volume, contentDescription = "Master volume", modifier = Modifier.size(18.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Slider(
                 value = volume,
                 onValueChange = onVolume,
@@ -336,7 +334,8 @@ private fun TallDock(
             )
             if (volume != null && onVolume != null) {
                 Spacer(Modifier.width(6.dp))
-                Text("🔊", style = MaterialTheme.typography.labelMedium)
+                Icon(UiIcons.Volume, contentDescription = "Master volume", modifier = Modifier.size(18.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Slider(
                     value = volume,
                     onValueChange = onVolume,
@@ -383,35 +382,6 @@ fun SectionLabel(text: String, modifier: Modifier = Modifier) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier,
     )
-}
-
-/** Full-width single-choice segmented row. Selected segment is filled with the
- *  act color and uses onAct-style (dark-on-act) text via `onPrimary` — never
- *  the M3 `secondary`/`onSecondary` pair, which is too low-contrast for text
- *  (see the T1 ledger note in .superpowers/sdd/progress-signal.md). */
-@Composable
-fun <T> SegmentedRow(
-    options: List<T>,
-    selected: T,
-    onSelect: (T) -> Unit,
-    label: (T) -> String,
-    modifier: Modifier = Modifier,
-) {
-    SingleChoiceSegmentedButtonRow(modifier = modifier.fillMaxWidth()) {
-        options.forEachIndexed { i, opt ->
-            SegmentedButton(
-                selected = opt == selected,
-                onClick = { onSelect(opt) },
-                shape = SegmentedButtonDefaults.itemShape(index = i, count = options.size),
-                colors = SegmentedButtonDefaults.colors(
-                    activeContainerColor = MaterialTheme.colorScheme.primary,
-                    activeContentColor = MaterialTheme.colorScheme.onPrimary,
-                    activeBorderColor = MaterialTheme.colorScheme.primary,
-                ),
-                label = { Text(label(opt), maxLines = 1) },
-            )
-        }
-    }
 }
 
 /** Icon + label/value row with a slider directly beneath — used for the plain

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -79,10 +78,10 @@ fun UserDataExportImport(state: AppState) {
     )
     Spacer(Modifier.height(6.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(onClick = {
+        TonalButton(onClick = {
             exporter.launch(UserDataBundle.fileName(java.time.LocalDate.now().toString()))
         }) { Text("Export my data") }
-        OutlinedButton(onClick = {
+        TonalButton(onClick = {
             // Some providers report JSON as text/plain or octet-stream: offer all three.
             importer.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
         }) { Text("Import data…") }

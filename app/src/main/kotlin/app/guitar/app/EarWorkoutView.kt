@@ -1,5 +1,7 @@
 package app.guitar.app
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,7 +18,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -157,7 +158,8 @@ private fun WorkoutGroup(
             ) {
                 Text(title, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.weight(1f))
-                Text(if (isOpen) "▾" else "▸", color = MaterialTheme.colorScheme.primary)
+                Icon(if (isOpen) UiIcons.Down else UiIcons.Next, contentDescription = if (isOpen) "Collapse" else "Expand",
+                    tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
             }
             if (sub != null) {
                 Text(sub, style = MaterialTheme.typography.bodySmall, fontStyle = FontStyle.Italic,
@@ -194,7 +196,8 @@ private fun WorkoutMonthCard(month: Int, open: Set<String>, toggleOpen: (String)
                     Text(m.phase, style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Text(if (isOpen) "▾" else "▸", color = MaterialTheme.colorScheme.primary)
+                Icon(if (isOpen) UiIcons.Down else UiIcons.Next, contentDescription = if (isOpen) "Collapse" else "Expand",
+                    tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
             }
             // The scope caveat stays visible even when folded — it's the one thing you need
             // while working the month's sessions.
@@ -290,7 +293,7 @@ private fun WorkoutSpoiler(
         Button(onClick = { toggleReveal(key) }) { Text("Reveal answer") }
         return
     }
-    OutlinedButton(onClick = { toggleReveal(key) }) { Text("Hide answer") }
+    TonalButton(onClick = { toggleReveal(key) }) { Text("Hide answer") }
     Surface(
         color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.35f),
         shape = MaterialTheme.shapes.medium,
@@ -303,10 +306,10 @@ private fun WorkoutSpoiler(
                 val id = "workout:$key"
                 val playing = ear.libPlayingId == id
                 val keyPc = if (loop.mode == TrainingMode.Major) PitchClass.C else PitchClass.A
-                OutlinedButton(onClick = {
+                TonalButton(onClick = {
                     if (playing) ear.libraryStop()
                     else ear.libraryPlay(id, EarTraining.resolveProgression(loop, keyPc, ChordTypeLevel.Triads))
-                }) { Text(if (playing) "Stop ■" else "▶ Hear the loop") }
+                }) { IconLabel(if (playing) "Stop" else "Hear the loop", leading = if (playing) UiIcons.Stop else UiIcons.Play) }
             }
         }
     }

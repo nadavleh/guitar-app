@@ -37,7 +37,7 @@ import { loadDrumSample } from "./drumSamples";
 import { SessionPart, Kv } from "./session";
 import { Timbres } from "../audio";
 import { Colors, withAlpha } from "./theme";
-import { el, clear, btn, segmented, chipRow, valueSlider, switchRow, labelSm } from "./dom";
+import { el, clear, btn, segmented, chipRow, valueSlider, switchRow, labelSm, iconTextButton, stepButton, choiceGrid } from "./dom";
 import { toneSheet } from "./transport";
 import { routeHash, parseRouteHash, earChallengeInFlight } from "./route";
 import {
@@ -337,8 +337,8 @@ export class App {
     const shortcutsBtn = el("button", {
       title: "Keyboard shortcuts (?)",
       "aria-label": "Keyboard shortcuts",
-      style: "background:transparent;border:none;color:var(--text-primary);font-size:18px;cursor:pointer;padding:4px 8px",
-    }, ["⌨"]);
+      style: "background:transparent;border:none;color:var(--text-primary);cursor:pointer;padding:4px 8px;display:inline-flex",
+    }, [icon("keyboard", 20)]);
     shortcutsBtn.addEventListener("click", () => this.toggleShortcuts());
     const header = el("div", { class: "app-header" }, [
       el("span", { class: "app-brand" }, ["chorect"]),
@@ -822,7 +822,7 @@ export class App {
     ])));
     const close = btn("Close", () => this.toggleShortcuts(), "btn primary");
     const card = el("div", { class: "et-card", style: "max-width:420px;margin:auto;background:var(--surface-elev);color:var(--text-primary)" }, [
-      el("div", { style: "font-weight:700;font-size:16px;margin-bottom:8px" }, ["⌨  Keyboard shortcuts"]),
+      el("div", { style: "font-weight:700;font-size:16px;margin-bottom:8px;display:flex;align-items:center;gap:8px" }, [icon("keyboard", 20), "Keyboard shortcuts"]),
       body,
       el("div", { style: "text-align:right;margin-top:10px" }, [close]),
     ]);
@@ -983,7 +983,7 @@ export class App {
       this.state.liveTuning.openStrings.map((n) => spellPc(midiPitchClass(n.midi))).join(" ");
     const statusRight = el("div", { class: "row" });
     if (this.state.currentSheet === null && this.state.lastSheet) {
-      statusRight.appendChild(btn(`↑ ${this.sheetLabel(this.state.lastSheet)}`, () => this.state.reopenLastSheet(), "btn text"));
+      statusRight.appendChild(iconTextButton("chevronUp", this.sheetLabel(this.state.lastSheet), () => this.state.reopenLastSheet(), "btn text"));
     }
     // While the loop plays, surface a Stop here (the loop keeps running across screens).
     if (this.loop.isLooping) {
@@ -1088,9 +1088,9 @@ export class App {
   private positionScroller(label: string, onPrev: () => void, onNext: () => void): HTMLElement {
     return el("div", { class: "context-bar" }, [
       el("div", { class: "position-scroller" }, [
-        btn("◀", onPrev, "btn icon"),
+        stepButton("chevronLeft", "Previous", onPrev, false, "btn text"),
         el("div", { class: "label" }, [label]),
-        btn("▶", onNext, "btn icon"),
+        stepButton("chevronRight", "Next", onNext, false, "btn text"),
       ]),
     ]);
   }
@@ -1098,8 +1098,8 @@ export class App {
   private pickActionBar(): HTMLElement {
     const canStrum = [...this.state.pickedPositions].some((k) => !this.state.mutedStrings.has(parseInt(k.split(",")[0], 10)));
     const counts = `Picked: ${this.state.pickedPositions.size}` + (this.state.mutedStrings.size ? `  ·  muted: ${this.state.mutedStrings.size}` : "");
-    const strumDownBtn = btn("Strum ↓", () => this.state.strumPicked(false, false), "btn primary");
-    const strumUpBtn = btn("Strum ↑", () => this.state.strumPicked(true, false), "btn primary");
+    const strumDownBtn = iconTextButton("arrowDown", "Strum", () => this.state.strumPicked(false, false), "btn primary", true);
+    const strumUpBtn = iconTextButton("arrowUp", "Strum", () => this.state.strumPicked(true, false), "btn primary", true);
     const arpBtn = btn("Arp", () => this.state.strumPicked(false, true));
     const clearBtn = btn("Clear", () => this.state.clearPicked());
     (strumDownBtn as HTMLButtonElement).disabled = !canStrum;
@@ -1122,16 +1122,16 @@ export class App {
     const row = el("div", { class: "chip-row", style: "position:relative" });
     this.state.chordSlots.forEach((sym, i) => {
       const active = this.state.activeChordSlot === i;
-      const chip = el("button", { class: active ? "chip selected" : "chip" }, [
-        this.editChordSlots ? `✎ ${sym}` : sym,
-      ]);
+      const chip = el("button", { class: active ? "chip selected check-chip" : "chip check-chip" },
+        this.editChordSlots ? [icon("edit", 14), sym] : [sym]);
       chip.addEventListener("click", () => {
         if (this.editChordSlots) { this.editingChordSlot = i; this.render(); }
         else this.state.applyChordSlot(i);
       });
       row.appendChild(chip);
     });
-    const edit = el("button", { class: this.editChordSlots ? "chip selected" : "chip" }, ["✎"]);
+    const edit = el("button", { class: this.editChordSlots ? "chip selected check-chip" : "chip check-chip",
+      "aria-label": "Edit chord slots", title: "Edit chord slots" }, [icon("edit", 16)]);
     edit.addEventListener("click", () => {
       this.editChordSlots = !this.editChordSlots;
       this.editingChordSlot = -1;
@@ -1148,7 +1148,7 @@ export class App {
         this.editChordSlots = false;
         this.render();
       }, "btn primary");
-      const cancel = btn("✕", () => { this.editingChordSlot = -1; this.render(); });
+      const cancel = stepButton("close", "Cancel", () => { this.editingChordSlot = -1; this.render(); });
       row.appendChild(el("div", { class: "drum-load-pop", style: "display:flex;gap:6px;padding:8px;position:absolute;right:0;top:100%;z-index:5" }, [
         el("span", { style: "align-self:center;font-size:12px;color:var(--text-secondary)" }, [`Slot ${idx + 1}:`]),
         input, save, cancel,
@@ -1163,7 +1163,8 @@ export class App {
     for (let s = stringCount(tuning) - 1; s >= 0; s--) {
       const name = spellPc(midiPitchClass(tuning.openStrings[s].midi));
       const muted = this.state.mutedStrings.has(s);
-      const chip = el("button", { class: muted ? "chip selected" : "chip" }, [muted ? `✕ ${name}` : name]);
+      const chip = el("button", { class: muted ? "chip selected check-chip" : "chip check-chip" },
+        muted ? [icon("close", 14), name] : [name]);
       chip.addEventListener("click", () => this.state.toggleMutedString(s));
       row.appendChild(chip);
     }
@@ -1193,7 +1194,7 @@ export class App {
     sheet.appendChild(el("div", { class: "sheet-grabber" }));
     sheet.appendChild(el("div", { class: "sheet-header" }, [
       el("h2", {}, ["More"]),
-      btn("✕", () => this.closeMore(), "btn text"),
+      stepButton("close", "Close", () => this.closeMore(), false, "btn text"),
     ]));
     const extra = ALL_TAB_DESTS.filter((d) => !this.state.tabOrder.includes(d) && availableFor(d, this.state.instrument));
     for (const dest of extra) {
@@ -1258,7 +1259,7 @@ export class App {
       sheet.appendChild(el("div", { class: "sheet-grabber" }));
       const header = el("div", { class: "sheet-header" }, [
         el("h2", {}, [route === Sheet.Fretboard ? "Fretboard" : "Settings"]),
-        btn("✕", () => this.state.closeSheet(), "btn text"),
+        stepButton("close", "Close", () => this.state.closeSheet(), false, "btn text"),
       ]);
       sheet.appendChild(header);
       if (route === Sheet.Fretboard) this.fillFretboardSheet(sheet);
@@ -1295,8 +1296,9 @@ export class App {
     const currentQ = parsed?.[1].symbol ?? null;
 
     sheet.appendChild(labelSm("Root"));
-    sheet.appendChild(chipRow(
-      PITCH_CLASS_ROW.map((pc) => ({ value: pc, label: spellPc(pc) })),
+    // Pick 1 of 12: fixed 6-column grid (stable positions, GUI_DESIGN.md §4).
+    sheet.appendChild(choiceGrid(
+      PITCH_CLASS_ROW.map((pc) => ({ value: pc, label: spellPc(pc) })), 6,
       (pc) => pc === currentRoot,
       (pc) => this.state.setChordInput(spellPc(pc) + (currentQ ?? "")),
     ));
@@ -1338,8 +1340,8 @@ export class App {
     const scale = SCALES.get(this.state.scaleType);
 
     sheet.appendChild(labelSm("Root"));
-    sheet.appendChild(chipRow(
-      PITCH_CLASS_ROW.map((pc) => ({ value: spellPc(pc), label: spellPc(pc) })),
+    sheet.appendChild(choiceGrid(
+      PITCH_CLASS_ROW.map((pc) => ({ value: spellPc(pc), label: spellPc(pc) })), 6,
       (name) => name === this.state.scaleRoot,
       (name) => this.state.setScaleRoot(name),
     ));
@@ -1454,7 +1456,8 @@ export class App {
         const selected = name === s.tuningName && !s.isEditedTuning;
         const chip = el("button", { class: selected ? "chip selected" : "chip" }, [name + "  "]);
         chip.addEventListener("click", () => s.selectTuning(name, t));
-        const x = el("span", { style: `margin-left:6px;color:var(--root-tone)` }, ["✕"]);
+        const x = el("span", { style: `margin-left:6px;color:var(--root-tone);display:inline-flex`,
+          "aria-label": `Delete tuning ${name}`, title: `Delete tuning ${name}` }, [icon("close", 14)]);
         x.addEventListener("click", (e) => { e.stopPropagation(); s.deleteCustomTuning(name); });
         chip.appendChild(x);
         myRow.appendChild(chip);
@@ -1617,7 +1620,7 @@ export class App {
             `${r.kind ?? "progression"}  ·  ${r.score}/${r.total}  ·  ${new Date(r.dateMillis).toLocaleDateString()}`,
           ]),
           // A single row is small enough to delete without a confirm.
-          btn("✕", () => { s.deleteChallengeScore(r); row.remove(); }, "btn text"),
+          stepButton("close", "Delete this run", () => { s.deleteChallengeScore(r); row.remove(); }, false, "btn text"),
         ]);
         runsWrap.appendChild(row);
       }
@@ -1668,7 +1671,7 @@ export class App {
         el("div", {}, ["Look & tabs"]),
         el("div", { class: "settings-hint", style: "margin:0" }, ["Theme, accent, which 4 tabs show"]),
       ]),
-      el("span", { class: "settings-fold-chevron" }, [open ? "▴" : "▾"]),
+      el("span", { class: "settings-fold-chevron" }, [icon(open ? "chevronUp" : "chevronDown", 18)]),
     ]);
     head.addEventListener("click", () => s.setAppearanceExpanded(!open));
 

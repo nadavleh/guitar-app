@@ -1,5 +1,6 @@
 package app.guitar.app
 
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -140,7 +141,11 @@ fun StringMuteRow(state: AppState) {
             FilterChip(
                 selected = muted,
                 onClick = { state.toggleMutedString(s) },
-                label = { Text(if (muted) "✕ $name" else name) },
+                label = { Text(name) },
+                leadingIcon = if (muted) {
+                    { androidx.compose.material3.Icon(UiIcons.Close, contentDescription = "muted",
+                        modifier = Modifier.size(16.dp)) }
+                } else null,
             )
         }
     }
@@ -211,7 +216,9 @@ internal fun ExternalSongRow(title: String, artist: String, suffix: String = "")
         modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("🔗  $label", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        androidx.compose.material3.Icon(UiIcons.Link, contentDescription = null, modifier = Modifier.size(16.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("  $label", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
         Text("YouTube", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold,
             color = androidx.compose.ui.graphics.Color(0xFFFF0000),
             modifier = Modifier.padding(start = 8.dp)
@@ -247,8 +254,10 @@ internal fun SongLinkRow(title: String, artist: String, suffix: String = "") {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // YouTube is the default target (whole label). Long-press copies "Title — Artist".
+        androidx.compose.material3.Icon(UiIcons.Link, contentDescription = null, modifier = Modifier.size(16.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(
-            "▶  $label",
+            "  $label",
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier
                 .weight(1f)
@@ -263,9 +272,9 @@ internal fun SongLinkRow(title: String, artist: String, suffix: String = "") {
         )
         // Spotify alternative — search the same query on open.spotify.com.
         Text(
-            "♫",
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Bold,
+            "Spotify",
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.SemiBold,
             color = androidx.compose.ui.graphics.Color(0xFF1DB954),
             modifier = Modifier
                 .padding(start = 10.dp)

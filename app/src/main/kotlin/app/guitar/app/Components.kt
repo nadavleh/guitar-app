@@ -38,6 +38,41 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.Undo
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.Casino
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Switch
+import androidx.compose.ui.graphics.Shape
 
 /*
  * Shared screen chrome (GUI_DESIGN.md §3.2, GUI review §3.0). Web twin: appBar() in
@@ -188,5 +223,263 @@ fun AppBar(
                 }
             }
         }
+    }
+}
+
+// ---------- Component consolidation (GUI_DESIGN.md §4, GUI review §5.4) ----------
+// One control per job. Web twins live in chorect-web/src/app/dom.ts (segmented,
+// switchRow, choiceGrid, checkChip, tonal .btn, prevBtn/nextBtn/playStopBtn/pickerBtn).
+// Typed arrow glyphs and emoji never appear in button labels: the icon carries the
+// meaning (pinned by theory/src/test/.../ComponentLintTest.kt).
+
+/** Full-width single-choice segmented row — THE segmented control (pick 1 of 2–4).
+ *  Selected segment is filled with the act colour and uses `onPrimary` text — never the
+ *  M3 `secondary`/`onSecondary` pair, which is too low-contrast. [selected] may be null
+ *  (nothing lit, e.g. an override is active). [fill] = false hugs the content instead of
+ *  taking the full width. This is the only place the stock M3 segmented row is used. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun <T> SegmentedRow(
+    options: List<T>,
+    selected: T?,
+    onSelect: (T) -> Unit,
+    label: (T) -> String,
+    modifier: Modifier = Modifier,
+    fill: Boolean = true,
+) {
+    SingleChoiceSegmentedButtonRow(modifier = if (fill) modifier.fillMaxWidth() else modifier) {
+        options.forEachIndexed { i, opt ->
+            SegmentedButton(
+                selected = opt == selected,
+                onClick = { onSelect(opt) },
+                shape = SegmentedButtonDefaults.itemShape(index = i, count = options.size),
+                colors = SegmentedButtonDefaults.colors(
+                    activeContainerColor = MaterialTheme.colorScheme.primary,
+                    activeContentColor = MaterialTheme.colorScheme.onPrimary,
+                    activeBorderColor = MaterialTheme.colorScheme.primary,
+                ),
+                label = { Text(label(opt), maxLines = 1) },
+            )
+        }
+    }
+}
+
+/** Tonal button — the secondary action (`surface2` fill, text colour). Drop-in for the
+ *  old `OutlinedButton`; outlined is reserved for destructive actions. */
+@Composable
+fun TonalButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    shape: Shape = ButtonDefaults.shape,
+    contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
+    content: @Composable RowScope.() -> Unit,
+) {
+    Button(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        shape = shape,
+        contentPadding = contentPadding,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
+        content = content,
+    )
+}
+
+/** The icon family that replaces every typed glyph in buttons, docks and menus
+ *  (◀ ▶ ← → ‹ › ▲ ▼ ▾ ■ and emoji). Web twin: the IconName set in icons.ts. */
+object UiIcons {
+    val Prev: ImageVector get() = Icons.AutoMirrored.Rounded.KeyboardArrowLeft
+    val Next: ImageVector get() = Icons.AutoMirrored.Rounded.KeyboardArrowRight
+    val Forward: ImageVector get() = Icons.AutoMirrored.Rounded.ArrowForward
+    val Play: ImageVector get() = Icons.Rounded.PlayArrow
+    val Stop: ImageVector get() = Icons.Rounded.Stop
+    val Down: ImageVector get() = Icons.Rounded.ExpandMore
+    val Up: ImageVector get() = Icons.Rounded.ExpandLess
+    val ArrowDown: ImageVector get() = Icons.Rounded.ArrowDownward
+    val ArrowUp: ImageVector get() = Icons.Rounded.ArrowUpward
+    val Check: ImageVector get() = Icons.Rounded.Check
+    val Close: ImageVector get() = Icons.Rounded.Close
+    val Dice: ImageVector get() = Icons.Rounded.Casino
+    val Music: ImageVector get() = Icons.Rounded.MusicNote
+    val Settings: ImageVector get() = Icons.Rounded.Settings
+    val Refresh: ImageVector get() = Icons.Rounded.Refresh
+    val Undo: ImageVector get() = Icons.AutoMirrored.Rounded.Undo
+    val Edit: ImageVector get() = Icons.Rounded.Edit
+    val Volume: ImageVector get() = Icons.AutoMirrored.Rounded.VolumeUp
+    val Link: ImageVector get() = Icons.Rounded.Link
+    val Warning: ImageVector get() = Icons.Rounded.Warning
+    val Loop: ImageVector get() = Icons.Rounded.Repeat
+}
+
+/** Button content: an optional leading icon, the label, an optional trailing icon. */
+@Composable
+fun RowScope.IconLabel(
+    text: String,
+    leading: ImageVector? = null,
+    trailing: ImageVector? = null,
+    style: androidx.compose.ui.text.TextStyle? = null,
+) {
+    if (leading != null) {
+        Icon(leading, contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+    }
+    if (style != null) Text(text, maxLines = 1, style = style) else Text(text, maxLines = 1)
+    if (trailing != null) {
+        Spacer(Modifier.width(6.dp))
+        Icon(trailing, contentDescription = null, modifier = Modifier.size(18.dp))
+    }
+}
+
+/** `‹ Prev` — the icon carries the direction (tonal unless [primary]). */
+@Composable
+fun PrevButton(onClick: () -> Unit, enabled: Boolean = true, label: String = "Prev", primary: Boolean = false) {
+    if (primary) Button(onClick = onClick, enabled = enabled) { IconLabel(label, leading = Icons.AutoMirrored.Rounded.KeyboardArrowLeft) }
+    else TonalButton(onClick = onClick, enabled = enabled) { IconLabel(label, leading = Icons.AutoMirrored.Rounded.KeyboardArrowLeft) }
+}
+
+/** `Next ›` — the icon carries the direction (tonal unless [primary]). */
+@Composable
+fun NextButton(onClick: () -> Unit, enabled: Boolean = true, label: String = "Next", primary: Boolean = false) {
+    if (primary) Button(onClick = onClick, enabled = enabled) { IconLabel(label, trailing = Icons.AutoMirrored.Rounded.KeyboardArrowRight) }
+    else TonalButton(onClick = onClick, enabled = enabled) { IconLabel(label, trailing = Icons.AutoMirrored.Rounded.KeyboardArrowRight) }
+}
+
+/** Filled Play / Stop button with the play / stop icon (no typed ▶ ■ glyphs). */
+@Composable
+fun PlayStopButton(playing: Boolean, onClick: () -> Unit, playLabel: String = "Play", stopLabel: String = "Stop", enabled: Boolean = true) {
+    Button(onClick = onClick, enabled = enabled) {
+        IconLabel(if (playing) stopLabel else playLabel, leading = if (playing) Icons.Rounded.Stop else Icons.Rounded.PlayArrow)
+    }
+}
+
+/** An action that plays / starts something (Start challenge, Generate, Replay): play icon. */
+@Composable
+fun PlayActionButton(text: String, onClick: () -> Unit, enabled: Boolean = true, tonal: Boolean = false) {
+    if (tonal) TonalButton(onClick = onClick, enabled = enabled) { IconLabel(text, leading = Icons.Rounded.PlayArrow) }
+    else Button(onClick = onClick, enabled = enabled) { IconLabel(text, leading = Icons.Rounded.PlayArrow) }
+}
+
+/** Forward action ("See score", "Send to Looper"): trailing arrow icon. */
+@Composable
+fun ForwardButton(text: String, onClick: () -> Unit, enabled: Boolean = true, primary: Boolean = false) {
+    if (primary) Button(onClick = onClick, enabled = enabled) { IconLabel(text, trailing = Icons.AutoMirrored.Rounded.ArrowForward) }
+    else TonalButton(onClick = onClick, enabled = enabled) { IconLabel(text, trailing = Icons.AutoMirrored.Rounded.ArrowForward) }
+}
+
+/** Icon-only stepper button (tonal, 40 dp) for position / key steppers. */
+@Composable
+fun StepIconButton(icon: ImageVector, description: String, onClick: () -> Unit, enabled: Boolean = true) {
+    FilledTonalIconButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.size(40.dp),
+        colors = IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
+    ) { Icon(icon, contentDescription = description) }
+}
+
+/** Step back (icon-only chevron). */
+@Composable
+fun StepPrevButton(onClick: () -> Unit, enabled: Boolean = true, description: String = "Previous") =
+    StepIconButton(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, description, onClick, enabled)
+
+/** Step forward (icon-only chevron). */
+@Composable
+fun StepNextButton(onClick: () -> Unit, enabled: Boolean = true, description: String = "Next") =
+    StepIconButton(Icons.AutoMirrored.Rounded.KeyboardArrowRight, description, onClick, enabled)
+
+/** A picker button: `Value ⌄` (chevron icon, never a typed ▾). Opens a menu / sheet. */
+@Composable
+fun PickerButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    TonalButton(onClick = onClick, modifier = modifier, enabled = enabled) { IconLabel(text, trailing = Icons.Rounded.ExpandMore) }
+}
+
+/** On/off setting: label left (+ optional one-line helper), switch right. */
+@Composable
+fun SwitchSettingRow(
+    label: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    sub: String? = null,
+    enabled: Boolean = true,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier.fillMaxWidth().padding(vertical = 4.dp),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.bodyMedium)
+            if (sub != null) {
+                Text(sub, style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        Spacer(Modifier.width(8.dp))
+        Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
+    }
+}
+
+/** Filter chip for pick-many: a leading check when on. */
+@Composable
+fun CheckChip(label: String, selected: Boolean, onClick: () -> Unit, enabled: Boolean = true) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        enabled = enabled,
+        label = { Text(label, maxLines = 1) },
+        leadingIcon = if (selected) {
+            { Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
+        } else null,
+    )
+}
+
+/**
+ * Choice chips in a FIXED grid (pick 1 of 5–12): [columns] equal-width cells per row, so
+ * every option keeps its position whatever the labels or selection (no FlowRow reflow).
+ * [cell] draws one option (usually a chip / answer key) filling its cell.
+ */
+@Composable
+fun <T> ChoiceGrid(
+    options: List<T>,
+    columns: Int,
+    modifier: Modifier = Modifier,
+    cell: @Composable (T) -> Unit,
+) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        for (row in options.chunked(columns)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                for (opt in row) Box(Modifier.weight(1f)) { cell(opt) }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+/** Destructive action: outlined, error-coloured (never next to a safe action without a gap). */
+@Composable
+fun DangerButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) {
+    androidx.compose.material3.OutlinedButton(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.error),
+        content = content,
+    )
+}
+
+/** Delete-this-row icon button (replaces a typed ✕ in a TextButton). */
+@Composable
+fun DeleteIconButton(description: String, onClick: () -> Unit) {
+    IconButton(onClick = onClick, modifier = Modifier.size(40.dp)) {
+        Icon(Icons.Rounded.Close, contentDescription = description,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

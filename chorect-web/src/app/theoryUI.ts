@@ -1,4 +1,5 @@
-import { el, btn, externalSongRow, appBar } from "./dom";
+import { el, btn, externalSongRow, appBar, stepButton } from "./dom";
+import { icon, IconName } from "./icons";
 import { EarTrainingState } from "./earTrainingState";
 import {
   IntervalSongRef, intervalRefFor,
@@ -11,14 +12,17 @@ import {
  *  means "the app makes the sound". Mirrors Android's TheoryScreen.kt. */
 
 /** A small ▶/■ toggle bound to one `ear.intervalPreviewId`. */
-function previewButton(ear: EarTrainingState, rerender: () => void, id: string, label: string,
+function previewButton(ear: EarTrainingState, rerender: () => void, id: string, direction: IconName | null,
                        title: string, onPlay: () => void): HTMLElement {
   const playing = ear.intervalPreviewId === id;
-  const b = btn(playing ? "■" : label, () => {
+  const b = btn("", () => {
     if (playing) ear.stopIntervalPreview(); else onPlay();
     rerender();
-  }, playing ? "btn primary" : "btn");
+  }, playing ? "btn primary icon-only" : "btn icon-only");
+  b.appendChild(icon(playing ? "stop" : "play", 16));
+  if (!playing && direction !== null) b.appendChild(icon(direction, 14));
   b.title = title;
+  b.setAttribute("aria-label", title);
   b.style.minWidth = "36px";
   return b;
 }
@@ -30,7 +34,7 @@ function directionBlock(ear: EarTrainingState, rerender: () => void, r: Interval
   const dirWord = r.ascending ? "ascending" : "descending";
   const children: HTMLElement[] = [
     el("div", { style: "display:flex;gap:8px;align-items:baseline;margin-top:4px" }, [
-      previewButton(ear, rerender, dirId, r.ascending ? "▶ ↑" : "▶ ↓",
+      previewButton(ear, rerender, dirId, r.ascending ? "arrowUp" : "arrowDown",
         `Play the ${r.intervalLong} ${dirWord} (from ${anchorMidi === null ? "C4" : "this question's tonic"})`,
         () => ear.playIntervalPreview(dirId, r.semitones, r.ascending, anchorMidi ?? 60)),
       el("span", { style: "font-weight:600" }, [r.ascending ? "Ascending" : "Descending"]),
@@ -45,7 +49,7 @@ function directionBlock(ear: EarTrainingState, rerender: () => void, r: Interval
     const links = externalSongRow(song.title, song.artist);
     links.style.flex = "1";
     children.push(el("div", { style: "display:flex;gap:8px;align-items:flex-start;padding-left:12px;margin-top:2px" }, [
-      previewButton(ear, rerender, songId, "▶", `Play a few notes of ${song.title}`,
+      previewButton(ear, rerender, songId, null, `Play a few notes of ${song.title}`,
         () => ear.playMelodySnippet(songId, song.melody, r.semitones, r.ascending, anchorMidi)),
       el("div", { style: "flex:1" }, [
         links,
@@ -104,33 +108,35 @@ export function selectIntervalRef(semitones: number, ascending: boolean): void {
  *  Mirrors Android IntervalRefsContent. */
 export function intervalRefsContent(ear: EarTrainingState, rerender: () => void, anchorMidi: number | null = null): HTMLElement {
   const pick = (st: number, up: boolean) => { ear.stopIntervalPreview(); refSel = st; refUp = up; rerender(); };
-  const chips: HTMLElement[] = [];
+  // Pick 1 of 12: a fixed 6-column grid (stable positions, GUI_DESIGN.md §4).
+  const chips = el("div", { class: "choice-grid", style: "grid-template-columns:repeat(6,minmax(0,1fr))" });
   for (let st = 1; st <= 12; st++) {
     const r = intervalRefFor(st, refUp);
     if (!r) continue;
     const b = el("button", { class: st === refSel ? "chip selected" : "chip", style: "font-weight:700;min-width:44px" }, [r.interval]);
     b.title = r.intervalLong;
     b.addEventListener("click", () => pick(st, refUp));
-    chips.push(b);
+    chips.appendChild(b);
   }
   const dirChips = [true, false].map((up) => {
-    const b = el("button", { class: up === refUp ? "chip selected" : "chip" }, [up ? "↑ Ascending" : "↓ Descending"]);
+    const b = el("button", { class: up === refUp ? "chip selected check-chip" : "chip check-chip" },
+      [icon(up ? "arrowUp" : "arrowDown", 14), up ? "Ascending" : "Descending"]);
     b.addEventListener("click", () => pick(refSel, up));
     return b;
   });
   const r = intervalRefFor(refSel, refUp);
   const children: HTMLElement[] = [
-    el("div", { class: "chip-row" }, chips),
+    chips,
     el("div", { class: "chip-row", style: "margin-top:6px" }, dirChips),
   ];
   if (r) {
     children.push(
       el("div", { style: "display:flex;gap:8px;align-items:center;margin-top:8px" }, [
-        btn("‹", () => pick(refSel === 1 ? 12 : refSel - 1, refUp), "btn text"),
+        stepButton("chevronLeft", "Previous interval", () => pick(refSel === 1 ? 12 : refSel - 1, refUp), false, "btn text"),
         el("span", { style: "font-weight:700;min-width:32px;color:var(--act)" }, [r.interval]),
         el("span", { style: "font-weight:700;flex:1" }, [r.intervalLong]),
         el("span", { class: "et-muted", style: "font-size:12px" }, [`${r.semitones} st`]),
-        btn("›", () => pick(refSel === 12 ? 1 : refSel + 1, refUp), "btn text"),
+        stepButton("chevronRight", "Next interval", () => pick(refSel === 12 ? 1 : refSel + 1, refUp), false, "btn text"),
       ]),
       directionBlock(ear, rerender, r, anchorMidi),
     );
