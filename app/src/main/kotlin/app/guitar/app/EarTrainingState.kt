@@ -21,7 +21,13 @@ import app.guitar.theory.EarTraining
 import app.guitar.theory.EarQuiz
 import app.guitar.theory.EarSettings
 import app.guitar.theory.EarSettingsCodec
+import app.guitar.theory.EarRuns
+import app.guitar.theory.EarRunsCodec
 import app.guitar.theory.IntervalChoice
+import app.guitar.theory.IntervalRun
+import app.guitar.theory.ProgRun
+import app.guitar.theory.ProgRunQuestion
+import app.guitar.theory.ScoreRun
 import app.guitar.theory.IntervalDirection
 import app.guitar.theory.IntervalMiss
 import app.guitar.theory.IntervalMisses
@@ -97,7 +103,16 @@ class EarTrainingState(
 ) {
     /** Per-kind challenge start time, for duration in the recorded stats. */
     private val kindChallengeStart = HashMap<String, Long>()
-    private fun markChallengeStart(kind: String) { kindChallengeStart[kind] = System.currentTimeMillis() }
+    /** Time spent on each running challenge up to its last Next — what is saved, so the time
+     *  the app was closed does not count. Set on question changes only, never ticking. */
+    private val kindElapsed = HashMap<String, Long>()
+    private fun markChallengeStart(kind: String, elapsedMs: Long = 0L) {
+        kindChallengeStart[kind] = System.currentTimeMillis() - elapsedMs
+        kindElapsed[kind] = elapsedMs
+    }
+    private fun markElapsed(kind: String) {
+        kindChallengeStart[kind]?.let { kindElapsed[kind] = System.currentTimeMillis() - it }
+    }
     private fun reportChallengeDone(kind: String, score: Int, total: Int) {
         val started = kindChallengeStart.remove(kind) ?: System.currentTimeMillis()
         onChallengeComplete(kind, score, total, System.currentTimeMillis() - started)
@@ -925,6 +940,7 @@ class EarTrainingState(
             reportChallengeDone("note2chord", n2cChScore, n2cChallengeTotal)
             return
         }
+        markElapsed("note2chord")
         n2cChIndex++; n2cChGuess = null; nextN2cChallenge(); playN2c(restart = true)
     }
     fun exitN2cChallenge() { n2cChActive = false; n2cChIndex = 0; n2cChGuess = null }
@@ -951,6 +967,8 @@ class EarTrainingState(
 
     /** Wall-clock start of the current challenge (for the high-score time tiebreak). */
     private var challengeStartMs = 0L
+    /** Time spent up to the last Next (see [kindElapsed]). */
+    private var challengeElapsedMs = 0L
     /** Duration of the just-finished challenge in ms (valid on the score screen). */
     var challengeDurationMs by mutableStateOf(0L)
         private set
@@ -962,6 +980,7 @@ class EarTrainingState(
         challengeRevealed = false
         challengeActive = true
         challengeStartMs = System.currentTimeMillis()
+        challengeElapsedMs = 0L
         challengeDurationMs = 0L
         challengeMistakesRecorded.clear()
         challengeMarkTick++
@@ -1008,6 +1027,7 @@ class EarTrainingState(
             onProgressionChallengeComplete(challengeScore, challengeTotal, challengeDurationMs)
             return
         }
+        challengeElapsedMs = System.currentTimeMillis() - challengeStartMs
         val next = challengeIndex + 1
         if (next < challengeLog.size) {
             // Revisiting a question we've already seen — restore it (and its answers).
@@ -1452,17 +1472,7 @@ class EarTrainingState(
     /** Draw a fresh challenge (new random key + mode, then a DIATONIC chord whose
      *  flavor the user enabled), play the cadence, then sound the chord. */
     fun newFlavorChallenge() {
-        // Only diatonic chords: pick a (degree, diatonic-quality) the user allowed;
-        // if their palette excludes every diatonic chord, fall back to all diatonic.
-        val d = EarQuiz.drawFlavor(fixedKey, flavorIncludeMajor, flavorIncludeMinor, flavorAllowed, rng)
-        flavorKey = d.key
-        flavorMode = d.mode
-        flavorDegree = d.degree
-        flavorQuality = d.quality
-        flavorRevealed = false
-        flavorGuessDegree = null
-        flavorGuessQuality = null
-        flavorStarted = true
+        drawFlavorQuestion()
         flavorJob?.cancel()
         flavorPlaying = true
         // A cancelled job's `finally` runs after this one set flavorPlaying=true: only
@@ -1475,6 +1485,20 @@ class EarTrainingState(
                 playSymbolOnce(flavorChordSymbol(), sustainProvider())
             } finally { if (gen == flavorGen) flavorPlaying = false }
         }
+    }
+
+    private fun drawFlavorQuestion() {
+        // Only diatonic chords: pick a (degree, diatonic-quality) the user allowed;
+        // if their palette excludes every diatonic chord, fall back to all diatonic.
+        val d = EarQuiz.drawFlavor(fixedKey, flavorIncludeMajor, flavorIncludeMinor, flavorAllowed, rng)
+        flavorKey = d.key
+        flavorMode = d.mode
+        flavorDegree = d.degree
+        flavorQuality = d.quality
+        flavorRevealed = false
+        flavorGuessDegree = null
+        flavorGuessQuality = null
+        flavorStarted = true
     }
     private var flavorGen = 0
 
@@ -1590,6 +1614,7 @@ class EarTrainingState(
             reportChallengeDone("flavor", flavorChScore, flavorChallengeTotal)
             return
         }
+        markElapsed("flavor")
         flavorChIndex++; flavorChAnswered = false; newFlavorChallenge()
     }
     fun exitFlavorChallenge() { flavorChActive = false; flavorChIndex = 0; flavorChAnswered = false }
@@ -2150,6 +2175,11 @@ class EarTrainingState(
 
     /** Draw a new chord (random allowed quality, root, and inversion) and play it. */
     fun newInversion() {
+        drawInversionQuestion()
+        playInversion()
+    }
+
+    private fun drawInversionQuestion() {
         val d = EarQuiz.drawInversion(invAllowed, rng)
         invQuality = d.quality
         invRoot = d.root
@@ -2158,7 +2188,6 @@ class EarTrainingState(
         invGuess = null
         invStarted = true
         invHistIndex = EarQuiz.pushHistory(invHistory, invHistIndex, Triple(invRoot, invQuality, invInversion))
-        playInversion()
     }
 
     fun inversionPrev() {
@@ -2234,6 +2263,7 @@ class EarTrainingState(
             reportChallengeDone("inversions", invChScore, invChallengeTotal)
             return
         }
+        markElapsed("inversions")
         invChIndex++; invChAnswered = false; newInversion()
     }
     fun exitInvChallenge() { invChActive = false; invChIndex = 0 }
@@ -2272,13 +2302,17 @@ class EarTrainingState(
     private fun adMidis(quality: String): List<Int> = EarQuiz.qualityMidis(adRoot.value, quality)
 
     fun newAugDim() {
+        drawAugDimQuestion()
+        playAugDim()
+    }
+
+    private fun drawAugDimQuestion() {
         val (root, quality) = EarQuiz.drawAugDim(augDimAllowed, rng)
         adQuality = quality
         adRoot = root
         adRevealed = false; adGuess = null; adStarted = true
         // Append to history (dropping any forward entries if we'd branched off).
         adHistIndex = EarQuiz.pushHistory(adHistory, adHistIndex, adRoot to adQuality)
-        playAugDim()
     }
 
     /** Revisit the previous drawn chord (no re-randomize). Resets the guess/reveal. */
@@ -2345,6 +2379,7 @@ class EarTrainingState(
             reportChallengeDone("augdim", adChScore, augDimChallengeTotal)
             return
         }
+        markElapsed("augdim")
         adChIndex++; adChAnswered = false; newAugDim()
     }
     fun exitAugDimChallenge() { adChActive = false; adChIndex = 0 }
@@ -2368,18 +2403,22 @@ class EarTrainingState(
     var intervalSource by mutableStateOf(IntervalSource.Diatonic)
     /** Scale the diatonic draw uses — also picks the I–V–I vs i–V–i cadence. */
     var intervalMode by mutableStateOf(TrainingMode.Major)
-    /** Draw from major AND minor together: the boxes show 3 and ♭3, 6 and ♭6, 7 and ♭7. */
+    /** Draw from major AND minor together: 3 and ♭3, 6 and ♭6, 7 and ♭7. */
     var intervalBoth by mutableStateOf(true)
-    /** Target STEPS (semitones above the tonic, 0..12) the diatonic draw may pick. Only
-     *  the steps shown for the current scale count; the tritone (6) is off by default. */
+    /** Target STEPS (semitones above the tonic, 0..12) the diatonic draw may pick. All have
+     *  a box; the unison, half step and tritone are off by default. */
     var intervalSteps by mutableStateOf(IntervalTrainer.DEFAULT_STEPS)
         private set
-    /** The boxes shown for the current scale choice (always including the tritone). */
-    val intervalBoxSteps: List<Int>
-        get() = IntervalTrainer.boxSteps(intervalMode, intervalBoth)
-    /** The selected steps that actually apply to the current scale choice. */
+    /** Choose the scale (null = both): switches on exactly that scale's boxes. Any other
+     *  box can then be added. Choosing the current scale again changes nothing. */
+    fun chooseIntervalScale(mode: TrainingMode?) {
+        if (if (mode == null) intervalBoth else !intervalBoth && mode == intervalMode) return
+        intervalBoth = mode == null
+        if (mode != null) intervalMode = mode
+        intervalSteps = IntervalTrainer.scaleSteps(intervalMode, intervalBoth)
+    }
     private val intervalActiveSteps: Set<Int>
-        get() = EarQuiz.intervalActiveSteps(intervalSteps, intervalBoxSteps)
+        get() = EarQuiz.intervalActiveSteps(intervalSteps, IntervalTrainer.scaleSteps(intervalMode, intervalBoth))
     /** In Both, the scale the current question's cadence is played in. */
     private var intervalQuestionMode by mutableStateOf(TrainingMode.Major)
     /** Show a fretboard under the question with every tonic marked, to try it by hand. */
@@ -2397,10 +2436,10 @@ class EarTrainingState(
             else -> intervalMode
         }
 
-    /** Switch a step box on/off; the last box left on (among those shown) stays on. */
+    /** Switch a step box on/off; the last box left on stays on. */
     fun toggleIntervalStep(step: Int) {
         val next = if (step in intervalSteps) intervalSteps - step else intervalSteps + step
-        if (next.intersect(intervalBoxSteps.toSet()).isNotEmpty()) intervalSteps = next
+        if (next.isNotEmpty()) intervalSteps = next
     }
 
     /** Draw questions ONLY from the saved interval misses (weighted most-missed first),
@@ -2606,7 +2645,7 @@ class EarTrainingState(
         intervalSemitones = d.semitones
         intervalStep = d.step
         // Both: anchor the key in the scale the target belongs to (♭3 → minor, 3 → major);
-        // a shared step (or the tritone) keeps whichever scale the last question used.
+        // a shared step (or the half step / tritone) keeps whichever scale the last question used.
         if (intervalBoth) d.step?.let { IntervalTrainer.stepMode(it) }?.let { intervalQuestionMode = it }
         lastIntervalSemitones = d.semitones
         intervalGuess = null
@@ -2703,6 +2742,7 @@ class EarTrainingState(
             reportChallengeDone("intervals", intervalChScore, intervalChallengeTotal)
             return
         }
+        markElapsed("intervals")
         intervalChIndex++
         if (intervalChIndex < intervalLog.size) {
             // Forward again after ‹ Prev: the question as it was.
@@ -2828,6 +2868,126 @@ class EarTrainingState(
         p.invAllowed?.let { invAllowed = it }
         p.augDimAllowed?.let { augDimAllowed = it }
         p.intervalSteps?.let { intervalSteps = it }
+    }
+
+    // ---------- Challenges in progress (restored on launch) ----------
+
+    /**
+     * Every challenge in progress ([EarRunsCodec] text; "" = none), saved like the settings
+     * so closing the app does not lose the score. A finished challenge is not here: its
+     * result is already in the high-score table. Mirror of web EarTrainingState.exportRuns.
+     */
+    fun exportRuns(): String {
+        fun score(kind: String, active: Boolean, index: Int, score: Int, answered: Boolean): Pair<String, ScoreRun>? =
+            if (active && index < EarRunsCodec.TOTAL) kind to ScoreRun(index, score, answered, kindElapsed[kind] ?: 0L) else null
+        return EarRunsCodec.encode(EarRuns(
+            progression = exportProgRun(),
+            interval = if (intervalChActive && intervalChIndex < intervalChallengeTotal) {
+                // Read the live fields: the log itself is not observable.
+                intervalGuess; intervalChAnswered; intervalChScore
+                IntervalRun(intervalChIndex, kindElapsed["intervals"] ?: 0L, intervalLog.toList())
+            } else null,
+            scores = listOfNotNull(
+                score("note2chord", n2cChActive, n2cChIndex, n2cChScore, n2cChGuess != null),
+                score("flavor", flavorChActive, flavorChIndex, flavorChScore, flavorChAnswered),
+                score("advanced", advChActive, advChIndex, advChScore, advChMarked),
+                score("inversions", invChActive, invChIndex, invChScore, invChAnswered),
+                score("augdim", adChActive, adChIndex, adChScore, adChAnswered),
+            ).toMap(),
+        ))
+    }
+
+    private fun exportProgRun(): ProgRun? {
+        if (!challengeActive || challengeIndex >= challengeTotal) return null
+        challengeMarkTick; progProgression; progResolved   // observed: Mark wrong, re-roll
+        return ProgRun(
+            challengeIndex, challengeElapsedMs, challengeAnswers, challengeBarsCorrect, challengeMistakesRecorded.toSet(),
+            challengeLog.mapIndexed { i, q ->
+                // The open question's guesses reach the log only on Next / Prev.
+                if (i == challengeIndex) ProgRunQuestion(q.key.value, q.prog, q.resolved,
+                    challengeGuessDegree, challengeGuessExt, challengeGuessLabel, challengeGuessDominant)
+                else ProgRunQuestion(q.key.value, q.prog, q.resolved, q.guessDeg, q.guessExt, q.guessLabel, q.guessDom)
+            },
+        )
+    }
+
+    /** Restore [exportRuns] output: each challenge continues where it was, silently (Play
+     *  sounds the question). A kind with no saved run is closed — what "" (reset) does. */
+    fun importRuns(raw: String) {
+        val r = EarRunsCodec.decode(raw)
+        restoreProgRun(r.progression)
+        restoreIntervalRun(r.interval)
+        restoreScoreRun("note2chord", r.scores) { on, i, s ->
+            n2cChActive = on; n2cChIndex = i; n2cChScore = s; n2cChGuess = null
+            if (on) nextN2cChallenge()
+        }
+        restoreScoreRun("flavor", r.scores) { on, i, s ->
+            flavorChActive = on; flavorChIndex = i; flavorChScore = s; flavorChAnswered = false
+            if (on) drawFlavorQuestion()
+        }
+        restoreScoreRun("inversions", r.scores) { on, i, s ->
+            invChActive = on; invChIndex = i; invChScore = s; invChAnswered = false
+            if (on) drawInversionQuestion()
+        }
+        restoreScoreRun("augdim", r.scores) { on, i, s ->
+            adChActive = on; adChIndex = i; adChScore = s; adChAnswered = false
+            if (on) drawAugDimQuestion()
+        }
+        // Shares prog* with the progression challenge: draw only when it is the one on screen.
+        restoreScoreRun("advanced", r.scores) { on, i, s ->
+            advChActive = on; advChIndex = i; advChScore = s; advChMarked = false
+            if (on && specialProgMode) nextAdvancedProgression()
+        }
+        // Land in the restored challenge (switchTab puts these tabs on Practice).
+        if (when (progSubMode) {
+                EarSubMode.Note2Chord -> n2cChActive
+                EarSubMode.Flavor -> flavorChActive
+                EarSubMode.Inversions -> invChActive
+                EarSubMode.AugDim -> adChActive
+                else -> false
+            }) earMode = EarMode.Challenge
+    }
+
+    /** [apply] gets (running, question index, score). A run closed after answering its last
+     *  question goes to the score screen and is recorded, as Next would have done. */
+    private fun restoreScoreRun(kind: String, runs: Map<String, ScoreRun>, apply: (Boolean, Int, Int) -> Unit) {
+        val run = runs[kind]
+        if (run == null) { apply(false, 0, 0); return }
+        markChallengeStart(kind, run.elapsedMs)
+        apply(true, run.resumeIndex, run.score)
+        if (run.resumeIndex >= EarRunsCodec.TOTAL && kind != "advanced")
+            scope.launch { reportChallengeDone(kind, run.score, EarRunsCodec.TOTAL) }
+    }
+
+    private fun restoreProgRun(run: ProgRun?) {
+        if (run == null) { if (challengeActive) exitChallenge(); return }
+        challengeAnswers = run.answers
+        challengeBarsCorrect = run.bars
+        challengeMistakesRecorded.clear()
+        challengeMistakesRecorded.addAll(run.missed)
+        challengeMarkTick++
+        challengeLog.clear()
+        run.questions.mapTo(challengeLog) {
+            QState(PitchClass(it.key), it.prog.mode, it.prog, it.resolved, it.guessDeg, it.guessExt, it.guessLabel, it.guessDom)
+        }
+        challengeElapsedMs = run.elapsedMs
+        challengeStartMs = System.currentTimeMillis() - run.elapsedMs
+        challengeDurationMs = 0L
+        challengeIndex = run.index
+        challengeActive = true
+        applyChallengeQuestion(challengeLog[run.index])
+    }
+
+    private fun restoreIntervalRun(run: IntervalRun?) {
+        if (run == null) { intervalChActive = false; intervalChIndex = 0; intervalChAnswered = false; return }
+        markChallengeStart("intervals", run.elapsedMs)
+        intervalLog.clear()
+        intervalLog.addAll(run.questions)
+        intervalChIndex = run.index
+        intervalChActive = true
+        applyIntervalQuestion(intervalLog[run.index])
+        lastIntervalSemitones = intervalLog.last().semitones
+        intervalChScore = EarQuiz.intervalScore(intervalLog)
     }
 
     /** Stop every looping sound this screen owns (practice loop / car mode, drill, library

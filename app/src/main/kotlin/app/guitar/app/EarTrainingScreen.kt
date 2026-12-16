@@ -2812,18 +2812,21 @@ private fun IntervalSettings(ear: EarTrainingState, keyName: String) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             for (m in TrainingMode.entries) {
                 FilterChip(selected = !ear.intervalBoth && ear.intervalMode == m,
-                    onClick = { ear.intervalMode = m; ear.intervalBoth = false },
+                    onClick = { ear.chooseIntervalScale(m) },
                     label = { Text(if (m == TrainingMode.Major) "Major" else "Minor") })
             }
             FilterChip(selected = ear.intervalBoth,
-                onClick = { ear.intervalBoth = true },
+                onClick = { ear.chooseIntervalScale(null) },
                 label = { Text("Both") })
         }
         Spacer(Modifier.height(8.dp))
-        Text("Degrees drawn (tap to switch one off; 1 = unison, ♭5 = tritone)", style = MaterialTheme.typography.labelMedium)
-        Spacer(Modifier.height(4.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (ear.intervalBoth) 2.dp else 4.dp)) {
-            for (d in ear.intervalBoxSteps) {
+        Text("Degrees drawn (tap to switch on or off; 1 = unison, ♭2 = half step, ♭5 = tritone)",
+            style = MaterialTheme.typography.labelMedium)
+        // 13 boxes in two rows, so each stays wide enough to tap on a phone.
+        for (rowSteps in IntervalTrainer.BOX_STEPS.chunked(7)) Row(
+            Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            for (d in rowSteps) {
                 val on = d in ear.intervalSteps
                 Box(
                     modifier = Modifier
@@ -2841,6 +2844,7 @@ private fun IntervalSettings(ear: EarTrainingState, keyName: String) {
                                 else MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
+            repeat(7 - rowSteps.size) { Spacer(Modifier.weight(1f)) }
         }
         Text("Descending plays the same degree an octave below the tonic, so every note stays in the key.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,

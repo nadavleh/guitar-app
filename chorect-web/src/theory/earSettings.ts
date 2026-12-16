@@ -7,7 +7,7 @@
 //
 // Mirror of Kotlin theory/.../EarSettings.kt (EarSettings, EarSettingsPatch, EarSettingsCodec).
 
-import { ChordTypeLevel, IntervalDirection, IntervalSource, TrainingMode } from "./eartraining";
+import { ChordTypeLevel, IntervalDirection, IntervalSource, TrainingMode, intervalScaleSteps, INTERVAL_TRITONE_STEP } from "./eartraining";
 import { Kv } from "./sessionCodecs";
 
 export interface EarSettings {
@@ -88,6 +88,7 @@ export function encodeEarSettings(s: EarSettings): string {
   lines.push(`invAllowed=${strSetText(s.invAllowed)}`);
   lines.push(`adAllowed=${strSetText(s.augDimAllowed)}`);
   lines.push(`ivSteps=${[...s.intervalSteps].sort((a, b) => a - b).join(",")}`);
+  lines.push("ivAll=1");
   return lines.join("\n");
 }
 
@@ -110,8 +111,16 @@ export function decodeEarSettings(raw: string): EarSettingsPatch {
   const volText = m.get("carVol");
   const vol = volText !== undefined && DECIMAL.test(volText) ? Number(volText) : NaN;
   const fixedKey = Kv.int(m.get("fixedKey"));
-  const steps = m.get("ivSteps")?.split(",")
+  const mode = oneOf(m.get("ivMode"), Object.values(TrainingMode));
+  let steps = m.get("ivSteps")?.split(",")
     .map((x) => Kv.int(x)).filter((v): v is number => v !== null && v >= 0 && v <= 12);
+  // Saved before every half step had a box (no "ivAll"): a single scale hid the other
+  // scale's steps but kept them selected. They would now be drawn, so drop them.
+  if (steps && steps.length > 0 && !m.has("ivAll") && mode !== null && bools.get("ivBoth") === false) {
+    const scale = intervalScaleSteps(mode, false);
+    const kept = steps.filter((s) => scale.has(s) || s === 0 || s === INTERVAL_TRITONE_STEP);
+    steps = kept.length > 0 ? kept : [...scale];
+  }
   return {
     bools,
     bpm: bpm !== null && bpm >= EAR_SETTING_BPM_MIN && bpm <= EAR_SETTING_BPM_MAX ? bpm : null,
@@ -121,7 +130,7 @@ export function decodeEarSettings(raw: string): EarSettingsPatch {
     source: m.get("source") ?? null,
     intervalDirection: oneOf(m.get("ivDir"), Object.values(IntervalDirection)),
     intervalSource: oneOf(m.get("ivSource"), Object.values(IntervalSource)),
-    intervalMode: oneOf(m.get("ivMode"), Object.values(TrainingMode)),
+    intervalMode: mode,
     advCategory: oneOf(m.get("advCat"), EAR_SETTING_ADV_CATEGORIES),
     fixedKeyPresent: m.has("fixedKey"),
     fixedKey: fixedKey !== null && fixedKey >= 0 && fixedKey <= 11 ? fixedKey : null,

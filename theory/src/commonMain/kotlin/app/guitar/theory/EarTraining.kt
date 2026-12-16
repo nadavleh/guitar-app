@@ -1067,19 +1067,24 @@ object IntervalTrainer {
     }
 
     // ---- Scale-STEP boxes: a target named by its semitones above the tonic (0..12) ----
-    // Lets one box row carry major, minor, BOTH (3 and ♭3 side by side) and the tritone.
+    // Every half step has a box, whatever the scale; the scale only picks which start on.
 
-    /** The tritone box (♭5) — in neither scale, so it is shown always but off by default. */
+    /** The half step (♭2) and the tritone (♭5) are in neither scale: shown, off by default. */
+    const val HALF_STEP = 1
     const val TRITONE_STEP = 6
 
-    /** Default selection: every step except the unison and the tritone. */
-    val DEFAULT_STEPS: Set<Int> = setOf(2, 3, 4, 5, 7, 8, 9, 10, 11, 12)
+    /** The boxes shown: the unison and all 12 half steps up to the octave. */
+    val BOX_STEPS: List<Int> = (0..12).toList()
 
-    /** The boxes shown: the scale's steps (both scales' union when [both]) + the tritone. */
-    fun boxSteps(mode: TrainingMode, both: Boolean): List<Int> {
+    /** The boxes choosing a scale switches on: its degrees (both scales' union when
+     *  [both]) without the unison. */
+    fun scaleSteps(mode: TrainingMode, both: Boolean): Set<Int> {
         val modes = if (both) TrainingMode.entries else listOf(mode)
-        return (modes.flatMap { m -> DEGREES.map { degreeSemitones(m, it) } } + TRITONE_STEP).distinct().sorted()
+        return modes.flatMap { m -> DEGREES.map { degreeSemitones(m, it) } }.filter { it > 0 }.sorted().toSet()
     }
+
+    /** Default selection (Both): every step except the unison, half step and tritone. */
+    val DEFAULT_STEPS: Set<Int> = setOf(2, 3, 4, 5, 7, 8, 9, 10, 11, 12)
 
     /** Box label for a step: "1", "2", "♭3", "3", "4", "♭5", "5", "♭6", "6", "♭7", "7", "8". */
     fun stepLabel(step: Int): String = when (step) {
@@ -1103,7 +1108,7 @@ object IntervalTrainer {
     }
 
     /** The scale a step belongs to ONLY in: ♭3/♭6/♭7 → minor, 3/6/7 → major; null when
-     *  both scales share it (1, 2, 4, 5, 8) or neither has it (the tritone). */
+     *  both scales share it (1, 2, 4, 5, 8) or neither has it (half step, tritone). */
     fun stepMode(step: Int): TrainingMode? = when (step) {
         3, 8, 10 -> TrainingMode.Minor
         4, 9, 11 -> TrainingMode.Major

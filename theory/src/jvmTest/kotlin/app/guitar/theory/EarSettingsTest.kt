@@ -28,7 +28,7 @@ class EarSettingsTest {
     @Test fun `encode writes every line in the fixed order`() {
         val lines = EarSettingsCodec.encode(sample).split("\n")
         assertEquals(EarSettingsCodec.BOOL_KEYS + listOf("bpm", "carVol", "level", "tab", "source", "ivDir",
-            "ivSource", "ivMode", "advCat", "fixedKey", "flAllowed", "invAllowed", "adAllowed", "ivSteps"),
+            "ivSource", "ivMode", "advCat", "fixedKey", "flAllowed", "invAllowed", "adAllowed", "ivSteps", "ivAll"),
             lines.map { it.substringBefore('=') })
         assertTrue("shell=1" in lines && "mix=0" in lines)
         assertTrue("flAllowed=~|~m7" in lines, "the empty quality survives behind its ~")
@@ -72,5 +72,12 @@ class EarSettingsTest {
         assertEquals(0f, EarSettingsCodec.decode("carVol=0").carVolume)
         assertEquals(1f, EarSettingsCodec.decode("carVol=1.0").carVolume)
         assertEquals(1e-4f, EarSettingsCodec.decode("carVol=1.0E-4").carVolume)
+    }
+
+    @Test fun `steps saved before every half step had a box lose the hidden ones`() {
+        val old = "ivMode=Major\nivSteps=2,3,4,6,7,10"
+        assertEquals(setOf(2, 4, 6, 7), EarSettingsCodec.decode("ivBoth=0\n$old").intervalSteps)
+        assertEquals(setOf(2, 3, 4, 6, 7, 10), EarSettingsCodec.decode("ivBoth=1\n$old").intervalSteps)
+        assertEquals(setOf(2, 3, 4, 6, 7, 10), EarSettingsCodec.decode("ivBoth=0\n$old\nivAll=1").intervalSteps)
     }
 }

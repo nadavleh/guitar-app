@@ -30,4 +30,5 @@ export * from "./chordLoop";
 export * from "./earQuiz";
 export * from "./earSettings";
 export * from "./sessionCodecs";
+export * from "./earRuns";
 export * from "./drumPlayback";

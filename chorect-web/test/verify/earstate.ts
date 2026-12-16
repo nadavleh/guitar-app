@@ -10,7 +10,7 @@ import { check } from "./harness";
 import { EarTrainingState, EarDeps } from "../../src/app/earTrainingState";
 import { WebAudioEngine } from "../../src/audio";
 import {
-  Tuning, standard, IntervalMiss, decodeMissedTake, encodeMissedTake, progressionKey, MissedTake, EAR_SETTING_BOOL_KEYS, TrainingMode,
+  Tuning, standard, IntervalMiss, decodeMissedTake, encodeMissedTake, decodeEarRuns, encodeEarRuns, INTERVAL_DEFAULT_STEPS, progressionKey, MissedTake, EAR_SETTING_BOOL_KEYS, TrainingMode,
 } from "../../src/theory";
 
 // ---- fakes -----------------------------------------------------------------------
@@ -140,6 +140,8 @@ export async function run(): Promise<void> {
     await missSavesTheRenditionAndTheDrillReplaysIt(time);
     await drillListSource(time);
     await intervalMiss(time);
+    await challengesSurviveARestart(time);
+    halfStepAndScaleChoice(time);
   } finally {
     Math.random = realRandom;
     time.restore();
@@ -267,4 +269,82 @@ async function intervalMiss(time: FakeTime): Promise<void> {
     m.tonicMidi >= 54 && m.tonicMidi <= 65);
   st.exitIntervalChallenge();
   check("earstate: quitting never re-records a saved miss", rec.intervalMisses.length === 1);
+}
+
+/** Same text as Kotlin EarRunsTest. */
+const RUNS_TEXT = [
+  "prog=0\t61000\t1---------\t3000000000\t0",
+  "prog0=9\tmin:1,4,5,1@2\tAm7^i7^9|Dm7^iv7^2|E7^V7^4|Am7^i7^9\t1|-|5|-\t+7|-|+|-\t+i7|-|+V7|-\t0010",
+  "interval=1\t5000",
+  "interval0=3\tMinor\t1\t1\t1\t2\t1\t1",
+  "interval1=0\tMajor\t12\t0\t-\t-\t0\t0",
+  "note2chord=4\t3\t1\t900",
+  "augdim=0\t0\t0\t0",
+].join("\n");
+
+/** Close the app mid-challenge, reopen it: same question, same answers, same score. */
+async function challengesSurviveARestart(time: FakeTime): Promise<void> {
+  check("earstate: runs text matches the Kotlin one", encodeEarRuns(decodeEarRuns(RUNS_TEXT)) === RUNS_TEXT);
+  for (const [from, to] of [["\t1---------\t", "\t1--\t"], ["E7^V7^4", "E7^V7^12"], ["prog=0", "prog=1"]]) {
+    const r = decodeEarRuns(RUNS_TEXT.replace(from, to));
+    check(`earstate: a damaged run is dropped whole (${to.trim()})`, r.progression === null && r.interval !== null);
+  }
+  const store = { mistakes: {} as Record<string, number>, takes: new Map<string, string>() };
+  const a = makeState(time, store).st;
+  check("earstate: no challenge running saves nothing", a.exportRuns() === "");
+  // Progressions: question 1 all right, question 2 one bar answered.
+  a.startChallenge();
+  const answer = (st: EarTrainingState, bar: number): void => {
+    const deg = st.progProgression?.degrees[bar] ?? 1;
+    st.challengeGuessDegree = st.challengeGuessDegree.map((g, i) => (i === bar ? deg : g));
+    st.challengeGuessExt = st.challengeGuessExt.map((g, i) => (i === bar ? st.correctExtLabel(bar) : g));
+    st.challengeGuessDominant = st.challengeGuessDominant.map((g, i) => (i === bar ? st.challengeBarIsDominant(bar) : g));
+  };
+  for (let i = 0; i < 4; i++) answer(a, i);
+  time.now += 20000;
+  a.advanceChallenge();
+  answer(a, 0);
+  // Intervals: one right, one open. Note2Chord: answered, not advanced. Aug/dim: fresh.
+  a.startIntervalChallenge();
+  await time.advance(3000);
+  a.chooseIntervalGuess(a.intervalSemitones);
+  a.advanceIntervalChallenge();
+  a.startN2cChallenge();
+  a.guessN2c("?");
+  a.startAugDimChallenge();
+  await time.advance(3000);
+  const saved = a.exportRuns();
+
+  time.now += 3600_000;   // an hour closed
+  const { st: b, audio, rec } = makeState(time, store);
+  b.importRuns(saved);
+  await time.advance(3000);
+  check("earstate: restoring makes no sound and records nothing", audio.chords.length === 0 && audio.notes.length === 0 && rec.completed === 0);
+  check("earstate: the progression challenge is back with its score", b.challengeActive && b.challengeIndex === 1 && b.challengeScore() === 1);
+  check("earstate: ... on the same question, key and chords", b.progKey === a.progKey && same(b.progProgression, a.progProgression) && same(b.progResolved, a.progResolved));
+  check("earstate: ... with the bar already answered", b.challengeBarCorrect(0) === true && b.challengeBarCorrect(1) === null);
+  check("earstate: the interval challenge is back with its score", b.intervalChActive && b.intervalChIndex === 1 && b.intervalChScore === 1 &&
+    b.intervalSemitones === a.intervalSemitones && b.intervalKey === a.intervalKey);
+  check("earstate: an answered Note2Chord question resumes on the next", b.n2cChActive && b.n2cChIndex === 1 && b.n2cChScore === 0 && b.n2cChGuess === null);
+  check("earstate: aug/dim is back; flavor never ran", b.adChActive && b.adChIndex === 0 && !b.flavorChActive);
+  check("earstate: ‹ Prev still works after a restart", b.canGoPrevChallenge && b.intervalCanGoBack);
+  b.advanceChallenge();
+  while (b.challengeIndex < b.challengeTotal) b.advanceChallenge();
+  check(`earstate: the hour closed is not counted (${b.challengeDurationMs} ms)`, b.challengeDurationMs >= 20000 && b.challengeDurationMs < 60000);
+  check("earstate: a finished challenge is recorded once and not saved again", rec.completed === 1 && decodeEarRuns(b.exportRuns()).progression === null);
+  b.importRuns("");   // Settings -> Data -> Reset saved state
+  check("earstate: reset closes every challenge", b.exportRuns() === "" && !b.challengeActive && !b.intervalChActive && !b.n2cChActive && !b.adChActive);
+}
+
+function halfStepAndScaleChoice(time: FakeTime): void {
+  const st = makeState(time, { mistakes: {}, takes: new Map<string, string>() }).st;
+  check("earstate: half step off by default", !st.intervalSteps.has(1) && same([...st.intervalSteps], INTERVAL_DEFAULT_STEPS));
+  st.chooseIntervalScale(TrainingMode.Major);
+  check("earstate: Major switches on only its own degrees", [...st.intervalSteps].join() === "2,4,5,7,9,11,12");
+  st.toggleIntervalStep(1);
+  st.chooseIntervalScale(TrainingMode.Major);
+  check("earstate: an added half step stays on and reaches the answers", st.intervalSteps.has(1) && st.intervalAnswerChoices().some((c) => c.semitones === 11));
+  const old = makeState(time, { mistakes: {}, takes: new Map<string, string>() }).st;
+  old.importSettings("ivBoth=0\nivMode=Major\nivSteps=2,3,4,5,6,7,8,9,10,11,12");
+  check("earstate: an old Major save does not start drawing minor steps", [...old.intervalSteps].join() === "2,4,5,6,7,9,11,12");
 }

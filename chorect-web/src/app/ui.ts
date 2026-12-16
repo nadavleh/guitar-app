@@ -222,6 +222,7 @@ export class App {
     this.savedSession = Kv.decodeParts(state.appSession);
     if (!this.savedSession.has("ear") && state.earSettings) this.savedSession.set("ear", state.earSettings);
     this.registerSession("ear", () => this.ear.exportSettings(), (raw) => this.ear.importSettings(raw));
+    this.registerSession("earRuns", () => this.ear.exportRuns(), (raw) => this.ear.importRuns(raw));   // after the settings: they choose the tab
     this.loop = new LoopState({
       audio: state.audio,
       tuningProvider: () => state.liveTuning,

@@ -211,8 +211,8 @@ internal object GoldensQuiz {
         val active = ArrayList<Map<String, Any?>>()
         for (mode in TrainingMode.entries) for (both in listOf(false, true))
             for (steps in listOf(setOf(4, 7), setOf(1, 6), setOf(0, 3, 8, 12), emptySet(), IntervalTrainer.DEFAULT_STEPS)) {
-                val box = IntervalTrainer.boxSteps(mode, both)
-                active.add(linkedMapOf("in" to listOf(steps.sorted(), box), "out" to EarQuiz.intervalActiveSteps(steps, box).sorted()))
+                val box = IntervalTrainer.scaleSteps(mode, both)
+                active.add(linkedMapOf("in" to listOf(steps.sorted(), box.sorted()), "out" to EarQuiz.intervalActiveSteps(steps, box).sorted()))
             }
         fun q(s: Int, g: Int?, ans: Boolean, rec: Boolean) =
             EarQuiz.IntervalQuestion(PitchClass(0), TrainingMode.Major, s, true, null, g, ans, rec)

@@ -164,7 +164,7 @@ export function run(): void {
   new Section("ear_quiz intervals").run((sec) => {
     const iv = q.intervals;
     sec.eq("tonicMidi", Array.from({ length: 12 }, (_, k) => quizIntervalTonicMidi(k)), iv.tonicMidi);
-    for (const c of iv.active) sec.eq(`active ${show(c.in)}`, sorted(quizIntervalActiveSteps(new Set<number>(c.in[0]), c.in[1])), c.out);
+    for (const c of iv.active) sec.eq(`active ${show(c.in)}`, sorted(quizIntervalActiveSteps(new Set<number>(c.in[0]), new Set<number>(c.in[1]))), c.out);
     const qs: QuizIntervalQuestion[] = iv.log.map(([semitones, guess, answered, missRecorded]: Golden) => ({
       key: 0 as PitchClass, questionMode: TrainingMode.Major, semitones, ascending: true, step: null, guess, answered, missRecorded,
     }));

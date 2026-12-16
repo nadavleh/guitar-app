@@ -16,7 +16,7 @@ import {
   TrainingMode, ChordTypeLevel, DegreeInfo, Progression, ResolvedChord, EarTrainingDegrees, MINOR_DOMINANT,
   romanSuffix, romanLabel, joinRoman, majorRelativeDegree, degreeFromMajorRelative, romanLabelForQuality,
   progressionFromKey, MissedTake, MissedBar, decodeMissedTake,
-  IntervalSource, IntervalDirection, IntervalMissStat, INTERVAL_CHOICES, INTERVAL_DEFAULT_STEPS,
+  IntervalSource, IntervalDirection, IntervalMissStat, INTERVAL_CHOICES, INTERVAL_BOX_STEPS,
   intervalStepSemitones, drawAvoiding, weightedIntervalMissPick,
 } from "./eartraining";
 import { inversionCount, inversionMidis, inversionGuessCorrect } from "./inversions";
@@ -393,9 +393,9 @@ export function quizIntervalTonicMidi(keyPc: number): number {
 }
 
 /** The selected steps that apply to the shown boxes (the defaults when none do). */
-export function quizIntervalActiveSteps(steps: ReadonlySet<number>, boxSteps: readonly number[]): Set<number> {
-  const on = boxSteps.filter((s) => steps.has(s));
-  return new Set(on.length > 0 ? on : boxSteps.filter((s) => INTERVAL_DEFAULT_STEPS.includes(s)));
+export function quizIntervalActiveSteps(steps: ReadonlySet<number>, scaleSteps: ReadonlySet<number>): Set<number> {
+  const on = INTERVAL_BOX_STEPS.filter((s) => steps.has(s));
+  return new Set(on.length > 0 ? on : scaleSteps);
 }
 
 /** Draw the next interval question (never the same size as `previous` when avoidable):

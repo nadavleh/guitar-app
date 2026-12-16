@@ -295,10 +295,10 @@ class EarQuizTest {
         assertEquals(59, EarQuiz.intervalTonicMidi(11))
     }
 
-    @Test fun `active steps fall back to the defaults shown`() {
-        val box = IntervalTrainer.boxSteps(TrainingMode.Major, false)
-        assertEquals(setOf(4, 7), EarQuiz.intervalActiveSteps(setOf(4, 7, 3), box))
-        assertEquals(IntervalTrainer.DEFAULT_STEPS.intersect(box.toSet()), EarQuiz.intervalActiveSteps(setOf(1), box))
+    @Test fun `active steps - any box counts, none falls back to the scale`() {
+        val scale = IntervalTrainer.scaleSteps(TrainingMode.Major, false)
+        assertEquals(setOf(1, 3, 7), EarQuiz.intervalActiveSteps(setOf(1, 3, 7), scale))
+        assertEquals(scale, EarQuiz.intervalActiveSteps(emptySet(), scale))
     }
 
     @Test fun `interval draws - misses, diatonic steps, chromatic, no repeat`() {

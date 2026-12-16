@@ -17,7 +17,8 @@ import {
   ChordTiming, ScriptSource, ScriptStep, CarSchedule, CarStep,
   IntervalDirection, INTERVAL_CHOICES, intervalTargetMidi, IntervalChoice, IntervalSource,
   melodyNotes, melodyNotesAnchored, INTERVAL_EIGHTH_MS,
-  INTERVAL_DEFAULT_STEPS, intervalBoxSteps, intervalStepAnswerSet, intervalStepMode, intervalChoiceFor,
+  INTERVAL_DEFAULT_STEPS, intervalScaleSteps,
+  EAR_RUN_TOTAL, EarRuns, ProgRun, IntervalRun, ScoreRun, encodeEarRuns, decodeEarRuns, scoreRunResumeIndex, intervalStepAnswerSet, intervalStepMode, intervalChoiceFor,
   randomOtherKey, IntervalMiss, intervalMissStats,
   QuizBarGrader, quizNeedsExt, quizCombinedMode, quizBarIsDominant, quizDominantInPlay, quizExtOptions,
   quizExtOptionsForDegree, quizCorrectExtLabel, quizScore, quizShouldRecordMiss, quizCanMarkWrong,
@@ -152,7 +153,17 @@ export class EarTrainingState {
 
   /** Per-kind challenge start time → duration in the recorded stats. */
   private kindChallengeStart = new Map<string, number>();
-  private markChallengeStart(kind: string) { this.kindChallengeStart.set(kind, Date.now()); }
+  /** Time spent on each running challenge up to its last Next — what is saved, so the time
+   *  the app was closed does not count. Set on question changes only, never ticking. */
+  private kindElapsed = new Map<string, number>();
+  private markChallengeStart(kind: string, elapsedMs = 0) {
+    this.kindChallengeStart.set(kind, Date.now() - elapsedMs);
+    this.kindElapsed.set(kind, elapsedMs);
+  }
+  private markElapsed(kind: string) {
+    const started = this.kindChallengeStart.get(kind);
+    if (started !== undefined) this.kindElapsed.set(kind, Date.now() - started);
+  }
   private reportChallengeDone(kind: string, score: number, total: number) {
     const started = this.kindChallengeStart.get(kind) ?? Date.now();
     this.kindChallengeStart.delete(kind);
@@ -815,6 +826,7 @@ export class EarTrainingState {
   advanceN2cChallenge() {
     if (!this.n2cChActive) return;
     if (this.n2cChIndex >= this.n2cChallengeTotal - 1) { this.n2cChIndex = this.n2cChallengeTotal; this.reportChallengeDone("note2chord", this.n2cChScore, this.n2cChallengeTotal); this.notify(); return; }
+    this.markElapsed("note2chord");
     this.n2cChIndex++; this.n2cChGuess = null; this.nextN2cChallenge(); this.playN2c(true);
   }
   exitN2cChallenge() { this.n2cChActive = false; this.n2cChIndex = 0; this.n2cChGuess = null; this.notify(); }
@@ -833,6 +845,8 @@ export class EarTrainingState {
   challengeActive = false;
   challengeRevealed = false;
   private challengeStartMs = 0;
+  /** Time spent up to the last Next (see kindElapsed). */
+  private challengeElapsedMs = 0;
   challengeDurationMs = 0;
 
   challengeGuessDegree: (number | null)[] = [null, null, null, null];
@@ -892,6 +906,7 @@ export class EarTrainingState {
     this.challengeRevealed = false;
     this.challengeActive = true;
     this.challengeStartMs = Date.now();
+    this.challengeElapsedMs = 0;
     this.challengeDurationMs = 0;
     this.challengeMistakesRecorded.clear();
     // Fresh question history; generate the first question honoring current settings.
@@ -924,6 +939,7 @@ export class EarTrainingState {
       this.notify();
       return;
     }
+    this.challengeElapsedMs = Date.now() - this.challengeStartMs;
     const next = this.challengeIndex + 1;
     if (next < this.challengeLog.length) {
       // Revisiting a question we've already seen — restore it (and its answers).
@@ -1258,6 +1274,11 @@ export class EarTrainingState {
   flavorCadenceLabel(): string { return this.flavorMode === TrainingMode.Major ? "I–V–I" : "i–V–i"; }
 
   newFlavorChallenge() {
+    this.drawFlavorQuestion();
+    this.soundFlavorQuestion();
+  }
+
+  private drawFlavorQuestion() {
     // Only diatonic chords the user enabled (all diatonic when the palette excludes every one).
     const draw = quizDrawFlavor(this.fixedKey, this.flavorIncludeMajor, this.flavorIncludeMinor, this.flavorAllowed, this.rng);
     this.flavorKey = draw.key;
@@ -1268,6 +1289,9 @@ export class EarTrainingState {
     this.flavorGuessDegree = null;
     this.flavorGuessQuality = null;
     this.flavorStarted = true;
+  }
+
+  private soundFlavorQuestion() {
     this.flavorToken++;
     const token = this.flavorToken;
     this.flavorPlaying = true;
@@ -1371,6 +1395,7 @@ export class EarTrainingState {
   advanceFlavorChallenge() {
     if (!this.flavorChActive) return;
     if (this.flavorChIndex >= this.flavorChallengeTotal - 1) { this.flavorChIndex = this.flavorChallengeTotal; this.reportChallengeDone("flavor", this.flavorChScore, this.flavorChallengeTotal); this.notify(); return; }
+    this.markElapsed("flavor");
     this.flavorChIndex++; this.flavorChAnswered = false; this.newFlavorChallenge();
   }
   exitFlavorChallenge() { this.flavorChActive = false; this.flavorChIndex = 0; this.flavorChAnswered = false; this.notify(); }
@@ -1883,13 +1908,17 @@ export class EarTrainingState {
     return inversionMidis(52 + this.invRoot, q, inversion);
   }
   newInversion() {
+    this.drawInversionQuestion();
+    this.playInversion();
+  }
+
+  private drawInversionQuestion() {
     const draw = quizDrawInversion(this.invAllowed, this.rng);
     this.invQuality = draw.quality;
     this.invRoot = draw.root;
     this.invInversion = draw.inversion;
     this.invRevealed = false; this.invGuess = null; this.invStarted = true;
     this.invHistIndex = quizPushHistory(this.invHistory, this.invHistIndex, [this.invRoot, this.invQuality, this.invInversion]);
-    this.playInversion();
   }
   inversionPrev() {
     if (!this.invHasPrev) return;
@@ -1942,6 +1971,7 @@ export class EarTrainingState {
   advanceInvChallenge() {
     if (!this.invChActive) return;
     if (this.invChIndex >= this.invChallengeTotal - 1) { this.invChIndex = this.invChallengeTotal; this.reportChallengeDone("inversions", this.invChScore, this.invChallengeTotal); this.notify(); return; }
+    this.markElapsed("inversions");
     this.invChIndex++; this.invChAnswered = false; this.newInversion();
   }
   exitInvChallenge() { this.invChActive = false; this.invChIndex = 0; this.notify(); }
@@ -1970,13 +2000,17 @@ export class EarTrainingState {
   augDimFamily(sym: string): string { return quizAugDimFamily(sym); }
   private adMidis(quality: string): number[] { return quizQualityMidis(this.adRoot, quality); }
   newAugDim() {
+    this.drawAugDimQuestion();
+    this.playAugDim();
+    this.notify();   // re-render so the reveal card + fretboard refresh to the new chord
+  }
+
+  private drawAugDimQuestion() {
     const [root, quality] = quizDrawAugDim(this.augDimAllowed, this.rng);
     this.adQuality = quality;
     this.adRoot = root;
     this.adRevealed = false; this.adGuess = null; this.adStarted = true;
     this.adHistIndex = quizPushHistory(this.adHistory, this.adHistIndex, [this.adRoot, this.adQuality]);
-    this.playAugDim();
-    this.notify();   // re-render so the reveal card + fretboard refresh to the new chord
   }
   augDimPrev() {
     if (!this.adHasPrev) return;
@@ -2026,6 +2060,7 @@ export class EarTrainingState {
   advanceAugDimChallenge() {
     if (!this.adChActive) return;
     if (this.adChIndex >= this.augDimChallengeTotal - 1) { this.adChIndex = this.augDimChallengeTotal; this.reportChallengeDone("augdim", this.adChScore, this.augDimChallengeTotal); this.notify(); return; }
+    this.markElapsed("augdim");
     this.adChIndex++; this.adChAnswered = false; this.newAugDim();
   }
   exitAugDimChallenge() { this.adChActive = false; this.adChIndex = 0; this.notify(); }
@@ -2062,18 +2097,22 @@ export class EarTrainingState {
   setIntervalSource(v: IntervalSource) { this.intervalSource = v; this.notify(); }
   /** Scale the diatonic draw uses — also picks the I–V–I vs i–V–i cadence. */
   intervalMode = TrainingMode.Major;
-  setIntervalMode(m: TrainingMode) { this.intervalMode = m; this.intervalBoth = false; this.notify(); }
-  /** Draw from major AND minor together: the boxes show 3 and ♭3, 6 and ♭6, 7 and ♭7. */
+  /** Draw from major AND minor together: 3 and ♭3, 6 and ♭6, 7 and ♭7. */
   intervalBoth = true;
-  setIntervalBoth(v: boolean) { this.intervalBoth = v; this.notify(); }
-  /** Target STEPS (semitones above the tonic, 0..12) the diatonic draw may pick. Only the
-   *  steps shown for the current scale count; the tritone (6) is off by default. */
+  /** Target STEPS (semitones above the tonic, 0..12) the diatonic draw may pick. All have a
+   *  box; the unison, half step and tritone are off by default. */
   intervalSteps = new Set<number>(INTERVAL_DEFAULT_STEPS);
-  /** The boxes shown for the current scale choice (always including the tritone). */
-  get intervalBoxSteps(): number[] { return intervalBoxSteps(this.intervalMode, this.intervalBoth); }
-  /** The selected steps that actually apply to the current scale choice. */
+  /** Choose the scale (null = both): switches on exactly that scale's boxes. Any other box
+   *  can then be added. Choosing the current scale again changes nothing. */
+  chooseIntervalScale(mode: TrainingMode | null) {
+    if (mode === null ? this.intervalBoth : !this.intervalBoth && mode === this.intervalMode) return;
+    this.intervalBoth = mode === null;
+    if (mode !== null) this.intervalMode = mode;
+    this.intervalSteps = intervalScaleSteps(this.intervalMode, this.intervalBoth);
+    this.notify();
+  }
   private get intervalActiveSteps(): Set<number> {
-    return quizIntervalActiveSteps(this.intervalSteps, this.intervalBoxSteps);
+    return quizIntervalActiveSteps(this.intervalSteps, intervalScaleSteps(this.intervalMode, this.intervalBoth));
   }
   /** In Both, the scale the current question's cadence is played in. */
   private intervalQuestionMode: TrainingMode = TrainingMode.Major;
@@ -2089,11 +2128,11 @@ export class EarTrainingState {
     return this.intervalBoth ? this.intervalQuestionMode : this.intervalMode;
   }
 
-  /** Switch a step box on/off; the last box left on (among those shown) stays on. */
+  /** Switch a step box on/off; the last box left on stays on. */
   toggleIntervalStep(step: number) {
     const next = new Set(this.intervalSteps);
     if (next.has(step)) next.delete(step); else next.add(step);
-    if (this.intervalBoxSteps.some((s) => next.has(s))) this.intervalSteps = next;
+    if (next.size > 0) this.intervalSteps = next;
     this.notify();
   }
 
@@ -2294,7 +2333,7 @@ export class EarTrainingState {
     this.intervalSemitones = d.semitones;
     this.intervalStep = d.step;
     // Both: anchor the key in the scale the target belongs to (♭3 → minor, 3 → major);
-    // a shared step (or the tritone) keeps whichever scale the last question used.
+    // a shared step (or the half step / tritone) keeps whichever scale the last question used.
     if (this.intervalBoth && d.step !== null) {
       const m = intervalStepMode(d.step);
       if (m !== null) this.intervalQuestionMode = m;
@@ -2395,6 +2434,7 @@ export class EarTrainingState {
     this.saveIntervalQuestion();
     this.recordIntervalMissIfWrong();
     if (this.intervalChIndex >= this.intervalChallengeTotal - 1) { this.intervalChIndex = this.intervalChallengeTotal; this.reportChallengeDone("intervals", this.intervalChScore, this.intervalChallengeTotal); this.notify(); return; }
+    this.markElapsed("intervals");
     this.intervalChIndex++;
     if (this.intervalChIndex < this.intervalLog.length) {
       // Forward again after ‹ Prev: the question as it was.
@@ -2523,6 +2563,116 @@ export class EarTrainingState {
     if (p.invAllowed !== null) this.invAllowed = p.invAllowed;
     if (p.augDimAllowed !== null) this.augDimAllowed = p.augDimAllowed;
     if (p.intervalSteps !== null) this.intervalSteps = p.intervalSteps;
+  }
+
+  // ---------- Challenges in progress (restored on launch) ----------
+
+  /** Every challenge in progress (encodeEarRuns text; "" = none), saved like the settings so
+   *  closing the app does not lose the score. A finished challenge is not here: its result
+   *  is already in the high-score table. Mirror of Kotlin EarTrainingState.exportRuns. */
+  exportRuns(): string {
+    const scores = new Map<string, ScoreRun>();
+    const add = (kind: string, active: boolean, index: number, score: number, answered: boolean): void => {
+      if (active && index < EAR_RUN_TOTAL) scores.set(kind, { index, score, answered, elapsedMs: this.kindElapsed.get(kind) ?? 0 });
+    };
+    add("note2chord", this.n2cChActive, this.n2cChIndex, this.n2cChScore, this.n2cChGuess !== null);
+    add("flavor", this.flavorChActive, this.flavorChIndex, this.flavorChScore, this.flavorChAnswered);
+    add("advanced", this.advChActive, this.advChIndex, this.advChScore, this.advChMarked);
+    add("inversions", this.invChActive, this.invChIndex, this.invChScore, this.invChAnswered);
+    add("augdim", this.adChActive, this.adChIndex, this.adChScore, this.adChAnswered);
+    const runs: EarRuns = {
+      progression: this.exportProgRun(),
+      interval: this.intervalChActive && this.intervalChIndex < this.intervalChallengeTotal
+        ? { index: this.intervalChIndex, elapsedMs: this.kindElapsed.get("intervals") ?? 0, questions: this.intervalLog }
+        : null,
+      scores,
+    };
+    return encodeEarRuns(runs);
+  }
+
+  private exportProgRun(): ProgRun | null {
+    if (!this.challengeActive || this.challengeIndex >= this.challengeTotal) return null;
+    return {
+      index: this.challengeIndex, elapsedMs: this.challengeElapsedMs, answers: this.challengeAnswers,
+      bars: this.challengeBarsCorrect, missed: this.challengeMistakesRecorded,
+      questions: this.challengeLog.map((q, i) => (i === this.challengeIndex
+        // The open question's guesses reach the log only on Next / Prev.
+        ? { ...q, guessDeg: this.challengeGuessDegree, guessExt: this.challengeGuessExt, guessLabel: this.challengeGuessLabel, guessDom: this.challengeGuessDominant }
+        : q)),
+    };
+  }
+
+  /** Restore exportRuns() output: each challenge continues where it was, silently (Play
+   *  sounds the question). A kind with no saved run is closed — what "" (reset) does. */
+  importRuns(raw: string) {
+    const r = decodeEarRuns(raw);
+    this.restoreProgRun(r.progression);
+    this.restoreIntervalRun(r.interval);
+    this.restoreScoreRun("note2chord", r.scores, (on, i, s) => {
+      this.n2cChActive = on; this.n2cChIndex = i; this.n2cChScore = s; this.n2cChGuess = null;
+      if (on) this.nextN2cChallenge();
+    });
+    this.restoreScoreRun("flavor", r.scores, (on, i, s) => {
+      this.flavorChActive = on; this.flavorChIndex = i; this.flavorChScore = s; this.flavorChAnswered = false;
+      if (on) this.drawFlavorQuestion();
+    });
+    this.restoreScoreRun("inversions", r.scores, (on, i, s) => {
+      this.invChActive = on; this.invChIndex = i; this.invChScore = s; this.invChAnswered = false;
+      if (on) this.drawInversionQuestion();
+    });
+    this.restoreScoreRun("augdim", r.scores, (on, i, s) => {
+      this.adChActive = on; this.adChIndex = i; this.adChScore = s; this.adChAnswered = false;
+      if (on) this.drawAugDimQuestion();
+    });
+    // Shares prog* with the progression challenge: draw only when it is the one on screen.
+    this.restoreScoreRun("advanced", r.scores, (on, i, s) => {
+      this.advChActive = on; this.advChIndex = i; this.advChScore = s; this.advChMarked = false;
+      if (on && this.specialProgMode) this.nextAdvancedProgression();
+    });
+    // Land in the restored challenge (switchTab puts these tabs on Practice).
+    const t = this.progSubMode;
+    if ((t === EarSubMode.Note2Chord && this.n2cChActive) || (t === EarSubMode.Flavor && this.flavorChActive) ||
+        (t === EarSubMode.Inversions && this.invChActive) || (t === EarSubMode.AugDim && this.adChActive)) this.earMode = EarMode.Challenge;
+    this.notify();
+  }
+
+  /** `apply` gets (running, question index, score). A run closed after answering its last
+   *  question goes to the score screen and is recorded, as Next would have done. */
+  private restoreScoreRun(kind: string, runs: ReadonlyMap<string, ScoreRun>, apply: (on: boolean, index: number, score: number) => void) {
+    const run = runs.get(kind);
+    if (!run) { apply(false, 0, 0); return; }
+    this.markChallengeStart(kind, run.elapsedMs);
+    const at = scoreRunResumeIndex(run);
+    apply(true, at, run.score);
+    if (at >= EAR_RUN_TOTAL && kind !== "advanced") setTimeout(() => this.reportChallengeDone(kind, run.score, EAR_RUN_TOTAL), 0);
+  }
+
+  private restoreProgRun(run: ProgRun | null) {
+    if (!run) { if (this.challengeActive) this.exitChallenge(); return; }
+    this.challengeAnswers = [...run.answers];
+    this.challengeBarsCorrect = [...run.bars];
+    this.challengeMistakesRecorded = new Set(run.missed);
+    this.challengeLog = run.questions.map((q) => ({
+      key: q.key as PitchClass, mode: q.prog.mode, prog: q.prog, resolved: [...q.resolved],
+      guessDeg: [...q.guessDeg], guessExt: [...q.guessExt], guessLabel: [...q.guessLabel], guessDom: [...q.guessDom],
+    }));
+    this.challengeElapsedMs = run.elapsedMs;
+    this.challengeStartMs = Date.now() - run.elapsedMs;
+    this.challengeDurationMs = 0;
+    this.challengeIndex = run.index;
+    this.challengeActive = true;
+    this.applyChallengeQuestion(this.challengeLog[run.index]);
+  }
+
+  private restoreIntervalRun(run: IntervalRun | null) {
+    if (!run) { this.intervalChActive = false; this.intervalChIndex = 0; this.intervalChAnswered = false; return; }
+    this.markChallengeStart("intervals", run.elapsedMs);
+    this.intervalLog = [...run.questions];
+    this.intervalChIndex = run.index;
+    this.intervalChActive = true;
+    this.applyIntervalQuestion(this.intervalLog[run.index]);
+    this.lastIntervalSemitones = this.intervalLog[this.intervalLog.length - 1].semitones;
+    this.intervalChScore = quizIntervalScore(this.intervalLog);
   }
 
   /** Stop every looping sound this screen owns (practice loop / car mode, drill, library

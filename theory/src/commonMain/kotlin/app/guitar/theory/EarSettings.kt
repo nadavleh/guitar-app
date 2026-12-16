@@ -93,6 +93,7 @@ object EarSettingsCodec {
         lines.add("invAllowed=${strSet(s.invAllowed)}")
         lines.add("adAllowed=${strSet(s.augDimAllowed)}")
         lines.add("ivSteps=${s.intervalSteps.sorted().joinToString(",")}")
+        lines.add("ivAll=1")
         return lines.joinToString("\n")
     }
 
@@ -108,6 +109,15 @@ object EarSettingsCodec {
             m[k]?.takeIf { it.isNotEmpty() }?.split("|")?.map { it.removePrefix("~") }?.toSet()
         val bools = LinkedHashMap<String, Boolean>()
         for (k in BOOL_KEYS) when (m[k]) { "1" -> bools[k] = true; "0" -> bools[k] = false }
+        val mode = enumNamed(m["ivMode"], TrainingMode.entries)
+        var steps = m["ivSteps"]?.split(",")?.mapNotNull { Kv.int(it)?.takeIf { v -> v in 0..12 } }
+            ?.toSet()?.takeIf { it.isNotEmpty() }
+        // Saved before every half step had a box (no "ivAll"): a single scale hid the other
+        // scale's steps but kept them selected. They would now be drawn, so drop them.
+        if (steps != null && "ivAll" !in m && mode != null && bools["ivBoth"] == false) {
+            val scale = IntervalTrainer.scaleSteps(mode, both = false)
+            steps = steps.intersect(scale + 0 + IntervalTrainer.TRITONE_STEP).ifEmpty { scale }
+        }
         return EarSettingsPatch(
             bools = bools,
             bpm = Kv.int(m["bpm"])?.takeIf { it in BPM_MIN..BPM_MAX },
@@ -117,15 +127,14 @@ object EarSettingsCodec {
             source = m["source"],
             intervalDirection = enumNamed(m["ivDir"], IntervalDirection.entries),
             intervalSource = enumNamed(m["ivSource"], IntervalSource.entries),
-            intervalMode = enumNamed(m["ivMode"], TrainingMode.entries),
+            intervalMode = mode,
             advCategory = m["advCat"]?.takeIf { it in ADV_CATEGORIES },
             fixedKeyPresent = "fixedKey" in m,
             fixedKey = Kv.int(m["fixedKey"])?.takeIf { it in 0..11 },
             flavorAllowed = strSet("flAllowed"),
             invAllowed = strSet("invAllowed"),
             augDimAllowed = strSet("adAllowed"),
-            intervalSteps = m["ivSteps"]?.split(",")?.mapNotNull { Kv.int(it)?.takeIf { v -> v in 0..12 } }
-                ?.toSet()?.takeIf { it.isNotEmpty() },
+            intervalSteps = steps,
         )
     }
 }

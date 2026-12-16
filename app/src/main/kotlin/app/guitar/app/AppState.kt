@@ -515,6 +515,7 @@ class AppState(
             speak = speak,
         ).also { ear ->
             registerSession("ear", ear::exportSettings, ear::importSettings)
+            registerSession("earRuns", ear::exportRuns, ear::importRuns)   // after the settings: they choose the tab
             registerTransport({ ear.isTransportPlaying }, ear::stopTransports)
         }
     }

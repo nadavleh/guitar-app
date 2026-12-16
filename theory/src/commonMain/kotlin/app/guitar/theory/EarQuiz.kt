@@ -342,8 +342,8 @@ object EarQuiz {
     fun intervalTonicMidi(keyPc: Int): Int = 60 + ((keyPc + 6) % 12 - 6)
 
     /** The selected steps that apply to the shown boxes (the defaults when none do). */
-    fun intervalActiveSteps(steps: Set<Int>, boxSteps: List<Int>): Set<Int> =
-        steps.intersect(boxSteps.toSet()).ifEmpty { IntervalTrainer.DEFAULT_STEPS.intersect(boxSteps.toSet()) }
+    fun intervalActiveSteps(steps: Set<Int>, scaleSteps: Set<Int>): Set<Int> =
+        steps.intersect(IntervalTrainer.BOX_STEPS.toSet()).ifEmpty { scaleSteps }
 
     /**
      * Draw the next interval question (never the same size as [previous] when avoidable):

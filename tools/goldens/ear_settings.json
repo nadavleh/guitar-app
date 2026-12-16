@@ -83,7 +83,7 @@
         "augDimAllowed": ["aug","dim"],
         "intervalSteps": [2,4,5,7,9,11,12]
       },
-      "out": "shell=0\nmix=0\nharmMinor=0\nincMajor=0\nincMinor=0\nfret=0\nboostTonic=0\nfollow=0\nshowAnsMiss=0\nkbMinor=0\nflMajor=0\nflMinor=0\nflFret=0\nrefChords=0\ncarAuto=0\ncarSpeak=0\ntapAudition=0\nlpCoach=0\ninvFret=0\nadFret=0\nivCadence=0\nivUnison=0\nivBoth=0\nivFret=0\nivMisses=0\nivHarm=0\nivRandKey=0\nadv=0\ncircle=0\niii=0\nt6=0\nbpm=90\ncarVol=0.5\nlevel=Triads\ntab=Progression\nsource=Generator\nivDir=Descending\nivSource=Diatonic\nivMode=Major\nadvCat=advanced\nfixedKey=\nflAllowed=~|~m|~7|~maj7|~m7\ninvAllowed=~|~m|~7\nadAllowed=~aug|~dim\nivSteps=2,4,5,7,9,11,12"
+      "out": "shell=0\nmix=0\nharmMinor=0\nincMajor=0\nincMinor=0\nfret=0\nboostTonic=0\nfollow=0\nshowAnsMiss=0\nkbMinor=0\nflMajor=0\nflMinor=0\nflFret=0\nrefChords=0\ncarAuto=0\ncarSpeak=0\ntapAudition=0\nlpCoach=0\ninvFret=0\nadFret=0\nivCadence=0\nivUnison=0\nivBoth=0\nivFret=0\nivMisses=0\nivHarm=0\nivRandKey=0\nadv=0\ncircle=0\niii=0\nt6=0\nbpm=90\ncarVol=0.5\nlevel=Triads\ntab=Progression\nsource=Generator\nivDir=Descending\nivSource=Diatonic\nivMode=Major\nadvCat=advanced\nfixedKey=\nflAllowed=~|~m|~7|~maj7|~m7\ninvAllowed=~|~m|~7\nadAllowed=~aug|~dim\nivSteps=2,4,5,7,9,11,12\nivAll=1"
     },
     {
       "in": {
@@ -135,7 +135,7 @@
         "augDimAllowed": ["maj7#5","dim7"],
         "intervalSteps": [12,0,6]
       },
-      "out": "shell=1\nmix=0\nharmMinor=1\nincMajor=0\nincMinor=1\nfret=0\nboostTonic=1\nfollow=0\nshowAnsMiss=1\nkbMinor=0\nflMajor=1\nflMinor=0\nflFret=1\nrefChords=0\ncarAuto=1\ncarSpeak=0\ntapAudition=1\nlpCoach=0\ninvFret=1\nadFret=0\nivCadence=1\nivUnison=0\nivBoth=1\nivFret=0\nivMisses=1\nivHarm=0\nivRandKey=1\nadv=0\ncircle=1\niii=0\nt6=1\nbpm=220\ncarVol=0.25\nlevel=Extended\ntab=Intervals\nsource=DrillList\nivDir=Mixed\nivSource=Chromatic\nivMode=Minor\nadvCat=sus\nfixedKey=11\nflAllowed=~m7b5\ninvAllowed=\nadAllowed=~maj7#5|~dim7\nivSteps=0,6,12"
+      "out": "shell=1\nmix=0\nharmMinor=1\nincMajor=0\nincMinor=1\nfret=0\nboostTonic=1\nfollow=0\nshowAnsMiss=1\nkbMinor=0\nflMajor=1\nflMinor=0\nflFret=1\nrefChords=0\ncarAuto=1\ncarSpeak=0\ntapAudition=1\nlpCoach=0\ninvFret=1\nadFret=0\nivCadence=1\nivUnison=0\nivBoth=1\nivFret=0\nivMisses=1\nivHarm=0\nivRandKey=1\nadv=0\ncircle=1\niii=0\nt6=1\nbpm=220\ncarVol=0.25\nlevel=Extended\ntab=Intervals\nsource=DrillList\nivDir=Mixed\nivSource=Chromatic\nivMode=Minor\nadvCat=sus\nfixedKey=11\nflAllowed=~m7b5\ninvAllowed=\nadAllowed=~maj7#5|~dim7\nivSteps=0,6,12\nivAll=1"
     },
     {
       "in": {
@@ -187,12 +187,12 @@
         "augDimAllowed": [],
         "intervalSteps": [3]
       },
-      "out": "shell=1\nmix=1\nharmMinor=1\nincMajor=1\nincMinor=1\nfret=1\nboostTonic=1\nfollow=1\nshowAnsMiss=1\nkbMinor=1\nflMajor=1\nflMinor=1\nflFret=1\nrefChords=1\ncarAuto=1\ncarSpeak=1\ntapAudition=1\nlpCoach=1\ninvFret=1\nadFret=1\nivCadence=1\nivUnison=1\nivBoth=1\nivFret=1\nivMisses=1\nivHarm=1\nivRandKey=1\nadv=1\ncircle=1\niii=1\nt6=1\nbpm=40\ncarVol=0.75\nlevel=Sevenths\ntab=Drill\nsource=x\nivDir=Ascending\nivSource=Diatonic\nivMode=Minor\nadvCat=advanced2\nfixedKey=0\nflAllowed=\ninvAllowed=~9\nadAllowed=\nivSteps=3"
+      "out": "shell=1\nmix=1\nharmMinor=1\nincMajor=1\nincMinor=1\nfret=1\nboostTonic=1\nfollow=1\nshowAnsMiss=1\nkbMinor=1\nflMajor=1\nflMinor=1\nflFret=1\nrefChords=1\ncarAuto=1\ncarSpeak=1\ntapAudition=1\nlpCoach=1\ninvFret=1\nadFret=1\nivCadence=1\nivUnison=1\nivBoth=1\nivFret=1\nivMisses=1\nivHarm=1\nivRandKey=1\nadv=1\ncircle=1\niii=1\nt6=1\nbpm=40\ncarVol=0.75\nlevel=Sevenths\ntab=Drill\nsource=x\nivDir=Ascending\nivSource=Diatonic\nivMode=Minor\nadvCat=advanced2\nfixedKey=0\nflAllowed=\ninvAllowed=~9\nadAllowed=\nivSteps=3\nivAll=1"
     }
   ],
   "decode": [
     {
-      "in": "shell=0\nmix=0\nharmMinor=0\nincMajor=0\nincMinor=0\nfret=0\nboostTonic=0\nfollow=0\nshowAnsMiss=0\nkbMinor=0\nflMajor=0\nflMinor=0\nflFret=0\nrefChords=0\ncarAuto=0\ncarSpeak=0\ntapAudition=0\nlpCoach=0\ninvFret=0\nadFret=0\nivCadence=0\nivUnison=0\nivBoth=0\nivFret=0\nivMisses=0\nivHarm=0\nivRandKey=0\nadv=0\ncircle=0\niii=0\nt6=0\nbpm=90\ncarVol=0.5\nlevel=Triads\ntab=Progression\nsource=Generator\nivDir=Descending\nivSource=Diatonic\nivMode=Major\nadvCat=advanced\nfixedKey=\nflAllowed=~|~m|~7|~maj7|~m7\ninvAllowed=~|~m|~7\nadAllowed=~aug|~dim\nivSteps=2,4,5,7,9,11,12",
+      "in": "shell=0\nmix=0\nharmMinor=0\nincMajor=0\nincMinor=0\nfret=0\nboostTonic=0\nfollow=0\nshowAnsMiss=0\nkbMinor=0\nflMajor=0\nflMinor=0\nflFret=0\nrefChords=0\ncarAuto=0\ncarSpeak=0\ntapAudition=0\nlpCoach=0\ninvFret=0\nadFret=0\nivCadence=0\nivUnison=0\nivBoth=0\nivFret=0\nivMisses=0\nivHarm=0\nivRandKey=0\nadv=0\ncircle=0\niii=0\nt6=0\nbpm=90\ncarVol=0.5\nlevel=Triads\ntab=Progression\nsource=Generator\nivDir=Descending\nivSource=Diatonic\nivMode=Major\nadvCat=advanced\nfixedKey=\nflAllowed=~|~m|~7|~maj7|~m7\ninvAllowed=~|~m|~7\nadAllowed=~aug|~dim\nivSteps=2,4,5,7,9,11,12\nivAll=1",
       "out": {
         "bools": [
           ["shell",false],
@@ -245,7 +245,7 @@
       }
     },
     {
-      "in": "shell=1\nmix=0\nharmMinor=1\nincMajor=0\nincMinor=1\nfret=0\nboostTonic=1\nfollow=0\nshowAnsMiss=1\nkbMinor=0\nflMajor=1\nflMinor=0\nflFret=1\nrefChords=0\ncarAuto=1\ncarSpeak=0\ntapAudition=1\nlpCoach=0\ninvFret=1\nadFret=0\nivCadence=1\nivUnison=0\nivBoth=1\nivFret=0\nivMisses=1\nivHarm=0\nivRandKey=1\nadv=0\ncircle=1\niii=0\nt6=1\nbpm=220\ncarVol=0.25\nlevel=Extended\ntab=Intervals\nsource=DrillList\nivDir=Mixed\nivSource=Chromatic\nivMode=Minor\nadvCat=sus\nfixedKey=11\nflAllowed=~m7b5\ninvAllowed=\nadAllowed=~maj7#5|~dim7\nivSteps=0,6,12",
+      "in": "shell=1\nmix=0\nharmMinor=1\nincMajor=0\nincMinor=1\nfret=0\nboostTonic=1\nfollow=0\nshowAnsMiss=1\nkbMinor=0\nflMajor=1\nflMinor=0\nflFret=1\nrefChords=0\ncarAuto=1\ncarSpeak=0\ntapAudition=1\nlpCoach=0\ninvFret=1\nadFret=0\nivCadence=1\nivUnison=0\nivBoth=1\nivFret=0\nivMisses=1\nivHarm=0\nivRandKey=1\nadv=0\ncircle=1\niii=0\nt6=1\nbpm=220\ncarVol=0.25\nlevel=Extended\ntab=Intervals\nsource=DrillList\nivDir=Mixed\nivSource=Chromatic\nivMode=Minor\nadvCat=sus\nfixedKey=11\nflAllowed=~m7b5\ninvAllowed=\nadAllowed=~maj7#5|~dim7\nivSteps=0,6,12\nivAll=1",
       "out": {
         "bools": [
           ["shell",true],
@@ -298,7 +298,7 @@
       }
     },
     {
-      "in": "shell=1\nmix=1\nharmMinor=1\nincMajor=1\nincMinor=1\nfret=1\nboostTonic=1\nfollow=1\nshowAnsMiss=1\nkbMinor=1\nflMajor=1\nflMinor=1\nflFret=1\nrefChords=1\ncarAuto=1\ncarSpeak=1\ntapAudition=1\nlpCoach=1\ninvFret=1\nadFret=1\nivCadence=1\nivUnison=1\nivBoth=1\nivFret=1\nivMisses=1\nivHarm=1\nivRandKey=1\nadv=1\ncircle=1\niii=1\nt6=1\nbpm=40\ncarVol=0.75\nlevel=Sevenths\ntab=Drill\nsource=x\nivDir=Ascending\nivSource=Diatonic\nivMode=Minor\nadvCat=advanced2\nfixedKey=0\nflAllowed=\ninvAllowed=~9\nadAllowed=\nivSteps=3",
+      "in": "shell=1\nmix=1\nharmMinor=1\nincMajor=1\nincMinor=1\nfret=1\nboostTonic=1\nfollow=1\nshowAnsMiss=1\nkbMinor=1\nflMajor=1\nflMinor=1\nflFret=1\nrefChords=1\ncarAuto=1\ncarSpeak=1\ntapAudition=1\nlpCoach=1\ninvFret=1\nadFret=1\nivCadence=1\nivUnison=1\nivBoth=1\nivFret=1\nivMisses=1\nivHarm=1\nivRandKey=1\nadv=1\ncircle=1\niii=1\nt6=1\nbpm=40\ncarVol=0.75\nlevel=Sevenths\ntab=Drill\nsource=x\nivDir=Ascending\nivSource=Diatonic\nivMode=Minor\nadvCat=advanced2\nfixedKey=0\nflAllowed=\ninvAllowed=~9\nadAllowed=\nivSteps=3\nivAll=1",
       "out": {
         "bools": [
           ["shell",true],

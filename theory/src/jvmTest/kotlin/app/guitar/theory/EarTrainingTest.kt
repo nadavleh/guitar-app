@@ -396,13 +396,16 @@ class EarTrainingTest {
             IntervalTrainer.diatonicAnswerSet(M, IntervalTrainer.DEGREES.toSet(), IntervalDirection.Ascending))
     }
 
-    @Test fun `step boxes cover major, minor, both, and always the tritone`() {
-        assertEquals(listOf(0, 2, 4, 5, 6, 7, 9, 11, 12), IntervalTrainer.boxSteps(TrainingMode.Major, false))
-        assertEquals(listOf(0, 2, 3, 5, 6, 7, 8, 10, 12), IntervalTrainer.boxSteps(TrainingMode.Minor, false))
-        assertEquals((0..12).toList() - 1, IntervalTrainer.boxSteps(TrainingMode.Minor, true))
-        assertEquals("1 2 ♭3 3 4 ♭5 5 ♭6 6 ♭7 7 8",
-            IntervalTrainer.boxSteps(TrainingMode.Major, true).joinToString(" ") { IntervalTrainer.stepLabel(it) })
+    @Test fun `every half step has a box - the scale picks which start on`() {
+        assertEquals("1 ♭2 2 ♭3 3 4 ♭5 5 ♭6 6 ♭7 7 8",
+            IntervalTrainer.BOX_STEPS.joinToString(" ") { IntervalTrainer.stepLabel(it) })
+        assertEquals(setOf(2, 4, 5, 7, 9, 11, 12), IntervalTrainer.scaleSteps(TrainingMode.Major, false))
+        assertEquals(setOf(2, 3, 5, 7, 8, 10, 12), IntervalTrainer.scaleSteps(TrainingMode.Minor, false))
+        assertEquals(IntervalTrainer.DEFAULT_STEPS, IntervalTrainer.scaleSteps(TrainingMode.Minor, true))
         assertTrue(IntervalTrainer.TRITONE_STEP !in IntervalTrainer.DEFAULT_STEPS)
+        assertTrue(IntervalTrainer.HALF_STEP !in IntervalTrainer.DEFAULT_STEPS)
+        assertEquals(listOf(1), IntervalTrainer.stepAnswerSet(setOf(1), IntervalDirection.Ascending))
+        assertEquals(null, IntervalTrainer.stepMode(1))
         assertEquals(8, IntervalTrainer.stepSemitones(4, ascending = false))   // 3 down = m6
         assertEquals(6, IntervalTrainer.stepSemitones(6, ascending = false))   // tritone either way
         assertEquals(listOf(4, 6, 8), IntervalTrainer.stepAnswerSet(setOf(4, 6), IntervalDirection.Mixed))

@@ -1,7 +1,7 @@
 // Area "intervals" of the web parity checks (split out of the old monolithic verify.ts).
 // Run alone: npm run verify -- intervals
 
-import { TrainingMode, INTERVAL_CHOICES, intervalTargetMidi, INTERVAL_DEGREES, intervalDegreeSemitones, intervalDegreeLabel, diatonicIntervalSemitones, diatonicIntervalAnswerSet, intervalRefFor, intervalBoxSteps, intervalStepLabel, intervalStepSemitones, intervalStepAnswerSet, intervalStepMode, intervalChoiceFor, IntervalDirection, randomOtherKey, drawAvoiding, melodyNotes, melodyContains, melodyNotesAnchored, INTERVAL_SONGS_ASCENDING, INTERVAL_SONGS_DESCENDING,
+import { TrainingMode, INTERVAL_CHOICES, intervalTargetMidi, INTERVAL_DEGREES, intervalDegreeSemitones, intervalDegreeLabel, diatonicIntervalSemitones, diatonicIntervalAnswerSet, intervalRefFor, INTERVAL_BOX_STEPS, intervalScaleSteps, INTERVAL_DEFAULT_STEPS, INTERVAL_HALF_STEP, INTERVAL_TRITONE_STEP, intervalStepLabel, intervalStepSemitones, intervalStepAnswerSet, intervalStepMode, intervalChoiceFor, IntervalDirection, randomOtherKey, drawAvoiding, melodyNotes, melodyContains, melodyNotesAnchored, INTERVAL_SONGS_ASCENDING, INTERVAL_SONGS_DESCENDING,
   IntervalMiss, encodeIntervalMisses, decodeIntervalMisses, appendIntervalMiss, intervalMissStats, weightedIntervalMissPick, INTERVAL_MISSES_MAX_KEPT } from "../../src/theory";
 import { check } from "./harness";
 
@@ -34,11 +34,13 @@ export function run(): void {
     for (let i = 0; i < 300; i++) { const k = randomOtherKey(0); if (k === 0) ok = false; keys.add(k); }
     check("no repeated interval; random key always changes", ok && keys.size === 11);
   }
-  check("interval step boxes: major/minor/both + tritone",
-    intervalBoxSteps(TrainingMode.Major, false).join() === "0,2,4,5,6,7,9,11,12" &&
-    intervalBoxSteps(TrainingMode.Minor, false).join() === "0,2,3,5,6,7,8,10,12" &&
-    intervalBoxSteps(TrainingMode.Major, true).join() === "0,2,3,4,5,6,7,8,9,10,11,12" &&
-    intervalBoxSteps(TrainingMode.Major, true).map(intervalStepLabel).join(" ") === "1 2 ♭3 3 4 ♭5 5 ♭6 6 ♭7 7 8" &&
+  check("every half step has a box; the scale picks which start on",
+    INTERVAL_BOX_STEPS.map(intervalStepLabel).join(" ") === "1 ♭2 2 ♭3 3 4 ♭5 5 ♭6 6 ♭7 7 8" &&
+    [...intervalScaleSteps(TrainingMode.Major, false)].join() === "2,4,5,7,9,11,12" &&
+    [...intervalScaleSteps(TrainingMode.Minor, false)].join() === "2,3,5,7,8,10,12" &&
+    [...intervalScaleSteps(TrainingMode.Minor, true)].join() === INTERVAL_DEFAULT_STEPS.join() &&
+    !INTERVAL_DEFAULT_STEPS.includes(INTERVAL_HALF_STEP) && !INTERVAL_DEFAULT_STEPS.includes(INTERVAL_TRITONE_STEP) &&
+    intervalStepAnswerSet(new Set([1]), IntervalDirection.Ascending).join() === "1" && intervalStepMode(1) === null &&
     intervalStepSemitones(4, false) === 8 && intervalStepSemitones(6, false) === 6 && intervalStepSemitones(12, false) === 12 &&
     intervalStepAnswerSet(new Set([4, 6]), IntervalDirection.Mixed).join() === "4,6,8" &&
     intervalStepMode(3) === TrainingMode.Minor && intervalStepMode(11) === TrainingMode.Major && intervalStepMode(6) === null);
