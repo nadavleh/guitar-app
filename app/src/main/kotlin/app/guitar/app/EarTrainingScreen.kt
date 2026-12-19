@@ -250,10 +250,10 @@ fun EarTrainingScreen(state: AppState) {
                         else ProgressionView(state, ear)
                     }
                 EarSubMode.Note2Chord ->
-                    if (ear.earMode == EarMode.Challenge) Note2ChordChallengeView(ear)
+                    if (ear.earMode == EarMode.Challenge) Note2ChordChallengeView(state, ear)
                     else Note2ChordView(state, ear)
                 EarSubMode.Flavor ->
-                    if (ear.earMode == EarMode.Challenge) FlavorChallengeView(ear)
+                    if (ear.earMode == EarMode.Challenge) FlavorChallengeView(state, ear)
                     else FlavorView(state, ear)
                 EarSubMode.Inversions ->
                     if (ear.earMode == EarMode.Challenge) InversionsChallengeView(state, ear)
@@ -763,6 +763,7 @@ private fun ProgressionView(state: AppState, ear: EarTrainingState) {
                     .padding(vertical = 4.dp),
             ) {
                 FretboardView(
+                    pageScroll = true,
                     tuning = state.liveTuning,
                     marks = marks,
                     selectedPosition = null,
@@ -861,6 +862,34 @@ private fun KeyDropdown(ear: EarTrainingState) {
  * (e.g. "C7", "Eaug"), renders a Switch and, when on, a FretboardView marking the
  * preferred (E-shape) voicing. Tapping a fret auditions that note.
  */
+/** "Show chord on fretboard" switch + a board for [shape] (null = empty neck) — the
+ *  progression trainer's toggle, reused by Advanced, Drill and Workout so every ear tab
+ *  can show the board. */
+@Composable
+internal fun ShapeOnFretboard(state: AppState, ear: EarTrainingState, shape: app.guitar.theory.ChordShape?, caption: String? = null) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Text("Show chord on fretboard", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        Switch(checked = ear.showFretboard, onCheckedChange = { ear.showFretboard = it })
+    }
+    if (!ear.showFretboard) return
+    if (caption != null) Text(caption, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val marks = remember(shape, state.labelMode) { shape?.let { shapeMarks(it, state.labelMode) } ?: emptyMap() }
+    Box(modifier = Modifier.fillMaxWidth().height(220.dp).padding(vertical = 4.dp)) {
+        FretboardView(
+            pageScroll = true,
+            tuning = state.liveTuning,
+            marks = marks,
+            selectedPosition = null,
+            onTap = { pos ->
+                state.audio.playNote(Fretboard.noteAt(state.liveTuning, pos).midi.value, durationMillis = state.ringSustainMs)
+            },
+            numFrets = DISPLAY_FRETS,
+            leftHanded = state.leftHanded,
+            camera = ear.progFretboardCamera,
+        )
+    }
+}
+
 @Composable
 private fun ChordOnFretboard(
     state: AppState,
@@ -896,6 +925,7 @@ private fun ChordOnFretboard(
     }
     Box(modifier = Modifier.fillMaxWidth().height(220.dp).padding(vertical = 4.dp)) {
         FretboardView(
+            pageScroll = true,
             tuning = state.liveTuning,
             marks = marks,
             selectedPosition = null,
@@ -1354,7 +1384,7 @@ private fun FlavorView(state: AppState, ear: EarTrainingState) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Note2ChordChallengeView(ear: EarTrainingState) {
+private fun Note2ChordChallengeView(state: AppState, ear: EarTrainingState) {
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(8.dp)) {
         if (!ear.n2cChActive) {
             Text("Identify the test note's degree over the chord. ${ear.n2cChallengeTotal} rounds, scored.",
@@ -1417,13 +1447,17 @@ private fun Note2ChordChallengeView(ear: EarTrainingState) {
                 IconLabel(if (ear.n2cChIndex == ear.n2cChallengeTotal - 1) "See score" else "Next", trailing = UiIcons.Next)
             }
         }
+        ear.n2cChallenge?.let { c ->
+            Spacer(Modifier.height(12.dp))
+            ChordOnFretboard(state, c.chordSymbol, ear.n2cShowFretboard) { ear.n2cShowFretboard = it }
+        }
         Spacer(Modifier.height(20.dp))
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun FlavorChallengeView(ear: EarTrainingState) {
+private fun FlavorChallengeView(state: AppState, ear: EarTrainingState) {
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(8.dp)) {
         if (!ear.flavorChActive) {
             Text("${ear.flavorChallengeTotal} rounds. A cadence sets the key, then a random chord " +
@@ -1523,6 +1557,8 @@ private fun FlavorChallengeView(ear: EarTrainingState) {
                 IconLabel(if (ear.flavorChIndex == ear.flavorChallengeTotal - 1) "See score" else "Next", trailing = UiIcons.Next)
             }
         }
+        Spacer(Modifier.height(12.dp))
+        ChordOnFretboard(state, ear.flavorChordSymbol(), ear.flavorShowFretboard) { ear.flavorShowFretboard = it }
         Spacer(Modifier.height(20.dp))
     }
 }
@@ -1760,6 +1796,7 @@ private fun ProgressionChallengeView(state: AppState, ear: EarTrainingState) {
                     .padding(vertical = 4.dp),
             ) {
                 FretboardView(
+                    pageScroll = true,
                     tuning = state.liveTuning,
                     marks = marks,
                     selectedPosition = null,
@@ -2477,6 +2514,8 @@ private fun AdvancedProgressionView(state: AppState, ear: EarTrainingState) {
         TransposeClicker(ear)
         Spacer(Modifier.height(12.dp))
         AdvancedProgressionBody(ear)
+        Spacer(Modifier.height(12.dp))
+        ShapeOnFretboard(state, ear, ear.currentPlayingShape ?: ear.lastShownShape)
         Spacer(Modifier.height(20.dp))
     }
     if (settingsOpen) GeneratorSettingsSheet(state, ear, onDismiss = { settingsOpen = false })
@@ -2513,6 +2552,8 @@ private fun AdvancedChallengeView(state: AppState, ear: EarTrainingState) {
         }
         Spacer(Modifier.height(12.dp))
         AdvancedProgressionBody(ear)
+        Spacer(Modifier.height(12.dp))
+        ShapeOnFretboard(state, ear, ear.currentPlayingShape ?: ear.lastShownShape)
         Spacer(Modifier.height(12.dp))
         if (!ear.advChMarked) {
             Text("Reveal the answer, then mark yourself:", style = MaterialTheme.typography.labelMedium)
@@ -3152,6 +3193,7 @@ private fun IntervalsView(state: AppState, ear: EarTrainingState) {
             }
             Box(Modifier.fillMaxWidth().height(220.dp).padding(vertical = 4.dp)) {
                 FretboardView(
+                    pageScroll = true,
                     tuning = tuning,
                     marks = marks,
                     onTap = { pos ->
@@ -3215,7 +3257,11 @@ private fun DrillView(state: AppState, ear: EarTrainingState) {
                         else TonalButton(onClick = { ear.startDrill(key) }) { IconLabel("Loop", leading = UiIcons.Play) }
                         TextButton(onClick = { if (drilling) ear.stopDrill(); state.clearProgressionMistake(key) }) { Icon(UiIcons.Close, contentDescription = "Remove from the Drill list") }
                     }
-                    if (drilling) DrillControls(ear)
+                    if (drilling) {
+                        DrillControls(ear)
+                        ShapeOnFretboard(state, ear, ear.drillBarShape,
+                            caption = "The bar playing, as its standard grip (the drill replays the exact notes you missed).")
+                    }
                 }
             }
         }
@@ -3638,6 +3684,7 @@ private fun LibraryRow(
                 }
                 Box(modifier = Modifier.fillMaxWidth().height(200.dp).padding(vertical = 4.dp)) {
                     FretboardView(
+                        pageScroll = true,
                         tuning = state.liveTuning,
                         marks = marks,
                         selectedPosition = null,

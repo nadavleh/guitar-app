@@ -973,7 +973,7 @@ export class EarTrainingUI {
     const s = this.state, ear = this.ear;
     if (!this.libFbEl) {
       this.libFbEl = el("canvas", { class: "fretboard" });
-      this.libFb = new FretboardCanvas(this.libFbEl);
+      this.libFb = new FretboardCanvas(this.libFbEl, { pageScroll: true });
     }
     const wrap = el("div", { style: "height:200px;position:relative;margin:6px 0" });
     wrap.appendChild(this.libFbEl);
@@ -1045,17 +1045,24 @@ export class EarTrainingUI {
   }
 
   private fretboardPanel(parent: HTMLElement, withSwitch = true): void {
+    this.shapeFretboardPanel(parent, this.ear.currentPlayingShape ?? this.ear.lastShownShape, withSwitch);
+  }
+
+  /** "Show chord on fretboard" switch + a board for `shape` (null = empty neck) — the
+   *  progression trainer's toggle, reused by Advanced, Drill and Workout so every ear tab
+   *  can show the board. Mirrors Android's ShapeOnFretboard. */
+  private shapeFretboardPanel(parent: HTMLElement, shape: ChordShape | null, withSwitch = true, caption: string | null = null): void {
     const ear = this.ear, s = this.state;
     if (withSwitch) parent.appendChild(switchRow("Show chord on fretboard", null, ear.showFretboard, (v) => { ear.showFretboard = v; this.rerender(); }));
     if (!ear.showFretboard) return;
+    if (caption) parent.appendChild(el("div", { class: "et-muted", style: "font-size:12px" }, [caption]));
     if (!this.fbCanvasEl) {
       this.fbCanvasEl = el("canvas", { class: "fretboard" });
-      this.fb = new FretboardCanvas(this.fbCanvasEl);
+      this.fb = new FretboardCanvas(this.fbCanvasEl, { pageScroll: true });
     }
     const wrap = el("div", { style: "height:220px;position:relative;margin:6px 0" });
     wrap.appendChild(this.fbCanvasEl);
     parent.appendChild(wrap);
-    const shape = ear.currentPlayingShape ?? ear.lastShownShape;
     const marks = shape ? shapeMarks(shape, s.labelMode) : new Map();
     this.fb!.setData({
       tuning: s.liveTuning, marks, selectedPosition: null, leftHanded: s.leftHanded,
@@ -1071,7 +1078,7 @@ export class EarTrainingUI {
     if (!show) return;
     if (!this.fbCanvasEl) {
       this.fbCanvasEl = el("canvas", { class: "fretboard" });
-      this.fb = new FretboardCanvas(this.fbCanvasEl);
+      this.fb = new FretboardCanvas(this.fbCanvasEl, { pageScroll: true });
     }
     const wrap = el("div", { style: "height:220px;position:relative;margin:6px 0" });
     wrap.appendChild(this.fbCanvasEl);
@@ -1777,6 +1784,8 @@ export class EarTrainingUI {
     parent.appendChild(this.transposeRow());
     parent.appendChild(el("div", { class: "v-gap-8" }));
     this.advancedBody(parent);
+    parent.appendChild(el("div", { class: "v-gap-8" }));
+    this.fretboardPanel(parent);
   }
 
   private advancedChallenge(parent: HTMLElement): void {
@@ -1798,6 +1807,8 @@ export class EarTrainingUI {
     parent.appendChild(this.challengeScoreRow(`Progression ${ear.advChIndex + 1} / ${ear.advChallengeTotal}`, `Score: ${ear.advChScore}`));
     parent.appendChild(el("div", { class: "v-gap-8" }));
     this.advancedBody(parent);
+    parent.appendChild(el("div", { class: "v-gap-8" }));
+    this.fretboardPanel(parent);
     parent.appendChild(el("div", { class: "v-gap-8" }));
     if (!ear.advChMarked) {
       parent.appendChild(labelSm("Reveal the answer, then mark yourself:"));
@@ -1872,6 +1883,10 @@ export class EarTrainingUI {
     if (guess !== null) {
       parent.appendChild(el("div", { style: "font-weight:600;margin-top:8px" }, [guess === correct ? "✔ correct" : `✘ answer: ${correct}`]));
       parent.appendChild(nextButton(() => ear.advanceN2cChallenge(), ear.n2cChIndex === ear.n2cChallengeTotal - 1 ? "See score" : "Next", "btn primary"));
+    }
+    if (ear.n2cChallenge) {
+      parent.appendChild(el("div", { class: "v-gap-12" }));
+      this.chordFretboardPanel(parent, n2cChordSymbol(ear.n2cChallenge), ear.n2cShowFretboard, (v) => ear.setN2cShowFretboard(v));
     }
   }
 
@@ -1969,6 +1984,8 @@ export class EarTrainingUI {
       parent.appendChild(el("div", { style: "font-weight:600" }, [`you: degree ${degOk ? "✔" : "✘"} · flavor ${qualOk ? "✔" : "✘"}`]));
       parent.appendChild(nextButton(() => ear.advanceFlavorChallenge(), ear.flavorChIndex === ear.flavorChallengeTotal - 1 ? "See score" : "Next", "btn primary"));
     }
+    parent.appendChild(el("div", { class: "v-gap-12" }));
+    this.chordFretboardPanel(parent, ear.flavorChordSymbol(), ear.flavorShowFretboard, (v) => ear.setFlavorShowFretboard(v));
   }
 
   // ---------- Inversions ----------
@@ -2375,7 +2392,11 @@ export class EarTrainingUI {
         iconTextButton(drilling ? "stop" : "play", drilling ? "Stop" : "Loop", () => { if (drilling) ear.stopDrill(); else ear.startDrill(e.key); this.rerender(); }, drilling ? "btn primary" : "btn"),
         stepButton("close", "Remove from the Drill list", () => { if (drilling) ear.stopDrill(); this.state.clearProgressionMistake(e.key); this.rerender(); }, false, "btn text"),
       ]));
-      if (drilling) row.appendChild(this.drillControls());
+      if (drilling) {
+        row.appendChild(this.drillControls());
+        this.shapeFretboardPanel(row, ear.drillBarShape, true,
+          "The bar playing, as its standard grip (the drill replays the exact notes you missed).");
+      }
       parent.appendChild(row);
     }
     // Interval misses live here too (moved off the Intervals page). Drill them with
@@ -2427,6 +2448,10 @@ export class EarTrainingUI {
             this.rerender();
           }, "btn"),
         ]));
+        // The board follows the loop's chord while it plays (empty neck when stopped).
+        const board = el("div");
+        this.shapeFretboardPanel(board, playing ? ear.libShape : null);
+        children.push(board);
       }
       wrap.appendChild(el("div", {
         style: "margin-top:6px;padding:8px;border-radius:8px;background:color-mix(in srgb, var(--scale-tone) 15%, transparent)",
@@ -2579,7 +2604,7 @@ export class EarTrainingUI {
     const ear = this.ear, s = this.state;
     if (!this.fbCanvasEl) {
       this.fbCanvasEl = el("canvas", { class: "fretboard" });
-      this.fb = new FretboardCanvas(this.fbCanvasEl);
+      this.fb = new FretboardCanvas(this.fbCanvasEl, { pageScroll: true });
     }
     const wrap = el("div", { style: "height:220px;position:relative;margin:6px 0" });
     wrap.appendChild(this.fbCanvasEl);

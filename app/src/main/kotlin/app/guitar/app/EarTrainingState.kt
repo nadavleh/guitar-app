@@ -675,6 +675,10 @@ class EarTrainingState(
     var drillInversions by mutableStateOf<List<Int?>>(emptyList())
         private set
     private var drillMidis: List<List<Int>> = emptyList()
+    /** The voice-led grip of each drill bar (what the fretboard shows). */
+    private var drillShapes by mutableStateOf<List<app.guitar.theory.ChordShape?>>(emptyList())
+    /** The grip of the drill bar playing (bar 1 before the loop starts). */
+    val drillBarShape: app.guitar.theory.ChordShape? get() = drillShapes.getOrNull(maxOf(drillBar, 0))
     /** The rendition being replayed (null = none recorded, so the drill regenerates). */
     var drillTake by mutableStateOf<EarTraining.MissedTake?>(null)
         private set
@@ -812,6 +816,7 @@ class EarTrainingState(
         // neighbours.
         // "auto" means AS HEARD when a take exists (EarQuiz.drillBarMidis).
         val shapes = voiceLeadLoop(drillResolved.map { it.symbol })
+        drillShapes = shapes
         drillMidis = EarQuiz.drillBarMidis(drillResolved, drillInversions, shapes, drillTake) { earMidis(it) }
     }
 

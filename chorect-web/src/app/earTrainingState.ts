@@ -583,6 +583,10 @@ export class EarTrainingState {
   drillInversions: (number | null)[] = [];
   /** Precomputed per-bar MIDI voicings, rebuilt on any voicing change. */
   private drillMidis: number[][] = [];
+  /** The voice-led grip of each drill bar (what the fretboard shows). */
+  private drillShapes: (ChordShape | null)[] = [];
+  /** The grip of the drill bar playing (bar 1 before the loop starts). */
+  get drillBarShape(): ChordShape | null { return this.drillShapes[Math.max(this.drillBar, 0)] ?? null; }
   /** The rendition being replayed (null = none recorded, so the drill regenerates). */
   drillTake: MissedTake | null = null;
   drillBar = -1;
@@ -724,6 +728,7 @@ export class EarTrainingState {
     // the overrides, so a bar the user forces back to auto still flows from its neighbours.
     // "auto" means AS HEARD when a take exists (quizDrillBarMidis).
     const shapes = this.voiceLeadLoop(this.drillResolved.map((rc) => rc.symbol));
+    this.drillShapes = shapes;
     this.drillMidis = quizDrillBarMidis(this.drillResolved, this.drillInversions, shapes, this.drillTake, (s) => this.earMidis(s));
   }
 
