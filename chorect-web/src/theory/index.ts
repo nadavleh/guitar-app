@@ -32,3 +32,4 @@ export * from "./earSettings";
 export * from "./sessionCodecs";
 export * from "./earRuns";
 export * from "./drumPlayback";
+export * from "./troubleDrill";

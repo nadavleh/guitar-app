@@ -1844,7 +1844,57 @@ private fun ChallengeSourceRow(ear: EarTrainingState) {
             enabled = n > 0,
             label = { Text(if (n > 0) "Drill list ($n)" else "Drill list (empty)") },
         )
+        val trouble = ear.troubleList()
+        FilterChip(
+            selected = ear.challengeSource == ChallengeSource.Trouble,
+            onClick = { ear.challengeSource = ChallengeSource.Trouble },
+            enabled = trouble.isNotEmpty(),
+            label = { Text(if (trouble.isNotEmpty()) "Trouble (${trouble.size})" else "Trouble (empty)") },
+        )
     }
+    // The list itself only on request, so it takes no room in the challenge.
+    var listOpen by remember { mutableStateOf(false) }
+    val items = ear.troubleList()
+    if (items.isNotEmpty()) {
+        TextButton(onClick = { listOpen = true }) { Text("What the Trouble drill trains") }
+    }
+    if (listOpen) TroubleListDialog(items, onDismiss = { listOpen = false })
+}
+
+/** The trouble list: each progression and the weak move it trains. */
+@Composable
+private fun TroubleListDialog(items: List<app.guitar.theory.TroubleItem>, onDismiss: () -> Unit) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Trouble drill") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(
+                    "Built from the chord moves you get wrong (wrong bars, missed progressions, " +
+                        "interval misses). Choose the Trouble source to be asked these.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(8.dp))
+                for (it in items) {
+                    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            app.guitar.theory.EarTraining.romanLineFor(it.prog),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            "trains " + app.guitar.theory.TroubleDrill.moveLabel(it.topMove),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+    )
 }
 
 /** #6: one bar's answer square — a tappable tile that targets the fixed answer
@@ -2237,8 +2287,17 @@ private fun ChallengeDoneCard(
                 else (highScores + ChallengeScore(score, total, durationMs, System.currentTimeMillis()))
                     .sortedWith(CHALLENGE_SCORE_ORDER)
             }
+            // Only on request: the result card stays about THIS run.
+            var showHigh by remember { mutableStateOf(false) }
             if (shown.isNotEmpty()) {
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(8.dp))
+                TextButton(onClick = { showHigh = !showHigh }) {
+                    Text(if (showHigh) "Hide high scores" else "Show high scores",
+                        color = MaterialTheme.colorScheme.onPrimaryContainer)
+                }
+            }
+            if (shown.isNotEmpty() && showHigh) {
+                Spacer(Modifier.height(8.dp))
                 HorizontalDivider(color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.3f))
                 Spacer(Modifier.height(8.dp))
                 Text("High scores",

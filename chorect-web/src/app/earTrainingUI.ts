@@ -22,7 +22,7 @@ import {
   IntervalDirection, intervalChoiceFor, intervalMissStats, IntervalSource, INTERVAL_BOX_STEPS, intervalStepLabel, allPositions,
   Progression, CarMode, degreeFromMajorRelative,
   MAJOR_PROGRESSIONS, MINOR_PROGRESSIONS, MINOR_HARMONIC_PROGRESSIONS, ADVANCED_PROGRESSIONS, ADVANCED2_PROGRESSIONS,
-  SUS_PROGRESSIONS, CIRCLE_WINDOWS, romanLineFor, progressionFromKey,
+  SUS_PROGRESSIONS, CIRCLE_WINDOWS, romanLineFor, progressionFromKey, troubleMoveLabel,
   progressionRelativeTonicMode, progressionRelativeTonicBar, progressionHomeIsObvious,
   relativeRomanLineFor, circleRunBars,
   SongExample, songsForDiatonic, songsForHarmonicMinor, songsForAdvanced, songsForCircleWindow,
@@ -121,6 +121,9 @@ export class EarTrainingUI {
   private settingsSheetOpen = false;
 
   private statsOpen = false;
+  private troubleListOpen = false;
+  /** The results card shows the high-score table only on request. */
+  private highScoresOpen = false;
   private libraryOpen = false;
   private toneSheetOpen = false;
   /** Which progression-library row is expanded (single-open accordion), or null. */
@@ -810,6 +813,7 @@ export class EarTrainingUI {
     container.appendChild(screen);
     restoreScroll?.();
     if (this.statsOpen) container.appendChild(this.statsOverlay());
+    if (this.troubleListOpen) container.appendChild(this.troubleListOverlay());
     if (this.libraryOpen) container.appendChild(this.libraryOverlay());
     if (this.intervalRefsOpen) container.appendChild(this.intervalRefsOverlay());
     if (this.intervalSettingsOpen) container.appendChild(this.intervalSettingsOverlay());
@@ -1577,10 +1581,44 @@ export class EarTrainingUI {
     drill.title = n > 0
       ? "Questions come strictly from the progressions tracked in the Drill tab, most-missed appearing more often"
       : "Nothing tracked yet — progressions you miss in a challenge land in the Drill tab";
-    return chipsRow([
+    const trouble = ear.troubleList();
+    const troubleChip = chip(trouble.length ? `Trouble (${trouble.length})` : "Trouble (empty)", ear.challengeSource === "trouble",
+      () => { ear.setChallengeSource("trouble"); this.rerender(); }, trouble.length > 0);
+    troubleChip.title = trouble.length
+      ? "Progressions built around the chord moves you get wrong most"
+      : "Nothing missed yet — wrong bars, missed progressions and interval misses build this list";
+    const wrap = el("div", {}, [chipsRow([
       chip("Generator", ear.challengeSource === "generator", () => { ear.setChallengeSource("generator"); this.rerender(); }),
       drill,
-    ]);
+      troubleChip,
+    ])]);
+    // The list itself only on request, so it takes no room in the challenge.
+    if (trouble.length) {
+      wrap.appendChild(btn("What the Trouble drill trains", () => { this.troubleListOpen = true; this.rerender(); }, "btn text"));
+    }
+    return wrap;
+  }
+
+  /** The trouble list: each progression and the weak move it trains (scrim + card, like Stats). */
+  private troubleListOverlay(): HTMLElement {
+    const close = (): void => { this.troubleListOpen = false; this.rerender(); };
+    const body = el("div", { class: "et-card", style: "max-width:460px;max-height:80vh;overflow:auto;margin:auto;background:var(--surface-elev);box-shadow:0 8px 32px rgba(0,0,0,.35)" });
+    body.addEventListener("click", (e) => e.stopPropagation());
+    body.appendChild(el("div", { style: "font-weight:700;font-size:16px;margin-bottom:6px" }, ["Trouble drill"]));
+    body.appendChild(el("div", { class: "et-muted", style: "font-size:12px;margin-bottom:8px" }, [
+      "Built from the chord moves you get wrong (wrong bars, missed progressions, interval misses). " +
+      "Choose the Trouble source to be asked these.",
+    ]));
+    for (const it of this.ear.troubleList()) {
+      body.appendChild(el("div", { style: "display:flex;align-items:center;gap:8px;padding:3px 0" }, [
+        el("div", { style: "flex:1;font-weight:600" }, [romanLineFor(it.prog)]),
+        el("div", { class: "et-muted", style: "font-size:12px" }, [`trains ${troubleMoveLabel(it.topMove)}`]),
+      ]));
+    }
+    body.appendChild(el("div", { style: "text-align:right;margin-top:8px" }, [btn("Close", close, "btn")]));
+    const scrim = el("div", { style: "position:fixed;inset:0;background:rgba(0,0,0,0.6);display:flex;padding:16px;z-index:50" }, [body]);
+    scrim.addEventListener("click", close);
+    return scrim;
   }
 
   /** One bar's answer square: a tappable tile targeting the fixed answer pad
@@ -1647,7 +1685,12 @@ export class EarTrainingUI {
     const merged: ChallengeScore[] = sameScale.some((h) => h.score === score && h.durationMs === dur)
       ? sameScale.slice()
       : [...sameScale, { score, total, durationMs: dur, dateMillis: Date.now() }].sort(CHALLENGE_SCORE_ORDER);
+    // Only on request: the result card stays about THIS run.
     if (merged.length) {
+      card.appendChild(btn(this.highScoresOpen ? "Hide high scores" : "Show high scores",
+        () => { this.highScoresOpen = !this.highScoresOpen; this.rerender(); }, "btn text"));
+    }
+    if (merged.length && this.highScoresOpen) {
       card.appendChild(el("div", { class: "divider-line" }));
       card.appendChild(el("div", { style: "font-weight:600" }, ["High scores"]));
       let highlighted = false;

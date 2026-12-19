@@ -398,6 +398,25 @@ class SettingsRepository(private val context: Context) {
         context.tuningDataStore.edit { prefs -> prefs.remove(keyIntervalMisses) }
     }
 
+    // ---------- Wrong progression bars (the trouble drill's evidence) ----------
+
+    private val keyBarConfusions = stringPreferencesKey("bar_confusions")
+
+    /** Every saved wrong progression bar, oldest first (newest [app.guitar.theory.TroubleDrill.MAX_KEPT]). */
+    val barConfusions: Flow<List<app.guitar.theory.BarConfusion>> =
+        pref(keyBarConfusions) { app.guitar.theory.TroubleDrill.decode(it ?: "") }
+
+    suspend fun recordBarConfusions(list: List<app.guitar.theory.BarConfusion>) {
+        context.tuningDataStore.edit { prefs ->
+            var all = app.guitar.theory.TroubleDrill.decode(prefs[keyBarConfusions] ?: "")
+            for (c in list) all = app.guitar.theory.TroubleDrill.append(all, c)
+            prefs[keyBarConfusions] = app.guitar.theory.TroubleDrill.encode(all)
+        }
+    }
+    suspend fun clearBarConfusions() {
+        context.tuningDataStore.edit { prefs -> prefs.remove(keyBarConfusions) }
+    }
+
     // ---------- Progression mistake-drill counts ----------
 
     private val keyProgMistakes = stringPreferencesKey("progression_mistakes")
