@@ -63,16 +63,114 @@ export function cavaqSequenceGripsIn(seq: CavaqSequence, key: PitchClass, maxFre
 }
 
 const CHORD_TOKEN = /^[A-G][#b]?(m|maj|min|dim|aug|sus|add|M)*[0-9°ø()#b+\-]*(\/[A-G][#b]?)?$/;
+const LABEL = /^\[[^\]]*\]/;
+const NATURAL_PC: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 
-/** The lyric lines of pasted song-sheet text, in order: blank lines, [section] labels, tab
- *  lines and chord-only lines are dropped. Mirror of Kotlin CavaqSheets.lyricLines. */
-export function cavaqSheetLyricLines(text: string): string[] {
-  return text.replace(/\r/g, "").split("\n").map((l) => l.replace(/\s+$/, "")).filter((line) => {
-    // A cifra puts section labels in front of chords: "[Intro] Dm  Bm7(5-)".
-    const t = line.trim().replace(/^\[[^\]]*\]\s*/, "");
-    const tokens = t.split(/\s+/).filter((x) => x.length > 0 && x !== "|");
-    return t.length > 0 && !(t.includes("--") && t.includes("|")) && !tokens.every((x) => CHORD_TOKEN.test(x));
+/** One lyric line of pasted text, with the roots (pitch classes) of the chord line right above it. */
+export interface PastedLyric { text: string; roots: number[] }
+type PastedKind = "blank" | "label" | "tab" | "chords" | "lyric";
+
+/** Copied web text carries invisible characters: Cifra Club starts every line with a
+ *  zero-width space (U+200B), and pages use no-break spaces and tabs. Left in, a chord line
+ *  no longer reads as chords and drifts into the lyrics. Mirror of Kotlin clean(). */
+function cleanPasted(line: string): string {
+  // Only spaces and tabs are trimmed at the end, as Kotlin trimEnd() + the replacements do.
+  return line.replace(/[\u200B\u200C\u200D\uFEFF]/g, "").replace(/[\u00A0\t]/g, " ").replace(/[ ]+$/, "");
+}
+
+function rootPc(token: string): number | null {
+  const m = /^([A-G])([#b]?)/.exec(token);
+  if (!m) return null;
+  return (((NATURAL_PC[m[1]] + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0)) % 12) + 12) % 12;
+}
+
+function classifyPasted(raw: string): { text: string; kind: PastedKind; roots: number[] } {
+  const line = cleanPasted(raw);
+  const t = line.trim();
+  if (t === "") return { text: line, kind: "blank", roots: [] };
+  // A cifra puts section labels in front of chords: "[Intro] Dm  Bm7(5-)".
+  const body = t.replace(LABEL, "").trim();
+  if (body === "") return { text: line, kind: "label", roots: [] };
+  if (body.includes("--") && body.includes("|")) return { text: line, kind: "tab", roots: [] };
+  const tokens = body.split(" ").filter((x) => x.length > 0 && x !== "|");
+  if (tokens.length > 0 && tokens.every((x) => CHORD_TOKEN.test(x))) {
+    return { text: line, kind: "chords", roots: tokens.map(rootPc).filter((r): r is number => r !== null) };
+  }
+  return { text: line, kind: "lyric", roots: [] };
+}
+
+/** The lyric lines of pasted text, each with the chord roots written right above it. Blank
+ *  lines, [section] labels, tab lines and chord lines are not lyrics. Mirror of Kotlin. */
+export function cavaqPastedLyrics(text: string): PastedLyric[] {
+  const lines = text.replace(/\r/g, "").split("\n").map(classifyPasted);
+  const out: PastedLyric[] = [];
+  lines.forEach((l, i) => {
+    if (l.kind !== "lyric") return;
+    const above = lines[i - 1];
+    out.push({ text: l.text.trim(), roots: above && above.kind === "chords" ? above.roots : [] });
   });
+  return out;
+}
+
+/** The lyric lines of pasted text, in order. Mirror of Kotlin CavaqSheets.lyricLines. */
+export function cavaqSheetLyricLines(text: string): string[] {
+  return cavaqPastedLyrics(text).map((p) => p.text);
+}
+
+/** The lyric line under each of `sheet`'s lyric slots (index = slot), read from pasted text:
+ *  lined up by chords (longest common run of row roots vs the roots above each pasted line)
+ *  when the paste has chords, else in order. Mirror of Kotlin CavaqSheets.lyricsForSlots. */
+export function cavaqSheetSlotLyrics(sheet: CavaqSheet, labels: readonly string[], text: string): (string | null)[] {
+  const pasted = cavaqPastedLyrics(text);
+  const slotRows = sheet.rows.filter((r) => r.lyric !== null);
+  const slots = slotRows.reduce((mx, r) => Math.max(mx, r.lyric as number), -1) + 1;
+  const out: (string | null)[] = new Array(slots).fill(null);
+  if (pasted.length === 0) return out;
+  if (pasted.every((p) => p.roots.length === 0)) {
+    pasted.forEach((p, k) => { if (k < slots) out[k] = p.text; });
+    return out;
+  }
+  const want = slotRows.map((r) => r.chords.map(([, bar]) => (labels[bar] !== undefined ? rootPc(labels[bar]) : null))
+    .filter((x): x is number => x !== null));
+  const same = (a: number[], b: number[]) => a.length === b.length && a.every((x, k) => x === b[k]);
+  const n = want.length, m = pasted.length;
+  // Alignment: +2 same roots, 0 a differing pair, -1 a skip; lines before the first row and
+  // after the last are free. Mirror of Kotlin.
+  const dp: number[][] = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+  for (let i = n - 1; i >= 0; i--) dp[i][m] = dp[i + 1][m] - 1;
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) {
+    const pair = dp[i + 1][j + 1] + (same(want[i], pasted[j].roots) ? 2 : 0);
+    dp[i][j] = Math.max(pair, dp[i + 1][j] - 1, dp[i][j + 1] - 1);
+  }
+  const match: number[] = new Array(n).fill(-1);
+  // Lines before the start are free unless they carry chords (the sheet is the first time through).
+  const lead: number[] = [0];
+  for (let k = 0; k < m; k++) lead.push(lead[k] + (pasted[k].roots.length > 0 ? 1 : 0));
+  let j = 0;
+  for (let k = 1; k <= m; k++) if (dp[0][k] - lead[k] > dp[0][j] - lead[j]) j = k;
+  let i = 0;
+  while (i < n && j < m) {
+    const eq = same(want[i], pasted[j].roots);
+    if (eq && dp[i][j] === dp[i + 1][j + 1] + 2) { match[i] = j; i++; j++; }
+    else if (!eq && dp[i][j] === dp[i + 1][j + 1]) { i++; j++; }
+    else if (dp[i][j] === dp[i + 1][j] - 1) i++;
+    else j++;
+  }
+  const matched = match.map((x, k) => (x >= 0 ? k : -1)).filter((k) => k >= 0);
+  if (matched.length === 0) return out;
+  for (let r = 0; r < n; r++) {
+    if (match[r] >= 0) continue;
+    const before = [...matched].reverse().find((k) => k < r);
+    const after = matched.find((k) => k > r);
+    let guess = -1;
+    if (before !== undefined && after !== undefined) {
+      if (after - before === match[after] - match[before]) guess = match[before] + (r - before);
+    } else if (before !== undefined) guess = match[before] + (r - before);
+    else if (after !== undefined) guess = match[after] - (after - r);
+    if (guess >= 0 && guess < m) match[r] = guess;
+  }
+  slotRows.forEach((row, k) => { if (match[k] >= 0) out[row.lyric as number] = pasted[match[k]].text; });
+  return out;
 }
 
 /** Bar index → the sheet row holding it (the first one), for following the loop. */
@@ -122,32 +220,31 @@ const TREM_INTRO_SHEET: CavaqSheet = { title: "Trem das Onze", artist: "Adoniran
   row(null, [9, 6], [13, 7], [17, 8], [23, 9], [27, 10]),
 ] };
 
+// The first time through (Primeira Parte twice, then Segunda Parte): 23 lyric lines.
 const TREM_VERSE_SHEET: CavaqSheet = { title: "Trem das Onze", artist: "Adoniran Barbosa", url: TREM_URL, rows: [
-  row(0), row(1), row(2), row(3),
-  row(4, [14, 0]),
-  row(5, [27, 1], [33, 2]),
-  row(6),
-  row(7, [15, 3], [19, 4]),
-  row(8, [2, 5], [6, 6], [15, 7]),
-  row(9, [21, 8]),
-  row(10, [11, 9], [24, 10]),
-  row(11, [2, 11], [18, 12]),
-  row(12, [6, 13]),
-  row(13),
-  row(14, [8, 14]),
-  row(15, [15, 15], [19, 16]),
-  row(16, [2, 17], [6, 18], [15, 19]),
-  row(17, [21, 20]),
-  row(18, [11, 21]),
-  row(19, [2, 22], [9, 23], [18, 24]),
-  row(20),
-  row(21, [7, 25], [19, 26]),
-  row(22, [13, 27]),
-  row(23, [8, 28]),
-  row(24, [5, 29], [21, 30]),
-  row(25, [2, 31], [6, 32], [15, 33], [21, 34], [25, 35]),
-  row(26, [2, 36], [8, 37], [14, 38], [20, 39], [28, 40]),
-  row(27, [14, 41]),
+  row(0, [14, 0]),
+  row(1, [27, 1], [33, 2]),
+  row(2),
+  row(3, [15, 3], [19, 4]),
+  row(4, [2, 5], [6, 6], [15, 7]),
+  row(5, [21, 8]),
+  row(6, [11, 9], [24, 10]),
+  row(7, [2, 11], [18, 12]),
+  row(8, [6, 13]),
+  row(9),
+  row(10, [8, 14]),
+  row(11, [15, 15], [19, 16]),
+  row(12, [2, 17], [6, 18], [15, 19]),
+  row(13, [21, 20]),
+  row(14, [11, 21]),
+  row(15, [2, 22], [9, 23], [18, 24]),
+  row(16, [7, 25], [19, 26]),
+  row(17, [13, 27]),
+  row(18, [8, 28]),
+  row(19, [5, 29], [21, 30]),
+  row(20, [2, 31], [6, 32], [15, 33], [21, 34], [25, 35]),
+  row(21, [2, 36], [8, 37], [14, 38], [20, 39], [28, 40]),
+  row(22, [14, 41]),
 ] };
 
 export const CAVAQ_SEQUENCES: CavaqSequence[] = [

@@ -4,7 +4,7 @@
 import { QUALITIES, cavaqFormsFor, cavaqDropOpenStringCopies, cavaqDgbd, ChordShape as CShape } from "../../src/theory";
 import { check } from "./harness";
 import { cavaqSequenceById } from "../../src/theory/cavaqSequences";
-import { resolveNamed, parseChord, cavaquinhoVoicingPool, cavaqSequenceLabels, cavaqProgPinned, cavaqProgShapes, cavaqSheetLyricLines, cavaqSheetRowOfBar, cavaqDgbe } from "../../src/theory";
+import { resolveNamed, parseChord, cavaquinhoVoicingPool, cavaqSequenceLabels, cavaqProgPinned, cavaqProgShapes, cavaqSheetLyricLines, cavaqSheetRowOfBar, cavaqDgbe, cavaqSheetSlotLyrics, cavaqPastedLyrics } from "../../src/theory";
 
 export function run(): void {
 
@@ -24,12 +24,47 @@ export function run(): void {
       cavaqProgPinned(intro, 9, cavaqDgbe, 14) === null && cavaqProgPinned(cavaqSequenceById("quadradinho_maj")!, 9, cavaqDgbd, 14) === null);
     const sheet = verse.sheet!;
     const bars = sheet.rows.flatMap((r) => r.chords.map((c) => c[1]));
-    check("cavaq Trem verse sheet maps every bar once, in order, over 28 lyric lines",
+    const slotsOf = sheet.rows.filter((r) => r.lyric !== null).map((r) => r.lyric);
+    check("cavaq Trem verse sheet maps every bar once, in order, over 23 lyric lines",
       bars.length === 42 && bars.every((b, i) => b === i) && verse.prog.chords.length === 42 &&
-      sheet.rows.filter((r) => r.lyric !== null).map((r) => r.lyric).every((l, i) => l === i) &&
-      sheet.rows.filter((r) => r.lyric !== null).length === 28 && cavaqSheetRowOfBar(sheet, 0) === 4);
-    const text = "[Intro] Dm  Bm7(5-)  Am/E\n\n   F#°  E7/G#   Am\nEu sou\r\n  Am   E7\nBem cedo de manhã\n" +
-      "E|--3--|\nE\n[Primeira Parte]\nDo outro lado";
+      slotsOf.length === 23 && slotsOf.every((l, i) => l === i) && cavaqSheetRowOfBar(sheet, 0) === 0);
+    // A synthetic Cifra Club copy (lyrics "verso N"): zero-width spaces, title, labels, a tab
+    // block, tabs and no-break spaces in chord lines, then a second verse. Mirror of Kotlin.
+    const labels = cavaqSequenceLabels(verse, 9);
+    const synth = (skip: number | null): string => {
+      const z = "\u200B";
+      const cif = (l: string) => l.replace("m7b5", "m7(5-)").replace("dim7", "°");
+      const chordLine = (r: typeof sheet.rows[number]) => {
+        let s = "";
+        for (const [c, bar] of r.chords) { while (s.length < c) s += " "; if (s.length > c) s += " "; s += cif(labels[bar]); }
+        return s;
+      };
+      const out = ["Trem das Onze", "Adoniran Barbosa", "Tom: Am", "", `${z}[Intro] Dm  Bm7(5-)  Am/E  Am  Am/G  F#°`,
+        `${z}         F7  E7  E7/B  Am  A7`, "", `${z}[Tab - Intro]`, "", "D|-------3-2-|", "G|---2-------|", "", `${z}[Primeira Parte]`, ""];
+      sheet.rows.forEach((r, k) => {
+        if (r.lyric === skip) return;
+        if (r.chords.length > 0) {
+          let line = z + chordLine(r);
+          if (k === 3) line = line.split("  ").join("\t");
+          if (k === 4) line = line.split(" ").join("\u00a0");
+          out.push(line);
+        }
+        out.push(`${z}verso ${r.lyric}`);
+        if (k % 4 === 3) out.push("");
+      });
+      out.push(`${z}[Primeira Parte]`);
+      for (const r of sheet.rows) { if (r.chords.length > 0) out.push(z + chordLine(r)); out.push(`${z}outra ${r.lyric}`); }
+      return out.join("\r\n");
+    };
+    const all = cavaqSheetSlotLyrics(sheet, labels, synth(null));
+    check("cavaq a pasted Cifra page lines up under the right chords", all.every((l, i) => l === `verso ${i}`) && all.length === 23);
+    const gap = cavaqSheetSlotLyrics(sheet, labels, synth(5));
+    check("cavaq a missing pasted line leaves only its slot empty", gap.every((l, i) => l === (i === 5 ? null : `verso ${i}`)));
+    const plain = cavaqSheetSlotLyrics(sheet, labels, "um\n\ndois");
+    check("cavaq lyrics alone are taken in order", plain[0] === "um" && plain[1] === "dois" && plain[2] === null);
+    const text = "\u200B[Intro] Dm  Bm7(5-)  Am/E\n\n   F#°  E7/G#   Am\nEu sou\r\n\u200B  Am\tE7\nBem cedo de manhã\n" +
+      "E|--3--|\nE\n\u200B[Primeira Parte]\n\u200BDo outro lado";
+    check("cavaq pasted roots come from the chord line above", cavaqPastedLyrics(text).map((p) => p.roots.join(",")).join("|") === "6,4,9|9,4|");
     check("cavaq pasted text keeps only lyric lines", cavaqSheetLyricLines(text).join("|") === "Eu sou|Bem cedo de manhã|Do outro lado");
   }
 

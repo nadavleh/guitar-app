@@ -140,20 +140,21 @@ export class CavaqProgUI {
    *  Mirror of Kotlin CavaqSongSheet. */
   private renderSheet(sheet: CavaqSheet, labels: string[]): HTMLElement {
     const cp = this.cp;
-    const lyrics = cp.lyricLines;
+    const lyrics = cp.slotLyrics;
+    const hasLyrics = lyrics.some((l) => l !== null);
     const hasLyricRows = sheet.rows.some((r) => r.lyric !== null);
     const box = el("div", { style: "margin-top:12px" });
     box.appendChild(el("div", { class: "row", style: "align-items:center;gap:8px" }, [
       el("span", { style: "font-weight:600;flex:1" }, ["Song sheet"]),
-      ...(hasLyricRows ? [btn(lyrics.length === 0 ? "Add lyrics" : "Edit lyrics", () => this.editLyrics(sheet), "btn")] : []),
+      ...(hasLyricRows ? [btn(cp.lyricsText.trim() === "" ? "Add lyrics" : "Edit lyrics", () => this.editLyrics(sheet), "btn")] : []),
     ]));
-    if (hasLyricRows && lyrics.length === 0) {
+    if (hasLyricRows && !hasLyrics) {
       box.appendChild(labelSm("Chords only — tap Add lyrics and paste the song's lyrics (or the whole cifra page) to see them under the chords. They stay in this browser."));
     }
     const scroller = el("div", { class: "mono", style: "max-height:300px;overflow:auto;margin-top:6px;padding:8px;border-radius:8px;background:var(--surface-elev);white-space:pre;font-size:14px;line-height:1.35" });
     const rowEls: HTMLElement[] = [];
     sheet.rows.forEach((row) => {
-      const lyric = row.lyric === null ? undefined : lyrics[row.lyric];
+      const lyric = row.lyric === null ? undefined : (lyrics[row.lyric] ?? undefined);
       const r = el("div", { style: "padding:2px 0" });
       rowEls.push(r);
       if (row.chords.length === 0 && lyric === undefined) return;

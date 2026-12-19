@@ -63,22 +63,124 @@ data class SheetRow(val chords: List<Pair<Int, Int>>, val lyric: Int?)
 
 object CavaqSheets {
     private val CHORD_TOKEN = Regex("^[A-G][#b]?(m|maj|min|dim|aug|sus|add|M)*[0-9°ø()#b+\\-]*(/[A-G][#b]?)?$")
+    private val LABEL = Regex("^\\[[^\\]]*\\]")
+    private val ROOT = Regex("^([A-G])([#b]?)")
+
+    /** A pasted line, classified. [roots] are the chord roots (pitch classes) of a chord line. */
+    private class PastedLine(val text: String, val kind: Kind, val roots: List<Int>)
+    private enum class Kind { Blank, Label, Tab, Chords, Lyric }
+
+    /** One lyric line of pasted text, with the roots of the chord line right above it. */
+    class PastedLyric(val text: String, val roots: List<Int>)
 
     /**
-     * The lyric lines of pasted song-sheet text, in order: blank lines, [section] labels,
-     * tab lines and chord-only lines are dropped, so pasting a whole cifra (chords and
-     * lyrics) or the lyrics alone gives the same list.
+     * Copied web text carries invisible characters: Cifra Club starts every line with a
+     * zero-width space (U+200B), and pages use no-break spaces and tabs. Left in, a chord
+     * line no longer reads as chords and drifts into the lyrics.
      */
-    fun lyricLines(text: String): List<String> = text.replace("\r", "").split("\n")
-        .map { it.trimEnd() }
-        .filter { line ->
-            // A cifra puts section labels in front of chords: "[Intro] Dm  Bm7(5-)".
-            val t = line.trim().replace(Regex("^\\[[^\\]]*\\]\\s*"), "")
-            val tokens = t.split(Regex("\\s+")).filter { it.isNotEmpty() && it != "|" }
-            t.isNotEmpty() &&
-                !(t.contains("--") && t.contains("|")) &&
-                !tokens.all { CHORD_TOKEN.matches(it) }
+    private fun clean(line: String): String = line
+        .replace("\u200B", "").replace("\u200C", "").replace("\u200D", "").replace("\uFEFF", "")
+        .replace('\u00A0', ' ').replace('\t', ' ')
+        .trimEnd()
+
+    private fun rootPc(token: String): Int? = ROOT.find(token)?.let { m ->
+        val base = mapOf('C' to 0, 'D' to 2, 'E' to 4, 'F' to 5, 'G' to 7, 'A' to 9, 'B' to 11)[m.groupValues[1][0]]!!
+        ((base + when (m.groupValues[2]) { "#" -> 1; "b" -> -1; else -> 0 }) % 12 + 12) % 12
+    }
+
+    private fun classify(raw: String): PastedLine {
+        val line = clean(raw)
+        val t = line.trim()
+        if (t.isEmpty()) return PastedLine(line, Kind.Blank, emptyList())
+        // A cifra puts section labels in front of chords: "[Intro] Dm  Bm7(5-)".
+        val body = t.replace(LABEL, "").trim()
+        if (body.isEmpty()) return PastedLine(line, Kind.Label, emptyList())
+        if (body.contains("--") && body.contains("|")) return PastedLine(line, Kind.Tab, emptyList())
+        val tokens = body.split(' ').filter { it.isNotEmpty() && it != "|" }
+        if (tokens.isNotEmpty() && tokens.all { CHORD_TOKEN.matches(it) })
+            return PastedLine(line, Kind.Chords, tokens.mapNotNull { rootPc(it) })
+        return PastedLine(line, Kind.Lyric, emptyList())
+    }
+
+    /** The lyric lines of pasted text, each with the chord roots written right above it.
+     *  Blank lines, [section] labels, tab lines and chord lines are not lyrics. */
+    fun pastedLyrics(text: String): List<PastedLyric> {
+        val lines = text.replace("\r", "").split("\n").map { classify(it) }
+        return lines.mapIndexedNotNull { i, l ->
+            if (l.kind != Kind.Lyric) null
+            else PastedLyric(l.text.trim(), lines.getOrNull(i - 1)?.takeIf { it.kind == Kind.Chords }?.roots ?: emptyList())
         }
+    }
+
+    /** The lyric lines of pasted text, in order (see [pastedLyrics]). */
+    fun lyricLines(text: String): List<String> = pastedLyrics(text).map { it.text }
+
+    /**
+     * The lyric line under each of [sheet]'s lyric slots (index = slot), read from pasted
+     * text. With chords in the paste, the lines are lined up by their chords (the roots of
+     * each row against the roots written above each pasted line, longest common run), so a
+     * title, a key line, extra verses or a missing line do not shift the rest; slots between
+     * two matched rows take the lines between them when the counts agree. A paste of the
+     * lyrics alone is taken in order. [labels] = the sequence's chord name per bar.
+     */
+    fun lyricsForSlots(sheet: CavaqSheet, labels: List<String>, text: String): List<String?> {
+        val pasted = pastedLyrics(text)
+        val slotRows = sheet.rows.filter { it.lyric != null }
+        val slots = (slotRows.maxOfOrNull { it.lyric!! } ?: -1) + 1
+        val out = MutableList<String?>(slots) { null }
+        if (pasted.isEmpty()) return out
+        if (pasted.none { it.roots.isNotEmpty() }) {
+            pasted.forEachIndexed { k, p -> if (k < slots) out[k] = p.text }
+            return out
+        }
+        val want = slotRows.map { r -> r.chords.mapNotNull { (_, bar) -> labels.getOrNull(bar)?.let { rootPc(it) } } }
+        val n = want.size
+        val m = pasted.size
+        // Alignment of rows against pasted lines: +2 for a row over a line with the same
+        // roots, 0 for a row over a line that differs (a changed chord keeps its place),
+        // -1 for a row or a line skipped. Lines before the first row and after the last are
+        // free (a title, a second verse), so a later repeat of the same chords never wins
+        // over the lines right there.
+        val dp = Array(n + 1) { IntArray(m + 1) }
+        for (i in n - 1 downTo 0) dp[i][m] = dp[i + 1][m] - 1
+        for (i in n - 1 downTo 0) for (j in m - 1 downTo 0) {
+            val pair = dp[i + 1][j + 1] + if (want[i] == pasted[j].roots) 2 else 0
+            dp[i][j] = maxOf(pair, dp[i + 1][j] - 1, dp[i][j + 1] - 1)
+        }
+        val match = IntArray(n) { -1 }
+        // Lines before the start are free unless they carry chords: the sheet is the first
+        // time through, so an earlier chorded passage is not skipped for a later repeat.
+        val lead = IntArray(m + 1)
+        for (k in 0 until m) lead[k + 1] = lead[k] + if (pasted[k].roots.isNotEmpty()) 1 else 0
+        var j = (0..m).maxByOrNull { dp[0][it] - lead[it] }!!
+        var i = 0
+        while (i < n && j < m) {
+            val same = want[i] == pasted[j].roots
+            when {
+                same && dp[i][j] == dp[i + 1][j + 1] + 2 -> { match[i] = j; i++; j++ }
+                !same && dp[i][j] == dp[i + 1][j + 1] -> { i++; j++ }
+                dp[i][j] == dp[i + 1][j] - 1 -> i++
+                else -> j++
+            }
+        }
+        val matched = match.indices.filter { match[it] >= 0 }
+        if (matched.isEmpty()) return out
+        for (r in 0 until n) {
+            if (match[r] >= 0) continue
+            val before = matched.lastOrNull { it < r }
+            val after = matched.firstOrNull { it > r }
+            val guess = when {
+                before != null && after != null ->
+                    if (after - before == match[after] - match[before]) match[before] + (r - before) else -1
+                before != null -> match[before] + (r - before)
+                after != null -> match[after] - (after - r)
+                else -> -1
+            }
+            if (guess in 0 until m) match[r] = guess
+        }
+        slotRows.forEachIndexed { k, row -> if (match[k] >= 0) out[row.lyric!!] = pasted[match[k]].text }
+        return out
+    }
 
     /** Bar index → the sheet row holding it (the first one), for following the loop. */
     fun rowOfBar(sheet: CavaqSheet, bar: Int): Int? =
@@ -140,34 +242,32 @@ object CavaqSequences {
         row(null, 9 to 6, 13 to 7, 17 to 8, 23 to 9, 27 to 10),
     ))
 
-    /** The first verse: Cifra's chord columns over its lyric lines (indices into the
-     *  pasted lyric text — 28 lines, four sung before the first chord change). */
+    /** The first time through ("Primeira Parte" twice, then "Segunda Parte"): Cifra's chord
+     *  columns over its 23 lyric lines (slot = index of the lyric line in the paste). */
     private val TREM_VERSE_SHEET = CavaqSheet("Trem das Onze", "Adoniran Barbosa", TREM_URL, listOf(
-        row(0), row(1), row(2), row(3),
-        row(4, 14 to 0),
-        row(5, 27 to 1, 33 to 2),
-        row(6),
-        row(7, 15 to 3, 19 to 4),
-        row(8, 2 to 5, 6 to 6, 15 to 7),
-        row(9, 21 to 8),
-        row(10, 11 to 9, 24 to 10),
-        row(11, 2 to 11, 18 to 12),
-        row(12, 6 to 13),
-        row(13),
-        row(14, 8 to 14),
-        row(15, 15 to 15, 19 to 16),
-        row(16, 2 to 17, 6 to 18, 15 to 19),
-        row(17, 21 to 20),
-        row(18, 11 to 21),
-        row(19, 2 to 22, 9 to 23, 18 to 24),
-        row(20),
-        row(21, 7 to 25, 19 to 26),
-        row(22, 13 to 27),
-        row(23, 8 to 28),
-        row(24, 5 to 29, 21 to 30),
-        row(25, 2 to 31, 6 to 32, 15 to 33, 21 to 34, 25 to 35),
-        row(26, 2 to 36, 8 to 37, 14 to 38, 20 to 39, 28 to 40),
-        row(27, 14 to 41),
+        row(0, 14 to 0),
+        row(1, 27 to 1, 33 to 2),
+        row(2),
+        row(3, 15 to 3, 19 to 4),
+        row(4, 2 to 5, 6 to 6, 15 to 7),
+        row(5, 21 to 8),
+        row(6, 11 to 9, 24 to 10),
+        row(7, 2 to 11, 18 to 12),
+        row(8, 6 to 13),
+        row(9),
+        row(10, 8 to 14),
+        row(11, 15 to 15, 19 to 16),
+        row(12, 2 to 17, 6 to 18, 15 to 19),
+        row(13, 21 to 20),
+        row(14, 11 to 21),
+        row(15, 2 to 22, 9 to 23, 18 to 24),
+        row(16, 7 to 25, 19 to 26),
+        row(17, 13 to 27),
+        row(18, 8 to 28),
+        row(19, 5 to 29, 21 to 30),
+        row(20, 2 to 31, 6 to 32, 15 to 33, 21 to 34, 25 to 35),
+        row(21, 2 to 36, 8 to 37, 14 to 38, 20 to 39, 28 to 40),
+        row(22, 14 to 41),
     ))
 
     /** The sequences, in learning order. */

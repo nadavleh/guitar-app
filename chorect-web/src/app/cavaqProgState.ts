@@ -12,7 +12,7 @@
 import {
   Tuning, PitchClass, ChordShape, ResolvedChord, resolveNamed, spellPc, CavaqSequence, CAVAQ_SEQUENCES, cavaqSequenceById, CavaqForm, cavaqFormsFor, QUALITIES, pcOf,
   ChordTiming, ScriptSource,
-  cavaqProgPositionCount, cavaqProgShapes, cavaqProgPinned, cavaqSequenceLabels, CavaqSheet, cavaqSheetLyricLines, encodeCavaqProgSession, decodeCavaqProgSession, cavaqProgClampPosition,
+  cavaqProgPositionCount, cavaqProgShapes, cavaqProgPinned, cavaqSequenceLabels, CavaqSheet, cavaqSheetSlotLyrics, encodeCavaqProgSession, decodeCavaqProgSession, cavaqProgClampPosition,
 } from "../theory";
 import { WebAudioEngine, Timbre } from "../audio";
 import { runActionSequencer, SeqAction } from "./sequencerDriver";
@@ -104,8 +104,11 @@ export class CavaqProgState {
   /** The pasted lyric text of the current sheet's song ("" = none yet). */
   get lyricsText(): string { const s = this.sheet; return s ? this.lyrics.get(this.sheetSong(s)) : ""; }
 
-  /** The sheet's lyric lines, in order (see cavaqSheetLyricLines). */
-  get lyricLines(): string[] { return cavaqSheetLyricLines(this.lyricsText); }
+  /** The pasted lyric line under each lyric slot of the sheet (see cavaqSheetSlotLyrics). */
+  get slotLyrics(): (string | null)[] {
+    const s = this.sheet;
+    return s ? cavaqSheetSlotLyrics(s, this.labels, this.lyricsText) : [];
+  }
 
   saveLyrics(text: string) {
     const s = this.sheet;

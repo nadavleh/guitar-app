@@ -51,20 +51,63 @@ class CavaqSongSheetTest {
         assertNull(CavaqProgVoicing.pinned(CavaqSequences.byId("quadradinho_maj")!!, PitchClass.A, cavaq, 14))
     }
 
-    @Test fun `the verse sheet maps every bar once, in order, over 28 lyric lines`() {
+    @Test fun `the verse sheet maps every bar once, in order, over 23 lyric lines`() {
         val sheet = verse.sheet!!
         val bars = sheet.rows.flatMap { r -> r.chords.map { it.second } }
         assertEquals((0 until verse.prog.chords.size).toList(), bars)
         assertEquals(42, bars.size)
-        assertEquals((0 until 28).toList(), sheet.rows.mapNotNull { it.lyric })
-        assertEquals(4, CavaqSheets.rowOfBar(sheet, 0))
+        assertEquals((0 until 23).toList(), sheet.rows.mapNotNull { it.lyric })
+        assertEquals(0, CavaqSheets.rowOfBar(sheet, 0))
         assertEquals(listOf("Am", "Am/C", "Am", "E7", "A7"), verse.labels(PitchClass.A).take(5))
         assertEquals((0 until 11).toList(), intro.sheet!!.rows.flatMap { r -> r.chords.map { it.second } })
     }
 
+    /** A synthetic copy of a Cifra Club page laid out like [sheet] (lyrics "verso N"): every
+     *  line starts with the zero-width space the site puts there, a title and key line come
+     *  first, labels sit in front of chords, one chord line uses tabs and one no-break
+     *  spaces, a tab block, and a second verse ("outra N") follows. */
+    private fun syntheticCifra(sheet: CavaqSheet, labels: List<String>, skipSlot: Int? = null): String {
+        val z = "\u200B"
+        fun cifra(l: String) = l.replace("m7b5", "m7(5-)").replace("dim7", "°")
+        fun chordLine(r: SheetRow): String {
+            val sb = StringBuilder()
+            for ((c, bar) in r.chords) { while (sb.length < c) sb.append(' '); if (sb.isNotEmpty() && sb.length > c) sb.append(' '); sb.append(cifra(labels[bar])) }
+            return sb.toString()
+        }
+        val out = mutableListOf("Trem das Onze", "Adoniran Barbosa", "Tom: Am", "",
+            "$z[Intro] Dm  Bm7(5-)  Am/E  Am  Am/G  F#°", "$z         F7  E7  E7/B  Am  A7", "",
+            "$z[Tab - Intro]", "", "D|-------3-2-|", "G|---2-------|", "", "$z[Primeira Parte]", "")
+        for ((k, r) in sheet.rows.withIndex()) {
+            if (r.lyric == skipSlot) continue
+            if (r.chords.isNotEmpty()) {
+                var line = z + chordLine(r)
+                if (k == 3) line = line.replace("  ", "\t")
+                if (k == 4) line = line.replace(' ', '\u00A0')
+                out.add(line)
+            }
+            out.add("${z}verso ${r.lyric}")
+            if (k % 4 == 3) out.add("")
+        }
+        out.add("$z[Primeira Parte]")
+        for (r in sheet.rows) { if (r.chords.isNotEmpty()) out.add(z + chordLine(r)); out.add("${z}outra ${r.lyric}") }
+        return out.joinToString("\r\n")
+    }
+
+    @Test fun `a pasted Cifra page lines up under the right chords`() {
+        val sheet = verse.sheet!!
+        val labels = verse.labels(PitchClass.A)
+        assertEquals((0 until 23).map { "verso $it" }, CavaqSheets.lyricsForSlots(sheet, labels, syntheticCifra(sheet, labels)))
+        // A line missing from the paste leaves that slot empty; the rest stay in place.
+        val gap = CavaqSheets.lyricsForSlots(sheet, labels, syntheticCifra(sheet, labels, skipSlot = 5))
+        assertEquals((0 until 23).map { if (it == 5) null else "verso $it" }, gap)
+        // Lyrics alone (no chords) are taken in order.
+        assertEquals(listOf("um", "dois", null), CavaqSheets.lyricsForSlots(sheet, labels, "um\n\ndois").take(3))
+    }
+
     @Test fun `pasted text keeps only lyric lines`() {
-        val text = "[Intro] Dm  Bm7(5-)  Am/E\n\n   F#°  E7/G#   Am\nEu sou\r\n  Am   E7\nBem cedo de manhã\n" +
-            "E|--3--|\nE\n[Primeira Parte]\nDo outro lado"
+        val text = "\u200B[Intro] Dm  Bm7(5-)  Am/E\n\n   F#°  E7/G#   Am\nEu sou\r\n\u200B  Am\tE7\nBem cedo de manhã\n" +
+            "E|--3--|\nE\n\u200B[Primeira Parte]\n\u200BDo outro lado"
         assertEquals(listOf("Eu sou", "Bem cedo de manhã", "Do outro lado"), CavaqSheets.lyricLines(text))
+        assertEquals(listOf(listOf(6, 4, 9), listOf(9, 4), listOf()), CavaqSheets.pastedLyrics(text).map { it.roots })
     }
 }

@@ -315,17 +315,18 @@ private fun CavaqShapesPanel(state: AppState, cp: CavaqProgState) {
 private fun CavaqSongSheet(cp: CavaqProgState, sheet: app.guitar.theory.CavaqSheet, labels: List<String>) {
     LaunchedEffect(sheet) { cp.loadLyrics() }
     var editing by remember { mutableStateOf(false) }
-    val lyrics = cp.lyricLines
+    val lyrics = cp.slotLyrics
+    val hasLyrics = lyrics.any { it != null }
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val playingRow = if (cp.currentBar >= 0) app.guitar.theory.CavaqSheets.rowOfBar(sheet, cp.currentBar) else null
     LaunchedEffect(playingRow) { playingRow?.let { listState.animateScrollToItem((it - 1).coerceAtLeast(0)) } }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text("Song sheet", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
         if (sheet.rows.any { it.lyric != null }) {
-            TonalButton(onClick = { editing = true }) { Text(if (lyrics.isEmpty()) "Add lyrics" else "Edit lyrics") }
+            TonalButton(onClick = { editing = true }) { Text(if (cp.lyricsText.isBlank()) "Add lyrics" else "Edit lyrics") }
         }
     }
-    if (lyrics.isEmpty() && sheet.rows.any { it.lyric != null }) {
+    if (!hasLyrics && sheet.rows.any { it.lyric != null }) {
         Text("Chords only — tap Add lyrics and paste the song's lyrics (or the whole cifra page) to see them under the chords. They stay on this device.",
             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }

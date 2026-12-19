@@ -107,8 +107,8 @@ class CavaqProgState(
         private set
     private var lyricsFor: String? = null
 
-    /** The sheet's lyric lines, in order (see [CavaqSheets.lyricLines]). */
-    val lyricLines: List<String> get() = CavaqSheets.lyricLines(lyricsText)
+    /** The pasted lyric line under each lyric slot of the sheet (see [CavaqSheets.lyricsForSlots]). */
+    val slotLyrics: List<String?> get() = sheet?.let { CavaqSheets.lyricsForSlots(it, labels, lyricsText) } ?: emptyList()
 
     /** Load the current sheet's lyrics from the device (once per song). */
     fun loadLyrics() {
