@@ -110,6 +110,16 @@ class SettingsRepository(private val context: Context) {
         }
     }
 
+    /** Lyrics the owner pasted for a song sheet (key "artist|title"). Device-only: never
+     *  exported, never in the repo — the cavaquinho Progressions sheet reads them. */
+    private fun sheetLyricsKey(song: String) = stringPreferencesKey("sheet_lyrics:$song")
+
+    suspend fun sheetLyrics(song: String): String = pref(sheetLyricsKey(song)) { it ?: "" }.first()
+
+    suspend fun setSheetLyrics(song: String, text: String) {
+        context.tuningDataStore.edit { prefs -> prefs[sheetLyricsKey(song)] = text }
+    }
+
     /** Settings > Look & tabs > "Haptics" (GUI_DESIGN.md §5.1). On by default. */
     val haptics: Flow<Boolean> = pref(keyHaptics) { it ?: true }
 

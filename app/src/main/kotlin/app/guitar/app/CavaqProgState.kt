@@ -7,6 +7,8 @@ import androidx.compose.runtime.setValue
 import app.guitar.audio.AudioEngine
 import app.guitar.audio.Timbre
 import app.guitar.theory.CavaqSequence
+import app.guitar.theory.CavaqSheet
+import app.guitar.theory.CavaqSheets
 import app.guitar.theory.CavaqSequences
 import app.guitar.theory.CavaqProgSession
 import app.guitar.theory.CavaqProgSessionCodec
@@ -23,6 +25,7 @@ import app.guitar.theory.Tuning
 import app.guitar.theory.VoiceLeading
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 /**
  * State + looper for the cavaquinho **Progressions** screen. Plays a functional
@@ -40,6 +43,9 @@ class CavaqProgState(
     private val sustainProvider: () -> Int,
     private val strumProvider: () -> Int,
     private val timbreProvider: () -> Timbre,
+    /** Device-only lyrics of a song sheet ("artist|title" → pasted text). */
+    private val lyricsLoader: suspend (String) -> String = { "" },
+    private val lyricsSaver: (String, String) -> Unit = { _, _ -> },
 ) {
     var sequenceId by mutableStateOf(CavaqSequences.ALL.first().id)
         private set
@@ -76,8 +82,50 @@ class CavaqProgState(
     val resolved: List<ResolvedChord>
         get() = sequence.prog.resolve(key)
 
+    /** Chord names per bar, slash basses included ("Am/E"). */
+    val labels: List<String> get() = sequence.labels(key)
+
+    /** The song's own grips (a sequence taught from a song sheet), or null. */
+    private fun pinned(): List<ChordShape?>? =
+        CavaqProgVoicing.pinned(sequence, key, tuningProvider(), DISPLAY_FRETS)
+
+    /** True when the sequence plays the song's own grips (no position choice). */
+    val usesSongGrips: Boolean get() = pinned() != null
+
     /** How many neck-region positions the current sequence offers (>= 1 when playable). */
-    val positionCount: Int get() = CavaqProgVoicing.positionCount(resolved, tuningProvider(), DISPLAY_FRETS)
+    val positionCount: Int get() =
+        if (usesSongGrips) 1 else CavaqProgVoicing.positionCount(resolved, tuningProvider(), DISPLAY_FRETS)
+
+    // ---- Song sheet (chords over lyrics) ----
+
+    /** The current sequence's song sheet, or null. */
+    val sheet: CavaqSheet? get() = sequence.sheet
+    private fun sheetSong(s: CavaqSheet) = "${s.artist}|${s.title}"
+
+    /** The pasted lyric text of the current sheet's song ("" = none yet). */
+    var lyricsText by mutableStateOf("")
+        private set
+    private var lyricsFor: String? = null
+
+    /** The sheet's lyric lines, in order (see [CavaqSheets.lyricLines]). */
+    val lyricLines: List<String> get() = CavaqSheets.lyricLines(lyricsText)
+
+    /** Load the current sheet's lyrics from the device (once per song). */
+    fun loadLyrics() {
+        val s = sheet ?: return
+        val song = sheetSong(s)
+        if (song == lyricsFor) return
+        lyricsFor = song
+        lyricsText = ""
+        scope.launch { lyricsText = lyricsLoader(song) }
+    }
+
+    fun saveLyrics(text: String) {
+        val s = sheet ?: return
+        lyricsText = text
+        lyricsFor = sheetSong(s)
+        lyricsSaver(sheetSong(s), text)
+    }
 
     /** Voice-led shapes for the whole sequence, from the chosen [positionIndex]. Entries
      *  are null for any (rare) chord with no playable cavaquinho voicing.
@@ -88,7 +136,7 @@ class CavaqProgState(
      *  unless voice leading clearly wants another (Nadav, 2026-12-08). The pure logic is
      *  [CavaqProgVoicing] (theory). */
     fun shapes(): List<ChordShape?> =
-        CavaqProgVoicing.shapes(resolved, tuningProvider(), positionIndex, DISPLAY_FRETS)
+        CavaqProgVoicing.shapes(resolved, tuningProvider(), positionIndex, DISPLAY_FRETS, pinned())
 
     fun setSequence(id: String) {
         if (id == sequenceId) return

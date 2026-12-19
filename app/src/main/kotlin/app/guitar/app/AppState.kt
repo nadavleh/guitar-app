@@ -591,6 +591,8 @@ class AppState(
             sustainProvider = { ringSustainMs },
             strumProvider = { strumMs },
             timbreProvider = { app.guitar.audio.Timbre.Cavaquinho },
+            lyricsLoader = { song -> repo.sheetLyrics(song) },
+            lyricsSaver = { song, text -> scope.launch { repo.setSheetLyrics(song, text) } },
         ).also {
             registerSession("cavaq", it::exportSession, it::importSession)
             registerTransport({ it.isPlaying }, it::stop)

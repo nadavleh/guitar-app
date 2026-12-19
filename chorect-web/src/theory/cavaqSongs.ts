@@ -44,6 +44,8 @@ const SEQUENCE_FAMILIES: Record<string, string[]> = {
   sou_mais_o_samba_b: ["ii-V-I"],
   sou_mais_o_samba_a_6: ["ii-V-I", "I-vi-ii-V"],
   sou_mais_o_samba_b_6: ["ii-V-I"],
+  trem_das_onze_intro: ["minor-cadence"],
+  trem_das_onze_verse: ["minor-cadence"],
   basic_min: ["minor-cadence"],
   medio_maj: ["ii-V-I", "circle"],
   medio_min: ["minor-cadence", "circle"],

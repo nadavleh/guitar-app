@@ -55,6 +55,8 @@ object CavaqSongs {
         "medio_maj" to setOf("ii-V-I", "circle"),
         "medio_min" to setOf("minor-cadence", "circle"),
         "campo_maj" to emptySet(),
+        "trem_das_onze_intro" to setOf("minor-cadence"),
+        "trem_das_onze_verse" to setOf("minor-cadence"),
     )
 
     /** Curated songs whose functional family matches the given sequence id. */

@@ -6,7 +6,7 @@ import { CavaqProgState } from "./cavaqProgState";
 import { FretboardCanvas } from "./fretboardCanvas";
 import { shapeMarks } from "./marks";
 import { el, btn, valueSlider, labelSm, songLinkRow, appBar, playStopButton, playActionButton, stepButton, segmented } from "./dom";
-import { CAVAQ_SEQUENCES, noteAt, cavaqSongsForSequence, CAVAQ_FORM_QUALITIES, cavaqBassLabel, spellPc, ChordShape } from "../theory";
+import { CAVAQ_SEQUENCES, noteAt, cavaqSongsForSequence, CAVAQ_FORM_QUALITIES, cavaqBassLabel, spellPc, ChordShape, CavaqSheet, cavaqSheetRowOfBar } from "../theory";
 
 const DISPLAY_FRETS = 14;
 
@@ -87,21 +87,27 @@ export class CavaqProgUI {
       stepButton("chevronRight", "Next", () => cp.nudgePosition(+1), cp.positionIndex >= cp.positionCount - 1),
     ]));
     screen.appendChild(el("div", { style: "margin-top:4px" }, [
-      labelSm("Position moves the whole sequence up/down the neck — each chord is the least-motion voicing from the previous."),
+      labelSm(cp.usesSongGrips ? "This song plays its own grips (from its chord sheet), so there is one position."
+        : "Position moves the whole sequence up/down the neck — each chord is the least-motion voicing from the previous."),
     ]));
 
     // ---- Chord chips (roman + symbol); tap to hear; current bar highlighted ----
     const chips = el("div", { class: "row", style: "flex-wrap:wrap;gap:6px;margin-top:10px" });
+    const labels = cp.labels;
     cp.resolved.forEach((rc, i) => {
       const isCurrent = cp.currentBar === i;
       const chip = el("button", { class: isCurrent ? "btn primary" : "btn", style: "flex-direction:column;padding:6px 10px;line-height:1.2" }, [
         el("span", { style: "font-size:11px;opacity:.8" }, [rc.romanLabel]),
-        el("span", { style: "font-weight:700" }, [rc.symbol]),
+        el("span", { style: "font-weight:700" }, [labels[i] ?? rc.symbol]),
       ]);
       chip.addEventListener("click", () => cp.playBar(i));
       chips.appendChild(chip);
     });
     screen.appendChild(chips);
+
+    // ---- Song sheet: chords over the lyric lines, the sounding chord lit ----
+    const sheet = cp.sheet;
+    if (sheet) screen.appendChild(this.renderSheet(sheet, labels));
 
     // ---- Fretboard (follows playback / shows current voicing) ----
     if (!this.fbCanvasEl) {
@@ -121,6 +127,89 @@ export class CavaqProgUI {
       numFrets: DISPLAY_FRETS, playOnTouchDown: false, mutedStrings: new Set<number>(),
       onTap: (pos) => s.audio.playNote(noteAt(this.cp.tuning, pos).midi, s.ringSustainMs),
     });
+  }
+
+  /** Scroll position of the song sheet, kept across re-renders (the view is rebuilt). */
+  private sheetScroll = 0;
+  private sheetRowShown: number | null = null;
+
+  /** The song sheet of a sequence taught from a song: each row's chords at their columns
+   *  over its lyric line (monospace, so they line up), the chord sounding now lit, tap a
+   *  chord to hear it. Lyrics are text the owner pasted in this browser (never shipped);
+   *  without them the rows show chords only. Scrolls itself to the row being played.
+   *  Mirror of Kotlin CavaqSongSheet. */
+  private renderSheet(sheet: CavaqSheet, labels: string[]): HTMLElement {
+    const cp = this.cp;
+    const lyrics = cp.lyricLines;
+    const hasLyricRows = sheet.rows.some((r) => r.lyric !== null);
+    const box = el("div", { style: "margin-top:12px" });
+    box.appendChild(el("div", { class: "row", style: "align-items:center;gap:8px" }, [
+      el("span", { style: "font-weight:600;flex:1" }, ["Song sheet"]),
+      ...(hasLyricRows ? [btn(lyrics.length === 0 ? "Add lyrics" : "Edit lyrics", () => this.editLyrics(sheet), "btn")] : []),
+    ]));
+    if (hasLyricRows && lyrics.length === 0) {
+      box.appendChild(labelSm("Chords only — tap Add lyrics and paste the song's lyrics (or the whole cifra page) to see them under the chords. They stay in this browser."));
+    }
+    const scroller = el("div", { class: "mono", style: "max-height:300px;overflow:auto;margin-top:6px;padding:8px;border-radius:8px;background:var(--surface-elev);white-space:pre;font-size:14px;line-height:1.35" });
+    const rowEls: HTMLElement[] = [];
+    sheet.rows.forEach((row) => {
+      const lyric = row.lyric === null ? undefined : lyrics[row.lyric];
+      const r = el("div", { style: "padding:2px 0" });
+      rowEls.push(r);
+      if (row.chords.length === 0 && lyric === undefined) return;
+      if (row.chords.length > 0) {
+        const line = el("div");
+        let col = 0;
+        row.chords.forEach(([c, bar]) => {
+          if (c > col) { line.appendChild(document.createTextNode(" ".repeat(c - col))); col = c; }
+          else if (col > 0) { line.appendChild(document.createTextNode(" ")); col++; }
+          const name = labels[bar] ?? "?";
+          const on = bar === cp.currentBar;
+          const chip = el("span", { style: `font-weight:700;cursor:pointer;border-radius:3px;${on ? "background:var(--primary);color:var(--on-primary)" : "color:var(--chord-tone)"}` }, [name]);
+          chip.addEventListener("click", () => cp.playBar(bar));
+          line.appendChild(chip);
+          col += name.length;
+        });
+        r.appendChild(line);
+      }
+      if (lyric !== undefined) r.appendChild(el("div", {}, [lyric]));
+      scroller.appendChild(r);
+    });
+    box.appendChild(scroller);
+    // Keep the reader's scroll position across re-renders; follow the row being played.
+    const playing = cp.currentBar >= 0 ? cavaqSheetRowOfBar(sheet, cp.currentBar) : null;
+    requestAnimationFrame(() => {
+      if (playing !== null && playing !== this.sheetRowShown) {
+        const target = rowEls[Math.max(playing - 1, 0)];
+        if (target) scroller.scrollTop = target.offsetTop - scroller.offsetTop;
+      } else scroller.scrollTop = this.sheetScroll;
+      this.sheetRowShown = playing;
+      this.sheetScroll = scroller.scrollTop;
+    });
+    scroller.addEventListener("scroll", () => { this.sheetScroll = scroller.scrollTop; });
+    return box;
+  }
+
+  /** Paste/edit the sheet's lyrics (kept in this browser only). */
+  private editLyrics(sheet: CavaqSheet): void {
+    const cp = this.cp;
+    const overlay = el("div", { style: "position:fixed;inset:0;background:rgba(0,0,0,0.6);display:flex;padding:16px;z-index:60" });
+    const ta = el("textarea", { class: "mono", style: "width:100%;min-height:220px;font-size:13px;box-sizing:border-box" }) as HTMLTextAreaElement;
+    ta.value = cp.lyricsText;
+    const close = () => overlay.remove();
+    const dlg = el("div", { class: "et-card", style: "max-width:560px;width:100%;max-height:85vh;overflow:auto;margin:auto;background:var(--surface-elev);color:var(--text-primary)" }, [
+      el("div", { style: "font-weight:700;font-size:16px;margin-bottom:6px" }, [`Lyrics — ${sheet.title}`]),
+      labelSm("Paste the lyrics (or the whole cifra page — chord lines are skipped). Stored only in this browser."),
+      ta,
+      el("div", { class: "row", style: "justify-content:flex-end;gap:8px;margin-top:8px" }, [
+        btn("Cancel", close, "btn text"),
+        btn("Save", () => { cp.saveLyrics(ta.value); close(); }, "btn primary"),
+      ]),
+    ]);
+    overlay.appendChild(dlg);
+    overlay.addEventListener("click", (e) => { if (e.target === overlay) close(); });
+    document.body.appendChild(overlay);
+    ta.focus();
   }
 
   /** Shapes tab: pick a chord (root + type), see its movable forms — one per chord tone

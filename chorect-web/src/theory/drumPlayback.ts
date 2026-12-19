@@ -5,9 +5,11 @@
 //
 // Mirror of Kotlin theory/.../DrumPlayback.kt (objects DrumPlayback, CavaqProgVoicing).
 
-import { PitchClass, Tuning, stringCount } from "./core";
+import { PitchClass, Tuning, stringCount, tuningsEqual } from "./core";
+import { CavaqSequence, cavaqSequenceGripsIn } from "./cavaqSequences";
+import { cavaqDgbd } from "./tunings";
 import { ChordQuality, ChordShape, ChordShapeGenerator, cavaquinhoVoicingPool, parseChord } from "./chords";
-import { ResolvedChord } from "./eartraining";
+import { ResolvedChord, resolveNamed } from "./eartraining";
 import { cavaqDropOpenStringCopies } from "./cavaqForms";
 import { bestPath } from "./voiceLeading";
 import { BlockTrack, materializedTemplate } from "./drumBlocks";
@@ -100,13 +102,32 @@ export function cavaqProgPositionCount(resolved: readonly ResolvedChord[], tunin
   return Math.max(cavaqProgFirstShapes(resolved, tuning, maxFret).length, 1);
 }
 
+/** A sequence's fixed grips in `key` as shapes (null per bar = voice-led), or null when it
+ *  has none or `tuning` is not the DGBD cavaquinho they are written for. */
+export function cavaqProgPinned(seq: CavaqSequence, key: PitchClass, tuning: Tuning, maxFret: number): (ChordShape | null)[] | null {
+  if (!tuningsEqual(tuning, cavaqDgbd)) return null;
+  const grips = cavaqSequenceGripsIn(seq, key, maxFret);
+  if (!grips) return null;
+  return resolveNamed(seq.prog, key).map((rc, i) => {
+    const g = grips[i];
+    const parsed = parseChord(rc.symbol);
+    if (!g || !parsed) return null;
+    return new ChordShape({ chordName: rc.symbol, root: parsed[0], quality: parsed[1], frets: g, tuning, templateName: "song" });
+  });
+}
+
 /** The loop solved at once (Viterbi): bar 0 at `positionIndex`, the wrap-around charged, a
- *  returning chord keeping its grip. Null for an unplayable chord. */
+ *  returning chord keeping its grip. Null for an unplayable chord. A bar with a `pinned`
+ *  grip plays exactly that grip. */
 export function cavaqProgShapes(
   resolved: readonly ResolvedChord[], tuning: Tuning, positionIndex: number, maxFret: number,
+  pinned: readonly (ChordShape | null)[] | null = null,
 ): (ChordShape | null)[] {
-  const starts = cavaqProgFirstShapes(resolved, tuning, maxFret);
+  const pin0 = pinned?.[0] ?? null;
+  const starts = pin0 ? [pin0] : cavaqProgFirstShapes(resolved, tuning, maxFret);
   const cands: ChordShape[][] = resolved.map((rc, i) => {
+    const pin = pinned?.[i] ?? null;
+    if (pin) return [pin];
     const parsed = parseChord(rc.symbol);
     if (!parsed) return [];
     return i === 0 ? starts : cavaqProgVoicings(parsed[0], parsed[1], tuning, maxFret);
