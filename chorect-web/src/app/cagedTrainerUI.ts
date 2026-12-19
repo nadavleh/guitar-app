@@ -48,6 +48,7 @@ export class CagedTrainerUI {
     // Shared app bar; the section dropdown sits in the bar's middle slot, right-aligned.
     screen.appendChild(appBar({
       title: "Guitar practice",
+      instrumentSwitch: false,   // the CAGED trainer is guitar-only
       middle: el("div", { style: "display:flex;justify-content:flex-end;flex:1 1 auto" }, [sectionSel]),
     }));
 

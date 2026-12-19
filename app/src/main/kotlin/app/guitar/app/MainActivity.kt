@@ -104,7 +104,11 @@ class MainActivity : ComponentActivity() {
             }
             GuitarTheme(dark = dark, accent = accent) {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    ProvideFeedback(vm.state) { App(vm.state, repo) }
+                    ProvideFeedback(vm.state) {
+                        val st = vm.state
+                        val bar = remember(st.instrument) { GlobalBar(st.instrument, st::toggleInstrument, st::openQuickSettings) }
+                        androidx.compose.runtime.CompositionLocalProvider(LocalGlobalBar provides bar) { App(st, repo) }
+                    }
                 }
             }
         }
@@ -430,6 +434,17 @@ fun App(state: AppState, repo: SettingsRepository) {
         }
     }
 
+    // Settings from the app bar's gear: over the current screen, so closing it lands you
+    // back exactly where you were.
+    if (state.quickSettingsOpen) {
+        val qsState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
+        ModalBottomSheet(
+            onDismissRequest = { state.closeQuickSettings() },
+            sheetState = qsState,
+            containerColor = MaterialTheme.colorScheme.surface,
+        ) { OptionsSheet(state, customTunings ?: emptyMap()) }
+    }
+
     // "More" overlay (Shell.kt): lists every destination not currently tabbed,
     // plus Challenge Stats and Settings. Not a Sheet — AppState.moreOpen is a
     // transient flag toggled by the tab bar/rail's fixed 5th item.
@@ -609,6 +624,8 @@ private fun StatusBar(state: AppState) {
             }
             Spacer(Modifier.width(2.dp))
         }
+        // The global Guitar/Cavaco chip + settings gear, same as every tool's app bar.
+        LocalGlobalBar.current?.let { GlobalBarControls(it) }
         // Quick light/dark toggle (the full Dark/Light/Auto control lives in
         // Settings -> Personalize). Shows the mode you'd switch TO.
         val goingDark = state.themeMode != ThemeMode.Dark

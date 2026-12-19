@@ -7,7 +7,7 @@ import {
   ThemeMode, ALL_THEME_MODES, AccentName, ALL_ACCENTS,
 } from "./appState";
 import { icon, IconName } from "./icons";
-import { appBar } from "./dom";
+import { appBar, setGlobalBarHooks, globalBarControls } from "./dom";
 import { renderChallengeStatsOverlay } from "./statsOverlay";
 import { speak } from "./speech";
 import { FretboardCanvas, FretboardData } from "./fretboardCanvas";
@@ -166,6 +166,9 @@ export class App {
   private tunerRefBtns: HTMLButtonElement[] = [];
 
   private toneSheetOpen = false;
+  /** Settings shown OVER the current screen (the app bar's gear): unlike
+   *  state.openSheet(Sheet.Options) it does not replace the screen you are on. */
+  private quickSettingsOpen = false;
 
   /** Settings → Personalize's Tabs & order editor: the local pending pick,
    *  distinct from the committed `state.tabOrder` so unchecking one of the 4
@@ -198,12 +201,18 @@ export class App {
 
   constructor(private state: AppState, root: HTMLElement) {
     this.fretboard = new FretboardCanvas(this.fretCanvasEl);
+    setGlobalBarHooks({
+      isCavaco: () => this.state.instrument === Instrument.Cavaquinho,
+      toggleInstrument: () => this.state.setInstrument(
+        this.state.instrument === Instrument.Guitar ? Instrument.Cavaquinho : Instrument.Guitar),
+      openSettings: () => { this.moreOpen = false; this.quickSettingsOpen = true; this.render(); },
+    });
     this.ear = new EarTrainingState({
       audio: state.audio,
-      // Ear training is ALWAYS a guitar exercise: use the live tuning only on guitar,
-      // else fall back to standard guitar tuning so the cavaquinho's 4-string DGBD
-      // never drives ear-training voicings. Cavaco support may come later.
-      tuningProvider: () => (state.instrument === Instrument.Guitar ? state.liveTuning : Tunings.standard),
+      // Ear training follows the selected instrument: cavaquinho voicings in its own
+      // tuning when Cavaco is picked (the voicing cache is keyed by tuning, so a switch
+      // re-voices at once). Mirror of Android AppState.
+      tuningProvider: () => state.liveTuning,
       sustainProvider: () => state.ringSustainMs,
       strumProvider: () => state.strumMs,
       onChange: () => this.scheduleRender(),
@@ -428,7 +437,7 @@ export class App {
   /** Is anything open above home (a screen, a sheet, or an overlay)? */
   private isDeep(): boolean {
     return this.state.currentSheet !== null || this.moreOpen || this.moreStatsOpen ||
-      this.toneSheetOpen || this.topOverlay() !== null;
+      this.toneSheetOpen || this.quickSettingsOpen || this.topOverlay() !== null;
   }
 
   /** Bring the history entry and the hash in line with what is on screen. Runs after
@@ -481,6 +490,7 @@ export class App {
     if (this.moreStatsOpen) { this.moreStatsOpen = false; return; }
     if (this.moreOpen) { this.closeMore(); return; }
     if (this.toneSheetOpen) { this.toneSheetOpen = false; return; }
+    if (this.quickSettingsOpen) { this.quickSettingsOpen = false; return; }
     const sheet = this.state.currentSheet;
     if (sheet === Sheet.EarTraining) {
       const ear = this.ear;
@@ -1003,6 +1013,7 @@ export class App {
       stop.style.color = "var(--root-tone)";
       statusRight.appendChild(stop);
     }
+    for (const c of globalBarControls()) statusRight.appendChild(c);
     statusRight.appendChild(this.tuneButton());
     const statusBar = el("div", { class: "status-bar" }, [
       wordmark,
@@ -1263,7 +1274,22 @@ export class App {
       this.sheetLayer.appendChild(renderChallengeStatsOverlay(this.state, () => { this.moreStatsOpen = false; this.render(); }));
       return;
     }
-    if (route === Sheet.Fretboard || route === Sheet.Options) {
+    // Settings from the app bar's gear, over the current screen: closing it lands you
+    // back exactly where you were.
+    if (this.quickSettingsOpen) {
+      const close = (): void => { this.quickSettingsOpen = false; this.render(); };
+      const sheet = el("div", { class: "sheet" });
+      sheet.appendChild(el("div", { class: "sheet-grabber" }));
+      sheet.appendChild(el("div", { class: "sheet-header" }, [
+        el("h2", {}, ["Settings"]),
+        stepButton("close", "Close", close, false, "btn text"),
+      ]));
+      this.fillOptionsSheet(sheet);
+      sheet.appendChild(el("div", { class: "row end" }, [btn("Done", close, "btn text")]));
+      const scrim = el("div", { class: "sheet-scrim" }, [sheet]);
+      scrim.addEventListener("click", (e) => { if (e.target === scrim) close(); });
+      this.sheetLayer.appendChild(scrim);
+    } else if (route === Sheet.Fretboard || route === Sheet.Options) {
       const sheet = el("div", { class: "sheet" });
       sheet.appendChild(el("div", { class: "sheet-grabber" }));
       const header = el("div", { class: "sheet-header" }, [

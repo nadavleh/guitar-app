@@ -64,6 +64,7 @@ fun CavaqProgressionsScreen(state: AppState) {
     // ---- App bar (shared; no Back button — system Back / the tab bar leave, and the
     // DisposableEffect above stops the loop) ----
     AppBar(
+        instrumentSwitch = false,
         title = "Progressions",
         actions = listOf(AppBarAction(Icons.Outlined.LibraryMusic, "Songs with this progression") { songsOpen = true }),
     )

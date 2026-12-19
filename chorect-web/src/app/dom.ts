@@ -355,6 +355,34 @@ export interface AppBarOptions {
   readonly overflow?: readonly AppBarMenuItem[];
   /** A compact in-bar control (e.g. Drums' Beat|Blocks pill), placed after the chip. */
   readonly middle?: HTMLElement | null;
+  /** Show the global Guitar/Cavaco chip + settings gear (default true). Off only on
+   *  screens tied to one instrument (cavaquinho Progressions, the guitar CAGED trainer). */
+  readonly instrumentSwitch?: boolean;
+}
+
+/** What every app bar needs for the global controls: the instrument, a one-tap switch to
+ *  the other one, and Settings opened OVER the current screen. Registered once by the
+ *  shell (ui.ts), so no screen has to wire it. Mirror of Android LocalGlobalBar. */
+export interface GlobalBarHooks {
+  readonly isCavaco: () => boolean;
+  readonly toggleInstrument: () => void;
+  readonly openSettings: () => void;
+}
+let globalBar: GlobalBarHooks | null = null;
+export function setGlobalBarHooks(h: GlobalBarHooks | null): void { globalBar = h; }
+
+/** The Guitar/Cavaco chip (tap = switch, applied at once) and the settings gear. */
+export function globalBarControls(): HTMLElement[] {
+  const g = globalBar;
+  if (!g) return [];
+  const cavaco = g.isCavaco();
+  const chip = el("button", {
+    class: "instrument-chip" + (cavaco ? " cavaco" : ""),
+    title: cavaco ? "Switch to guitar" : "Switch to cavaquinho",
+    "aria-label": cavaco ? "Cavaquinho - switch to guitar" : "Guitar - switch to cavaquinho",
+  }, [cavaco ? "Cavaco ⇄" : "Guitar ⇄"]);
+  chip.addEventListener("click", () => g.toggleInstrument());
+  return [chip, iconBtn("gear", "Settings", () => g.openSettings())];
 }
 
 /** An icon-only button with aria-label + title (the app-bar action look). */
@@ -448,6 +476,7 @@ export function appBar(o: AppBarOptions): HTMLElement {
   }
   if (o.middle) bar.appendChild(el("div", { class: "app-bar-middle" }, [o.middle]));
   else bar.appendChild(el("span", { class: "app-bar-spacer" }));
+  if (o.instrumentSwitch !== false) for (const c of globalBarControls()) bar.appendChild(c);
   for (const a of shown) bar.appendChild(actionBtn(a));
   if (menu.length > 0) {
     const more = iconBtn("moreVert", "More options", () => openMenuAt(more, menu));

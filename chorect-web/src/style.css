@@ -1486,3 +1486,12 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Global Guitar/Cavaco switch in every app bar (one tap switches, applied at once). */
+.instrument-chip {
+  border: none; cursor: pointer; font: inherit; font-size: 12px; font-weight: 600;
+  padding: 5px 10px; margin-left: 6px; border-radius: 999px; white-space: nowrap;
+  background: var(--surface2); color: var(--text-primary); min-height: 32px;
+}
+.instrument-chip.cavaco { background: var(--primary-container); }
+.instrument-chip:hover { filter: brightness(1.05); }
