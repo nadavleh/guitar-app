@@ -699,16 +699,18 @@ export class EarTrainingUI {
     const runTotal = ear.specialProgMode ? ear.advChallengeTotal : ear.challengeTotal;
     const restartRun = (): void => { if (ear.specialProgMode) ear.startAdvChallenge(); else ear.startChallenge(); };
     const quitRun = (): void => { if (ear.specialProgMode) ear.exitAdvChallenge(); else ear.exitChallenge(); };
+    const askRestartAll = (): void => {
+      if (!this.challengeRunHasAnswers() ||
+          window.confirm(`Restart all ${runTotal}? This run's answers are dropped and question 1 starts again.`)) restartRun();
+    };
+    const askQuit = (): void => {
+      if (!this.challengeRunHasAnswers() || window.confirm("Quit this challenge? This run ends here.")) quitRun();
+    };
     const overflow: AppBarMenuItem[] = !progChallengeInFlight ? [] : [
       { label: "Restart this progression",
         onClick: () => { if (ear.specialProgMode) ear.restartAdvQuestion(); else ear.restartChallengeQuestion(); } },
-      { label: `Restart all ${runTotal}`, onClick: () => {
-        if (!this.challengeRunHasAnswers() ||
-            window.confirm(`Restart all ${runTotal}? This run's answers are dropped and question 1 starts again.`)) restartRun();
-      } },
-      { label: "Quit challenge", onClick: () => {
-        if (!this.challengeRunHasAnswers() || window.confirm("Quit this challenge? This run ends here.")) quitRun();
-      } },
+      { label: `Restart all ${runTotal}`, onClick: askRestartAll },
+      { label: "Quit challenge", onClick: askQuit },
       // Car mode leaves the challenge untouched — it is never graded.
       { label: "Car mode", onClick: () => { ear.enterCarMode(); this.rerender(); } },
       { label: "Stats", onClick: () => { this.statsOpen = true; this.rerender(); } },
@@ -721,19 +723,25 @@ export class EarTrainingUI {
     // Practice/Challenge segmented control (Signal move — replaces the mode
     // <select>) + sub-mode chip row (replaces the sub-mode <select>). Drill and
     // Workout have no practice/challenge split, so their control is hidden.
-    // While a Progression challenge is in flight both rows are hidden: they cost two
-    // rows of prime space while answering, and Quit (⋮) brings them back.
-    if (!progChallengeInFlight) {
-      if (ear.progSubMode !== EarSubMode.Drill && ear.progSubMode !== EarSubMode.Workout) {
-        screen.appendChild(el("div", { style: "margin-top:8px" }, [
-          segmented(
-            [{ value: EarMode.Practice, label: "Practice" }, { value: EarMode.Challenge, label: "Challenge" }],
-            ear.earMode,
-            (v) => ear.setEarMode(v),
-          ),
-        ]));
-      }
-      screen.appendChild(el("div", { style: "margin:8px 0" }, [this.subModeChipRow()]));
+    // Both rows stay visible during a challenge too (2026-12-19: hiding them left no
+    // visible way to another tab); a run is saved, so leaving and coming back resumes it.
+    if (ear.progSubMode !== EarSubMode.Drill && ear.progSubMode !== EarSubMode.Workout) {
+      screen.appendChild(el("div", { style: "margin-top:8px" }, [
+        segmented(
+          [{ value: EarMode.Practice, label: "Practice" }, { value: EarMode.Challenge, label: "Challenge" }],
+          ear.earMode,
+          (v) => ear.setEarMode(v),
+        ),
+      ]));
+    }
+    screen.appendChild(el("div", { style: "margin:8px 0" }, [this.subModeChipRow()]));
+    // The run's controls as labelled buttons, not only behind the Setup / ⋮ icons.
+    if (progChallengeInFlight) {
+      screen.appendChild(el("div", { class: "et-row-gap", style: "margin:0 0 8px" }, [
+        btn("Setup", () => { this.setupOpen = true; this.rerender(); }),
+        btn(`Restart all ${runTotal}`, askRestartAll),
+        btn("Quit challenge", askQuit),
+      ]));
     }
 
     const body = el("div", { class: "et-scroll" });
@@ -1410,8 +1418,8 @@ export class EarTrainingUI {
     // Optional fretboard (v2.65: moved up from the bottom of the screen, where
     // checking it meant scrolling down and back up to hit ▶ on the next bar).
     // It answers the bar squares' ▶ buttons, so it belongs right under them. Its
-    // on/off switch is in Setup.
-    this.fretboardPanel(parent, false);
+    // switch is right here (it was only in Setup, where it could not be found) and in Setup.
+    this.fretboardPanel(parent);
 
     parent.appendChild(el("div", { class: "v-gap-8" }));
     const coach = this.auditionCoachMark();

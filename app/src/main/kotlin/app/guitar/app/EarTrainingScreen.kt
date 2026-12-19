@@ -164,16 +164,14 @@ fun EarTrainingScreen(state: AppState) {
             }
         }
         val runTotal = if (ear.specialProgMode) ear.advChallengeTotal else ear.challengeTotal
+        val askRestartAll = { if (challengeRunHasAnswers(ear)) runConfirm = RunConfirm.RestartAll else restartRun() }
+        val askQuit = { if (challengeRunHasAnswers(ear)) runConfirm = RunConfirm.Quit else quitRun() }
         val barOverflow = if (!progChallengeInFlight) emptyList() else listOf(
             AppBarMenuItem("Restart this progression") {
                 if (ear.specialProgMode) ear.restartAdvQuestion() else ear.restartChallengeQuestion()
             },
-            AppBarMenuItem("Restart all $runTotal") {
-                if (challengeRunHasAnswers(ear)) runConfirm = RunConfirm.RestartAll else restartRun()
-            },
-            AppBarMenuItem("Quit challenge") {
-                if (challengeRunHasAnswers(ear)) runConfirm = RunConfirm.Quit else quitRun()
-            },
+            AppBarMenuItem("Restart all $runTotal") { askRestartAll() },
+            AppBarMenuItem("Quit challenge") { askQuit() },
             // Car mode leaves the challenge untouched — it is never graded.
             AppBarMenuItem("Car mode") { ear.enterCarMode() },
             AppBarMenuItem("Stats") { statsOpen = true },
@@ -214,21 +212,31 @@ fun EarTrainingScreen(state: AppState) {
         // overflow (replaces SubModeDropdown). ear.switchTab / ear.earMode calls
         // are identical to before — only the picker chrome changed.
         // Drill and Workout have no Practice/Challenge split, so their control is hidden.
-        // While a Progression challenge is in flight both rows are hidden: they cost two
-        // rows of prime space while answering, and Quit (⋮) brings them back.
-        if (!progChallengeInFlight) {
-            if (ear.progSubMode != EarSubMode.Drill && ear.progSubMode != EarSubMode.Workout) {
-                SegmentedRow(
-                    // NOT EarMode.entries — Car is entered from the challenge config
-                    // screen, never from this picker (it would read as "Challenge").
-                    options = listOf(EarMode.Practice, EarMode.Challenge),
-                    selected = ear.earMode,
-                    onSelect = { ear.earMode = it },
-                    label = { if (it == EarMode.Practice) "Practice" else "Challenge" },
-                )
-                Spacer(Modifier.height(6.dp))
+        // Both rows stay visible during a challenge too (2026-12-19: hiding them left no
+        // visible way to another tab); a run is saved, so leaving and coming back resumes it.
+        if (ear.progSubMode != EarSubMode.Drill && ear.progSubMode != EarSubMode.Workout) {
+            SegmentedRow(
+                // NOT EarMode.entries — Car is entered from the challenge config
+                // screen, never from this picker (it would read as "Challenge").
+                options = listOf(EarMode.Practice, EarMode.Challenge),
+                selected = ear.earMode,
+                onSelect = { ear.earMode = it },
+                label = { if (it == EarMode.Practice) "Practice" else "Challenge" },
+            )
+            Spacer(Modifier.height(6.dp))
+        }
+        SubModeChipRow(ear)
+        // The run's controls as labelled buttons, not only behind the Setup / ⋮ icons.
+        if (progChallengeInFlight) {
+            Spacer(Modifier.height(6.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                TonalButton(onClick = { setupOpen = true }, contentPadding = COMPACT_BUTTON_PADDING) { Text("Setup", maxLines = 1) }
+                TonalButton(onClick = askRestartAll, contentPadding = COMPACT_BUTTON_PADDING) { Text("Restart all $runTotal", maxLines = 1) }
+                TonalButton(onClick = askQuit, contentPadding = COMPACT_BUTTON_PADDING) { Text("Quit challenge", maxLines = 1) }
             }
-            SubModeChipRow(ear)
         }
 
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
@@ -1734,7 +1742,12 @@ private fun ProgressionChallengeView(state: AppState, ear: EarTrainingState) {
         // Optional fretboard (v2.65: moved up from the bottom of the screen, where
         // checking it meant scrolling down and back up to hit ▶ on the next bar).
         // It answers the bar squares' ▶ buttons, so it belongs right under them.
-        // Re-uses the same toggle as the Progressions sub-mode; its switch is in Setup.
+        // Re-uses the same toggle as the Progressions sub-mode; the switch is right here
+        // (it was only in Setup, where it could not be found) and in Setup.
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Text("Show chord on fretboard", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            Switch(checked = ear.showFretboard, onCheckedChange = { ear.showFretboard = it })
+        }
         if (ear.showFretboard) {
             val shape = ear.currentPlayingShape ?: ear.lastShownShape
             val marks = remember(shape, state.labelMode) {

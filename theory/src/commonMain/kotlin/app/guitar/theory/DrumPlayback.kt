@@ -88,13 +88,31 @@ object CavaqProgVoicing {
     fun positionCount(resolved: List<ResolvedChord>, tuning: Tuning, maxFret: Int): Int =
         firstShapes(resolved, tuning, maxFret).size.coerceAtLeast(1)
 
+    /** A sequence's fixed grips in [key] as shapes (null per bar = voice-led), or null when
+     *  it has none or [tuning] is not the DGBD cavaquinho they are written for. */
+    fun pinned(seq: CavaqSequence, key: PitchClass, tuning: Tuning, maxFret: Int): List<ChordShape?>? {
+        if (tuning != Tunings.cavaqDgbd) return null
+        val grips = seq.gripsIn(key, maxFret) ?: return null
+        return seq.prog.resolve(key).mapIndexed { i, rc ->
+            val g = grips.getOrNull(i) ?: return@mapIndexed null
+            val (root, q) = ChordLibrary.parse(rc.symbol) ?: return@mapIndexed null
+            ChordShape(rc.symbol, root, q, g, tuning, templateName = "song")
+        }
+    }
+
     /** The loop solved at once (Viterbi): bar 0 at [positionIndex], the wrap-around
-     *  charged, a returning chord keeping its grip. Null for an unplayable chord. */
-    fun shapes(resolved: List<ResolvedChord>, tuning: Tuning, positionIndex: Int, maxFret: Int): List<ChordShape?> {
-        val starts = firstShapes(resolved, tuning, maxFret)
+     *  charged, a returning chord keeping its grip. Null for an unplayable chord. A bar
+     *  with a [pinned] grip plays exactly that grip. */
+    fun shapes(
+        resolved: List<ResolvedChord>, tuning: Tuning, positionIndex: Int, maxFret: Int,
+        pinned: List<ChordShape?>? = null,
+    ): List<ChordShape?> {
+        val starts = pinned?.getOrNull(0)?.let { listOf(it) } ?: firstShapes(resolved, tuning, maxFret)
         val cands: List<List<ChordShape>> = resolved.mapIndexed { i, rc ->
             val p = ChordLibrary.parse(rc.symbol)
+            val pin = pinned?.getOrNull(i)
             when {
+                pin != null -> listOf(pin)
                 p == null -> emptyList()
                 i == 0 -> starts
                 else -> voicings(p.first, p.second, tuning, maxFret)

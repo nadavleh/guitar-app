@@ -36,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.withStyle
 import app.guitar.theory.CavaqSequences
 import app.guitar.theory.Fretboard
 import app.guitar.theory.NoteSpeller
@@ -123,7 +124,8 @@ fun CavaqProgressionsScreen(state: AppState) {
         }
         Spacer(Modifier.height(4.dp))
         Text(
-            "Position moves the whole sequence up/down the neck — each chord is the least-motion voicing from the previous.",
+            if (cp.usesSongGrips) "This song plays its own grips (from its chord sheet), so there is one position."
+            else "Position moves the whole sequence up/down the neck — each chord is the least-motion voicing from the previous.",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -131,6 +133,7 @@ fun CavaqProgressionsScreen(state: AppState) {
 
         // ---- Chord chips (roman + symbol); tap to hear; current bar highlighted ----
         val resolved = cp.resolved
+        val labels = cp.labels
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             resolved.forEachIndexed { i, rc ->
                 val isCurrent = cp.currentBar == i
@@ -146,12 +149,18 @@ fun CavaqProgressionsScreen(state: AppState) {
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(rc.romanLabel, style = MaterialTheme.typography.labelSmall)
-                        Text(rc.symbol, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                        Text(labels.getOrElse(i) { rc.symbol }, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
                     }
                 }
             }
         }
         Spacer(Modifier.height(12.dp))
+
+        // ---- Song sheet: chords over the lyric lines, the sounding chord lit ----
+        cp.sheet?.let { sheet ->
+            CavaqSongSheet(cp, sheet, labels)
+            Spacer(Modifier.height(12.dp))
+        }
 
         // ---- Fretboard (follows playback / shows the current voicing) ----
         val shape = cp.currentShape
@@ -295,4 +304,105 @@ private fun CavaqShapesPanel(state: AppState, cp: CavaqProgState) {
         }
     }
     Spacer(Modifier.height(16.dp))
+}
+
+/**
+ * The song sheet of a sequence taught from a song: each row's chords at their columns over
+ * its lyric line (monospace, so they line up), the chord sounding now lit, tap a chord to
+ * hear it. Lyrics are the text the owner pasted on this device (never shipped); without
+ * them the rows show chords only. The sheet scrolls itself to the row being played.
+ */
+@Composable
+private fun CavaqSongSheet(cp: CavaqProgState, sheet: app.guitar.theory.CavaqSheet, labels: List<String>) {
+    LaunchedEffect(sheet) { cp.loadLyrics() }
+    var editing by remember { mutableStateOf(false) }
+    val lyrics = cp.lyricLines
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val playingRow = if (cp.currentBar >= 0) app.guitar.theory.CavaqSheets.rowOfBar(sheet, cp.currentBar) else null
+    LaunchedEffect(playingRow) { playingRow?.let { listState.animateScrollToItem((it - 1).coerceAtLeast(0)) } }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("Song sheet", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+        if (sheet.rows.any { it.lyric != null }) {
+            TonalButton(onClick = { editing = true }) { Text(if (lyrics.isEmpty()) "Add lyrics" else "Edit lyrics") }
+        }
+    }
+    if (lyrics.isEmpty() && sheet.rows.any { it.lyric != null }) {
+        Text("Chords only — tap Add lyrics and paste the song's lyrics (or the whole cifra page) to see them under the chords. They stay on this device.",
+            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    Spacer(Modifier.height(6.dp))
+    val mono = androidx.compose.ui.text.font.FontFamily.Monospace
+    val lit = MaterialTheme.colorScheme.primary
+    val onLit = MaterialTheme.colorScheme.onPrimary
+    val chordColor = MaterialTheme.colorScheme.tertiary
+    androidx.compose.foundation.lazy.LazyColumn(
+        state = listState,
+        modifier = Modifier.fillMaxWidth().heightIn(max = 300.dp)
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+            .padding(8.dp),
+    ) {
+        items(sheet.rows.size) { r ->
+            val row = sheet.rows[r]
+            val lyric = row.lyric?.let { lyrics.getOrNull(it) }
+            if (row.chords.isEmpty() && lyric == null) return@items
+            Column(Modifier.padding(vertical = 2.dp)) {
+                if (row.chords.isNotEmpty()) {
+                    val text = androidx.compose.ui.text.buildAnnotatedString {
+                        var col = 0
+                        row.chords.forEach { (c, bar) ->
+                            if (c > col) { append(" ".repeat(c - col)); col = c }
+                            else if (col > 0) { append(" "); col++ }
+                            val name = labels.getOrElse(bar) { "?" }
+                            val on = bar == cp.currentBar
+                            pushStringAnnotation("bar", bar.toString())
+                            withStyle(androidx.compose.ui.text.SpanStyle(
+                                color = if (on) onLit else chordColor,
+                                background = if (on) lit else androidx.compose.ui.graphics.Color.Transparent,
+                                fontWeight = FontWeight.Bold,
+                            )) { append(name) }
+                            pop()
+                            col += name.length
+                        }
+                    }
+                    @Suppress("DEPRECATION")
+                    androidx.compose.foundation.text.ClickableText(
+                        text = text,
+                        style = MaterialTheme.typography.bodyMedium.copy(fontFamily = mono),
+                        onClick = { off ->
+                            text.getStringAnnotations("bar", off, off).firstOrNull()?.let { cp.playBar(it.item.toInt()) }
+                        },
+                    )
+                }
+                if (lyric != null) {
+                    Text(lyric, style = MaterialTheme.typography.bodyMedium.copy(fontFamily = mono),
+                        color = MaterialTheme.colorScheme.onSurface, softWrap = false)
+                }
+            }
+        }
+    }
+    if (editing) {
+        var draft by remember { mutableStateOf(cp.lyricsText) }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { editing = false },
+            title = { Text("Lyrics — ${sheet.title}") },
+            text = {
+                Column {
+                    Text("Paste the lyrics (or the whole cifra page — chord lines are skipped). Stored only on this device.",
+                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(6.dp))
+                    androidx.compose.material3.OutlinedTextField(
+                        value = draft, onValueChange = { draft = it },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 160.dp, max = 320.dp),
+                        textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = mono),
+                    )
+                }
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = { cp.saveLyrics(draft); editing = false }) { Text("Save") }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { editing = false }) { Text("Cancel") }
+            },
+        )
+    }
 }

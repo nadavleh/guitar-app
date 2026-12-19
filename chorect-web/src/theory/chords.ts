@@ -443,6 +443,10 @@ const CAGED: Record<string, Partial<Record<CagedShape, Tmpl>>> = {
   mMaj7: {
     A: [null, 0, 2, 1, 1, 0], E: [0, 2, 1, 0, 0, 0], D: [null, null, 0, 2, 2, 1],
   },
+  // 7b9 (1 3 5 b7 b9) — the harmonic-minor V at the Extended level
+  dom7b9: {
+    C: [null, 0, -1, 0, -1, null], A: [null, 0, 2, 3, 2, 3], E: [0, 2, 0, 1, 0, 1],
+  },
 };
 
 function cagedTemplatesFor(symbol: string): Partial<Record<CagedShape, Tmpl>> | null {
@@ -470,6 +474,7 @@ function cagedTemplatesFor(symbol: string): Partial<Record<CagedShape, Tmpl>> | 
     case "m11": return CAGED.m11;
     case "11": case "7sus4": return CAGED.sus7;
     case "mMaj7": return CAGED.mMaj7;
+    case "7b9": return CAGED.dom7b9;
     default: return null;
   }
 }

@@ -12,7 +12,7 @@
 import {
   Tuning, PitchClass, ChordShape, ResolvedChord, resolveNamed, spellPc, CavaqSequence, CAVAQ_SEQUENCES, cavaqSequenceById, CavaqForm, cavaqFormsFor, QUALITIES, pcOf,
   ChordTiming, ScriptSource,
-  cavaqProgPositionCount, cavaqProgShapes, encodeCavaqProgSession, decodeCavaqProgSession, cavaqProgClampPosition,
+  cavaqProgPositionCount, cavaqProgShapes, cavaqProgPinned, cavaqSequenceLabels, CavaqSheet, cavaqSheetLyricLines, encodeCavaqProgSession, decodeCavaqProgSession, cavaqProgClampPosition,
 } from "../theory";
 import { WebAudioEngine, Timbre } from "../audio";
 import { runActionSequencer, SeqAction } from "./sequencerDriver";
@@ -26,7 +26,19 @@ export interface CavaqProgDeps {
   strumProvider: () => number;
   timbreProvider: () => Timbre;
   onChange: () => void;
+  /** Device-only lyrics of a song sheet ("artist|title" → pasted text); default localStorage. */
+  lyricsStore?: { get(song: string): string; set(song: string, text: string): void };
 }
+
+/** Pasted sheet lyrics live only in this browser's localStorage — never in the repo or site. */
+const localLyricsStore = {
+  get(song: string): string {
+    try { return localStorage.getItem(`chorect.sheetLyrics:${song}`) ?? ""; } catch { return ""; }
+  },
+  set(song: string, text: string): void {
+    try { localStorage.setItem(`chorect.sheetLyrics:${song}`, text); } catch { /* private mode / quota */ }
+  },
+};
 
 export class CavaqProgState {
   sequenceId = CAVAQ_SEQUENCES[0].id;
@@ -66,9 +78,40 @@ export class CavaqProgState {
     return resolveNamed(this.sequence.prog, this.key);
   }
 
+  /** Chord names per bar, slash basses included ("Am/E"). */
+  get labels(): string[] { return cavaqSequenceLabels(this.sequence, this.key); }
+
+  /** The song's own grips (a sequence taught from a song sheet), or null. */
+  private pinned(): (ChordShape | null)[] | null {
+    return cavaqProgPinned(this.sequence, this.key, this.deps.tuningProvider(), DISPLAY_FRETS);
+  }
+
+  /** True when the sequence plays the song's own grips (no position choice). */
+  get usesSongGrips(): boolean { return this.pinned() !== null; }
+
   /** How many neck-region positions the current sequence offers (>= 1 when playable). */
   get positionCount(): number {
-    return cavaqProgPositionCount(this.resolved, this.deps.tuningProvider(), DISPLAY_FRETS);
+    return this.usesSongGrips ? 1 : cavaqProgPositionCount(this.resolved, this.deps.tuningProvider(), DISPLAY_FRETS);
+  }
+
+  // ---- Song sheet (chords over lyrics) ----
+
+  /** The current sequence's song sheet, or null. */
+  get sheet(): CavaqSheet | null { return this.sequence.sheet ?? null; }
+  private sheetSong(s: CavaqSheet): string { return `${s.artist}|${s.title}`; }
+  private get lyrics() { return this.deps.lyricsStore ?? localLyricsStore; }
+
+  /** The pasted lyric text of the current sheet's song ("" = none yet). */
+  get lyricsText(): string { const s = this.sheet; return s ? this.lyrics.get(this.sheetSong(s)) : ""; }
+
+  /** The sheet's lyric lines, in order (see cavaqSheetLyricLines). */
+  get lyricLines(): string[] { return cavaqSheetLyricLines(this.lyricsText); }
+
+  saveLyrics(text: string) {
+    const s = this.sheet;
+    if (!s) return;
+    this.lyrics.set(this.sheetSong(s), text);
+    this.notify();
   }
 
   /** Voice-led shapes for the whole sequence, from the chosen positionIndex. Entries
@@ -77,7 +120,7 @@ export class CavaqProgState {
    *  back to it is charged, and a chord that comes back keeps its first grip unless voice
    *  leading clearly wants another. Pure logic: cavaqProgShapes (theory). Mirror of Kotlin. */
   shapes(): (ChordShape | null)[] {
-    return cavaqProgShapes(this.resolved, this.deps.tuningProvider(), this.positionIndex, DISPLAY_FRETS);
+    return cavaqProgShapes(this.resolved, this.deps.tuningProvider(), this.positionIndex, DISPLAY_FRETS, this.pinned());
   }
 
   /** Scroll to the previous/next sequence in the list (wraps around). */

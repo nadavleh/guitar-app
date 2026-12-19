@@ -238,6 +238,44 @@ object EarQuiz {
     }
 
     // ---------------------------------------------------------------------------------
+    // Fresh questions: never one already asked, never chords just heard
+    // ---------------------------------------------------------------------------------
+
+    /** Draws tried before settling for the least revealing one. */
+    const val FRESH_DRAW_TRIES = 200
+
+    /** A chord as the ear remembers it: root pitch class × 2, + 1 when its third is minor
+     *  (Am, Am7 and Am9 are one chord to the ear; A and A7 another). Null if unparsable. */
+    fun heardChordId(symbol: String): Int? {
+        val (root, q) = ChordLibrary.parse(symbol) ?: return null
+        val semis = q.intervals.map { it.semitones % 12 }
+        return root.value * 2 + if (3 in semis && 4 !in semis) 1 else 0
+    }
+
+    /** How much a candidate question gives away: 100 when its progression was already
+     *  asked ([usedKeys]), plus 1 per chord it shares with the question just heard. */
+    fun freshQuestionCost(prog: Progression, resolved: List<ResolvedChord>, usedKeys: Set<String>, previous: List<ResolvedChord>): Int {
+        val prev = previous.mapNotNull { heardChordId(it.symbol) }.toSet()
+        val shared = resolved.mapNotNull { heardChordId(it.symbol) }.toSet().count { it in prev }
+        return (if (EarTraining.progressionKey(prog) in usedKeys) 100 else 0) + shared
+    }
+
+    /** [draw] until a candidate costs 0, at most [FRESH_DRAW_TRIES] times; else the
+     *  cheapest one (the first on ties). With a fixed key the tonic is usually shared. */
+    fun <T> drawFresh(draw: () -> T, cost: (T) -> Int): T {
+        var best = draw()
+        var bestCost = cost(best)
+        var tries = 1
+        while (bestCost > 0 && tries < FRESH_DRAW_TRIES) {
+            val c = draw()
+            val k = cost(c)
+            if (k < bestCost) { best = c; bestCost = k }
+            tries++
+        }
+        return best
+    }
+
+    // ---------------------------------------------------------------------------------
     // Misses: the take actually heard, and the drill that replays it
     // ---------------------------------------------------------------------------------
 

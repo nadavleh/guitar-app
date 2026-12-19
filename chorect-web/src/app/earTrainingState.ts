@@ -22,7 +22,7 @@ import {
   randomOtherKey, IntervalMiss, intervalMissStats,
   QuizBarGrader, quizNeedsExt, quizCombinedMode, quizBarIsDominant, quizDominantInPlay, quizExtOptions,
   quizExtOptionsForDegree, quizCorrectExtLabel, quizScore, quizShouldRecordMiss, quizCanMarkWrong,
-  quizKeyboardKeys, quizKeyboardAnswer, quizFreshQuestionMode, quizQuestionKey, quizPickDrillProgression,
+  quizKeyboardKeys, quizKeyboardAnswer, quizFreshQuestionMode, quizQuestionKey, quizPickDrillProgression, quizDrawFresh, quizFreshQuestionCost,
   quizMissedTake, quizDrillTake, quizDrillTonic, quizDrillResolve, quizDrillBarMidis, quizInversionCountOf,
   quizNextDrillInversion, quizClampDrillInversion, QuizIntervalQuestion, quizIntervalScore,
   quizIntervalMissToRecord, quizIntervalTonicMidi, quizIntervalActiveSteps, quizDrawInterval,
@@ -249,14 +249,14 @@ export class EarTrainingState {
       });
       while (this.diatonicHistory.length > 20) this.diatonicHistory.shift();
     }
-    // The I→iii drill is major-only; otherwise honor the Major/Minor include flags.
-    const mode = quizFreshQuestionMode(this.includeMajor, this.includeMinor, this.iiiFocusMode, this.rng);
-    const key = quizQuestionKey(this.fixedKey, this.rng);
-    const prog = randomProgression(mode, this.rng, this.progFocus, this.earHarmonicMinor);
-    this.progKey = key;
-    this.progMode = mode;
-    this.progProgression = prog;
-    this.progResolved = this.resolveCurrent(prog, key);
+    // Never the progression just heard, and as few of its chords as possible.
+    const prevResolved = this.progResolved;
+    const used = new Set(this.progProgression ? [progressionKey(this.progProgression)] : []);
+    const q = quizDrawFresh(() => this.generatedQuestion(), (c) => quizFreshQuestionCost(c.prog, c.resolved, used, prevResolved));
+    this.progKey = q.key;
+    this.progMode = q.mode;
+    this.progProgression = q.prog;
+    this.progResolved = q.resolved;
     this.progTranspose = 0;
     this.progBarRevealed = new Set();
     this.keyRevealed = false;
@@ -456,19 +456,16 @@ export class EarTrainingState {
     this.notify();
   }
 
-  /** Ear-training voicing candidates: NEVER a full 6-string grip (doubled low strings
-   *  scramble into mud by ear), and prefer voicings whose bass sits at/above ~A2
-   *  (MIDI 45). Each filter falls back rather than emptying. (Mirrors Android.) */
+  /** Ear-training voicing candidates: the full CAGED grips, as a guitarist plays them
+   *  (dropping the 6-string ones threw away every E- and G-shape), preferring those whose
+   *  bass sits at/above ~A2 (MIDI 45); falls back rather than emptying. (Mirrors Android.) */
   private earShapes(shapes: ChordShape[]): ChordShape[] {
-    const compact0 = shapes.filter((sh) => sh.notes.filter((n) => n !== null).length <= 5);
-    const compact = compact0.length > 0 ? compact0 : shapes;
-    const high = compact.filter((sh) => Math.min(...sh.midis) >= 45);
-    return high.length > 0 ? high : compact;
+    const high = shapes.filter((sh) => Math.min(...sh.midis) >= 45);
+    return high.length > 0 ? high : shapes;
   }
 
   /** The pitches of an ear-training voicing: the CAGED grip exactly as a guitarist strums
-   *  it (octave doublings kept), only exact unisons removed. earShapes skips full 6-string
-   *  grips. (Mirrors EarTrainingState.earMidis on Android.) */
+   *  it (octave doublings kept), only exact unisons removed. (Mirrors EarTrainingState.earMidis on Android.) */
   private earMidis(shape: ChordShape): number[] {
     const midis = shape.midis;
     return [...new Set(midis)].sort((a, b) => a - b);
@@ -999,11 +996,24 @@ export class EarTrainingState {
     };
   }
 
+  /** The next challenge question: never one already asked in this challenge, and (as far
+   *  as the settings allow) none of the chords of the question just heard. */
   private freshChallengeQuestion(): QState {
+    const used = new Set(this.challengeLog.map((q) => progressionKey(q.prog)));
+    const previous = this.challengeLog[this.challengeLog.length - 1]?.resolved ?? [];
+    return quizDrawFresh(() => this.drawChallengeQuestion(), (c) => quizFreshQuestionCost(c.prog, c.resolved, used, previous));
+  }
+
+  private drawChallengeQuestion(): QState {
     if (this.challengeSource === "drill") {
       const q = this.drillSourceQuestion();
       if (q) return q;
     }
+    return this.generatedQuestion();
+  }
+
+  /** One draw from the generator, honoring the current settings. */
+  private generatedQuestion(): QState {
     // The I→iii drill is major-only; otherwise honor the Major/Minor include flags.
     const mode = quizFreshQuestionMode(this.includeMajor, this.includeMinor, this.iiiFocusMode, this.rng);
     const key = quizQuestionKey(this.fixedKey, this.rng);
