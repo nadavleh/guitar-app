@@ -8,7 +8,10 @@ import app.guitar.audio.AudioEngine
 import app.guitar.audio.ChordGains
 import app.guitar.audio.CueBeep
 import app.guitar.audio.Timbre
+import app.guitar.theory.BarConfusion
 import app.guitar.theory.CarMode
+import app.guitar.theory.TroubleDrill
+import app.guitar.theory.TroubleItem
 import app.guitar.theory.CarSchedule
 import app.guitar.theory.CarStep
 import app.guitar.theory.ChordTiming
@@ -96,6 +99,10 @@ class EarTrainingState(
     private val onIntervalMiss: (IntervalMiss) -> Unit = { },
     /** Snapshot of every saved interval miss — the pool the "Only my misses" draw uses. */
     private val intervalMissesProvider: () -> List<IntervalMiss> = { emptyList() },
+    /** Called with the wrong bars of a question counted as a miss (the trouble drill's evidence). */
+    private val onBarConfusions: (List<BarConfusion>) -> Unit = { },
+    /** Snapshot of every saved wrong bar. */
+    private val barConfusionsProvider: () -> List<BarConfusion> = { emptyList() },
     /** Speaks a chord label aloud in car mode at a 0..1 volume (see `Speaker`), or does
      *  nothing on a device with no TTS engine. An EMPTY string means "stop talking now".
      *  Injected rather than constructed here so this class stays Context-free. */
@@ -711,6 +718,10 @@ class EarTrainingState(
         challengeLog.getOrNull(i)?.let { q ->
             val key = EarTraining.progressionKey(q.prog)
             onProgressionMistake(key)
+            // Which moves fooled you: the wrong bars, with the chord move into each.
+            val guesses = if (i == challengeIndex) challengeGuessDegree else q.guessDeg
+            TroubleDrill.confusionsOf(q.prog, guesses, System.currentTimeMillis())
+                .takeIf { it.isNotEmpty() }?.let { onBarConfusions(it) }
             // Save the rendition too: the octaves are often the whole difficulty, and
             // they are what a regenerated drill voicing throws away. This runs on Next,
             // while the current progression state IS still this question's.
@@ -1140,6 +1151,22 @@ class EarTrainingState(
     /** Number of progressions currently in the Drill pool (tracked mistakes). */
     val drillPoolSize: Int get() = progressionMistakesProvider().size
 
+    /** The trouble list: the curated progressions that train the moves you get wrong most
+     *  (wrong bars, missed progressions, interval misses), honouring Major/Minor. */
+    fun troubleList(): List<TroubleItem> = TroubleDrill.build(
+        TroubleDrill.moveWeights(barConfusionsProvider(), progressionMistakesProvider(), intervalMissesProvider()),
+        TroubleDrill.candidates(includeMajor, includeMinor),
+    )
+
+    /** A weighted draw from [troubleList] in a fresh key; null when nothing is known yet. */
+    private fun troubleSourceQuestion(): QState? {
+        val lastKey = challengeLog.lastOrNull()?.let { EarTraining.progressionKey(it.prog) }
+        val prog = TroubleDrill.pick(troubleList(), lastKey, rng)?.prog ?: return null
+        val key = EarQuiz.questionKey(fixedKey, rng)
+        return QState(key, prog.mode, prog, resolveCurrent(prog, key),
+            List(4) { null }, List(4) { null }, List(4) { null }, List(4) { false })
+    }
+
     /** Weighted draw from the tracked Drill list: a progression missed 3× is three times as
      *  likely as one missed once. Avoids the same progression twice in a row when the pool
      *  allows. Returns null when nothing is tracked (caller falls back to the generator). */
@@ -1162,6 +1189,9 @@ class EarTrainingState(
     private fun drawChallengeQuestion(): QState {
         if (challengeSource == ChallengeSource.DrillList) {
             drillSourceQuestion()?.let { return it }
+        }
+        if (challengeSource == ChallengeSource.Trouble) {
+            troubleSourceQuestion()?.let { return it }
         }
         return generatedQuestion()
     }
@@ -3047,7 +3077,9 @@ enum class EarSubMode { Progression, Note2Chord, Flavor, Inversions, AugDim, Int
 
 /** Where Progression Challenge questions come from: the generator settings (normal), or
  *  strictly the progressions tracked in the Drill tab, weighted most-missed-first. */
-enum class ChallengeSource { Generator, DrillList }
+/** Where challenge questions come from: the generator, the Drill list (progressions
+ *  missed), or the trouble list (progressions built around the moves you miss). */
+enum class ChallengeSource { Generator, DrillList, Trouble }
 
 /** Within any tab: free Practice or scored Challenge rounds. */
 enum class EarMode { Practice, Challenge, Car }

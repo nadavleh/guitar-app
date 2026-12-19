@@ -752,6 +752,9 @@ private fun DataSection(state: AppState) {
     /** Non-null while a confirm dialog is up: (title, body, action). */
     var confirm by remember { mutableStateOf<Triple<String, String, () -> Unit>?>(null) }
     var statsExpanded by remember { mutableStateOf(false) }
+    var statsOpen by remember { mutableStateOf(false) }
+    val confusions by state.barConfusions.collectAsState(initial = emptyList())
+    if (statsOpen) EarStatsDialog(state, onDismiss = { statsOpen = false })
 
     SectionLabel("Data")
     Spacer(Modifier.height(8.dp))
@@ -784,6 +787,7 @@ private fun DataSection(state: AppState) {
     )
     Spacer(Modifier.height(6.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        TonalButton(onClick = { statsOpen = true }) { Text("View stats") }
         TonalButton(
             onClick = { statsExpanded = !statsExpanded },
             enabled = scores.isNotEmpty(),
@@ -850,6 +854,27 @@ private fun DataSection(state: AppState) {
         },
         enabled = mistakes.isNotEmpty(),
     ) { Text("Clear drill list") }
+
+    Spacer(Modifier.height(12.dp))
+    Text("Trouble drill — ${confusions.size} wrong bar${if (confusions.size == 1) "" else "s"} recorded",
+        style = MaterialTheme.typography.bodyMedium)
+    Text(
+        "Which chord moves you answered wrong; with the Drill list and your interval misses " +
+            "it builds the Trouble challenge source. Stats are not affected.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Spacer(Modifier.height(6.dp))
+    TonalButton(
+        onClick = {
+            confirm = Triple(
+                "Clear the wrong-bar record?",
+                "All ${confusions.size} recorded wrong bars. The Drill list, interval misses " +
+                    "and challenge stats are not affected.",
+            ) { state.clearBarConfusions() }
+        },
+        enabled = confusions.isNotEmpty(),
+    ) { Text("Clear wrong bars") }
 
     val fx = rememberFeedback()
     confirm?.let { (title, body, action) ->

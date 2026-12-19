@@ -512,6 +512,8 @@ class AppState(
             progressionMistakeTakeProvider = { progKey -> progressionMistakeTakesSnapshot.value[progKey] },
             onIntervalMiss = { m -> scope.launch { repo.recordIntervalMiss(m) } },
             intervalMissesProvider = { missesWarm.value },
+            onBarConfusions = { list -> scope.launch { repo.recordBarConfusions(list) } },
+            barConfusionsProvider = { barConfusionsSnapshot.value },
             speak = speak,
         ).also { ear ->
             registerSession("ear", ear::exportSettings, ear::importSettings)
@@ -525,6 +527,13 @@ class AppState(
     private val progressionMistakesSnapshot by lazy {
         repo.progressionMistakes.stateIn(scope, SharingStarted.Eagerly, emptyMap())
     }
+
+    /** Eager mirror of [SettingsRepository.barConfusions] for the trouble drill. */
+    private val barConfusionsSnapshot by lazy {
+        repo.barConfusions.stateIn(scope, SharingStarted.Eagerly, emptyList())
+    }
+    val barConfusions get() = repo.barConfusions
+    fun clearBarConfusions() { scope.launch { repo.clearBarConfusions() } }
 
     /** Eager mirror of [SettingsRepository.intervalMisses] for the "Only my misses" draw. */
     private val intervalMissesSnapshot by lazy {

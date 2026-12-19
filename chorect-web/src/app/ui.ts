@@ -215,6 +215,8 @@ export class App {
       progressionMistakeTakeProvider: (k) => state.progressionMistakeTakes[k] ?? null,
       onIntervalMiss: (m) => state.recordIntervalMiss(m),
       intervalMissesProvider: () => state.intervalMisses,
+      onBarConfusions: (list) => state.recordBarConfusions(list),
+      barConfusionsProvider: () => state.barConfusions,
       speak,
     });
     // Saved session (session.ts): parts saved last time, by key. Ear settings were saved
@@ -1646,7 +1648,8 @@ export class App {
     }, "btn");
     (clearAllBtn as HTMLButtonElement).disabled = scores.length === 0;
 
-    sheet.appendChild(el("div", { class: "et-row-gap", style: "margin-top:6px" }, [listBtn, clearAllBtn]));
+    const viewBtn = btn("View stats", () => { this.moreStatsOpen = true; this.render(); }, "btn");
+    sheet.appendChild(el("div", { class: "et-row-gap", style: "margin-top:6px" }, [viewBtn, listBtn, clearAllBtn]));
     sheet.appendChild(runsWrap);
 
     sheet.appendChild(el("div", { style: "margin-top:12px" },
@@ -1666,6 +1669,23 @@ export class App {
     }, "btn");
     (clearDrill as HTMLButtonElement).disabled = mistakes.length === 0;
     sheet.appendChild(el("div", { style: "margin-top:6px" }, [clearDrill]));
+
+    const conf = s.barConfusions.length;
+    sheet.appendChild(el("div", { style: "margin-top:12px" },
+      [`Trouble drill — ${conf} wrong bar${conf === 1 ? "" : "s"} recorded`]));
+    sheet.appendChild(el("div", { class: "et-muted", style: "font-size:12px" }, [
+      "Which chord moves you answered wrong; with the Drill list and your interval misses " +
+      "it builds the Trouble challenge source. Stats are not affected.",
+    ]));
+    const clearConf = btn("Clear wrong bars", () => {
+      if (!confirm(`Clear the wrong-bar record?\n\nAll ${conf} recorded wrong bars. The Drill list, ` +
+        "interval misses and challenge stats are not affected.")) return;
+      haptic("Reject");
+      s.clearBarConfusions();
+      this.scheduleRender();
+    }, "btn");
+    (clearConf as HTMLButtonElement).disabled = conf === 0;
+    sheet.appendChild(el("div", { style: "margin-top:6px" }, [clearConf]));
   }
 
   /** Settings → "Look & tabs": theme mode, accent swatches and the tab picker,

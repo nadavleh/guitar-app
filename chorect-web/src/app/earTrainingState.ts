@@ -5,6 +5,7 @@
 // stopped, which replaces structured-concurrency cancellation.
 
 import {
+  BarConfusion, TroubleItem, barConfusionsOf, troubleMoveWeights, troubleCandidates, buildTroubleList, pickTroubleItem,
   Tuning, PitchClass, ChordShape, ChordShapeGenerator, VoicingStyle, eShapeOrFirst,
   parseChord, QUALITIES, spellPc,
   TrainingMode, ChordTypeLevel, Progression, ResolvedChord, NamedProgression,
@@ -80,6 +81,10 @@ export interface EarDeps {
   onIntervalMiss?: (m: IntervalMiss) => void;
   /** Snapshot of every saved interval miss — the pool the "Only my misses" draw uses. */
   intervalMissesProvider?: () => IntervalMiss[];
+  /** Fires with the wrong bars of a question counted as a miss (the trouble drill's evidence). */
+  onBarConfusions?: (list: BarConfusion[]) => void;
+  /** Snapshot of every saved wrong bar. */
+  barConfusionsProvider?: () => BarConfusion[];
   /** Speaks a car-mode chord label aloud at a 0..1 volume (see speech.ts); an EMPTY
    *  string means "stop talking now". Injected rather than imported so this class stays
    *  testable and mirrors Android, where the Activity owns the TextToSpeech engine. */
@@ -88,7 +93,8 @@ export interface EarDeps {
 
 /** Where Progression Challenge questions come from: the generator settings (normal), or
  *  strictly the progressions tracked in the Drill tab, weighted most-missed-first. */
-export type ChallengeSource = "generator" | "drill";
+/** Where challenge questions come from: the generator, the Drill list, or the trouble list. */
+export type ChallengeSource = "generator" | "drill" | "trouble";
 
 /** One challenge question: the generated progression + the user's saved guesses. */
 interface QState {
@@ -617,6 +623,10 @@ export class EarTrainingState {
     if (q) {
       const key = progressionKey(q.prog);
       this.deps.onProgressionMistake?.(key);
+      // Which moves fooled you: the wrong bars, with the chord move into each.
+      const guesses = i === this.challengeIndex ? this.challengeGuessDegree : q.guessDeg;
+      const conf = barConfusionsOf(q.prog, guesses, Date.now());
+      if (conf.length) this.deps.onBarConfusions?.(conf);
       // Save the rendition too: the octaves are often the whole difficulty, and they are
       // what a regenerated drill voicing throws away. This runs on Next, while the
       // current progression state IS still this question's.
@@ -1004,9 +1014,37 @@ export class EarTrainingState {
     return quizDrawFresh(() => this.drawChallengeQuestion(), (c) => quizFreshQuestionCost(c.prog, c.resolved, used, previous));
   }
 
+  /** The trouble list: the curated progressions that train the moves you get wrong most
+   *  (wrong bars, missed progressions, interval misses), honouring Major/Minor. */
+  troubleList(): TroubleItem[] {
+    return buildTroubleList(
+      troubleMoveWeights(this.deps.barConfusionsProvider?.() ?? [],
+        Object.entries(this.deps.progressionMistakesProvider?.() ?? {}), this.deps.intervalMissesProvider?.() ?? []),
+      troubleCandidates(this.includeMajor, this.includeMinor));
+  }
+
+  /** A weighted draw from troubleList() in a fresh key; null when nothing is known yet. */
+  private troubleSourceQuestion(): QState | null {
+    const last = this.challengeLog[this.challengeLog.length - 1];
+    const prog = pickTroubleItem(this.troubleList(), last ? progressionKey(last.prog) : null, this.rng)?.prog;
+    if (!prog) return null;
+    const key = quizQuestionKey(this.fixedKey, this.rng);
+    return {
+      key, mode: prog.mode, prog, resolved: this.resolveCurrent(prog, key),
+      guessDeg: [null, null, null, null],
+      guessExt: [null, null, null, null],
+      guessLabel: [null, null, null, null],
+      guessDom: [false, false, false, false],
+    };
+  }
+
   private drawChallengeQuestion(): QState {
     if (this.challengeSource === "drill") {
       const q = this.drillSourceQuestion();
+      if (q) return q;
+    }
+    if (this.challengeSource === "trouble") {
+      const q = this.troubleSourceQuestion();
       if (q) return q;
     }
     return this.generatedQuestion();
@@ -2563,7 +2601,7 @@ export class EarTrainingState {
     if (p.level !== null) this.chordTypeLevel = p.level;
     const tab = (Object.values(EarSubMode) as string[]).includes(p.tab ?? "") ? p.tab as EarSubMode : null;
     if (tab !== null) this.switchTab(tab);
-    if (p.source === "generator" || p.source === "drill") this.challengeSource = p.source;
+    if (p.source === "generator" || p.source === "drill" || p.source === "trouble") this.challengeSource = p.source;
     if (p.intervalDirection !== null) this.intervalDirection = p.intervalDirection;
     if (p.intervalSource !== null) this.intervalSource = p.intervalSource;
     if (p.intervalMode !== null) this.intervalMode = p.intervalMode;

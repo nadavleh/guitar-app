@@ -10,6 +10,7 @@ import {
   noteAt, stringCount, parseNote,
   VoicingStyle, parseChord, ChordShapeGenerator,
   IntervalMiss, encodeIntervalMisses, decodeIntervalMisses, appendIntervalMiss,
+  BarConfusion, encodeBarConfusions, decodeBarConfusions, appendBarConfusion,
   TrainingMode, ChordTypeLevel, AudioSessionPolicy,
 } from "../theory";
 import * as Tunings from "../theory/tunings";
@@ -27,7 +28,7 @@ import {
 
 export const DISPLAY_FRETS = 14;
 /** App version shown beside the header wordmark. Keep in sync with package.json on release. */
-export const APP_VERSION = "2.109.0";
+export const APP_VERSION = "2.110.0";
 const MIDI_MIN = 28; // E1
 const MIDI_MAX = 84; // C6
 
@@ -172,6 +173,8 @@ interface Persisted {
   progressionMistakeTakes?: Record<string, string>;
   /** Interval-challenge misses, IntervalMisses-encoded (same rows as Android's DataStore). */
   intervalMisses?: string;
+  /** Wrong progression bars (TroubleDrill-encoded, same rows as Android's DataStore). */
+  barConfusions?: string;
   /** Last ear-training settings (EarTrainingState.exportSettings "key=value" lines). */
   earSettings?: string;
   /** Saved session: every SessionPart (last screen + per-screen choices), Kv.encodeParts. */
@@ -289,6 +292,8 @@ export class AppState {
   progressionMistakeTakes: Record<string, string> = {};
   /** Saved interval-challenge misses (exact renditions), oldest first. */
   intervalMisses: IntervalMiss[] = [];
+  /** Saved wrong progression bars — the trouble drill's evidence, oldest first. */
+  barConfusions: BarConfusion[] = [];
   /** Last ear-training settings, restored on launch (EarTrainingState.importSettings). */
   earSettings = "";
   /** Saved session (session.ts): every screen's choices + the last screen; "" when none. */
@@ -498,6 +503,7 @@ export class AppState {
         this.progressionMistakeTakes = m;
       },
       intervalMisses: (v) => { if (typeof v === "string") this.intervalMisses = decodeIntervalMisses(v); },
+      barConfusions: (v) => { if (typeof v === "string") this.barConfusions = decodeBarConfusions(v); },
       earSettings: (v) => { if (!fromOtherTab && typeof v === "string") this.earSettings = v; },
       appSession: (v) => { if (!fromOtherTab && typeof v === "string") this.appSession = v; },
       drumPatterns: strMap("drumPatterns", (m) => { this.drumPatterns = m; }),
@@ -728,6 +734,7 @@ export class AppState {
       progressionMistakes: this.progressionMistakes,
       progressionMistakeTakes: this.progressionMistakeTakes,
       intervalMisses: encodeIntervalMisses(this.intervalMisses),
+      barConfusions: encodeBarConfusions(this.barConfusions),
       earSettings: this.earSettings,
       appSession: this.appSession,
       drumPatterns: Object.fromEntries(this.drumPatterns),
@@ -877,6 +884,14 @@ export class AppState {
   }
   clearIntervalMisses(): void {
     this.commit(() => { this.intervalMisses = []; });
+  }
+
+  /** Save the wrong bars of one missed question (only the newest TROUBLE_MAX_KEPT are kept). */
+  recordBarConfusions(list: BarConfusion[]): void {
+    this.commit(() => { for (const c of list) this.barConfusions = appendBarConfusion(this.barConfusions, c); });
+  }
+  clearBarConfusions(): void {
+    this.commit(() => { this.barConfusions = []; });
   }
 
   /** Increment the mistake count for a progression (its progressionKey). */
