@@ -31,6 +31,7 @@ export class CavaqProgUI {
     // Shared app bar; leaving (browser Back / tab bar) stops the loop in App.renderInner.
     screen.appendChild(appBar({
       title: "Progressions",
+      instrumentSwitch: false,   // cavaquinho-only screen
       actions: [{ icon: "note", label: "Songs with this progression", onClick: () => this.showSongsPopup() }],
     }));
 

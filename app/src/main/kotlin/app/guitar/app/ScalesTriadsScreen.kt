@@ -65,6 +65,7 @@ fun ScalesTriadsScreen(state: AppState) {
     // Shared app bar; the section dropdown (the top-level split — each section brings its
     // own tab row, or none) sits in the bar's middle slot, right-aligned.
     AppBar(
+        instrumentSwitch = false,
         title = "Guitar practice",
         middle = { Spacer(Modifier.weight(1f)); SectionDropdown(t) },
     )

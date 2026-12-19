@@ -385,6 +385,17 @@ class AppState(
         private set
 
     fun openMore() { moreOpen = true }
+
+    /** Settings shown OVER the current screen (the app bar's gear): unlike
+     *  openSheet(Sheet.Options) it does not replace the screen you are on. */
+    var quickSettingsOpen by mutableStateOf(false)
+        private set
+    fun openQuickSettings() { moreOpen = false; quickSettingsOpen = true }
+    fun closeQuickSettings() { quickSettingsOpen = false }
+
+    /** The app bar chip: one tap switches guitar <-> cavaquinho, applied everywhere at once. */
+    fun toggleInstrument() =
+        setInstrument(if (instrument == Instrument.Guitar) Instrument.Cavaquinho else Instrument.Guitar)
     fun closeMore() { moreOpen = false }
 
     var chordInput by mutableStateOf("Cmaj7")
@@ -492,10 +503,10 @@ class AppState(
         EarTrainingState(
             audio = audio,
             scope = scope,
-            // Ear training is ALWAYS a guitar exercise: use the live tuning only when the
-            // guitar is selected, otherwise fall back to standard guitar tuning (so the
-            // cavaquinho's 4-string DGBD never drives ear-training voicings). Cavaco later.
-            tuningProvider = { if (instrument == Instrument.Guitar) liveTuning else Tunings.standard },
+            // Ear training follows the selected instrument: cavaquinho voicings in its own
+            // tuning when Cavaco is picked (the voicing cache is keyed by tuning, so a
+            // switch re-voices at once).
+            tuningProvider = { liveTuning },
             sustainProvider = { ringSustainMs },
             strumProvider = { strumMs },
             onProgressionChallengeComplete = { score, total, durationMs ->

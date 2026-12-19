@@ -26,6 +26,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import app.guitar.theory.HapticKind
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -121,6 +122,9 @@ fun AppBar(
     /** When non-empty the context chip becomes a button (with ▾) opening these rows —
      *  e.g. Drums' beat-name chip: Load / Save / Rename. */
     chipMenu: List<AppBarMenuItem> = emptyList(),
+    /** Show the global Guitar/Cavaco chip + settings gear ([LocalGlobalBar]). Off only on
+     *  screens tied to one instrument (cavaquinho Progressions, the guitar CAGED trainer). */
+    instrumentSwitch: Boolean = true,
 ) {
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val shown = actions.take(APP_BAR_MAX_ACTIONS)
@@ -189,6 +193,7 @@ fun AppBar(
                 content = middle,
             )
         }
+        if (instrumentSwitch) LocalGlobalBar.current?.let { GlobalBarControls(it) }
         for (a in shown) {
             val longClick = a.onLongClick
             if (longClick == null) {
@@ -234,6 +239,46 @@ fun AppBar(
                 }
             }
         }
+    }
+}
+
+// ---------- Global instrument switch + settings (every screen, one tap) ----------
+
+/** What the app bar needs for the global controls: the instrument, a one-tap switch to
+ *  the other one, and the Settings overlay (opened over the current screen, not instead
+ *  of it). Provided once at the root, so no screen has to wire it. */
+class GlobalBar(
+    val instrument: app.guitar.theory.Instrument,
+    val toggleInstrument: () -> Unit,
+    val openSettings: () -> Unit,
+)
+
+val LocalGlobalBar = compositionLocalOf<GlobalBar?> { null }
+
+/** The Guitar/Cavaco chip (tap = switch, applied at once) and the settings gear. */
+@Composable
+fun GlobalBarControls(g: GlobalBar) {
+    val cavaco = g.instrument == app.guitar.theory.Instrument.Cavaquinho
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .padding(start = 6.dp)
+            .heightIn(min = 32.dp)
+            .clip(RoundedCornerShape(999.dp))
+            .background(if (cavaco) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.secondaryContainer)
+            .clickable(onClickLabel = "Switch to ${if (cavaco) "guitar" else "cavaquinho"}") { g.toggleInstrument() }
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+    ) {
+        Text(
+            if (cavaco) "Cavaco ⇄" else "Guitar ⇄",
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = if (cavaco) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSecondaryContainer,
+            maxLines = 1,
+        )
+    }
+    IconButton(onClick = g.openSettings, modifier = Modifier.size(40.dp)) {
+        Icon(UiIcons.Settings, contentDescription = "Settings")
     }
 }
 
