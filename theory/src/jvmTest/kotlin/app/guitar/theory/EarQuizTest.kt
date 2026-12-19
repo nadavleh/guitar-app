@@ -390,4 +390,28 @@ class EarQuizTest {
         val empty = mutableListOf<Int>()
         assertEquals(0, EarQuiz.pushHistory(empty, -1, 5))
     }
+
+    private fun rc(vararg syms: String) = syms.map { s -> ResolvedChord(s, "?", ChordLibrary.parse(s)!!.first) }
+
+    @Test fun `fresh question - chords the ear remembers, and what a candidate gives away`() {
+        assertEquals(19, EarQuiz.heardChordId("Am7"))   // A minor: Am, Am7, Am9 alike
+        assertEquals(19, EarQuiz.heardChordId("Am"))
+        assertEquals(18, EarQuiz.heardChordId("A7"))
+        assertEquals(0, EarQuiz.heardChordId("Cmaj7"))
+        assertNull(EarQuiz.heardChordId("??"))
+        val prog = Progression(TrainingMode.Major, listOf(6, 2, 5, 1))
+        val cand = rc("Am", "Dm", "G7", "C")
+        assertEquals(3, EarQuiz.freshQuestionCost(prog, cand, emptySet(), rc("C", "F", "G", "Am7")))
+        assertEquals(0, EarQuiz.freshQuestionCost(prog, cand, setOf("maj:1,4,5,1"), rc("E", "B", "C#m", "A")))
+        assertEquals(100, EarQuiz.freshQuestionCost(prog, cand, setOf(EarTraining.progressionKey(prog)), emptyList()))
+    }
+
+    @Test fun `fresh question - the first free draw wins, else the cheapest`() {
+        var n = 0
+        assertEquals(2, EarQuiz.drawFresh({ n++ }) { listOf(3, 2, 0, 5)[it] })
+        assertEquals(3, n)
+        n = 0
+        assertEquals(1, EarQuiz.drawFresh({ n++ }) { if (it == 1 || it == 7) 1 else 4 })
+        assertEquals(EarQuiz.FRESH_DRAW_TRIES, n)
+    }
 }

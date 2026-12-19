@@ -327,6 +327,15 @@ internal object CagedTemplates {
         CagedShape.D to listOf(null, null, 0, +2, +2, +1),
     )
 
+    // 7b9 (1 3 5 b7 b9) — the harmonic-minor V at the Extended level
+    val dom7b9: Map<CagedShape, List<Int?>> = mapOf(
+        // C7b9 at X=3: x 3 2 3 2 x   (maj3 on D, b7 on G, b9 on B)
+        CagedShape.C to listOf(null, 0, -1, 0, -1, null),
+        // A7b9 at X=0: x 0 2 3 2 3   (P5 on D, b9 on G, maj3 on B, b7 on e)
+        CagedShape.A to listOf(null, 0, +2, +3, +2, +3),
+        // E7b9 at X=0: 0 2 0 1 0 1   (P5, b7, maj3, P5, b9)
+        CagedShape.E to listOf(0, +2, 0, +1, 0, +1),
+    )
     /** Lookup template map by chord-quality symbol. */
     fun forQuality(symbol: String): Map<CagedShape, List<Int?>>? = when (symbol) {
         "", "maj"     -> major
@@ -352,6 +361,7 @@ internal object CagedTemplates {
         "m11"         -> m11
         "11", "7sus4" -> sus7
         "mMaj7"       -> mMaj7
+        "7b9"         -> dom7b9
         else          -> null
     }
 }

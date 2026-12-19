@@ -173,23 +173,23 @@ The twins mostly carry the same markers in the same order, but not always the sa
 
 **Kotlin**
 
-`app/src/main/kotlin/app/guitar/app/EarTrainingScreen.kt` — 3844 lines
+`app/src/main/kotlin/app/guitar/app/EarTrainingScreen.kt` — 3857 lines
 
 | Lines | Section |
 |---|---|
-| 1–627 | _(preamble: imports, top-level declarations)_ |
-| 628–1102 | Progression view |
-| 1104–1198 | Note2Chord view |
-| 1200–1343 | Chord Flavor view (#5) |
-| 1345–1545 | Per-tab Challenge views (#3) |
-| 1547–2286 | Progression Challenge view |
-| 2288–2461 | #2  Advanced (non-diatonic) progressions |
-| 2463–2599 | #3  Inversions trainer |
-| 2601–2747 | #4  Augmented vs Diminished trainer |
-| 2749–3097 | #6  Interval identification (ascending / descending) |
-| 3099–3200 | Drill — repeat progressions the user misses most, with voicing control |
-| 3202–3275 | Stats — per-kind challenge history (recorded on every completed challenge) |
-| 3277–3844 | Progression library — the pools the trainer draws from (major / minor / advance… |
+| 1–635 | _(preamble: imports, top-level declarations)_ |
+| 636–1110 | Progression view |
+| 1112–1206 | Note2Chord view |
+| 1208–1351 | Chord Flavor view (#5) |
+| 1353–1553 | Per-tab Challenge views (#3) |
+| 1555–2299 | Progression Challenge view |
+| 2301–2474 | #2  Advanced (non-diatonic) progressions |
+| 2476–2612 | #3  Inversions trainer |
+| 2614–2760 | #4  Augmented vs Diminished trainer |
+| 2762–3110 | #6  Interval identification (ascending / descending) |
+| 3112–3213 | Drill — repeat progressions the user misses most, with voicing control |
+| 3215–3288 | Stats — per-kind challenge history (recorded on every completed challenge) |
+| 3290–3857 | Progression library — the pools the trainer draws from (major / minor / advance… |
 
 `app/src/main/kotlin/app/guitar/app/EarWorkoutView.kt` — 316 lines
 
@@ -197,91 +197,91 @@ _(no section markers)_
 
 **Web**
 
-`chorect-web/src/app/earTrainingUI.ts` — 2663 lines
+`chorect-web/src/app/earTrainingUI.ts` — 2671 lines
 
 | Lines | Section |
 |---|---|
 | 1–163 | _(preamble: imports, top-level declarations)_ |
 | 164–266 | Signal restructure (T9): sub-mode chips, generator summary/sheet, |
-| 268–980 | Car mode (hands-free progression drill) |
+| 268–988 | Car mode (hands-free progression drill) |
 | 339–366 | ↳ top bar |
 | 368–411 | ↳ the slots |
 | 413–418 | ↳ round dots |
 | 420–466 | ↳ the thumb-sized actions |
-| 982–1111 | shared widgets |
-| 1113–1324 | Progression (practice) |
-| 1266–1276 | ↳ Reveal cards first: Key & Mode hint, then the 4 bars |
-| 1278–1304 | ↳ Action strip directly under the cards |
-| 1326–1661 | Progression Challenge |
-| 1363–1369 | ↳ Thin progress bar (GUI review §3.2): "Q 3/10 · 2 right" lives in the app-bar ch… |
-| 1371–1443 | ↳ Compact core (v2.63, tightened v2.64): everything touched on every |
-| 1663–1761 | Advanced progressions |
-| 1763–1825 | Note2Chord |
-| 1827–1921 | Flavor |
-| 1923–1998 | Inversions |
-| 2000–2089 | Aug / Dim |
-| 2091–2288 | #6 Interval identification |
-| 2290–2333 | Drill (mistake repetition) |
-| 2335–2663 | Workout — the first-2-months real-song curriculum (EarWorkout data; spec docs/s… |
-| 2515–2525 | ↳ The twelve months, each with its four weeks |
+| 990–1119 | shared widgets |
+| 1121–1332 | Progression (practice) |
+| 1274–1284 | ↳ Reveal cards first: Key & Mode hint, then the 4 bars |
+| 1286–1312 | ↳ Action strip directly under the cards |
+| 1334–1669 | Progression Challenge |
+| 1371–1377 | ↳ Thin progress bar (GUI review §3.2): "Q 3/10 · 2 right" lives in the app-bar ch… |
+| 1379–1451 | ↳ Compact core (v2.63, tightened v2.64): everything touched on every |
+| 1671–1769 | Advanced progressions |
+| 1771–1833 | Note2Chord |
+| 1835–1929 | Flavor |
+| 1931–2006 | Inversions |
+| 2008–2097 | Aug / Dim |
+| 2099–2296 | #6 Interval identification |
+| 2298–2341 | Drill (mistake repetition) |
+| 2343–2671 | Workout — the first-2-months real-song curriculum (EarWorkout data; spec docs/s… |
+| 2523–2533 | ↳ The twelve months, each with its four weeks |
 
 ### EarTrainingState.kt  ↔  earTrainingState.ts
 
 **Kotlin**
 
-`app/src/main/kotlin/app/guitar/app/EarTrainingState.kt` — 3048 lines
+`app/src/main/kotlin/app/guitar/app/EarTrainingState.kt` — 3057 lines
 
 | Lines | Section |
 |---|---|
 | 1–120 | _(preamble: imports, top-level declarations)_ |
 | 121–153 | Voicing / variety options (apply to progression playback & generation) |
-| 154–317 | Progression trainer |
-| 319–512 | ← Previous history (practice only) |
-| 514–636 | Library preview player |
-| 638–643 | Mistake Drill |
-| 645–809 | Workout tab view state |
-| 811–909 | Note2Chord trainer |
-| 911–946 | Note2Chord Challenge (scored rounds) |
-| 948–1058 | Progression Challenge ([challengeTotal]-question quiz) |
-| 1060–1120 | #8/#9: gamified per-bar answering |
-| 1122–1336 | #4/#5: question history so the user can step back and forward |
-| 1338–1407 | #6: degree-keyboard answering |
-| 1409–1584 | #5 Chord Flavor trainer |
-| 1586–1620 | Flavor Challenge (scored rounds) |
-| 1622–1675 | #2 Advanced (non-diatonic) progressions |
-| 1677–2130 | Car mode (hands-free progression drill) |
-| 2132–2269 | #3 Inversions trainer |
-| 2271–2385 | #4 Augmented vs Diminished trainer |
-| 2387–2510 | #6 Interval identification (ascending/descending) |
-| 2512–2793 | Interval REFERENCE playback (Theory tab / song-refs dialog) |
-| 2795–2871 | Saved settings (restored on launch) |
-| 2873–3035 | Challenges in progress (restored on launch) |
+| 154–312 | Progression trainer |
+| 314–508 | ← Previous history (practice only) |
+| 510–632 | Library preview player |
+| 634–639 | Mistake Drill |
+| 641–805 | Workout tab view state |
+| 807–905 | Note2Chord trainer |
+| 907–942 | Note2Chord Challenge (scored rounds) |
+| 944–1054 | Progression Challenge ([challengeTotal]-question quiz) |
+| 1056–1116 | #8/#9: gamified per-bar answering |
+| 1118–1345 | #4/#5: question history so the user can step back and forward |
+| 1347–1416 | #6: degree-keyboard answering |
+| 1418–1593 | #5 Chord Flavor trainer |
+| 1595–1629 | Flavor Challenge (scored rounds) |
+| 1631–1684 | #2 Advanced (non-diatonic) progressions |
+| 1686–2139 | Car mode (hands-free progression drill) |
+| 2141–2278 | #3 Inversions trainer |
+| 2280–2394 | #4 Augmented vs Diminished trainer |
+| 2396–2519 | #6 Interval identification (ascending/descending) |
+| 2521–2802 | Interval REFERENCE playback (Theory tab / song-refs dialog) |
+| 2804–2880 | Saved settings (restored on launch) |
+| 2882–3044 | Challenges in progress (restored on launch) |
 
 **Web**
 
-`chorect-web/src/app/earTrainingState.ts` — 2716 lines
+`chorect-web/src/app/earTrainingState.ts` — 2726 lines
 
 | Lines | Section |
 |---|---|
 | 1–218 | _(preamble: imports, top-level declarations)_ |
-| 219–504 | Progression trainer |
-| 506–566 | Library preview player |
-| 568–721 | Mistake Drill |
-| 723–808 | Note2Chord |
-| 810–832 | Note2Chord Challenge |
-| 834–970 | Progression Challenge |
-| 972–1180 | question history so the user can step back and forward |
-| 1182–1237 | degree-keyboard answering |
-| 1239–1401 | Chord Flavor |
-| 1403–1457 | Advanced progressions |
-| 1459–1877 | Car mode (hands-free progression drill) |
-| 1879–1977 | Inversions |
-| 1979–2066 | Aug vs Dim |
-| 2068–2246 | #6 Interval identification |
-| 2248–2464 | Interval REFERENCE playback (Theory tab / song-refs sheet) |
-| 2466–2490 | shared playback helpers |
-| 2492–2566 | Saved settings (restored on launch) |
-| 2568–2716 | Challenges in progress (restored on launch) |
+| 219–501 | Progression trainer |
+| 503–563 | Library preview player |
+| 565–718 | Mistake Drill |
+| 720–805 | Note2Chord |
+| 807–829 | Note2Chord Challenge |
+| 831–967 | Progression Challenge |
+| 969–1190 | question history so the user can step back and forward |
+| 1192–1247 | degree-keyboard answering |
+| 1249–1411 | Chord Flavor |
+| 1413–1467 | Advanced progressions |
+| 1469–1887 | Car mode (hands-free progression drill) |
+| 1889–1987 | Inversions |
+| 1989–2076 | Aug vs Dim |
+| 2078–2256 | #6 Interval identification |
+| 2258–2474 | Interval REFERENCE playback (Theory tab / song-refs sheet) |
+| 2476–2500 | shared playback helpers |
+| 2502–2576 | Saved settings (restored on launch) |
+| 2578–2726 | Challenges in progress (restored on launch) |
 
 ### EarWorkout.kt  ↔  earWorkout.ts
 
@@ -428,7 +428,7 @@ _(no section markers)_
 
 **Kotlin**
 
-`app/src/main/kotlin/app/guitar/app/AppState.kt` — 1294 lines
+`app/src/main/kotlin/app/guitar/app/AppState.kt` — 1296 lines
 
 | Lines | Section |
 |---|---|
@@ -436,14 +436,14 @@ _(no section markers)_
 | 162–213 | Per-sound runtime EQ (Task 3) |
 | 215–230 | Per-sound reverb amount (0..1 send) |
 | 232–456 | Melodic-instrument volume (guitar / cavaquinho) |
-| 458–677 | transports (D1) |
-| 679–805 | "Build by degree" panel state |
-| 808–834 | Pick mode |
-| 836–935 | Play mode: sweep-to-strum + quick chord slots |
-| 937–978 | Sheet / display-mode interactions |
-| 980–1188 | Loop transport |
-| 1190–1215 | Saved session: last screen + every screen's choices (Session.kt) |
-| 1217–1294 | Settings → Data → Export / Import (review E7) |
+| 458–679 | transports (D1) |
+| 681–807 | "Build by degree" panel state |
+| 810–836 | Pick mode |
+| 838–937 | Play mode: sweep-to-strum + quick chord slots |
+| 939–980 | Sheet / display-mode interactions |
+| 982–1190 | Loop transport |
+| 1192–1217 | Saved session: last screen + every screen's choices (Session.kt) |
+| 1219–1296 | Settings → Data → Export / Import (review E7) |
 
 **Web**
 

@@ -238,20 +238,15 @@ class EarTrainingState(
     /** The boosted tonic's level: a lone note at this synth amplitude (was a separate playNote). */
     private val EAR_TONIC_AMP = 0.95
 
-    /** Ear-training voicing candidates: NEVER a full 6-string grip (its doubled low
-     *  strings scramble into mud by ear), and prefer voicings whose bass sits at or
-     *  above ~A2 (MIDI 45). Each filter falls back rather than emptying the list. */
-    private fun earShapes(shapes: List<app.guitar.theory.ChordShape>): List<app.guitar.theory.ChordShape> {
-        val compact = shapes.filter { sh -> sh.notes.count { it != null } <= 5 }.ifEmpty { shapes }
-        return compact.filter { sh ->
-            (sh.midis.minOrNull() ?: 0) >= 45
-        }.ifEmpty { compact }
-    }
+    /** Ear-training voicing candidates: the full CAGED grips, as a guitarist plays them
+     *  (dropping the 6-string ones threw away every E- and G-shape), preferring those whose
+     *  bass sits at or above ~A2 (MIDI 45); falls back rather than emptying the list. */
+    private fun earShapes(shapes: List<app.guitar.theory.ChordShape>): List<app.guitar.theory.ChordShape> =
+        shapes.filter { sh -> (sh.midis.minOrNull() ?: 0) >= 45 }.ifEmpty { shapes }
 
     /** The pitches of an ear-training voicing: the CAGED grip exactly as a guitarist
      *  strums it (octave doublings kept — thinning them to one note per pitch class gave
-     *  odd spread voicings), only exact unisons removed. The 6-string-barre cacophony is
-     *  avoided by [earShapes], which skips full 6-string grips. */
+     *  odd spread voicings), only exact unisons removed. */
     private fun earMidis(shape: app.guitar.theory.ChordShape): List<Int> =
         shape.midis.distinct().sorted()
 
@@ -361,13 +356,14 @@ class EarTrainingState(
         // Pick a mode honoring the include flags
         // The I→iii drill is major-only; otherwise honor the Major/Minor include flags
         // (the 3rd-vs-6th drill has both major and minor entries, so it honors them too).
-        val mode = EarQuiz.freshQuestionMode(includeMajor, includeMinor, iiiFocusMode, rng)
-        val key = EarQuiz.questionKey(fixedKey, rng)
-        val prog = EarTraining.randomProgression(mode, rng, focus = progFocus, includeHarmonicMinor = earHarmonicMinor)
-        progKey = key
-        progMode = mode
-        progProgression = prog
-        progResolved = resolveCurrent(prog, key)
+        // Never the progression just heard, and as few of its chords as possible.
+        val prevResolved = progResolved
+        val used = progProgression?.let { setOf(EarTraining.progressionKey(it)) } ?: emptySet()
+        val q = EarQuiz.drawFresh({ generatedQuestion() }) { EarQuiz.freshQuestionCost(it.prog, it.resolved, used, prevResolved) }
+        progKey = q.key
+        progMode = q.mode
+        progProgression = q.prog
+        progResolved = q.resolved
         progTranspose = 0
         // Hide all reveals for the new round
         progBarRevealed = emptySet()
@@ -1155,10 +1151,23 @@ class EarTrainingState(
             List(4) { null }, List(4) { null }, List(4) { null }, List(4) { false })
     }
 
+    /** The next challenge question: never one already asked in this challenge, and (as far
+     *  as the settings allow) none of the chords of the question just heard. */
     private fun freshChallengeQuestion(): QState {
+        val used = challengeLog.map { EarTraining.progressionKey(it.prog) }.toSet()
+        val previous = challengeLog.lastOrNull()?.resolved ?: emptyList()
+        return EarQuiz.drawFresh({ drawChallengeQuestion() }) { EarQuiz.freshQuestionCost(it.prog, it.resolved, used, previous) }
+    }
+
+    private fun drawChallengeQuestion(): QState {
         if (challengeSource == ChallengeSource.DrillList) {
             drillSourceQuestion()?.let { return it }
         }
+        return generatedQuestion()
+    }
+
+    /** One draw from the generator, honoring the current settings. */
+    private fun generatedQuestion(): QState {
         // The I→iii drill is major-only; otherwise honor the Major/Minor include flags
         // (the 3rd-vs-6th drill has both major and minor entries, so it honors them too).
         val mode = EarQuiz.freshQuestionMode(includeMajor, includeMinor, iiiFocusMode, rng)

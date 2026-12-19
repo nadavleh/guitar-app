@@ -15,7 +15,7 @@ import { Rng } from "./random";
 import {
   TrainingMode, ChordTypeLevel, DegreeInfo, Progression, ResolvedChord, EarTrainingDegrees, MINOR_DOMINANT,
   romanSuffix, romanLabel, joinRoman, majorRelativeDegree, degreeFromMajorRelative, romanLabelForQuality,
-  progressionFromKey, MissedTake, MissedBar, decodeMissedTake,
+  progressionFromKey, progressionKey, MissedTake, MissedBar, decodeMissedTake,
   IntervalSource, IntervalDirection, IntervalMissStat, INTERVAL_CHOICES, INTERVAL_BOX_STEPS,
   intervalStepSemitones, drawAvoiding, weightedIntervalMissPick,
 } from "./eartraining";
@@ -276,6 +276,47 @@ export function quizPickDrillProgression(
   let picked = usable[usable.length - 1];
   for (const e of usable) { if (r < e.count) { picked = e; break; } r -= e.count; }
   return [picked.k, picked.prog];
+}
+
+// ---------------------------------------------------------------------------------
+// Fresh questions: never one already asked, never chords just heard
+// ---------------------------------------------------------------------------------
+
+/** Draws tried before settling for the least revealing one. */
+export const QUIZ_FRESH_DRAW_TRIES = 200;
+
+/** A chord as the ear remembers it: root pitch class × 2, + 1 when its third is minor
+ *  (Am, Am7 and Am9 are one chord to the ear; A and A7 another). Null if unparsable. */
+export function quizHeardChordId(symbol: string): number | null {
+  const parsed = parseChord(symbol);
+  if (!parsed) return null;
+  const semis = parsed[1].intervals.map((iv) => iv % 12);
+  return parsed[0] * 2 + (semis.includes(3) && !semis.includes(4) ? 1 : 0);
+}
+
+/** How much a candidate question gives away: 100 when its progression was already
+ *  asked (`usedKeys`), plus 1 per chord it shares with the question just heard. */
+export function quizFreshQuestionCost(
+  prog: Progression, resolved: readonly ResolvedChord[], usedKeys: ReadonlySet<string>, previous: readonly ResolvedChord[],
+): number {
+  const ids = (rs: readonly ResolvedChord[]): Set<number> =>
+    new Set(rs.map((r) => quizHeardChordId(r.symbol)).filter((v): v is number => v !== null));
+  const prev = ids(previous);
+  const shared = [...ids(resolved)].filter((id) => prev.has(id)).length;
+  return (usedKeys.has(progressionKey(prog)) ? 100 : 0) + shared;
+}
+
+/** `draw` until a candidate costs 0, at most QUIZ_FRESH_DRAW_TRIES times; else the
+ *  cheapest one (the first on ties). With a fixed key the tonic is usually shared. */
+export function quizDrawFresh<T>(draw: () => T, cost: (t: T) => number): T {
+  let best = draw();
+  let bestCost = cost(best);
+  for (let tries = 1; bestCost > 0 && tries < QUIZ_FRESH_DRAW_TRIES; tries++) {
+    const c = draw();
+    const k = cost(c);
+    if (k < bestCost) { best = c; bestCost = k; }
+  }
+  return best;
 }
 
 // ---------------------------------------------------------------------------------
