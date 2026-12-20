@@ -43,6 +43,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -284,28 +285,28 @@ fun App(state: AppState, repo: SettingsRepository) {
     // FretboardView Box) keeps resolving against whichever Column hosts it.
     val content: @Composable ColumnScope.() -> Unit = {
         if (state.currentSheet == Sheet.Loop) {
-            // Loop takes over the content area — it has its own controls (no Back button; system Back / tab bar).
+            // Loop takes over the content area — it has its own controls and Back button.
             LoopScreen(state)
         } else if (state.currentSheet == Sheet.Tuner) {
-            TunerScreen(state)
+            TunerScreen(state, onBack = { state.closeSheet() })
         } else if (state.currentSheet == Sheet.EarTraining) {
-            EarTrainingScreen(state)
+            EarTrainingScreen(state, onBack = { state.closeSheet() })
         } else if (state.currentSheet == Sheet.SambaLooper) {
-            SambaLooperScreen(state)
+            SambaLooperScreen(state, onBack = { state.closeSheet() })
         } else if (state.currentSheet == Sheet.Decompose) {
-            DecomposeScreen(state)
+            DecomposeScreen(state, onBack = { state.closeSheet() })
         } else if (state.currentSheet == Sheet.CavaqProgressions) {
-            CavaqProgressionsScreen(state)
+            CavaqProgressionsScreen(state, onBack = { state.closeSheet() })
         } else if (state.currentSheet == Sheet.ScalesTriads) {
-            ScalesTriadsScreen(state)
+            ScalesTriadsScreen(state, onBack = { state.closeSheet() })
         } else if (state.currentSheet == Sheet.RhythmUnits) {
-            RhythmUnitsScreen(state)
+            RhythmUnitsScreen(state, onBack = { state.closeSheet() })
         } else if (state.currentSheet == Sheet.Metronome) {
-            MetronomeScreen(state)
+            MetronomeScreen(state, onBack = { state.closeSheet() })
         } else if (state.currentSheet == Sheet.Songs) {
-            SongsScreen()
+            SongsScreen(onBack = { state.closeSheet() })
         } else if (state.currentSheet == Sheet.Theory) {
-            TheoryScreen(state)
+            TheoryScreen(state, onBack = { state.closeSheet() })
         } else {
             StatusBar(state)
             HorizontalDivider(color = MaterialTheme.colorScheme.outline)
@@ -593,11 +594,8 @@ private fun StatusBar(state: AppState) {
                     onClick = { state.reopenLastSheet() },
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                 ) {
-                    Icon(UiIcons.Up, contentDescription = null, tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(4.dp))
                     Text(
-                        sheetLabel(sh),
+                        "↑ ${sheetLabel(sh)}",
                         color = MaterialTheme.colorScheme.primary,
                         style = MaterialTheme.typography.titleSmall
                     )
@@ -624,8 +622,12 @@ private fun StatusBar(state: AppState) {
             }
             Spacer(Modifier.width(2.dp))
         }
-        // The global Guitar/Cavaco chip + settings gear, same as every tool's app bar.
-        LocalGlobalBar.current?.let { GlobalBarControls(it) }
+        // The global Guitar/Cavaco chip + settings gear, same as every tool's header — only
+        // when the bar is wide enough (landscape / tablet). On a phone in portrait the 6 Dec
+        // bar is already full: they would push the theme toggle and Tone off screen.
+        if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600) {
+            LocalGlobalBar.current?.let { GlobalBarControls(it) }
+        }
         // Quick light/dark toggle (the full Dark/Light/Auto control lives in
         // Settings -> Personalize). Shows the mode you'd switch TO.
         val goingDark = state.themeMode != ThemeMode.Dark
@@ -709,14 +711,14 @@ private fun PositionScroller(label: String, onPrev: () -> Unit, onNext: () -> Un
             .background(MaterialTheme.colorScheme.surface)
             .padding(horizontal = 8.dp, vertical = 6.dp)
     ) {
-        IconButton(onClick = onPrev) { Icon(UiIcons.Prev, contentDescription = "Previous") }
+        TextButton(onClick = onPrev) { Text("◀", style = MaterialTheme.typography.titleLarge) }
         Text(
             label,
             modifier = Modifier.weight(1f),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             style = MaterialTheme.typography.bodyMedium,
         )
-        IconButton(onClick = onNext) { Icon(UiIcons.Next, contentDescription = "Next") }
+        TextButton(onClick = onNext) { Text("▶", style = MaterialTheme.typography.titleLarge) }
     }
 }
 
@@ -744,16 +746,13 @@ private fun PickActionBar(state: AppState) {
                 FilterChip(
                     selected = state.activeChordSlot == i,
                     onClick = { if (editSlots) editingSlot = i else state.applyChordSlot(i) },
-                    label = { Text(sym) },
-                    leadingIcon = if (editSlots) {
-                        { Icon(UiIcons.Edit, contentDescription = "Edit", modifier = Modifier.size(16.dp)) }
-                    } else null,
+                    label = { Text(if (editSlots) "✎ $sym" else sym) },
                 )
             }
             FilterChip(
                 selected = editSlots,
                 onClick = { editSlots = !editSlots },
-                label = { Icon(UiIcons.Edit, contentDescription = "Edit chord slots", modifier = Modifier.size(18.dp)) },
+                label = { Text("✎") },
             )
         }
         if (editingSlot >= 0) {
@@ -805,8 +804,8 @@ private fun PickActionBar(state: AppState) {
                 modifier = Modifier.weight(1f),
             )
             Button(onClick = { state.strumPicked(false) }, enabled = canStrum) { Text("Strum") }
-            TonalButton(onClick = { state.strumPicked(true) }, enabled = canStrum) { Text("Arp") }
-            TonalButton(onClick = { state.clearPicked() }, enabled = state.pickedPositions.isNotEmpty() || state.mutedStrings.isNotEmpty()) { Text("Clear") }
+            OutlinedButton(onClick = { state.strumPicked(true) }, enabled = canStrum) { Text("Arp") }
+            OutlinedButton(onClick = { state.clearPicked() }, enabled = state.pickedPositions.isNotEmpty() || state.mutedStrings.isNotEmpty()) { Text("Clear") }
         }
     }
 }

@@ -16,6 +16,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,7 +47,7 @@ import app.guitar.theory.SongSheet
  * lyrics, transpose them, and relabel them by degree. No playback, no shapes.
  */
 @Composable
-fun SongsScreen() {
+fun SongsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     var pack by remember { mutableStateOf<SongPackStore.Pack?>(null) }
     var status by remember { mutableStateOf("") }
@@ -79,16 +80,22 @@ fun SongsScreen() {
     }
 
     Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
-        AppBar(title = "Songs")
-        Spacer(Modifier.height(4.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Text("SONGS", style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            LocalGlobalBar.current?.let { GlobalBarControls(it) }
+            Spacer(Modifier.width(4.dp))
+            OutlinedButton(onClick = onBack) { Text("Back") }
+        }
+        Spacer(Modifier.height(8.dp))
 
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TonalButton(onClick = { picker.launch(null) }) {
+            OutlinedButton(onClick = { picker.launch(null) }) {
                 Text(if (pack == null) "Open song folder…" else "Change folder…")
             }
             if (pack != null) {
                 Spacer(Modifier.width(8.dp))
-                TonalButton(onClick = {
+                OutlinedButton(onClick = {
                     val uri = SongPackStore.rememberedTree(context)
                     status = if (uri == null) "no folder remembered" else try {
                         val p = SongPackStore.readFrom(context, uri)
@@ -100,7 +107,7 @@ fun SongsScreen() {
                     }
                 }) { Text("Refresh") }
                 Spacer(Modifier.width(8.dp))
-                DangerButton(onClick = {
+                OutlinedButton(onClick = {
                     SongPackStore.clear(context)
                     pack = null
                     selected = null
@@ -188,7 +195,7 @@ private fun SongSheetView(
     val shownKey = if (key != null) SongSheet.transposeKey(key, shift, flats) else "—"
 
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-        TonalButton(onClick = onBack) { IconLabel("Songs", leading = UiIcons.Prev) }
+        OutlinedButton(onClick = onBack) { Text("← Songs") }
         Spacer(Modifier.width(8.dp))
         Column {
             Text(song.title, fontWeight = FontWeight.Bold)
@@ -203,13 +210,13 @@ private fun SongSheetView(
         color = MaterialTheme.colorScheme.onSurfaceVariant)
     Spacer(Modifier.height(6.dp))
     Row(verticalAlignment = Alignment.CenterVertically) {
-        TonalButton(onClick = { onShift(-1) }) { Text("−") }
+        OutlinedButton(onClick = { onShift(-1) }) { Text("−") }
         Spacer(Modifier.width(8.dp))
-        TonalButton(onClick = { onShift(1) }) { Text("+") }
+        OutlinedButton(onClick = { onShift(1) }) { Text("+") }
         Spacer(Modifier.width(8.dp))
-        TonalButton(onClick = onReset) { Text("Reset") }
+        OutlinedButton(onClick = onReset) { Text("Reset") }
         Spacer(Modifier.width(8.dp))
-        TonalButton(onClick = onToggleDegrees) { Text(if (degrees) "Chords" else "Degrees") }
+        OutlinedButton(onClick = onToggleDegrees) { Text(if (degrees) "Chords" else "Degrees") }
     }
     if (degrees && key == null) {
         Text("no key detected — degrees unavailable",

@@ -1,5 +1,7 @@
 package app.guitar.app
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import android.content.res.Configuration
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -255,11 +257,13 @@ class GlobalBar(
 
 val LocalGlobalBar = compositionLocalOf<GlobalBar?> { null }
 
-/** The Guitar/Cavaco chip (tap = switch, applied at once) and the settings gear. */
+/** The Guitar/Cavaco chip (tap = switch, applied at once) and the settings gear.
+ *  Sized to sit inside the 6 Dec screen headers without making them taller: the chip
+ *  is 32 dp, the gear a 36 dp target (an IconButton would reserve 48 dp). */
 @Composable
-fun GlobalBarControls(g: GlobalBar) {
+fun GlobalBarControls(g: GlobalBar, showChip: Boolean = true) {
     val cavaco = g.instrument == app.guitar.theory.Instrument.Cavaquinho
-    Box(
+    if (showChip) Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .padding(start = 6.dp)
@@ -277,8 +281,15 @@ fun GlobalBarControls(g: GlobalBar) {
             maxLines = 1,
         )
     }
-    IconButton(onClick = g.openSettings, modifier = Modifier.size(40.dp)) {
-        Icon(UiIcons.Settings, contentDescription = "Settings")
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(36.dp)
+            .clip(RoundedCornerShape(999.dp))
+            .clickable(onClickLabel = "Settings", role = androidx.compose.ui.semantics.Role.Button) { g.openSettings() }
+            .semantics { contentDescription = "Settings" },
+    ) {
+        Icon(UiIcons.Settings, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -287,47 +298,6 @@ fun GlobalBarControls(g: GlobalBar) {
 // switchRow, choiceGrid, checkChip, tonal .btn, prevBtn/nextBtn/playStopBtn/pickerBtn).
 // Typed arrow glyphs and emoji never appear in button labels: the icon carries the
 // meaning (pinned by theory/src/test/.../ComponentLintTest.kt).
-
-/** Full-width single-choice segmented row — THE segmented control (pick 1 of 2–4).
- *  Selected segment is filled with the act colour and uses `onPrimary` text — never the
- *  M3 `secondary`/`onSecondary` pair, which is too low-contrast. [selected] may be null
- *  (nothing lit, e.g. an override is active). [fill] = false hugs the content instead of
- *  taking the full width. This is the only place the stock M3 segmented row is used. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun <T> SegmentedRow(
-    options: List<T>,
-    selected: T?,
-    onSelect: (T) -> Unit,
-    label: (T) -> String,
-    modifier: Modifier = Modifier,
-    fill: Boolean = true,
-    /** Tight spots (app-bar middle slot, tool rows): no check icon, slimmer padding.
-     *  The act-colour fill still marks the selection. */
-    compact: Boolean = false,
-) {
-    val fx = rememberFeedback()
-    SingleChoiceSegmentedButtonRow(modifier = if (fill) modifier.fillMaxWidth() else modifier) {
-        options.forEachIndexed { i, opt ->
-            val on = opt == selected
-            // Selection background tween (GUI_DESIGN.md §5.2, 100 ms).
-            val bg by selectionColor(if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface)
-            SegmentedButton(
-                selected = on,
-                onClick = { if (!on) fx.haptic(HapticKind.Tick); onSelect(opt) },
-                shape = SegmentedButtonDefaults.itemShape(index = i, count = options.size),
-                colors = SegmentedButtonDefaults.colors(
-                    activeContainerColor = bg,
-                    inactiveContainerColor = bg,
-                    activeContentColor = MaterialTheme.colorScheme.onPrimary,
-                    activeBorderColor = MaterialTheme.colorScheme.primary,
-                ),
-                icon = if (compact) ({}) else ({ SegmentedButtonDefaults.Icon(on) }),
-                label = { Text(label(opt), maxLines = 1) },
-            )
-        }
-    }
-}
 
 /** Tonal button — the secondary action (`surface2` fill, text colour). Drop-in for the
  *  old `OutlinedButton`; outlined is reserved for destructive actions. */
@@ -552,5 +522,36 @@ fun DeleteIconButton(description: String, onClick: () -> Unit) {
     IconButton(onClick = { fx.haptic(HapticKind.Reject); onClick() }, modifier = Modifier.size(40.dp)) {
         Icon(Icons.Rounded.Close, contentDescription = description,
             tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** Full-width single-choice segmented row (the 6 Dec look, moved here from Transport.kt so
+ *  the haptic tick lives with the other UI controls). Selected segment is filled with the
+ *  act color and uses onAct-style (dark-on-act) text via `onPrimary` — never
+ *  the M3 `secondary`/`onSecondary` pair, which is too low-contrast for text
+ *  (see the T1 ledger note in .superpowers/sdd/progress-signal.md). */
+@Composable
+fun <T> SegmentedRow(
+    options: List<T>,
+    selected: T,
+    onSelect: (T) -> Unit,
+    label: (T) -> String,
+    modifier: Modifier = Modifier,
+) {
+    val fx = rememberFeedback()
+    SingleChoiceSegmentedButtonRow(modifier = modifier.fillMaxWidth()) {
+        options.forEachIndexed { i, opt ->
+            SegmentedButton(
+                selected = opt == selected,
+                onClick = { if (opt != selected) fx.haptic(app.guitar.theory.HapticKind.Tick); onSelect(opt) },
+                shape = SegmentedButtonDefaults.itemShape(index = i, count = options.size),
+                colors = SegmentedButtonDefaults.colors(
+                    activeContainerColor = MaterialTheme.colorScheme.primary,
+                    activeContentColor = MaterialTheme.colorScheme.onPrimary,
+                    activeBorderColor = MaterialTheme.colorScheme.primary,
+                ),
+                label = { Text(label(opt), maxLines = 1) },
+            )
+        }
     }
 }

@@ -5,7 +5,7 @@ import { AppState } from "./appState";
 import { CavaqProgState } from "./cavaqProgState";
 import { FretboardCanvas } from "./fretboardCanvas";
 import { shapeMarks } from "./marks";
-import { el, btn, valueSlider, labelSm, songLinkRow, appBar, playStopButton, playActionButton, stepButton, segmented } from "./dom";
+import { el, btn, valueSlider, labelSm, songLinkRow } from "./dom";
 import { CAVAQ_SEQUENCES, noteAt, cavaqSongsForSequence, CAVAQ_FORM_QUALITIES, cavaqBassLabel, spellPc, ChordShape, CavaqSheet, cavaqSheetRowOfBar } from "../theory";
 
 const DISPLAY_FRETS = 14;
@@ -28,18 +28,18 @@ export class CavaqProgUI {
     const screen = el("div", { class: "tool-screen" });
 
     // ---- Header ----
-    // Shared app bar; leaving (browser Back / tab bar) stops the loop in App.renderInner.
-    screen.appendChild(appBar({
-      title: "Progressions",
-      instrumentSwitch: false,   // cavaquinho-only screen
-      actions: [{ icon: "note", label: "Songs with this progression", onClick: () => this.showSongsPopup() }],
-    }));
+    const songsBtn = btn("Songs ♪", () => this.showSongsPopup());
+    const topbar = el("div", { class: "tool-topbar" }, [el("h2", {}, ["Progressions"])]);
+    topbar.appendChild(el("span", { style: "flex:1" }));
+    topbar.appendChild(songsBtn);
+    screen.appendChild(topbar);
 
     // ---- Tabs: the sequence looper, or the chord-forms ("cavaquinho CAGED") view ----
-    const tabs = segmented<"seq" | "shapes">([{ value: "seq", label: "Sequences" }, { value: "shapes", label: "Shapes" }],
-      cp.showShapes ? "shapes" : "seq", (v) => cp.setShowShapes(v === "shapes"));
-    tabs.style.marginTop = "6px";
-    screen.appendChild(tabs);
+    const tab = (label: string, on: boolean, f: () => void) => btn(label, f, on ? "btn primary" : "btn");
+    screen.appendChild(el("div", { class: "row", style: "gap:6px;margin-top:6px" }, [
+      tab("Sequences", !cp.showShapes, () => cp.setShowShapes(false)),
+      tab("Shapes", cp.showShapes, () => cp.setShowShapes(true)),
+    ]));
     if (cp.showShapes) {
       const after = this.renderShapes(screen);
       parent.appendChild(screen);
@@ -57,7 +57,7 @@ export class CavaqProgUI {
     }
     sel.addEventListener("change", () => { cp.setSequence(sel.value); });
     const seqRow = el("div", { style: "display:flex;gap:6px;align-items:center;margin-top:6px" }, [
-      stepButton("chevronLeft", "Previous", () => cp.stepSequence(-1)), sel, stepButton("chevronRight", "Next", () => cp.stepSequence(+1)),
+      btn("◀", () => cp.stepSequence(-1), "btn"), sel, btn("▶", () => cp.stepSequence(+1), "btn"),
     ]);
     screen.appendChild(el("div", { style: "margin-top:8px" }, [labelSm("Sequence"), seqRow]));
 
@@ -80,12 +80,12 @@ export class CavaqProgUI {
 
     // ---- Play + position scroller ----
     screen.appendChild(el("div", { class: "row", style: "margin-top:8px;align-items:center;gap:8px" }, [
-      playStopButton(cp.isPlaying, () => cp.toggle()),
+      btn(cp.isPlaying ? "Stop ■" : "Play ▶", () => cp.toggle(), "btn primary"),
       el("span", { style: "flex:1" }),
       labelSm("Position"),
-      stepButton("chevronLeft", "Previous", () => cp.nudgePosition(-1), cp.positionIndex <= 0),
+      this.navBtn("◀", () => cp.nudgePosition(-1), cp.positionIndex <= 0),
       el("span", { class: "mono" }, [`${cp.positionIndex + 1}/${cp.positionCount}`]),
-      stepButton("chevronRight", "Next", () => cp.nudgePosition(+1), cp.positionIndex >= cp.positionCount - 1),
+      this.navBtn("▶", () => cp.nudgePosition(+1), cp.positionIndex >= cp.positionCount - 1),
     ]));
     screen.appendChild(el("div", { style: "margin-top:4px" }, [
       labelSm(cp.usesSongGrips ? "This song plays its own grips (from its chord sheet), so there is one position."
@@ -227,16 +227,16 @@ export class CavaqProgUI {
     }
     sel.addEventListener("change", () => cp.chooseFormQuality(sel.value));
     screen.appendChild(el("div", { class: "row", style: "gap:6px;align-items:center;margin-top:10px" }, [
-      stepButton("chevronLeft", "Previous", () => cp.shiftFormRoot(-1)),
+      btn("◀", () => cp.shiftFormRoot(-1), "btn"),
       el("span", { style: "font-weight:700;font-size:18px;min-width:36px;text-align:center" }, [spellPc(cp.formRoot)]),
-      stepButton("chevronRight", "Next", () => cp.shiftFormRoot(+1)),
+      btn("▶", () => cp.shiftFormRoot(+1), "btn"),
       sel,
     ]));
     const forms = cp.forms();
     const name = spellPc(cp.formRoot) + cp.formQuality;
     screen.appendChild(el("div", { class: "row", style: "gap:8px;align-items:center;margin-top:8px" }, [
       el("span", { style: "font-weight:600;flex:1" }, [`${name} — ${forms.length} forms`]),
-      playActionButton("Play all", () => cp.playAllForms()),
+      btn("Play all ▶", () => cp.playAllForms(), "btn primary"),
     ]));
     screen.appendChild(labelSm("One form per chord tone in the bass, low → high on the neck. Branch-outs move one string to another chord tone."));
     if (forms.length === 0) { screen.appendChild(el("div", {}, ["No four-string form for this chord."])); return after; }
@@ -292,4 +292,9 @@ export class CavaqProgUI {
     document.body.appendChild(scrim);
   }
 
+  private navBtn(text: string, onClick: () => void, disabled: boolean): HTMLButtonElement {
+    const b = btn(text, onClick, "btn");
+    b.disabled = disabled;
+    return b;
+  }
 }

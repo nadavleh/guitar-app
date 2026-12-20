@@ -1,6 +1,5 @@
 package app.guitar.app
 
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -12,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -20,6 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,20 +37,25 @@ import androidx.compose.ui.unit.dp
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun MetronomeScreen(state: AppState) {
+fun MetronomeScreen(state: AppState, onBack: () -> Unit) {
     val m = state.metronome
     // Stop when navigating away, survive rotation (same guard as other loop screens).
     DisposableEffect(Unit) { onDispose { if (state.currentSheet != Sheet.Metronome) m.stop() } }
 
     val teal = LocalSignal.current.feedback
 
-    Column(modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
-    // Shared app bar; leaving (system Back / tab bar) stops the click via the DisposableEffect.
-    AppBar(title = "Metronome")
     Column(
-        modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 12.dp),
+        modifier = Modifier.fillMaxWidth().padding(12.dp).verticalScroll(rememberScrollState()),
     ) {
-        Spacer(Modifier.height(4.dp))
+        // Header
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Text("METRONOME", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f))
+            LocalGlobalBar.current?.let { GlobalBarControls(it) }
+            Spacer(Modifier.width(4.dp))
+            OutlinedButton(onClick = { m.stop(); onBack() }) { Text("Back") }
+        }
+        Spacer(Modifier.height(12.dp))
 
         // Beat dots
         Row(
@@ -79,7 +85,7 @@ fun MetronomeScreen(state: AppState) {
 
         // Transport
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            PlayStopButton(playing = m.isPlaying, onClick = { m.toggle() })
+            Button(onClick = { m.toggle() }) { Text(if (m.isPlaying) "Stop ■" else "Play ▶") }
             Spacer(Modifier.weight(1f))
             NumericValueText("${m.bpm} BPM", value = m.bpm.toFloat(), min = 10f, max = 300f,
                 onSet = { m.changeBpm(it.toInt()) },
@@ -87,10 +93,10 @@ fun MetronomeScreen(state: AppState) {
         }
         Slider(value = m.bpm.toFloat(), onValueChange = { m.changeBpm(it.toInt()) }, valueRange = 10f..300f)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TonalButton(onClick = { m.changeBpm(m.bpm - 1) }) { Text("−") }
-            TonalButton(onClick = { m.changeBpm(m.bpm + 1) }) { Text("+") }
+            OutlinedButton(onClick = { m.changeBpm(m.bpm - 1) }) { Text("−") }
+            OutlinedButton(onClick = { m.changeBpm(m.bpm + 1) }) { Text("+") }
             Spacer(Modifier.weight(1f))
-            TonalButton(onClick = { m.tapTempo() }) { Text("Tap tempo") }
+            OutlinedButton(onClick = { m.tapTempo() }) { Text("Tap tempo") }
         }
         Spacer(Modifier.height(14.dp))
 
@@ -111,6 +117,5 @@ fun MetronomeScreen(state: AppState) {
         Text("Two wood clicks — the higher one marks beat 1 of each bar.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(12.dp))
-    }
     }
 }

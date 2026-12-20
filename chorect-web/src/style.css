@@ -344,28 +344,15 @@ button:active,
 }
 button:disabled:active { filter: none; }
 
-/* `.btn` = the TONAL secondary button (surface2 fill, GUI_DESIGN.md §4); outlined is
-   reserved for destructive actions (`.btn.danger`). */
 .btn {
-  background: var(--surface2);
-  border: 1px solid transparent;
+  background: transparent;
+  border: 1px solid var(--divider);
   color: var(--text-primary);
   border-radius: 8px;
   padding: 6px 14px;
   font-size: 14px;
 }
-.btn:hover { filter: brightness(1.12); }
-.btn.danger { background: transparent; border-color: var(--error, #e5484d); color: var(--error, #e5484d); }
-.btn.text:hover { filter: none; background: rgba(255, 255, 255, 0.05); }
-/* Icon + label buttons (prevButton / nextButton / playStopButton / pickerButton). */
-.btn.icon-text { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
-.btn.icon-text .glyph, .btn.icon-only .glyph { display: inline-flex; }
-.btn.icon-only { display: inline-flex; align-items: center; justify-content: center; padding: 6px 9px; min-width: 40px; }
-.chip.check-chip { display: inline-flex; align-items: center; gap: 4px; }
-.chip.check-chip .glyph { display: inline-flex; }
-/* Choice chips in a fixed grid (pick 1 of 5–12): stable positions, no reflow. */
-.choice-grid { display: grid; gap: 4px 6px; width: 100%; }
-.choice-grid .chip { width: 100%; text-align: center; padding-left: 4px; padding-right: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.btn:hover { background: rgba(255, 255, 255, 0.05); }
 .btn:disabled { color: var(--text-disabled); border-color: var(--divider); cursor: default; opacity: 0.5; }
 .btn.primary {
   background: var(--primary);
@@ -375,7 +362,6 @@ button:disabled:active { filter: none; }
 }
 .btn.primary:disabled { background: var(--surface-elev); color: var(--text-disabled); border-color: var(--divider); }
 .btn.text {
-  background: transparent;
   border-color: transparent;
   color: var(--primary);
   padding: 6px 10px;
@@ -676,63 +662,8 @@ input[type="text"] {
   font-weight: 600;
   color: var(--primary);
   flex: 1 1 auto;
-}
-
-/* Shared app bar (GUI_DESIGN.md §3.2; dom.ts appBar(), Android AppBar in Components.kt):
-   sentence-case title in the text colour, optional context chip, optional middle
-   control, <= 3 icon actions, then the ⋮ overflow. No Back button. */
-.app-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 48px;
-  flex: 0 0 auto;
-}
-.tool-screen > .app-bar:first-child { margin-top: -8px; }
-.app-bar-title {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  flex: 0 1 auto;
-  min-width: 0;
-}
-.app-bar-chip {
-  font-size: 12px;
-  color: var(--muted);
-  background: var(--surface2);
-  border-radius: 999px;
-  padding: 4px 10px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
-  flex: 0 1 auto;
-}
-.app-bar-spacer { flex: 1 1 auto; }
-.app-bar-middle { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; }
-.app-bar-btn {
-  flex: 0 0 auto;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: transparent;
-  border: none;
-  color: var(--text-primary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-.app-bar-btn:hover { background: color-mix(in srgb, var(--text-primary) 8%, transparent); }
-.app-bar-btn:focus-visible { outline: 2px solid var(--act, var(--primary)); outline-offset: -2px; }
-/* Short landscape viewport (phone on its side): 40 px bar. */
-@media (orientation: landscape) and (max-height: 480px) {
-  .app-bar { min-height: 40px; }
-  .app-bar-btn { width: 36px; height: 36px; }
+  /* One line: the Guitar/Cavaco chip + gear (v2.113) must never wrap the title and make the header taller. */
+  min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 
 .tuner-dial-wrap {
@@ -886,37 +817,28 @@ select.et-select {
 }
 .et-submenu-item:hover { background: rgba(255, 255, 255, 0.05); }
 
-/* In-flight progression challenge quick row (GUI review §3.2), pinned above the dock:
-   reference mode, cadence, key hint, re-roll, songs. Scrolls sideways on a narrow phone. */
-.et-quick-row {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  overflow-x: auto;
-  padding: 6px 0 2px;
-  scrollbar-width: none;
-}
-.et-quick-row::-webkit-scrollbar { display: none; }
-.et-quick-row > * { flex: 0 0 auto; white-space: nowrap; }
-.et-quick-row .seg { width: 150px; }
-
-/* Setup sheet group headers ("This question" / "From the next question"). */
-.setup-group { margin: 14px 0 6px; }
-.setup-group-title { font-weight: 600; color: var(--act); }
-.setup-group-caption { font-size: 12px; color: var(--text-secondary); }
-
-/* One-time coach mark above the answer pad. */
-.et-coach {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 8px 6px 12px;
-  margin-bottom: 6px;
+/* In-flight challenge header fold (v2.64): the Practice/Challenge switch, the
+   sub-mode chips and the seldom-used tools live in this dropdown panel. */
+.et-modefold-pop {
+  position: absolute;
+  z-index: 30;
+  top: 100%;
+  left: 0;
+  right: 0;
+  margin-top: 4px;
+  max-height: 65vh;
+  overflow: auto;
+  background: var(--surface);
+  border: 1px solid var(--divider);
   border-radius: 10px;
-  font-size: 13px;
-  background: color-mix(in srgb, var(--feedback) 22%, transparent);
+  padding: 10px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
 }
-.et-coach > span { flex: 1; }
+
+/* ▶ Play + the 7 degree-reference buttons in one compact row (v2.64). */
+.et-degref-row { display: flex; gap: 4px; align-items: center; }
+.et-degref-row .btn { white-space: nowrap; }
+.et-degref-row .et-degref { flex: 1 1 0; min-width: 0; padding: 5px 0; text-align: center; }
 
 .et-pad-card { padding: 8px; }
 .et-pad-grid {
@@ -925,8 +847,6 @@ select.et-select {
   gap: 4px;
 }
 .et-pad-grid .chip { width: 100%; text-align: center; padding: 4px 4px; }
-/* Degree keys: tap answers, long-press auditions — no text selection or touch callout. */
-.et-pad-grid .et-degkey { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
 
 /* ---------- Drum machine ---------- */
 
@@ -1421,40 +1341,6 @@ select.et-select {
 .car-actions { display: flex; gap: 8px; }
 .car-actions > .btn { flex: 1; height: 56px; font-size: 17px; }
 
-/* ---------- Drums toolbar rework (GUI review §3.4; GUI_DESIGN.md Drums) ---------- */
-/* App-bar context chip as a menu button (beat / block name: Load / Save / Rename). */
-.app-bar-chip-btn { border: none; cursor: pointer; max-width: 40%; font: inherit; font-size: 12px; }
-.app-bar-chip-btn:hover { color: var(--text-primary); }
-.app-bar-btn:disabled, .app-bar-btn.dim { opacity: 0.38; }
-.app-bar-btn:disabled { cursor: default; }
-/* Meter chip + swing chip line above the grid, and their popovers. */
-.drum-meter-line { display: flex; align-items: center; gap: 8px; margin: 4px 0 6px; }
-.line-chip {
-  padding: 6px 12px; border-radius: 999px; background: transparent;
-  border: 1px solid var(--line); color: var(--text-primary); font: inherit; font-size: 13px;
-  white-space: nowrap; cursor: pointer;
-}
-.line-chip:hover { border-color: var(--primary); }
-.line-pop { min-width: 280px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
-.line-pop .drum-setup-row { margin: 0; gap: 10px; }
-/* One-line tool hint under the grid (replaces the legend card). */
-.drum-hint { font-size: 11px; color: var(--text-secondary); margin: 4px 0 6px; }
-/* The ONE tool row: Draw | Accent | Dynamics | Erase, then the selected track's voices. */
-.drum-tool-stack { display: flex; flex-direction: column; gap: 6px; }
-.drum-tool-row { overflow-x: auto; }
-.drum-tool-row .tool-sep { flex: 0 0 1px; align-self: stretch; background: var(--line); margin: 2px 2px; }
-/* Dock chips (Tap, Click, Count-in) in the tall drum dock. */
-.dock-chip {
-  flex: 0 0 auto; padding: 6px 10px; border-radius: 999px; background: transparent;
-  border: 1px solid var(--outline, var(--line)); color: var(--text-primary);
-  font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap;
-}
-.dock-chip.on { background: var(--primary); border-color: var(--primary); color: var(--on-act); font-weight: 700; }
-/* Beat chip > Load… flashes the beats side panel. */
-@keyframes drum-side-flash { 0% { box-shadow: 0 0 0 3px var(--primary); } 100% { box-shadow: 0 0 0 0 transparent; } }
-.drum-side.flash { animation: drum-side-flash 0.9s ease-out; }
-@media (prefers-reduced-motion: reduce) { .drum-side.flash { animation: none; outline: 2px solid var(--primary); } }
-
 /* ---------- Feedback motion (GUI_DESIGN.md §5.2; durations: theory/feedbackSpec.ts) ----------
    One-shot classes added by src/app/fx.ts (fxOnce), never on a plain re-render. The playhead
    column has NO transition (sample-honest). All of it is off under Settings > Reduce motion
@@ -1495,3 +1381,6 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
 }
 .instrument-chip.cavaco { background: var(--primary-container); }
 .instrument-chip:hover { filter: brightness(1.05); }
+
+/* Answer-pad degree keys: long-press hears the chord, so no text selection / callout. */
+.et-pad-grid .et-degkey { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }

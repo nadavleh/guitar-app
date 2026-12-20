@@ -183,11 +183,30 @@ export class SambaLooperState {
   /** Toggle track selection; a fresh selection resets the draw voice to cycle. */
   selectTrack(id: string) {
     if (this.selectedTrackId === id) { this.selectedTrackId = null; }
-    else { this.selectedTrackId = id; this.drawVoice = null; }
+    else { this.selectedTrackId = id; this.drawVoice = null; if (this.tool === "erase") this.tool = "draw"; }
     this.notify();
   }
 
   /** Apply the current tool to one cell: the grid's single tap handler. */
+  /** The 6 Dec voice palette's brush on top of `tool` + `drawVoice`: "erase" = the Erase
+   *  tool, a voice index = `drawVoice`, "cycle" = neither. Mirrors Kotlin's Brush. */
+  get brush(): number | "cycle" | "erase" {
+    if (this.tool === "erase") return "erase";
+    return this.drawVoice ?? "cycle";
+  }
+  setBrush(b: number | "cycle" | "erase") {
+    if (b === "erase") { this.drawVoice = null; this.tool = "erase"; this.notify(); }
+    else this.setDrawVoice(b === "cycle" ? null : b);
+  }
+  /** Apply the current brush to a cell of the selected track (the palette's taps). */
+  applyBrush(instrument: PercussionInstrument, slot: number) {
+    const b = this.brush;
+    if (b === "cycle") { this.toggleSlot(instrument, slot); return; }
+    if (b === "erase") { this.clearCell(instrument, slot); return; }
+    // A voice brush = tool Draw + drawVoice on the selected track: tapCell's Draw branch.
+    this.tapCell(instrument, slot);
+  }
+
   tapCell(instrument: PercussionInstrument, slot: number) {
     switch (this.tool) {
       case "erase": this.clearCell(instrument, slot); return;

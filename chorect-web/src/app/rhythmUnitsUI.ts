@@ -4,7 +4,7 @@
 
 import { RhythmUnitState } from "./rhythmUnitState";
 import { RhythmPhraseState } from "./rhythmPhraseState";
-import { el, btn, valueSlider, segmented, appBar, iconTextButton, playStopButton, inlineSwitch } from "./dom";
+import { el, btn, valueSlider, segmented, globalBarControls } from "./dom";
 import {
   RHYTHM_UNITS, RHYTHM_UNITS_RESTS, RhythmUnit, RhythmNoteType, starts,
   RhythmPhrase, phraseOnsets, phraseTotalSlots, PHRASE_TIME_SIGNATURES,
@@ -92,6 +92,7 @@ export class RhythmUnitsUI {
   constructor(
     private ru: RhythmUnitState,
     private rp: RhythmPhraseState,
+    private onBack: () => void,
     private rerender: () => void = () => {},
   ) {}
 
@@ -99,8 +100,11 @@ export class RhythmUnitsUI {
     const screen = el("div", { class: "tool-screen" });
 
     // Header (fixed)
-    // Shared app bar; leaving (browser Back / tab bar) stops both loops in App.renderInner.
-    screen.appendChild(appBar({ title: "Rhythm" }));
+    const topbar = el("div", { class: "tool-topbar" }, [el("h2", {}, ["Rhythm"])]);
+    topbar.appendChild(el("span", { style: "flex:1" }));
+    for (const c of globalBarControls()) topbar.appendChild(c);
+    topbar.appendChild(btn("Back", () => { this.ru.stop(); this.rp.stop(); this.onBack(); }));
+    screen.appendChild(topbar);
 
     // Sub-mode toggle (fixed)
     screen.appendChild(el("div", { style: "margin-top:8px" }, [
@@ -127,7 +131,7 @@ export class RhythmUnitsUI {
     const ru = this.ru;
     body.appendChild(el("div", { class: "et-muted", style: "font-size:13px" },
       ["Tap a unit to loop it. Each is one beat; the downbeat is accented."]));
-    const playBtn = playStopButton(ru.isPlaying, () => ru.toggle());
+    const playBtn = btn(ru.isPlaying ? "Stop ■" : "Play ▶", () => ru.toggle(), "btn primary");
     if (!ru.selectedId) playBtn.disabled = true;
     const bpmVS = valueSlider((v) => `${Math.round(v)} BPM`, 10, 300, ru.bpm, (v) => ru.setBpm(v));
     bpmVS.label.className = "mono";
@@ -192,10 +196,9 @@ export class RhythmUnitsUI {
     pBpmVS.label.className = "mono";
     pBpmVS.label.style.fontWeight = "600";
     body.appendChild(el("div", { class: "row", style: "margin-top:8px;align-items:center;gap:8px" }, [
-      iconTextButton("refresh", "Generate", () => rp.generate()),
-      playStopButton(rp.isPlaying, () => rp.toggle()),
-      // On/off setting: a labelled switch, not a tick-in-label button (GUI_DESIGN.md §4).
-      inlineSwitch("Metronome", rp.metronomeOn, () => { rp.toggleMetronome(); this.rerender(); }),
+      btn("Generate ↻", () => rp.generate()),
+      btn(rp.isPlaying ? "Stop ■" : "Play ▶", () => rp.toggle(), "btn primary"),
+      btn(rp.metronomeOn ? "Metronome ✓" : "Metronome", () => { rp.toggleMetronome(); this.rerender(); }, rp.metronomeOn ? "btn primary" : "btn"),
       el("span", { style: "flex:1" }),
       pBpmVS.label,
     ]));

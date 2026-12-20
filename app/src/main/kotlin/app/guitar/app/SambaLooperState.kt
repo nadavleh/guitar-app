@@ -147,7 +147,38 @@ class SambaLooperState(
     /** Toggle track selection; a fresh selection resets the draw voice to cycle. */
     fun selectTrack(id: String) {
         if (selectedTrackId == id) selectedTrackId = null
-        else { selectedTrackId = id; drawVoice = null }
+        else { selectedTrackId = id; drawVoice = null; if (tool == DrumTool.Erase) tool = DrumTool.Draw }
+    }
+
+    /** The 6 Dec voice palette's brush (Cycle / Erase / a voice), on top of [tool] +
+     *  [drawVoice]: Erase = [DrumTool.Erase], a voice = [drawVoice], Cycle = neither. */
+    sealed interface Brush {
+        object Cycle : Brush
+        object Erase : Brush
+        data class Voice(val index: Int) : Brush
+    }
+    val brush: Brush get() = when {
+        tool == DrumTool.Erase -> Brush.Erase
+        drawVoice != null -> Brush.Voice(drawVoice!!)
+        else -> Brush.Cycle
+    }
+    // Named changeBrush (not setBrush) to avoid clashing with a generated setter.
+    fun changeBrush(b: Brush) = when (b) {
+        is Brush.Erase -> { drawVoice = null; tool = DrumTool.Erase }
+        is Brush.Voice -> changeDrawVoice(b.index)
+        is Brush.Cycle -> changeDrawVoice(null)
+    }
+    /** Apply the current brush to a cell of the selected track (the palette's taps). */
+    fun applyBrush(instrument: PercussionInstrument, slot: Int) {
+        when (val b = brush) {
+            is Brush.Cycle -> toggleSlot(instrument, slot)
+            is Brush.Erase -> clearCell(instrument, slot)
+            is Brush.Voice -> {
+                if (editPattern.voiceAt(instrument, slot) == b.index) { clearCell(instrument, slot); return }
+                commit(editPattern.withCell(instrument, slot, b.index))
+                if (!isPlaying) audio.playSamples(bufferNow(instrument, b.index), effectiveGain(instrument, b.index))
+            }
+        }
     }
 
     /** Apply the current [tool] to one cell: the grid's single tap handler. */

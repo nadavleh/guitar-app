@@ -30,7 +30,6 @@ import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
@@ -41,10 +40,12 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
-import androidx.compose.material3.Slider
-import kotlin.math.roundToInt
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -101,19 +102,23 @@ fun FretboardSheet(state: AppState) {
 
         // "None" first: the board can be (and now starts) unlit — pick it to clear.
         val modes = listOf(DisplayMode.None, DisplayMode.Chord, DisplayMode.Scale, DisplayMode.Pick)
-        SegmentedRow(
-            options = modes,
-            selected = state.displayMode,
-            onSelect = { state.displayMode = it },
-            label = { m ->
-                when (m) {
-                    DisplayMode.None -> "None"
-                    DisplayMode.Scale -> "Scale"
-                    DisplayMode.Pick -> "Play"
-                    else -> "Chord"
-                }
-            },
-        )
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            modes.forEachIndexed { i, m ->
+                SegmentedButton(
+                    selected = state.displayMode == m,
+                    onClick = { state.displayMode = m },
+                    shape = SegmentedButtonDefaults.itemShape(index = i, count = modes.size),
+                    label = {
+                        Text(when (m) {
+                            DisplayMode.None -> "None"
+                            DisplayMode.Scale -> "Scale"
+                            DisplayMode.Pick -> "Play"
+                            else -> "Chord"
+                        })
+                    },
+                )
+            }
+        }
         Spacer(Modifier.height(12.dp))
 
         when (state.displayMode) {
@@ -145,17 +150,17 @@ private fun ChordControls(state: AppState) {
 
     Column {
         Text("Root", style = MaterialTheme.typography.labelMedium)
-        // Pick 1 of 12: fixed 6-column grid (stable positions, GUI_DESIGN.md §4).
-        ChoiceGrid(options = PITCH_CLASS_ROW, columns = 6) { pc ->
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            PITCH_CLASS_ROW.forEach { pc ->
                 FilterChip(
                     selected = pc == currentRoot,
                     onClick = {
                         state.chordInput = NoteSpeller.spell(pc) + (currentQualitySymbol ?: "")
                         state.resetChordPosition()
                     },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(NoteSpeller.spell(pc), maxLines = 1) }
+                    label = { Text(NoteSpeller.spell(pc)) }
                 )
+            }
         }
 
         Spacer(Modifier.height(8.dp))
@@ -175,21 +180,29 @@ private fun ChordControls(state: AppState) {
 
         Spacer(Modifier.height(12.dp))
         Text("Display", style = MaterialTheme.typography.labelMedium)
-        SegmentedRow(
-            options = ChordScaleView.entries,
-            selected = state.chordView,
-            onSelect = { state.chordView = it },
-            label = { if (it == ChordScaleView.AllNotes) "All notes" else "Positions" },
-        )
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            ChordScaleView.entries.forEachIndexed { i, v ->
+                SegmentedButton(
+                    selected = state.chordView == v,
+                    onClick = { state.chordView = v },
+                    shape = SegmentedButtonDefaults.itemShape(index = i, count = ChordScaleView.entries.size),
+                    label = { Text(if (v == ChordScaleView.AllNotes) "All notes" else "Positions") }
+                )
+            }
+        }
 
         Spacer(Modifier.height(8.dp))
         Text("Labels", style = MaterialTheme.typography.labelMedium)
-        SegmentedRow(
-            options = LabelMode.entries,
-            selected = state.labelMode,
-            onSelect = { state.setLabelMode(it) },
-            label = { it.name },
-        )
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            LabelMode.entries.forEachIndexed { i, m ->
+                SegmentedButton(
+                    selected = m == state.labelMode,
+                    onClick = { state.setLabelMode(m) },
+                    shape = SegmentedButtonDefaults.itemShape(index = i, count = LabelMode.entries.size),
+                    label = { Text(m.name) }
+                )
+            }
+        }
 
         Spacer(Modifier.height(12.dp))
         if (parsed != null) {
@@ -218,15 +231,15 @@ private fun ScaleControls(state: AppState) {
 
     Column {
         Text("Root", style = MaterialTheme.typography.labelMedium)
-        // Pick 1 of 12: fixed 6-column grid (stable positions, GUI_DESIGN.md §4).
-        ChoiceGrid(options = PITCH_CLASS_ROW, columns = 6) { pc ->
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            PITCH_CLASS_ROW.forEach { pc ->
                 val pcName = NoteSpeller.spell(pc)
                 FilterChip(
                     selected = pcName == state.scaleRoot,
                     onClick = { state.scaleRoot = pcName; state.resetScalePosition() },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(pcName, maxLines = 1) }
+                    label = { Text(pcName) }
                 )
+            }
         }
 
         Spacer(Modifier.height(8.dp))
@@ -243,21 +256,29 @@ private fun ScaleControls(state: AppState) {
 
         Spacer(Modifier.height(12.dp))
         Text("Display", style = MaterialTheme.typography.labelMedium)
-        SegmentedRow(
-            options = ChordScaleView.entries,
-            selected = state.scaleView,
-            onSelect = { state.scaleView = it },
-            label = { if (it == ChordScaleView.AllNotes) "All notes" else "Positions" },
-        )
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            ChordScaleView.entries.forEachIndexed { i, v ->
+                SegmentedButton(
+                    selected = state.scaleView == v,
+                    onClick = { state.scaleView = v },
+                    shape = SegmentedButtonDefaults.itemShape(index = i, count = ChordScaleView.entries.size),
+                    label = { Text(if (v == ChordScaleView.AllNotes) "All notes" else "Positions") }
+                )
+            }
+        }
 
         Spacer(Modifier.height(8.dp))
         Text("Labels", style = MaterialTheme.typography.labelMedium)
-        SegmentedRow(
-            options = LabelMode.entries,
-            selected = state.labelMode,
-            onSelect = { state.setLabelMode(it) },
-            label = { it.name },
-        )
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            LabelMode.entries.forEachIndexed { i, m ->
+                SegmentedButton(
+                    selected = m == state.labelMode,
+                    onClick = { state.setLabelMode(m) },
+                    shape = SegmentedButtonDefaults.itemShape(index = i, count = LabelMode.entries.size),
+                    label = { Text(m.name) }
+                )
+            }
+        }
 
         Spacer(Modifier.height(12.dp))
         if (scalePc != null && scale != null) {
@@ -295,10 +316,10 @@ private fun PickControls(state: AppState) {
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val canStrum = state.pickedPositions.any { it.stringIndex !in state.mutedStrings }
-            Button(onClick = { state.strumPicked(up = false) }, enabled = canStrum) { IconLabel("Strum", trailing = UiIcons.ArrowDown) }
-            Button(onClick = { state.strumPicked(up = true) }, enabled = canStrum) { IconLabel("Strum", trailing = UiIcons.ArrowUp) }
-            TonalButton(onClick = { state.strumPicked(arpeggio = true) }, enabled = canStrum) { Text("Arpeggio") }
-            TonalButton(onClick = { state.clearPicked() }, enabled = state.pickedPositions.isNotEmpty() || state.mutedStrings.isNotEmpty()) { Text("Clear") }
+            Button(onClick = { state.strumPicked(up = false) }, enabled = canStrum) { Text("Strum ↓") }
+            Button(onClick = { state.strumPicked(up = true) }, enabled = canStrum) { Text("Strum ↑") }
+            OutlinedButton(onClick = { state.strumPicked(arpeggio = true) }, enabled = canStrum) { Text("Arpeggio") }
+            OutlinedButton(onClick = { state.clearPicked() }, enabled = state.pickedPositions.isNotEmpty() || state.mutedStrings.isNotEmpty()) { Text("Clear") }
         }
     }
 }
@@ -516,12 +537,19 @@ fun OptionsSheet(state: AppState, customTunings: Map<String, Tuning>) {
         // ----- Instrument (unchanged) -----
         SectionLabel("Instrument")
         Spacer(Modifier.height(8.dp))
-        SegmentedRow(
-            options = app.guitar.theory.Instrument.entries,
-            selected = state.instrument,
-            onSelect = { state.setInstrument(it) },
-            label = { it.displayName },
-        )
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            app.guitar.theory.Instrument.entries.forEachIndexed { i, inst ->
+                SegmentedButton(
+                    selected = state.instrument == inst,
+                    onClick = { state.setInstrument(inst) },
+                    shape = SegmentedButtonDefaults.itemShape(
+                        index = i,
+                        count = app.guitar.theory.Instrument.entries.size,
+                    ),
+                    label = { Text(inst.displayName) },
+                )
+            }
+        }
 
         Spacer(Modifier.height(12.dp))
         Text("Tuning", style = MaterialTheme.typography.titleSmall)
@@ -546,7 +574,7 @@ fun OptionsSheet(state: AppState, customTunings: Map<String, Tuning>) {
                         onClick = { state.selectTuning(name, t) },
                         label = { Text(name) },
                         trailingIcon = {
-                            DeleteIconButton("Delete tuning $name", onClick = { state.deleteCustomTuning(name) })
+                            TextButton(onClick = { state.deleteCustomTuning(name) }) { Text("✕") }
                         }
                     )
                 }
@@ -576,13 +604,13 @@ fun OptionsSheet(state: AppState, customTunings: Map<String, Tuning>) {
                         val note = state.liveTuning.openStrings[s]
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
                             Text("S$n  ${NoteSpeller.spell(note).padEnd(4)}", fontFamily = FontFamily.Monospace, modifier = Modifier.width(88.dp))
-                            TonalButton(onClick = { state.adjustString(s, -1) }) { Text("−") }
+                            OutlinedButton(onClick = { state.adjustString(s, -1) }) { Text("−") }
                             Spacer(Modifier.width(4.dp))
-                            TonalButton(onClick = { state.adjustString(s, +1) }) { Text("+") }
+                            OutlinedButton(onClick = { state.adjustString(s, +1) }) { Text("+") }
                             Spacer(Modifier.width(10.dp))
-                            TonalButton(onClick = { state.adjustString(s, -12) }) { Text("−oct") }
+                            OutlinedButton(onClick = { state.adjustString(s, -12) }) { Text("−oct") }
                             Spacer(Modifier.width(4.dp))
-                            TonalButton(onClick = { state.adjustString(s, +12) }) { Text("+oct") }
+                            OutlinedButton(onClick = { state.adjustString(s, +12) }) { Text("+oct") }
                         }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
@@ -610,12 +638,16 @@ fun OptionsSheet(state: AppState, customTunings: Map<String, Tuning>) {
         SectionLabel("Behavior")
         Spacer(Modifier.height(8.dp))
         Text("Labels on dots", style = MaterialTheme.typography.labelMedium)
-        SegmentedRow(
-            options = LabelMode.entries,
-            selected = state.labelMode,
-            onSelect = { state.setLabelMode(it) },
-            label = { it.name },
-        )
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            LabelMode.entries.forEachIndexed { i, m ->
+                SegmentedButton(
+                    selected = m == state.labelMode,
+                    onClick = { state.setLabelMode(m) },
+                    shape = SegmentedButtonDefaults.itemShape(index = i, count = LabelMode.entries.size),
+                    label = { Text(m.name) }
+                )
+            }
+        }
 
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -636,22 +668,6 @@ fun OptionsSheet(state: AppState, customTunings: Map<String, Tuning>) {
 
         Spacer(Modifier.height(10.dp))
         AudioLatencyPanel(state)
-
-        // Drums playhead lead: a per-device calibration (moved here from under the drum
-        // grid, GUI review §3.4) — how far the highlight runs ahead of the sound.
-        Spacer(Modifier.height(10.dp))
-        val drums = state.sambaLooper
-        Text("Drums playhead lead: ${drums.playheadLeadMs} ms", style = MaterialTheme.typography.bodyMedium)
-        Text(
-            "Moves the drum grid's highlight ahead of the sound; raise it if the highlight still trails what you hear.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Slider(
-            value = drums.playheadLeadMs.toFloat(),
-            onValueChange = { drums.setPlayheadLeadMs((it / 10).roundToInt() * 10) },
-            valueRange = 0f..SambaLooperState.PLAYHEAD_LEAD_MAX_MS.toFloat(),
-        )
 
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -767,7 +783,7 @@ private fun DataSection(state: AppState) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     Spacer(Modifier.height(6.dp))
-    TonalButton(onClick = {
+    OutlinedButton(onClick = {
         confirm = Triple(
             "Reset saved state?",
             "Every screen's settings and the last-opened screen go back to the defaults. " +
@@ -787,12 +803,12 @@ private fun DataSection(state: AppState) {
     )
     Spacer(Modifier.height(6.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        TonalButton(onClick = { statsOpen = true }) { Text("View stats") }
-        TonalButton(
+        OutlinedButton(onClick = { statsOpen = true }) { Text("View stats") }
+        OutlinedButton(
             onClick = { statsExpanded = !statsExpanded },
             enabled = scores.isNotEmpty(),
         ) { Text(if (statsExpanded) "Hide runs" else "Delete single runs…") }
-        TonalButton(
+        OutlinedButton(
             onClick = {
                 confirm = Triple(
                     "Delete all challenge stats?",
@@ -826,7 +842,7 @@ private fun DataSection(state: AppState) {
                             modifier = Modifier.weight(1f),
                         )
                         // A single row is small enough to delete without a confirm.
-                        DeleteIconButton("Delete this run", onClick = { state.deleteChallengeScore(r) })
+                        TextButton(onClick = { state.deleteChallengeScore(r) }) { Text("✕") }
                     }
                 }
             }
@@ -844,7 +860,7 @@ private fun DataSection(state: AppState) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     Spacer(Modifier.height(6.dp))
-    TonalButton(
+    OutlinedButton(
         onClick = {
             confirm = Triple(
                 "Clear the Drill list?",
@@ -865,7 +881,7 @@ private fun DataSection(state: AppState) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     Spacer(Modifier.height(6.dp))
-    TonalButton(
+    OutlinedButton(
         onClick = {
             confirm = Triple(
                 "Clear the wrong-bar record?",
@@ -906,24 +922,30 @@ fun LoopScreen(state: AppState) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 12.dp, end = 12.dp, bottom = 8.dp)
+            .padding(horizontal = 12.dp, vertical = 8.dp)
     ) {
-        // ----- Shared app bar. "Watch on neck" (only once there is something to
-        // watch): start playback (if not already) and jump to the main fretboard so the
-        // sounding chords light up live. Don't stop the loop when navigating away — the
-        // Stop button on the TransportDock below is the explicit way to halt it. Plain
-        // leaving is system Back / the tab bar (no Back button). -----
-        AppBar(
-            title = "Loop",
-            actions = if (state.isLooping || state.loopHasChords) listOf(
-                AppBarAction(Icons.Outlined.Visibility, "Watch on neck") {
-                    if (!state.isLooping && state.loopHasChords) state.startLoop()
-                    state.closeSheet()
-                },
-            ) else emptyList(),
-        )
+        // ----- Top: title + back / watch-on-neck -----
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Text("LOOP",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                modifier = Modifier.weight(1f))
+            LocalGlobalBar.current?.let { GlobalBarControls(it) }
+            Spacer(Modifier.width(4.dp))
+            // "Watch on neck": start playback (if not already) and jump to the main
+            // fretboard so the sounding chords light up live. Don't stop the loop when
+            // navigating away — the Stop button on the TransportDock below is the
+            // explicit way to halt it.
+            OutlinedButton(onClick = {
+                if (!state.isLooping && state.loopHasChords) state.startLoop()
+                state.closeSheet()
+            }) {
+                Text(if (state.isLooping || state.loopHasChords) "Watch on neck" else "Back")
+            }
+        }
 
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(8.dp))
 
         // ----- "Now playing / next" banner (purely derived from existing loop
         // state — no new fields) — shown only while the loop is actually running. -----
@@ -956,24 +978,27 @@ fun LoopScreen(state: AppState) {
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("Slots/bar", style = MaterialTheme.typography.labelSmall)
-                SegmentedRow(
-                    options = listOf(1, 2, 4),
-                    selected = state.slotsPerBar,
-                    onSelect = { state.setSlotsPerBar(it) },
-                    label = { "$it" },
-                    fill = false,
-                )
+                SingleChoiceSegmentedButtonRow {
+                    listOf(1, 2, 4).forEachIndexed { i, n ->
+                        SegmentedButton(
+                            selected = state.slotsPerBar == n,
+                            onClick = { state.setSlotsPerBar(n) },
+                            shape = SegmentedButtonDefaults.itemShape(index = i, count = 3),
+                            label = { Text("$n") },
+                        )
+                    }
+                }
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("Bars: ${state.loopProgression.size}", style = MaterialTheme.typography.labelSmall)
                 Row {
-                    TonalButton(
+                    OutlinedButton(
                         onClick = { state.setBarCount(state.loopProgression.size - 1) },
                         enabled = state.loopProgression.size > 1,
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                     ) { Text("−") }
                     Spacer(Modifier.width(4.dp))
-                    TonalButton(
+                    OutlinedButton(
                         onClick = { state.setBarCount(state.loopProgression.size + 1) },
                         enabled = state.loopProgression.size < 16,
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 4.dp),
@@ -1200,7 +1225,7 @@ private fun SlotEditor(state: AppState, barIdx: Int, slotIdx: Int) {
                     modifier = Modifier.weight(1f),
                 )
                 Spacer(Modifier.width(8.dp))
-                TonalButton(onClick = {
+                OutlinedButton(onClick = {
                     state.setLoopSlot(barIdx, slotIdx, slot.copy(chordSymbol = null))
                 }) { Text("Clear") }
             }
@@ -1238,12 +1263,16 @@ private fun SlotEditor(state: AppState, barIdx: Int, slotIdx: Int) {
             // ----- Strum picker -----
             Spacer(Modifier.height(8.dp))
             Text("Strum", style = MaterialTheme.typography.labelMedium)
-            SegmentedRow(
-                options = StrumPattern.entries,
-                selected = slot.strum,
-                onSelect = { state.setLoopSlot(barIdx, slotIdx, slot.copy(strum = it)) },
-                label = { "${it.glyph} ${it.displayName}" },
-            )
+            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                StrumPattern.entries.forEachIndexed { i, s ->
+                    SegmentedButton(
+                        selected = s == slot.strum,
+                        onClick = { state.setLoopSlot(barIdx, slotIdx, slot.copy(strum = s)) },
+                        shape = SegmentedButtonDefaults.itemShape(index = i, count = StrumPattern.entries.size),
+                        label = { Text("${s.glyph} ${s.displayName}") },
+                    )
+                }
+            }
         }
     }
 }
@@ -1266,7 +1295,7 @@ private fun BuildByDegreePanel(state: AppState) {
                     style = MaterialTheme.typography.titleSmall,
                     modifier = Modifier.weight(1f))
                 TextButton(onClick = { state.loopBuildExpanded = !expanded }) {
-                    IconLabel(if (expanded) "Collapse" else "Expand", trailing = if (expanded) UiIcons.Up else UiIcons.Down)
+                    Text(if (expanded) "Collapse ▲" else "Expand ▼")
                 }
             }
             if (!expanded) return@Column
@@ -1279,10 +1308,10 @@ private fun BuildByDegreePanel(state: AppState) {
                 Spacer(Modifier.width(8.dp))
                 var keyOpen by remember { mutableStateOf(false) }
                 Box {
-                    TonalButton(
+                    OutlinedButton(
                         onClick = { keyOpen = true },
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                    ) { IconLabel(NoteSpeller.spell(state.loopBuildKey), trailing = UiIcons.Down) }
+                    ) { Text(NoteSpeller.spell(state.loopBuildKey) + " ▾") }
                     DropdownMenu(expanded = keyOpen, onDismissRequest = { keyOpen = false }) {
                         DropdownMenuItem(
                             text = { Text("Random") },
@@ -1300,28 +1329,35 @@ private fun BuildByDegreePanel(state: AppState) {
                 Spacer(Modifier.width(16.dp))
                 Text("Mode", style = MaterialTheme.typography.labelMedium)
                 Spacer(Modifier.width(6.dp))
-                SegmentedRow(
-                    options = listOf(TrainingMode.Major, TrainingMode.Minor),
-                    selected = state.loopBuildMode,
-                    onSelect = { state.loopBuildMode = it },
-                    label = { if (it == TrainingMode.Major) "Major" else "Minor" },
-                    fill = false,
-                )
+                SingleChoiceSegmentedButtonRow {
+                    listOf(TrainingMode.Major, TrainingMode.Minor).forEachIndexed { i, m ->
+                        SegmentedButton(
+                            selected = state.loopBuildMode == m,
+                            onClick = { state.loopBuildMode = m },
+                            shape = SegmentedButtonDefaults.itemShape(index = i, count = 2),
+                            label = { Text(if (m == TrainingMode.Major) "Major" else "Minor") },
+                        )
+                    }
+                }
             }
 
             Spacer(Modifier.height(6.dp))
 
             // ---- Diatonic level + quality override ----
             Text("Diatonic level", style = MaterialTheme.typography.labelMedium)
-            SegmentedRow(
-                options = ChordTypeLevel.entries,
-                selected = if (state.loopBuildOverride == null) state.loopBuildLevel else null,
-                onSelect = {
-                    state.loopBuildLevel = it
-                    state.loopBuildOverride = null
-                },
-                label = { it.displayName },
-            )
+            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                ChordTypeLevel.entries.forEachIndexed { i, lvl ->
+                    SegmentedButton(
+                        selected = state.loopBuildLevel == lvl && state.loopBuildOverride == null,
+                        onClick = {
+                            state.loopBuildLevel = lvl
+                            state.loopBuildOverride = null
+                        },
+                        shape = SegmentedButtonDefaults.itemShape(index = i, count = ChordTypeLevel.entries.size),
+                        label = { Text(lvl.displayName, maxLines = 1) },
+                    )
+                }
+            }
             Spacer(Modifier.height(4.dp))
             Text("Override quality (replaces diatonic)",
                 style = MaterialTheme.typography.labelSmall,
@@ -1371,7 +1407,7 @@ private fun BuildByDegreePanel(state: AppState) {
                         ChordTypeLevel.Extended -> info?.extendedQuality ?: ""
                     }
                     val preview = NoteSpeller.spell(rootPc) + q
-                    TonalButton(
+                    OutlinedButton(
                         onClick = { state.applyLoopDegree(d) },
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(
                             horizontal = 10.dp, vertical = 6.dp,

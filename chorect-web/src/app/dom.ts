@@ -282,7 +282,7 @@ export function externalSongRow(title: string, artist: string, extra = ""): HTML
     style: `padding:0 6px;min-width:0;font-size:12px;color:${colour};text-decoration:none;font-weight:600`,
   }, [text]);
   return el("div", { style: "display:flex;align-items:center;gap:6px;font-size:14px;padding:2px 0;flex-wrap:wrap" }, [
-    el("span", { style: "flex:1;min-width:140px;display:inline-flex;align-items:center;gap:6px" }, [icon("link", 14), label]),
+    el("span", { style: "flex:1;min-width:140px" }, [`🔗  ${label}`]),
     link("YouTube", `https://www.youtube.com/results?search_query=${q}`, "#FF0000"),
     link("Spotify", `https://open.spotify.com/search/${q}`, "#1DB954"),
   ]);
@@ -297,24 +297,25 @@ export function songLinkRow(title: string, artist: string, extra = ""): HTMLElem
     rel: "noopener",
     style: "flex:1;color:inherit;text-decoration:none;cursor:pointer",
     title: "Search on YouTube",
-  }, [icon("link", 14), `  ${label}`]);
+  }, [`▶  ${label}`]);
   // Spotify alternative — search the same query on open.spotify.com.
   const spotify = el("a", {
     href: `https://open.spotify.com/search/${q}`,
     target: "_blank",
     rel: "noopener",
     class: "btn text",
-    style: "padding:0 6px;min-width:0;color:#1DB954;text-decoration:none;font-weight:600;font-size:12px",
+    style: "padding:0 6px;min-width:0;color:#1DB954;text-decoration:none;font-weight:700",
     title: "Search on Spotify",
-  }, ["Spotify"]);
+  }, ["♫"]);
   spotify.addEventListener("click", (e) => e.stopPropagation());
-  const copy = el("button", { class: "btn text", style: "padding:0 6px;min-width:0", title: "Copy", "aria-label": "Copy" }, [icon("copy", 16)]);
+  const copy = el("button", { class: "btn text", style: "padding:0 6px;min-width:0", title: "Copy" }, ["⧉"]);
   copy.addEventListener("click", (e) => {
     e.preventDefault();
     e.stopPropagation();
     navigator.clipboard?.writeText(label);
-    copy.replaceChildren(icon("check", 16));
-    setTimeout(() => { copy.replaceChildren(icon("copy", 16)); }, 900);
+    const prev = copy.textContent;
+    copy.textContent = "✓";
+    setTimeout(() => { copy.textContent = prev; }, 900);
   });
   return el("div", { style: "display:flex;align-items:center;gap:6px;font-size:14px;padding:2px 0" }, [link, spotify, copy]);
 }
@@ -371,8 +372,17 @@ export interface GlobalBarHooks {
 let globalBar: GlobalBarHooks | null = null;
 export function setGlobalBarHooks(h: GlobalBarHooks | null): void { globalBar = h; }
 
-/** The Guitar/Cavaco chip (tap = switch, applied at once) and the settings gear. */
-export function globalBarControls(): HTMLElement[] {
+/** The instrument and its one-tap switch, for a place that is not a header (the ear
+ *  challenge's "More tools" fold). Null before the shell registers the hooks. */
+export function globalBarInstrument(): { cavaco: boolean; toggle: () => void } | null {
+  const g = globalBar;
+  return g ? { cavaco: g.isCavaco(), toggle: () => g.toggleInstrument() } : null;
+}
+
+/** The Guitar/Cavaco chip (tap = switch, applied at once) and the settings gear. Sized
+ *  for the 6 Dec screen headers (.tool-topbar): a 32 px chip and a 34 px round gear (the
+ *  .tune-btn look), so no header gets taller. `showChip` false = the gear alone. */
+export function globalBarControls(showChip = true): HTMLElement[] {
   const g = globalBar;
   if (!g) return [];
   const cavaco = g.isCavaco();
@@ -382,7 +392,9 @@ export function globalBarControls(): HTMLElement[] {
     "aria-label": cavaco ? "Cavaquinho - switch to guitar" : "Guitar - switch to cavaquinho",
   }, [cavaco ? "Cavaco ⇄" : "Guitar ⇄"]);
   chip.addEventListener("click", () => g.toggleInstrument());
-  return [chip, iconBtn("gear", "Settings", () => g.openSettings())];
+  const gear = el("button", { class: "tune-btn", "aria-label": "Settings", title: "Settings" }, [icon("gear", 18)]);
+  gear.addEventListener("click", () => g.openSettings());
+  return showChip ? [chip, gear] : [gear];
 }
 
 /** An icon-only button with aria-label + title (the app-bar action look). */

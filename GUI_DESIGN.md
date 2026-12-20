@@ -4,6 +4,20 @@ The **single source of truth** for look, feel and interaction, on BOTH platforms
 
 Status: **Signal** (shipped v2.0.0, rewritten here to the as-built state of v2.105) plus the **target rules** adopted from the 2026-12-08 GUI review (`docs/reviews/2026-12-08-gui-review.md`). Sections marked **(target)** are rules new and touched code must follow; untouched code may still lag. The original Signal spec is `docs/superpowers/specs/2026-07-10-signal-gui-redesign-design.md`.
 
+> **v2.115.0 (2026-12-20) — layout reverted to 6 Dec (v2.103.1).** The owner rejected the
+> 10 Dec layout (every screen taller; the progression challenge no longer fit a OnePlus 13
+> without scrolling). GUI review items 3–7 are UNDONE in code: the shared app bar (§3.2),
+> the dissolved challenge "More tools" fold, the Drums toolbar rework (§11), the component
+> consolidation (§4) and the Drums component pass. Every screen is back on its 6 Dec
+> header (ALL-CAPS title + text buttons + Back) and its 6 Dec controls and sizes; the
+> sections below that describe those items are NOT the as-built state. Kept: haptics +
+> motion (§5) and their Settings switches, long-press to audition a degree key (same 28 dp
+> key), the system Back chain. The Guitar/Cavaco chip + Settings gear sit in each 6 Dec
+> header (32 dp chip, 36 dp gear: no header gets taller); in a running progression
+> challenge only the gear fits, and the instrument switch is in the "More tools" fold.
+> Rule from now on: **no change may make an existing screen taller** — measure y on the
+> emulator, old vs new, before shipping a layout change.
+
 ---
 
 ## 1. Vision

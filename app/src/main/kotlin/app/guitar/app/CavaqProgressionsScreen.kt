@@ -16,13 +16,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.LibraryMusic
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,7 +43,7 @@ import app.guitar.theory.PitchClass
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun CavaqProgressionsScreen(state: AppState) {
+fun CavaqProgressionsScreen(state: AppState, onBack: () -> Unit) {
     val cp = state.cavaqProg
     // Stop the loop when NAVIGATING AWAY; keep the picked sequence/key/position.
     // Guard on currentSheet so a rotation (portrait/landscape layout swap disposes+
@@ -53,36 +52,35 @@ fun CavaqProgressionsScreen(state: AppState) {
     // Seed the idle fretboard preview (first chord's shape) on open.
     LaunchedEffect(Unit) { if (!cp.isPlaying) cp.setPosition(cp.positionIndex) }
 
-    var songsOpen by remember { mutableStateOf(false) }
-    if (songsOpen) CavaqSongsDialog(cp.sequenceId, onDismiss = { songsOpen = false })
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .padding(horizontal = 12.dp),
+            .padding(12.dp)
+            .verticalScroll(rememberScrollState()),
     ) {
-    // ---- App bar (shared; no Back button — system Back / the tab bar leave, and the
-    // DisposableEffect above stops the loop) ----
-    AppBar(
-        instrumentSwitch = false,
-        title = "Progressions",
-        actions = listOf(AppBarAction(Icons.Outlined.LibraryMusic, "Songs with this progression") { songsOpen = true }),
-    )
-    Column(
-        modifier = Modifier
-            .weight(1f)
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(bottom = 12.dp),
-    ) {
+        // ---- Header ----
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Text(
+                "PROGRESSIONS",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.weight(1f),
+                maxLines = 1,
+            )
+            CavaqSongsButton(cp.sequenceId)
+            Spacer(Modifier.width(4.dp))
+            OutlinedButton(onClick = { cp.stop(); onBack() }) { Text("Back") }
+        }
+        Spacer(Modifier.height(8.dp))
 
         // ---- Tabs: the sequence looper, or the chord-forms ("cavaquinho CAGED") view ----
-        SegmentedRow(
-            options = listOf(false, true),
-            selected = cp.showShapes,
-            onSelect = { shapes -> if (shapes) { cp.stop(); cp.showShapes = true } else cp.showShapes = false },
-            label = { if (it) "Shapes" else "Sequences" },
-        )
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            androidx.compose.material3.FilterChip(selected = !cp.showShapes,
+                onClick = { cp.showShapes = false }, label = { Text("Sequences") })
+            androidx.compose.material3.FilterChip(selected = cp.showShapes,
+                onClick = { cp.stop(); cp.showShapes = true }, label = { Text("Shapes") })
+        }
         Spacer(Modifier.height(8.dp))
         if (cp.showShapes) {
             CavaqShapesPanel(state, cp)
@@ -91,19 +89,19 @@ fun CavaqProgressionsScreen(state: AppState) {
 
         // ---- Sequence picker ----
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            StepPrevButton(onClick = { cp.stepSequence(-1) })
+            OutlinedButton(onClick = { cp.stepSequence(-1) }) { Text("◀") }
             SequenceDropdown(cp, modifier = Modifier.weight(1f))
-            StepNextButton(onClick = { cp.stepSequence(+1) })
+            OutlinedButton(onClick = { cp.stepSequence(+1) }) { Text("▶") }
         }
         Spacer(Modifier.height(10.dp))
 
         // ---- Key + transpose ----
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Key: ${cp.keyLabel()}", style = MaterialTheme.typography.titleSmall, modifier = Modifier.width(96.dp))
-            TonalButton(onClick = { cp.shiftKey(-1) }) { Text("−") }
-            TonalButton(onClick = { cp.shiftKey(+1) }) { Text("+") }
+            OutlinedButton(onClick = { cp.shiftKey(-1) }) { Text("−") }
+            OutlinedButton(onClick = { cp.shiftKey(+1) }) { Text("+") }
             Spacer(Modifier.weight(1f))
-            TonalButton(onClick = { cp.chooseKey(PitchClass.G) }) { Text("Reset to G") }
+            OutlinedButton(onClick = { cp.chooseKey(PitchClass.G) }) { Text("Reset to G") }
         }
         Spacer(Modifier.height(8.dp))
 
@@ -115,12 +113,12 @@ fun CavaqProgressionsScreen(state: AppState) {
 
         // ---- Play + position scroller ----
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PlayStopButton(playing = cp.isPlaying, onClick = { cp.toggle() })
+            Button(onClick = { cp.toggle() }) { Text(if (cp.isPlaying) "Stop ■" else "Play ▶") }
             Spacer(Modifier.weight(1f))
             Text("Position", style = MaterialTheme.typography.labelMedium)
-            StepPrevButton(onClick = { cp.nudgePosition(-1) }, enabled = cp.positionIndex > 0)
+            OutlinedButton(onClick = { cp.nudgePosition(-1) }, enabled = cp.positionIndex > 0) { Text("◀") }
             Text("${cp.positionIndex + 1}/${cp.positionCount}", style = MaterialTheme.typography.bodyMedium)
-            StepNextButton(onClick = { cp.nudgePosition(+1) }, enabled = cp.positionIndex < cp.positionCount - 1)
+            OutlinedButton(onClick = { cp.nudgePosition(+1) }, enabled = cp.positionIndex < cp.positionCount - 1) { Text("▶") }
         }
         Spacer(Modifier.height(4.dp))
         Text(
@@ -182,18 +180,19 @@ fun CavaqProgressionsScreen(state: AppState) {
         }
         Spacer(Modifier.height(16.dp))
     }
-    }
 }
 
-/** App-bar "Songs" action → popup of curated samba songs matching the current sequence's family. */
+/** "Songs ♪" button → popup of curated samba songs matching the current sequence's family. */
 @Composable
-private fun CavaqSongsDialog(sequenceId: String, onDismiss: () -> Unit) {
-    run {
+private fun CavaqSongsButton(sequenceId: String) {
+    var open by remember { mutableStateOf(false) }
+    OutlinedButton(onClick = { open = true }) { Text("Songs ♪") }
+    if (open) {
         val songs = app.guitar.theory.CavaqSongs.forSequence(sequenceId)
         androidx.compose.material3.AlertDialog(
-            onDismissRequest = onDismiss,
+            onDismissRequest = { open = false },
             confirmButton = {
-                androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Close") }
+                androidx.compose.material3.TextButton(onClick = { open = false }) { Text("Close") }
             },
             title = { Text("Samba songs with this progression") },
             text = {
@@ -216,8 +215,8 @@ private fun CavaqSongsDialog(sequenceId: String, onDismiss: () -> Unit) {
 private fun SequenceDropdown(cp: CavaqProgState, modifier: Modifier = Modifier) {
     var open by remember { mutableStateOf(false) }
     Box(modifier) {
-        TonalButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
-            IconLabel("Sequence: ${cp.sequence.nameEn}", trailing = UiIcons.Down)
+        OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
+            Text("Sequence: ${cp.sequence.nameEn}  ▾", maxLines = 1)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             CavaqSequences.ALL.forEach { s ->
@@ -241,14 +240,14 @@ private fun SequenceDropdown(cp: CavaqProgState, modifier: Modifier = Modifier) 
 private fun CavaqShapesPanel(state: AppState, cp: CavaqProgState) {
     // ---- Chord picker: root ◀ ▶ + type dropdown ----
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        StepPrevButton(onClick = { cp.shiftFormRoot(-1) })
+        OutlinedButton(onClick = { cp.shiftFormRoot(-1) }) { Text("◀") }
         Text(NoteSpeller.spell(cp.formRoot), style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold, modifier = Modifier.width(40.dp))
-        StepNextButton(onClick = { cp.shiftFormRoot(+1) })
+        OutlinedButton(onClick = { cp.shiftFormRoot(+1) }) { Text("▶") }
         var open by remember { mutableStateOf(false) }
         Box(Modifier.weight(1f)) {
-            TonalButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
-                IconLabel("Type: ${cp.formQuality.ifEmpty { "major" }}", trailing = UiIcons.Down)
+            OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
+                Text("Type: ${cp.formQuality.ifEmpty { "major" }}  ▾", maxLines = 1)
             }
             DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                 app.guitar.theory.CavaqForms.QUALITIES.forEach { q ->
@@ -264,7 +263,7 @@ private fun CavaqShapesPanel(state: AppState, cp: CavaqProgState) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text("$chordName — ${forms.size} forms", style = MaterialTheme.typography.titleSmall,
             modifier = Modifier.weight(1f))
-        PlayActionButton("Play all", onClick = { cp.playAllForms() })
+        Button(onClick = { cp.playAllForms() }) { Text("Play all ▶") }
     }
     Text("One form per chord tone in the bass, low → high on the neck. Branch-outs move one string to another chord tone.",
         style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
