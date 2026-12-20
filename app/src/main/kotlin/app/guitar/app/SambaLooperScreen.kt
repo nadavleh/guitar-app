@@ -73,6 +73,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.guitar.theory.BeatFile
+import app.guitar.theory.HapticKind
 import app.guitar.theory.PercussionInstrument
 import app.guitar.theory.PercussionMeter
 import app.guitar.theory.PercussionVoices
@@ -95,7 +96,8 @@ fun SambaLooperScreen(state: AppState, onBack: () -> Unit) {
     val activity = LocalContext.current.findActivity()
     // The drum machine does NOT auto-rotate (too easy to flip by accident while
     // playing on a stand). Orientation is driven ONLY by the manual rotate button.
-    var landscape by remember { mutableStateOf(false) }
+    // Saved with the session (SambaLooperState.lockLandscape), so it reopens as you left it.
+    var landscape by samba::lockLandscape
     fun applyOrientation() {
         activity?.requestedOrientation =
             if (landscape) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
@@ -490,6 +492,8 @@ private fun PatternSection(
                 HorizontalDivider()
                 DropdownMenuItem(text = { Text("↶ Undo") }, enabled = samba.canUndo,
                     onClick = { samba.undo(); moreMenu = false })
+                DropdownMenuItem(text = { Text("↷ Redo") }, enabled = samba.canRedo,
+                    onClick = { samba.redo(); moreMenu = false })
                 DropdownMenuItem(text = { Text("Clear all cells") },
                     onClick = { samba.clearAll(); moreMenu = false })
                 DropdownMenuItem(text = { Text("✕ Remove all tracks") },
@@ -1987,6 +1991,7 @@ private fun Cell(
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalSignal.current
+    val fx = rememberFeedback()
     val voice = pat.voiceAt(instrument, slot)
     val accented = pat.isAccented(instrument, slot)
     // Per-slot dynamics: quieter hits render faded (Dyn tool cycles the level).
@@ -2040,10 +2045,12 @@ private fun Cell(
                         null
                     }
                     if (heldLongEnough) {
+                        fx.haptic(HapticKind.LongPress)
                         samba.editOpening(inOpening)
                         samba.clearCell(instrument, slot)
                         waitForUpOrCancellation()   // swallow the eventual release
                     } else if (up != null) {
+                        fx.haptic(HapticKind.Tick)
                         samba.editOpening(inOpening)   // edits target this cell's section
                         when {
                             eraseMode -> samba.clearCell(instrument, slot)

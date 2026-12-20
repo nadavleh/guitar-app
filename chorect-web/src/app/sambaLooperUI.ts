@@ -14,6 +14,7 @@ import { EarTrainingState } from "./earTrainingState";
 import { Colors } from "./theme";
 import { el, btn, valueSlider, segmented, switchRow, labelSm, globalBarControls } from "./dom";
 import { icon } from "./icons";
+import { haptic } from "./fx";
 import { transportDock, toneSheet } from "./transport";
 import { AppState } from "./appState";
 import {
@@ -448,8 +449,16 @@ export class SambaLooperUI {
     const dyn = this.dynMode
       ? btn("Dyn ✓", () => { this.dynMode = false; this.rerender(); }, "btn primary")
       : btn("Dyn", () => { this.dynMode = true; this.eraseMode = false; this.accentMode = false; this.rerender(); });
-    const undoBtn = btn("↶ Undo", () => { s.undo(); this.rerender(); });
-    if (!s.canUndo) undoBtn.disabled = true;
+    // Long-press Undo = Redo (same button, no extra room).
+    let redoFired = false;
+    const undoBtn = btn("↶ Undo", () => { if (redoFired) { redoFired = false; return; } s.undo(); this.rerender(); });
+    undoBtn.title = "Undo (long-press: Redo)";
+    let redoTimer: number | undefined;
+    undoBtn.addEventListener("pointerdown", () => {
+      redoTimer = window.setTimeout(() => { if (s.canRedo) { redoFired = true; haptic("LongPress"); s.redo(); this.rerender(); } }, 500);
+    });
+    for (const ev of ["pointerup", "pointerleave", "pointercancel"]) undoBtn.addEventListener(ev, () => { if (redoTimer) { clearTimeout(redoTimer); redoTimer = undefined; } });
+    if (!s.canUndo && !s.canRedo) undoBtn.disabled = true;
 
     // Beat header: current beat name + tempo (set by Load / Save / Import). The
     // opening (when present) renders as its own grid section above the loop;
@@ -835,7 +844,7 @@ export class SambaLooperUI {
       // A left-click outside the selection dismisses it (then paints normally).
       if (this.selRect) { this.selRect = null; this.rerender(); }
       longPressed = false;
-      timer = window.setTimeout(() => { longPressed = true; s.editOpening(inOpening); s.clearCell(inst, slot); }, LONG_PRESS_MS);
+      timer = window.setTimeout(() => { longPressed = true; haptic("LongPress"); s.editOpening(inOpening); s.clearCell(inst, slot); }, LONG_PRESS_MS);
     });
     const cancel = () => { if (timer) { clearTimeout(timer); timer = undefined; } };
     c.addEventListener("pointerenter", () => {
@@ -861,6 +870,7 @@ export class SambaLooperUI {
       if (this.moveDrag) { this.finishMoveDrag(); return; }
       cancel();
       if (longPressed) return;
+      haptic("Tick");
       s.editOpening(inOpening);
       if (this.eraseMode) s.clearCell(inst, slot);
       else if (this.accentMode) s.toggleAccent(inst, slot);
