@@ -7,7 +7,7 @@ import {
   ThemeMode, ALL_THEME_MODES, AccentName, ALL_ACCENTS,
 } from "./appState";
 import { icon, IconName } from "./icons";
-import { setGlobalBarHooks, globalBarControls } from "./dom";
+import { setGlobalBarHooks, globalBarControls, globalBarInstrument } from "./dom";
 import { renderChallengeStatsOverlay } from "./statsOverlay";
 import { speak } from "./speech";
 import { FretboardCanvas, FretboardData } from "./fretboardCanvas";
@@ -1062,7 +1062,19 @@ export class App {
     const tuning = this.state.liveTuning;
     if (!sel || sel.stringIndex >= stringCount(tuning)) {
       const tuningNotes = tuning.openStrings.map((n) => spellPc(midiPitchClass(n.midi))).join(" ");
-      return el("div", { class: "selected-info" }, [`Tuning:  ${tuningNotes}    ·    tap any spot to inspect`]);
+      const info = el("div", { class: "selected-info" }, [`Tuning:  ${tuningNotes}    ·    tap any spot to inspect`]);
+      // On a phone (< 600 px) the home top bar has no room for the Guitar/Cavaco chip,
+      // so the switch rides at the end of this line (same line; nothing moves).
+      const inst = window.innerWidth < 600 ? globalBarInstrument() : null;
+      if (inst) {
+        const sw = el("span", {
+          class: "tuning-inst-switch", role: "button", tabindex: "0",
+          title: inst.cavaco ? "Switch to guitar" : "Switch to cavaquinho",
+        }, [`    ·    ${inst.cavaco ? "Cavaco ⇄" : "Guitar ⇄"}`]);
+        sw.addEventListener("click", () => inst.toggle());
+        info.appendChild(sw);
+      }
+      return info;
     }
     const n = noteAt(tuning, sel);
     const noteName = spellNote(n);

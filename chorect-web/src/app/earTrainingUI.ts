@@ -7,13 +7,17 @@ import { EarTrainingState, EarSubMode, EarMode, CarPhase } from "./earTrainingSt
 import { acquireWakeLock, releaseWakeLock, WakeLockHandle } from "./wakeLock";
 import { FretboardCanvas } from "./fretboardCanvas";
 import { shapeMarks } from "./marks";
-import { el, btn, segmented, switchRow, labelSm, songLinkRow, externalSongRow, slider, pressable, globalBarControls, globalBarInstrument } from "./dom";
+import { el, btn, segmented, switchRow, labelSm, songLinkRow, externalSongRow, slider, pressable, globalBarControls, globalBarInstrument, showToast } from "./dom";
 import { transportDock, toneSheet } from "./transport";
 import { icon } from "./icons";
 import { answerFx, verdictHaptics, fxOnce } from "./fx";
 import { renderChallengeStatsOverlay } from "./statsOverlay";
 import { intervalRefsContent, intervalSongsContent, selectIntervalRef } from "./theoryUI";
 import { MarkKind, FretMark } from "./marks";
+
+/** The one-time coach toast fired this page load (guards re-renders before the
+ *  persisted flag lands). */
+let coachToastShown = false;
 import {
   spellPc, noteAt, TrainingMode, ChordTypeLevel, ChordTypeLevelName, PitchClass, decodeMissedTake,
   namedRomanLine, inversionName, n2cAnswerLabel, n2cChordSymbol, n2cTestNoteName,
@@ -597,6 +601,15 @@ export class EarTrainingUI {
   private challengeAnswerPad(bar: number): HTMLElement {
     const ear = this.ear;
     if (this.padPickedBar !== bar) { this.padPickedBar = bar; this.resetPad(); }
+    // One-time coach mark as a toast (takes no layout space; the old card pushed the
+    // pad down). Once per install: the persisted lpCoach flag.
+    if (!ear.auditionCoachSeen && !coachToastShown) {
+      coachToastShown = true;
+      showToast(ear.degreeKeyTapAuditions
+        ? "Tap a key to hear it. Long-press answers."
+        : "Long-press a key to hear it. Tap answers.");
+      window.setTimeout(() => ear.markAuditionCoachSeen(), 0);
+    }
     const needsExt = ear.challengeNeedsExt && !ear.challengeCombinedMode;
     const extOptions = this.padPickedDeg != null ? ear.challengeExtOptionsForDegree(this.padPickedDeg) : [];
 
@@ -710,7 +723,16 @@ export class EarTrainingUI {
     // While a Progression challenge is in flight both rows fold into ONE compact
     // dropdown (v2.64) — they cost two rows of prime space while answering.
     if (progChallengeInFlight) {
-      screen.appendChild(el("div", { style: "margin:8px 0" }, [this.challengeModeFold()]));
+      // The header has no room for the Guitar/Cavaco chip in flight; the free right end
+      // of the fold's row takes it, absolutely positioned so the row's flow (and its
+      // height — a flex row came out 2 px taller) stays exactly as before.
+      const foldRow = el("div", { style: "margin:8px 0;position:relative" }, [this.challengeModeFold()]);
+      const instChip = globalBarControls(true);
+      if (instChip.length > 1) {
+        instChip[0].style.cssText += ";position:absolute;right:0;top:50%;transform:translateY(-50%)";
+        foldRow.appendChild(instChip[0]);
+      }
+      screen.appendChild(foldRow);
     } else {
       // The fold isn't on screen — never let a stale open flag pop it open later.
       this.modeFoldOpen = false;

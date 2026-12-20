@@ -262,8 +262,24 @@ val LocalGlobalBar = compositionLocalOf<GlobalBar?> { null }
  *  is 32 dp, the gear a 36 dp target (an IconButton would reserve 48 dp). */
 @Composable
 fun GlobalBarControls(g: GlobalBar, showChip: Boolean = true) {
+    if (showChip) InstrumentChip(g)
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(36.dp)
+            .clip(RoundedCornerShape(999.dp))
+            .clickable(onClickLabel = "Settings", role = androidx.compose.ui.semantics.Role.Button) { g.openSettings() }
+            .semantics { contentDescription = "Settings" },
+    ) {
+        Icon(UiIcons.Settings, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** The 32 dp Guitar/Cavaco chip alone (tap = switch), for a row with spare room. */
+@Composable
+fun InstrumentChip(g: GlobalBar) {
     val cavaco = g.instrument == app.guitar.theory.Instrument.Cavaquinho
-    if (showChip) Box(
+    Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .padding(start = 6.dp)
@@ -280,16 +296,6 @@ fun GlobalBarControls(g: GlobalBar, showChip: Boolean = true) {
             color = if (cavaco) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSecondaryContainer,
             maxLines = 1,
         )
-    }
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .size(36.dp)
-            .clip(RoundedCornerShape(999.dp))
-            .clickable(onClickLabel = "Settings", role = androidx.compose.ui.semantics.Role.Button) { g.openSettings() }
-            .semantics { contentDescription = "Settings" },
-    ) {
-        Icon(UiIcons.Settings, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

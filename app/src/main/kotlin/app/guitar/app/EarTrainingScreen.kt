@@ -207,7 +207,17 @@ fun EarTrainingScreen(state: AppState, onBack: () -> Unit) {
         // While a Progression challenge is in flight both rows fold into ONE compact
         // dropdown (v2.64) — they cost two rows of prime space while answering.
         if (progChallengeInFlight) {
-            ChallengeModeFold(state, ear)
+            // The header has no room for the Guitar/Cavaco chip in flight; the free
+            // right end of the fold's row takes it (32 dp chip < the fold's 48 dp
+            // touch height, so the row keeps its height and the fold its x).
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Box(Modifier.weight(1f, fill = false)) { ChallengeModeFold(state, ear) }
+                LocalGlobalBar.current?.let { g -> InstrumentChip(g) }
+            }
             Spacer(Modifier.height(8.dp))
         } else {
             if (ear.progSubMode != EarSubMode.Drill && ear.progSubMode != EarSubMode.Workout) {
@@ -2116,6 +2126,20 @@ private fun DegreeKey(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ChallengeAnswerPad(ear: EarTrainingState, bar: Int) {
+    // One-time coach mark, as a Toast so it takes no layout space (the old card
+    // pushed the pad down). Shown once per install: the persisted lpCoach flag.
+    val coachContext = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(Unit) {
+        if (!ear.auditionCoachSeen) {
+            ear.auditionCoachSeen = true
+            android.widget.Toast.makeText(
+                coachContext,
+                if (ear.degreeKeyTapAuditions) "Tap a key to hear it. Long-press answers."
+                else "Long-press a key to hear it. Tap answers.",
+                android.widget.Toast.LENGTH_LONG,
+            ).show()
+        }
+    }
     var pickedDeg by remember(bar) { mutableStateOf<Int?>(null) }     // relative-major degree
     var pickedRoman by remember(bar) { mutableStateOf<String?>(null) }
     var pickedExt by remember(bar) { mutableStateOf<String?>(null) }

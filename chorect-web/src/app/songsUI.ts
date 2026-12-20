@@ -1,4 +1,4 @@
-import { el, btn, clear } from "./dom";
+import { el, btn, clear, globalBarControls } from "./dom";
 import {
   SongPack, PackSong, PackIndexRow, canPickDirectory, loadCachedPack, pickAndLoadPack,
   refreshFromRememberedDirectory, clearPack,
@@ -131,6 +131,20 @@ export class SongsUI {
     const bar = el("div", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap" }, kids);
     if (this.status.length > 0) {
       bar.appendChild(el("span", { class: "et-muted", style: "font-size:12px" }, [this.status]));
+    }
+    // The Songs screen has no header, so the Guitar/Cavaco chip + settings gear ride at
+    // the right end of this row — only while it holds the lone "Open song folder…"
+    // button (with a folder loaded the row is full and they would wrap; with no row
+    // at all, adding one would push the screen down). Absolutely positioned, so the
+    // row keeps its exact height (in flow, the 34 px gear grew it by 1 px).
+    if (kids.length === 1 && this.pack === null && this.status.length === 0) {
+      const gb = globalBarControls();
+      if (gb.length > 0) {
+        bar.style.position = "relative";
+        bar.appendChild(el("span", {
+          style: "position:absolute;right:0;top:50%;transform:translateY(-50%);display:flex;gap:8px;align-items:center",
+        }, gb));
+      }
     }
     return bar;
   }
