@@ -56,6 +56,8 @@ fun TheoryScreen(state: AppState, onBack: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Text("THEORY", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f))
+            LocalGlobalBar.current?.let { GlobalBarControls(it) }
+            Spacer(Modifier.width(4.dp))
             OutlinedButton(onClick = { ear.stopIntervalPreview(); onBack() }) { Text("Back") }
         }
         Spacer(Modifier.height(12.dp))

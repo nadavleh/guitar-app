@@ -5,3 +5,5 @@
 gradlew text eol=lf
 *.yml   text eol=lf
 *.yaml  text eol=lf
+# Golden fixtures are compared byte-for-byte by GoldensTest: keep them LF everywhere.
+tools/goldens/*.json text eol=lf

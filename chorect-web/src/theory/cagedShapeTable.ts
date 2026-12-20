@@ -1,6 +1,6 @@
 // The 34 CAGED shapes of the "Scales & Triads" trainer, transcribed dot-for-dot
 // from Nadav's hand-drawn sheet (archived as docs/caged-shapes-source.md).
-// Mirror of theory/src/main/kotlin/app/guitar/theory/CagedShapeTable.kt - see
+// Mirror of theory/src/commonMain/kotlin/app/guitar/theory/CagedShapeTable.kt - see
 // that file's header for the notation and for the four corrections applied to
 // the sheet (A-minor box 1, D# in minor pentatonic box 1, minor pentatonic box 4
 // duplicating box 3, minor triad box 4's low-E note).

@@ -3,8 +3,13 @@ package app.guitar.audio
 import kotlin.math.abs
 
 /** Public-domain "Freeverb" algorithmic reverb (Schroeder/Moorer): 8 parallel comb
- *  filters + 4 series allpass per channel, with a stereo spread. Adds `wet`·reverb to
- *  the dry signal in place. Pure — no Android API.
+ *  filters + 4 series allpass per channel, with a stereo spread. [process] REPLACES its
+ *  input with `wet`·reverb — wet only, no dry copy — so a send bus fed through it adds
+ *  ambience without raising the dry level (the web ConvolverNode return behaves the
+ *  same). Pure — no Android API.
+ *
+ *  `wet` stays 0.18: the wet path itself is unchanged by dropping the dry copy; only the
+ *  dry level at a send s fell from (1 + s) to 1, i.e. by 0.26 dB at the default s = 0.03.
  *
  *  Tunings are the canonical Freeverb values, scaled from the original 44.1 kHz. */
 class Freeverb(
@@ -61,8 +66,8 @@ class Freeverb(
             var wl = 0f; var wr = 0f
             for (c in 0 until 8) { wl += combL[c].tick(input); wr += combR[c].tick(input) }
             for (a in 0 until 4) { wl = apL[a].tick(wl); wr = apR[a].tick(wr) }
-            l[i] += wl * wet
-            r[i] += wr * wet
+            l[i] = wl * wet
+            r[i] = wr * wet
             val e = abs(wl) + abs(wr); if (e > tail) tail = e
         }
         lastTail = tail

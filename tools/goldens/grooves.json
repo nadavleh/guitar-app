@@ -1,0 +1,491 @@
+{
+  "catalog": [
+    {"id": "surdo", "name": "Surdo", "voices": [["●","open (ring)"],["◐","muted bass"],["·","tap"]], "selfChoke": false},
+    {"id": "tamborim", "name": "Tamborim", "voices": [["●","clack"],["◐","muted clack"],["·","tap"]], "selfChoke": false},
+    {"id": "bongo", "name": "Bongo", "voices": [["▲","hi"],["▼","lo"],["◇","rim"],["✦","slap"]], "selfChoke": false},
+    {
+      "id": "pandeiro",
+      "name": "Pandeiro",
+      "voices": [
+        ["●","bass (open)"],
+        ["◐","bass (closed)"],
+        ["✦","slap"],
+        ["○","jingle"],
+        ["△","finger (open)"],
+        ["▲","finger (closed)"],
+        ["▽","heel (open)"],
+        ["▼","heel (closed)"]
+      ],
+      "selfChoke": true
+    },
+    {"id": "agogo", "name": "Agogô", "voices": [["▼","low bell"],["▲","high bell"]], "selfChoke": false},
+    {"id": "cuica", "name": "Cuíca", "voices": [["▼","low"],["▲","high"]], "selfChoke": false},
+    {"id": "caxixi", "name": "Caxixi", "voices": [["○","open"],["◌","hand"],["✺","fx"]], "selfChoke": false},
+    {"id": "shaker", "name": "Shaker (Ganzá)", "voices": [["○","shaker 1"],["◌","shaker 2"]], "selfChoke": false},
+    {"id": "guiro", "name": "Guiro (Reco-reco)", "voices": [["▶","down"],["◀","up"],["▬","long"]], "selfChoke": false},
+    {"id": "claves", "name": "Claves", "voices": [["●","clave 1"],["◐","clave 2"]], "selfChoke": false},
+    {"id": "cowbell", "name": "Cowbell", "voices": [["◉","cowbell 1"],["◎","cowbell 2"]], "selfChoke": false},
+    {"id": "triangle", "name": "Triangle", "voices": [["△","open"],["▲","mute"]], "selfChoke": false},
+    {"id": "apito", "name": "Apito (whistle)", "voices": [["▼","low"],["◆","mid"],["▲","high"]], "selfChoke": false},
+    {"id": "cabasa", "name": "Cabasa", "voices": [["·","short"],["▬","long"],["✺","fx"]], "selfChoke": false},
+    {"id": "conga", "name": "Conga", "voices": [["●","open"],["◐","mute"],["✦","slap"],["·","tip"]], "selfChoke": false},
+    {"id": "quinto", "name": "Quinto", "voices": [["●","open"],["◐","mute"],["✦","slap"]], "selfChoke": false},
+    {"id": "tumba", "name": "Tumba", "voices": [["●","open"],["◐","mute"],["✦","slap"]], "selfChoke": false},
+    {"id": "timbales", "name": "Timbales", "voices": [["▲","hi"],["▼","lo"],["▬","cascara"],["◇","rim"]], "selfChoke": false},
+    {"id": "maracas", "name": "Maracas", "voices": [["○","hit"],["✺","fx"]], "selfChoke": false},
+    {"id": "vibraslap", "name": "Vibraslap", "voices": [["✹","hit"],["✺","pan"]], "selfChoke": false},
+    {"id": "castanet", "name": "Castanet", "voices": [["·","single"],["▬","roll"]], "selfChoke": false},
+    {"id": "woodblock", "name": "Wood Block", "voices": [["▲","hi"],["◆","mid"],["▼","low"]], "selfChoke": false},
+    {"id": "cymbal", "name": "Cymbal", "voices": [["◉","bell"],["○","open"]], "selfChoke": false},
+    {"id": "gong", "name": "Gong", "voices": [["◯","hit"]], "selfChoke": false}
+  ],
+  "defaultKit": ["surdo","tamborim","bongo"],
+  "builtins": [
+    {
+      "name": "2 Tamborims, Pandeiro & Surdo",
+      "bpm": 80,
+      "pattern": {
+        "encoded": "M:2,2,4,16;pandeiro@50=101,2005,2007,2,0,2004,2006,4,101,2005,2007,2,0,4,6,4|surdo=1,-,-,2,0,-,-,2,1,-,-,2,0,-,-,2|tamborim=3002,0,3002,0,2001,3002,0,3002,0,3002,0,3002,0,2001,3002,0|tamborim#2@50=100,1001,2,0,100,1001,2,0,100,1001,2,0,100,1001,2,0",
+        "meter": [2,2,4,16],
+        "tracks": [
+          {"id": "pandeiro", "name": "Pandeiro", "row": [101,2005,2007,2,0,2004,2006,4,101,2005,2007,2,0,4,6,4]},
+          {"id": "surdo", "name": "Surdo", "row": [1,null,null,2,0,null,null,2,1,null,null,2,0,null,null,2]},
+          {"id": "tamborim", "name": "Tamborim", "row": [3002,0,3002,0,2001,3002,0,3002,0,3002,0,3002,0,2001,3002,0]},
+          {"id": "tamborim#2", "name": "Tamborim 2", "row": [100,1001,2,0,100,1001,2,0,100,1001,2,0,100,1001,2,0]}
+        ],
+        "trackSwing": [["pandeiro",50],["tamborim#2",50]],
+        "trackVolume": []
+      },
+      "opening": null
+    },
+    {
+      "name": "Partido Alto Groove",
+      "bpm": 70,
+      "pattern": {
+        "encoded": "M:2,2,4,16;surdo=1,-,-,2,0,-,-,2,1,-,-,2,0,-,-,2|tamborim=1,0,1,0,1,2,0,1,0,1,0,1,0,1,2,0|pandeiro=-,2,-,-,0,-,0,-,0,-,2,-,-,0,-,0",
+        "meter": [2,2,4,16],
+        "tracks": [
+          {"id": "surdo", "name": "Surdo", "row": [1,null,null,2,0,null,null,2,1,null,null,2,0,null,null,2]},
+          {"id": "tamborim", "name": "Tamborim", "row": [1,0,1,0,1,2,0,1,0,1,0,1,0,1,2,0]},
+          {"id": "pandeiro", "name": "Pandeiro", "row": [null,2,null,null,0,null,0,null,0,null,2,null,null,0,null,0]}
+        ],
+        "trackSwing": [],
+        "trackVolume": []
+      },
+      "opening": null
+    },
+    {
+      "name": "Casa 2 — Cavaco Levada",
+      "bpm": 92,
+      "pattern": {
+        "encoded": "M:2,2,4,16;tamborim%97=0,-,0,1,2,0,-,0,1,2,0,1,0,-,0,1|tamborim#2=0,-,1,0,1,0,-,0,1,0,-,0,1,0,0,1",
+        "meter": [2,2,4,16],
+        "tracks": [
+          {"id": "tamborim", "name": "Tamborim", "row": [0,null,0,1,2,0,null,0,1,2,0,1,0,null,0,1]},
+          {"id": "tamborim#2", "name": "Tamborim 2", "row": [0,null,1,0,1,0,null,0,1,0,null,0,1,0,0,1]}
+        ],
+        "trackSwing": [],
+        "trackVolume": [["tamborim",97]]
+      },
+      "opening": null
+    },
+    {
+      "name": "Tantan Telecoteco",
+      "bpm": 67,
+      "pattern": {
+        "encoded": "M:2,2,4,16;surdo=1,-,-,2,0,-,-,2,1,-,-,2,0,-,-,2|tamborim=-,0,-,0,-,-,0,3002,0,-,0,-,0,-,-,0",
+        "meter": [2,2,4,16],
+        "tracks": [
+          {"id": "surdo", "name": "Surdo", "row": [1,null,null,2,0,null,null,2,1,null,null,2,0,null,null,2]},
+          {"id": "tamborim", "name": "Tamborim", "row": [null,0,null,0,null,null,0,3002,0,null,0,null,0,null,null,0]}
+        ],
+        "trackSwing": [],
+        "trackVolume": []
+      },
+      "opening": null
+    },
+    {
+      "name": "Xote (Bongo)",
+      "bpm": 90,
+      "pattern": {
+        "encoded": "M:2,2,4,16;surdo=1,-,-,2,0,-,-,2,1,-,-,2,0,-,-,2|tamborim!Tamborim-Tresillo=0,-,-,0,-,-,0,-,0,-,-,0,-,-,0,-|bongo=0,-,2,1,0,-,0,-,0,-,2,1,0,-,0,-",
+        "meter": [2,2,4,16],
+        "tracks": [
+          {"id": "surdo", "name": "Surdo", "row": [1,null,null,2,0,null,null,2,1,null,null,2,0,null,null,2]},
+          {"id": "tamborim", "name": "Tamborim-Tresillo", "row": [0,null,null,0,null,null,0,null,0,null,null,0,null,null,0,null]},
+          {"id": "bongo", "name": "Bongo", "row": [0,null,2,1,0,null,0,null,0,null,2,1,0,null,0,null]}
+        ],
+        "trackSwing": [],
+        "trackVolume": []
+      },
+      "opening": null
+    },
+    {
+      "name": "Baião (Bongo)",
+      "bpm": 90,
+      "pattern": {
+        "encoded": "M:2,2,4,16;surdo=1,-,-,2,0,-,-,2,1,-,-,2,0,-,-,2|tamborim!Tamborim-Tresillo=0,-,-,0,-,-,0,-,0,-,-,0,-,-,0,-|bongo=0,-,2,1,-,-,2,1,0,-,2,1,-,-,2,1",
+        "meter": [2,2,4,16],
+        "tracks": [
+          {"id": "surdo", "name": "Surdo", "row": [1,null,null,2,0,null,null,2,1,null,null,2,0,null,null,2]},
+          {"id": "tamborim", "name": "Tamborim-Tresillo", "row": [0,null,null,0,null,null,0,null,0,null,null,0,null,null,0,null]},
+          {"id": "bongo", "name": "Bongo", "row": [0,null,2,1,null,null,2,1,0,null,2,1,null,null,2,1]}
+        ],
+        "trackSwing": [],
+        "trackVolume": []
+      },
+      "opening": null
+    },
+    {
+      "name": "Forró (Bongo)",
+      "bpm": 95,
+      "pattern": {
+        "encoded": "M:2,2,4,16;surdo=1,-,-,2,0,-,-,2,1,-,-,2,0,-,-,2|tamborim!Tamborim-Tresillo=0,-,-,0,-,-,0,-,0,-,-,0,-,-,0,-|bongo=0,-,3,1,2,-,3,1,0,0,-,0,2,-,3,1",
+        "meter": [2,2,4,16],
+        "tracks": [
+          {"id": "surdo", "name": "Surdo", "row": [1,null,null,2,0,null,null,2,1,null,null,2,0,null,null,2]},
+          {"id": "tamborim", "name": "Tamborim-Tresillo", "row": [0,null,null,0,null,null,0,null,0,null,null,0,null,null,0,null]},
+          {"id": "bongo", "name": "Bongo", "row": [0,null,3,1,2,null,3,1,0,0,null,0,2,null,3,1]}
+        ],
+        "trackSwing": [],
+        "trackVolume": []
+      },
+      "opening": null
+    },
+    {
+      "name": "Xaxado (Bongo)",
+      "bpm": 100,
+      "pattern": {
+        "encoded": "M:2,2,4,16;surdo=1,-,-,2,0,-,-,2,1,-,-,2,0,-,-,2|tamborim!Tamborim-Tresillo=0,-,-,0,-,-,0,-,0,-,-,0,-,-,0,-|bongo=0,2,3,0,-,-,1,-,0,2,3,0,-,2,1,-",
+        "meter": [2,2,4,16],
+        "tracks": [
+          {"id": "surdo", "name": "Surdo", "row": [1,null,null,2,0,null,null,2,1,null,null,2,0,null,null,2]},
+          {"id": "tamborim", "name": "Tamborim-Tresillo", "row": [0,null,null,0,null,null,0,null,0,null,null,0,null,null,0,null]},
+          {"id": "bongo", "name": "Bongo", "row": [0,2,3,0,null,null,1,null,0,2,3,0,null,2,1,null]}
+        ],
+        "trackSwing": [],
+        "trackVolume": []
+      },
+      "opening": null
+    },
+    {
+      "name": "Arrasta-pé (Bongo)",
+      "bpm": 100,
+      "pattern": {
+        "encoded": "M:2,2,4,16;surdo=1,-,-,2,0,-,-,2,1,-,-,2,0,-,-,2|tamborim!Tamborim-Tresillo=0,-,-,0,-,-,0,-,0,-,-,0,-,-,0,-|bongo=0,2,3,0,1,-,1,-,0,2,3,0,1,-,1,-",
+        "meter": [2,2,4,16],
+        "tracks": [
+          {"id": "surdo", "name": "Surdo", "row": [1,null,null,2,0,null,null,2,1,null,null,2,0,null,null,2]},
+          {"id": "tamborim", "name": "Tamborim-Tresillo", "row": [0,null,null,0,null,null,0,null,0,null,null,0,null,null,0,null]},
+          {"id": "bongo", "name": "Bongo", "row": [0,2,3,0,1,null,1,null,0,2,3,0,1,null,1,null]}
+        ],
+        "trackSwing": [],
+        "trackVolume": []
+      },
+      "opening": null
+    },
+    {
+      "name": "Son v1 (2:3)",
+      "bpm": 140,
+      "pattern": {
+        "encoded": "M:2,4,4,8;claves%60=-,-,0,-,0,-,-,-,0,-,-,0,-,-,0,-|timbales%60=102,-,102,-,2,102,-,102,102,-,2,102,-,102,-,2|conga%60=1,3,2,3,1,3,0,0,1,3,2,-,-,3,0,0|tumba%60=-,-,-,-,-,-,-,-,-,-,-,0,0,-,-,-|cowbell%60!Campana=0,-,1,-,0,-,1,1,0,-,1,1,0,-,1,1",
+        "meter": [2,4,4,8],
+        "tracks": [
+          {"id": "claves", "name": "Claves", "row": [null,null,0,null,0,null,null,null,0,null,null,0,null,null,0,null]},
+          {"id": "timbales", "name": "Timbales", "row": [102,null,102,null,2,102,null,102,102,null,2,102,null,102,null,2]},
+          {"id": "conga", "name": "Conga", "row": [1,3,2,3,1,3,0,0,1,3,2,null,null,3,0,0]},
+          {"id": "tumba", "name": "Tumba", "row": [null,null,null,null,null,null,null,null,null,null,null,0,0,null,null,null]},
+          {"id": "cowbell", "name": "Campana", "row": [0,null,1,null,0,null,1,1,0,null,1,1,0,null,1,1]}
+        ],
+        "trackSwing": [],
+        "trackVolume": [["claves",60],["timbales",60],["conga",60],["tumba",60],["cowbell",60]]
+      },
+      "opening": null
+    },
+    {
+      "name": "Rumba v1 (2:3)",
+      "bpm": 140,
+      "pattern": {
+        "encoded": "M:2,4,4,8;claves%60=-,-,0,-,0,-,-,-,0,-,-,0,-,-,-,0|timbales%60=102,-,102,-,2,102,-,102,102,-,2,102,-,102,-,102|conga%60=1,3,2,3,1,3,0,0,1,3,2,-,-,3,0,0|tumba%60=-,-,-,-,-,-,-,-,-,-,-,0,0,-,-,-|cowbell%60!Campana=0,-,1,-,0,-,1,1,0,-,1,1,0,-,1,1",
+        "meter": [2,4,4,8],
+        "tracks": [
+          {"id": "claves", "name": "Claves", "row": [null,null,0,null,0,null,null,null,0,null,null,0,null,null,null,0]},
+          {"id": "timbales", "name": "Timbales", "row": [102,null,102,null,2,102,null,102,102,null,2,102,null,102,null,102]},
+          {"id": "conga", "name": "Conga", "row": [1,3,2,3,1,3,0,0,1,3,2,null,null,3,0,0]},
+          {"id": "tumba", "name": "Tumba", "row": [null,null,null,null,null,null,null,null,null,null,null,0,0,null,null,null]},
+          {"id": "cowbell", "name": "Campana", "row": [0,null,1,null,0,null,1,1,0,null,1,1,0,null,1,1]}
+        ],
+        "trackSwing": [],
+        "trackVolume": [["claves",60],["timbales",60],["conga",60],["tumba",60],["cowbell",60]]
+      },
+      "opening": null
+    },
+    {
+      "name": "Son v2 (3:2)",
+      "bpm": 140,
+      "pattern": {
+        "encoded": "M:2,4,4,8;claves%60=0,-,-,0,-,-,0,-,-,-,0,-,0,-,-,-|timbales%60=2,-,2,2,-,2,2,-,2,-,2,2,-,2,-,2|conga%60=1,3,2,3,1,-,0,0,1,3,2,3,1,3,0,0|tumba%60=-,-,-,-,-,0,-,-,-,-,-,-,-,-,-,-|bongo%60=0,2,3,2,0,2,1,2,0,2,3,2,0,2,1,2|cowbell%60!Campana=0,-,1,1,0,-,1,1,0,-,1,-,0,-,1,1",
+        "meter": [2,4,4,8],
+        "tracks": [
+          {"id": "claves", "name": "Claves", "row": [0,null,null,0,null,null,0,null,null,null,0,null,0,null,null,null]},
+          {"id": "timbales", "name": "Timbales", "row": [2,null,2,2,null,2,2,null,2,null,2,2,null,2,null,2]},
+          {"id": "conga", "name": "Conga", "row": [1,3,2,3,1,null,0,0,1,3,2,3,1,3,0,0]},
+          {"id": "tumba", "name": "Tumba", "row": [null,null,null,null,null,0,null,null,null,null,null,null,null,null,null,null]},
+          {"id": "bongo", "name": "Bongo", "row": [0,2,3,2,0,2,1,2,0,2,3,2,0,2,1,2]},
+          {"id": "cowbell", "name": "Campana", "row": [0,null,1,1,0,null,1,1,0,null,1,null,0,null,1,1]}
+        ],
+        "trackSwing": [],
+        "trackVolume": [["claves",60],["timbales",60],["conga",60],["tumba",60],["bongo",60],["cowbell",60]]
+      },
+      "opening": null
+    }
+  ],
+  "study": [
+    {
+      "name": "Bossa Nova Clave",
+      "bpm": 70,
+      "pattern": {
+        "encoded": "M:2,2,4,16;tamborim=0,-,-,0,-,-,0,-,-,-,0,-,-,0,-,-",
+        "meter": [2,2,4,16],
+        "tracks": [{"id": "tamborim", "name": "Tamborim", "row": [0,null,null,0,null,null,0,null,null,null,0,null,null,0,null,null]}],
+        "trackSwing": [],
+        "trackVolume": []
+      },
+      "opening": null
+    }
+  ],
+  "presets": [
+    {
+      "label": "Surdo — Marcação",
+      "instrument": "surdo",
+      "template": [1,null,null,2,0,null,null,2,1,null,null,2,0,null,null,2],
+      "swing": 0,
+      "note": "",
+      "addsReturnDownbeat": false,
+      "encoded": "Surdo — Marcação=surdo:0:1,-,-,2,0,-,-,2,1,-,-,2,0,-,-,2"
+    },
+    {
+      "label": "Tamborim — Teleco-teco",
+      "instrument": "tamborim",
+      "template": [3002,0,3002,0,3002,2001,0,3002,0,3002,0,3002,0,3002,2001,0],
+      "swing": 0,
+      "note": "",
+      "addsReturnDownbeat": false,
+      "encoded": "Tamborim — Teleco-teco=tamborim:0:3002,0,3002,0,3002,2001,0,3002,0,3002,0,3002,0,3002,2001,0"
+    },
+    {
+      "label": "Tamborim — Telecoteco Var 1",
+      "instrument": "tamborim",
+      "template": [3002,0,3002,0,3002,2001,0,3002,0,0,0,0,0,3002,2001,0],
+      "swing": 0,
+      "note": "",
+      "addsReturnDownbeat": false,
+      "encoded": "Tamborim — Telecoteco Var 1=tamborim:0:3002,0,3002,0,3002,2001,0,3002,0,0,0,0,0,3002,2001,0"
+    },
+    {
+      "label": "Tamborim — Telecoteco Var 2",
+      "instrument": "tamborim",
+      "template": [3002,0,3002,0,3002,2001,0,3002,2001,0,0,0,0,3002,2001,0],
+      "swing": 0,
+      "note": "",
+      "addsReturnDownbeat": false,
+      "encoded": "Tamborim — Telecoteco Var 2=tamborim:0:3002,0,3002,0,3002,2001,0,3002,2001,0,0,0,0,3002,2001,0"
+    },
+    {
+      "label": "Tamborim — Telecoteco Var 3",
+      "instrument": "tamborim",
+      "template": [3002,0,3002,0,3002,2001,0,3002,2001,0,3002,2001,0,3002,2001,0],
+      "swing": 0,
+      "note": "",
+      "addsReturnDownbeat": false,
+      "encoded": "Tamborim — Telecoteco Var 3=tamborim:0:3002,0,3002,0,3002,2001,0,3002,2001,0,3002,2001,0,3002,2001,0"
+    },
+    {
+      "label": "Tresillo",
+      "instrument": "tamborim",
+      "template": [0,null,null,0,null,null,0,null,0,null,null,0,null,null,0,null],
+      "swing": 0,
+      "note": "",
+      "addsReturnDownbeat": false,
+      "encoded": "Tresillo=tamborim:0:0,-,-,0,-,-,0,-,0,-,-,0,-,-,0,-"
+    },
+    {
+      "label": "Tamborim — Levada Reta",
+      "instrument": "tamborim",
+      "template": [100,3002,2001,0,100,3002,2001,0,100,3002,2001,0,100,3002,2001,0],
+      "swing": 50,
+      "note": "",
+      "addsReturnDownbeat": false,
+      "encoded": "Tamborim — Levada Reta=tamborim:50:100,3002,2001,0,100,3002,2001,0,100,3002,2001,0,100,3002,2001,0"
+    },
+    {
+      "label": "Tamborim — Chamada",
+      "instrument": "tamborim",
+      "template": [3002,0,3002,0,0,0,3002,0,0,0,3002,0,0,0,3002,0],
+      "swing": 50,
+      "note": "Played with 50% swing.",
+      "addsReturnDownbeat": false,
+      "encoded": "Tamborim — Chamada=tamborim:50:3002,0,3002,0,0,0,3002,0,0,0,3002,0,0,0,3002,0"
+    },
+    {
+      "label": "Tamborim — Palmas",
+      "instrument": "tamborim",
+      "template": [100,2,2000,100,2,2000,100,2,100,2,2000,100,2,2000,100,2],
+      "swing": 0,
+      "note": "",
+      "addsReturnDownbeat": false,
+      "encoded": "Tamborim — Palmas=tamborim:0:100,2,2000,100,2,2000,100,2,100,2,2000,100,2,2000,100,2"
+    },
+    {
+      "label": "Tamborim — Entrada 1",
+      "instrument": "tamborim",
+      "template": [0,3002,2001,0,3002,2001,0,3002,0,3002,0,3002,0,3002,2001,0],
+      "swing": 0,
+      "note": "",
+      "addsReturnDownbeat": false,
+      "encoded": "Tamborim — Entrada 1=tamborim:0:0,3002,2001,0,3002,2001,0,3002,0,3002,0,3002,0,3002,2001,0"
+    },
+    {
+      "label": "Tamborim — Entrada 2",
+      "instrument": "tamborim",
+      "template": [0,3002,0,3002,0,3002,0,3002,0,3002,0,3002,0,3002,2001,0],
+      "swing": 0,
+      "note": "",
+      "addsReturnDownbeat": false,
+      "encoded": "Tamborim — Entrada 2=tamborim:0:0,3002,0,3002,0,3002,0,3002,0,3002,0,3002,0,3002,2001,0"
+    },
+    {
+      "label": "Pandeiro — Reta",
+      "instrument": "pandeiro",
+      "template": [101,2005,2007,2,0,2004,2006,4,101,2005,2007,2,0,4,6,4],
+      "swing": 50,
+      "note": "Nadav's reta — bass accented, closed taps at 50%.",
+      "addsReturnDownbeat": false,
+      "encoded": "Pandeiro — Reta=pandeiro:50:101,2005,2007,2,0,2004,2006,4,101,2005,2007,2,0,4,6,4"
+    },
+    {
+      "label": "Pandeiro — Partido Alto",
+      "instrument": "pandeiro",
+      "template": [null,2,null,null,0,null,0,null,0,null,2,null,null,0,null,0],
+      "swing": 0,
+      "note": "",
+      "addsReturnDownbeat": false,
+      "encoded": "Pandeiro — Partido Alto=pandeiro:0:-,2,-,-,0,-,0,-,0,-,2,-,-,0,-,0"
+    },
+    {
+      "label": "Pandeiro — Partido Alto Dec 1",
+      "instrument": "pandeiro",
+      "template": [null,102,null,2,0,null,0,null,0,null,102,null,2004,0,null,0],
+      "swing": 0,
+      "note": "",
+      "addsReturnDownbeat": false,
+      "encoded": "Pandeiro — Partido Alto Dec 1=pandeiro:0:-,102,-,2,0,-,0,-,0,-,102,-,2004,0,-,0"
+    },
+    {
+      "label": "Pandeiro — Partido Alto Dec 2",
+      "instrument": "pandeiro",
+      "template": [null,102,null,2,0,2004,0,2004,1,null,102,null,2002,0,2004,1],
+      "swing": 0,
+      "note": "",
+      "addsReturnDownbeat": false,
+      "encoded": "Pandeiro — Partido Alto Dec 2=pandeiro:0:-,102,-,2,0,2004,0,2004,1,-,102,-,2002,0,2004,1"
+    },
+    {
+      "label": "Pandeiro — Partido Alto Dec 3",
+      "instrument": "pandeiro",
+      "template": [null,102,7,2,0,null,0,null,1,null,102,7,2004,0,null,1],
+      "swing": 0,
+      "note": "",
+      "addsReturnDownbeat": false,
+      "encoded": "Pandeiro — Partido Alto Dec 3=pandeiro:0:-,102,7,2,0,-,0,-,1,-,102,7,2004,0,-,1"
+    },
+    {
+      "label": "Pandeiro — Partido Alto Dec 4",
+      "instrument": "pandeiro",
+      "template": [null,102,2007,2,0,2004,0,2004,0,null,102,7,1002,0,2004,0],
+      "swing": 0,
+      "note": "",
+      "addsReturnDownbeat": false,
+      "encoded": "Pandeiro — Partido Alto Dec 4=pandeiro:0:-,102,2007,2,0,2004,0,2004,0,-,102,7,1002,0,2004,0"
+    },
+    {
+      "label": "Pandeiro — Partido Alto Dec 5",
+      "instrument": "pandeiro",
+      "template": [2005,102,2007,2,0,2004,0,2004,0,2005,102,7,1002,0,2004,0],
+      "swing": 0,
+      "note": "",
+      "addsReturnDownbeat": false,
+      "encoded": "Pandeiro — Partido Alto Dec 5=pandeiro:0:2005,102,2007,2,0,2004,0,2004,0,2005,102,7,1002,0,2004,0"
+    },
+    {
+      "label": "Pandeiro — Partido Alto Var 1",
+      "instrument": "pandeiro",
+      "template": [null,102,null,2,0,0,null,0,0,0,null,0,0,0,null,0],
+      "swing": 50,
+      "note": "RULE: whatever phrase FOLLOWS this one in a block gets an open bass note on beat 1 — the return to the regular partido alto. Applies to that instance only; the following phrase is otherwise unchanged.",
+      "addsReturnDownbeat": true,
+      "encoded": "Pandeiro — Partido Alto Var 1=pandeiro:50:-,102,-,2,0,0,-,0,0,0,-,0,0,0,-,0"
+    },
+    {
+      "label": "Pandeiro — Partido Alto Var 2",
+      "instrument": "pandeiro",
+      "template": [null,102,null,2,0,null,2,null,4,0,null,0,null,0,null,0],
+      "swing": 0,
+      "note": "",
+      "addsReturnDownbeat": false,
+      "encoded": "Pandeiro — Partido Alto Var 2=pandeiro:0:-,102,-,2,0,-,2,-,4,0,-,0,-,0,-,0"
+    },
+    {
+      "label": "Pandeiro — Partido Alto Entrada",
+      "instrument": "pandeiro",
+      "template": [null,null,2,null,0,null,0,null,0,null,2,null,null,0,null,0],
+      "swing": 0,
+      "note": "Opening figure — the regular partido alto with the first slap on the & of 1.",
+      "addsReturnDownbeat": false,
+      "encoded": "Pandeiro — Partido Alto Entrada=pandeiro:0:-,-,2,-,0,-,0,-,0,-,2,-,-,0,-,0"
+    },
+    {
+      "label": "Agogô — Samba",
+      "instrument": "agogo",
+      "template": [0,null,null,1,1,null,0,null,0,null,1,null,1,1,null,0],
+      "swing": 0,
+      "note": "The classic samba bell line — usually mixed quiet (lower the track volume).",
+      "addsReturnDownbeat": false,
+      "encoded": "Agogô — Samba=agogo:0:0,-,-,1,1,-,0,-,0,-,1,-,1,1,-,0"
+    }
+  ],
+  "blocks": [
+    {
+      "encoded": "Tamborim Block=tamborim:^Tamborim — Entrada 1,Tamborim — Teleco-teco,Tamborim — Telecoteco Var 1,Tamborim — Teleco-teco,Tamborim — Telecoteco Var 2,Tamborim — Teleco-teco,Tamborim — Telecoteco Var 3,Tamborim — Telecoteco Var 1,Tamborim — Telecoteco Var 2",
+      "name": "Tamborim Block",
+      "phraseCount": 8,
+      "reencoded": "Tamborim Block=tamborim:^Tamborim — Entrada 1,Tamborim — Teleco-teco,Tamborim — Telecoteco Var 1,Tamborim — Teleco-teco,Tamborim — Telecoteco Var 2,Tamborim — Teleco-teco,Tamborim — Telecoteco Var 3,Tamborim — Telecoteco Var 1,Tamborim — Telecoteco Var 2",
+      "tracks": [
+        {
+          "instrument": "tamborim",
+          "opening": "Tamborim — Entrada 1",
+          "cells": [
+            "Tamborim — Teleco-teco",
+            "Tamborim — Telecoteco Var 1",
+            "Tamborim — Teleco-teco",
+            "Tamborim — Telecoteco Var 2",
+            "Tamborim — Teleco-teco",
+            "Tamborim — Telecoteco Var 3",
+            "Tamborim — Telecoteco Var 1",
+            "Tamborim — Telecoteco Var 2"
+          ],
+          "played": [
+            [3002,0,3002,0,3002,2001,0,3002,0,3002,0,3002,0,3002,2001,0],
+            [3002,0,3002,0,3002,2001,0,3002,0,0,0,0,0,3002,2001,0],
+            [3002,0,3002,0,3002,2001,0,3002,0,3002,0,3002,0,3002,2001,0],
+            [3002,0,3002,0,3002,2001,0,3002,2001,0,0,0,0,3002,2001,0],
+            [3002,0,3002,0,3002,2001,0,3002,0,3002,0,3002,0,3002,2001,0],
+            [3002,0,3002,0,3002,2001,0,3002,2001,0,3002,2001,0,3002,2001,0],
+            [3002,0,3002,0,3002,2001,0,3002,0,0,0,0,0,3002,2001,0],
+            [3002,0,3002,0,3002,2001,0,3002,2001,0,0,0,0,3002,2001,0]
+          ]
+        }
+      ]
+    }
+  ]
+}

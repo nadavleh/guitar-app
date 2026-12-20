@@ -66,4 +66,45 @@ class SampleInstrumentTest {
         assertTrue(total in 198..200, "expected ~199 output frames, got $total")
         assertTrue(src.isFinished)
     }
+
+    @Test fun `forFrequency honours the A4 reference instead of rounding to a MIDI note`() {
+        // A5: with A4 = 432 Hz the tuner's reference used to play the 440-based A.
+        assertEquals(440.0, SampleSource.midiToFreq(69), 1e-9)
+        assertEquals(432.0 / 440.0, SampleSource.frequencyRate(432.0, 69), 1e-12)
+        assertEquals(1.0, SampleSource.frequencyRate(440.0, 69), 1e-12)
+        // Rendered length shows the rate: a 432 Hz request on a 440 Hz root plays slower.
+        val inst = SampleInstrument("t", listOf(GuitarSample(69, FloatArray(4400) { 0.1f })))
+        fun lengthOf(src: SampleSource): Int {
+            val out = FloatArray(8192); var total = 0
+            while (true) { val n = src.render(out, 8192); if (n == 0) break; total += n }
+            return total
+        }
+        val at440 = lengthOf(SampleSource.forFrequency(inst, 440.0))
+        val at432 = lengthOf(SampleSource.forFrequency(inst, 432.0))
+        assertEquals(4400, at440)
+        assertTrue(abs(at432 - 4400 * 440.0 / 432.0) <= 2, "expected ~${4400 * 440 / 432}, got $at432")
+    }
+
+    @Test fun `pitch shift interpolates with Catmull-Rom, exact on a quadratic`() {
+        // A 4-point Catmull-Rom reproduces any quadratic exactly between the inner points,
+        // where linear interpolation is off by the curvature. Root 60, target 67:
+        // non-integer read positions everywhere.
+        fun f(x: Double) = 0.5 - 1e-5 * (x - 300.0) * (x - 300.0)
+        val inst = SampleInstrument("t", listOf(GuitarSample(60, FloatArray(600) { f(it.toDouble()).toFloat() })))
+        val src = SampleSource(inst, 67)
+        val rate = SampleSource.pitchRate(67, 60)
+        val out = FloatArray(512)
+        val n = src.render(out, 512)
+        for (k in 1 until n) {
+            val pos = k * rate
+            if (pos >= 598) break
+            assertEquals(f(pos), out[k].toDouble(), 2e-6, "k=$k pos=$pos")
+        }
+    }
+
+    @Test fun `catmullRom hits the knots and is exact on a line`() {
+        assertEquals(2f, SampleSource.catmullRom(1f, 2f, 3f, 4f, 0f), 0f)
+        assertEquals(3f, SampleSource.catmullRom(1f, 2f, 3f, 4f, 1f), 1e-6f)
+        assertEquals(2.25f, SampleSource.catmullRom(1f, 2f, 3f, 4f, 0.25f), 1e-6f)
+    }
 }

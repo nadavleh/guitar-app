@@ -4,7 +4,7 @@
 import { LoopState, StrumPattern, StrumGlyph, StrumName } from "./loopState";
 import { AppState } from "./appState";
 import { EarTrainingState } from "./earTrainingState";
-import { el, btn, segmented, labelSm } from "./dom";
+import { el, btn, segmented, labelSm, globalBarControls } from "./dom";
 import { icon } from "./icons";
 import { transportDock, toneSheet } from "./transport";
 import {
@@ -32,6 +32,7 @@ export class LoopUI {
     // header — Play/Stop and tempo now live in the transport dock below.
     screen.appendChild(el("div", { class: "tool-topbar" }, [
       el("div", { class: "tool-title" }, ["LOOP"]),
+      ...globalBarControls(),
       btn(L.isLooping || L.hasAnyChord() ? "Watch on neck" : "Back", () => {
         if (!L.isLooping && L.hasAnyChord()) L.startLoop();
         this.onBack();

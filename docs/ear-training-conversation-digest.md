@@ -5,7 +5,7 @@ Condensed from Nadav's 203-page ChatGPT export `C:\Users\Nadav\Desktop\Ear Train
 every load-bearing fact. Written 2026-08-03.
 
 Derived artifacts:
-- Data: `theory/src/main/kotlin/app/guitar/theory/EarWorkout.kt` + `chorect-web/src/theory/earWorkout.ts`
+- Data: `theory/src/commonMain/kotlin/app/guitar/theory/EarWorkout.kt` + `chorect-web/src/theory/earWorkout.ts`
 - UI: `app/.../EarWorkoutView.kt` + `workoutView()` in `chorect-web/src/app/earTrainingUI.ts`
 - Spec: `docs/superpowers/specs/2026-08-03-ear-workout-theory-tab-design.md`
 

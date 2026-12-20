@@ -16,6 +16,10 @@ class AmpEnvelope(
 
     val isSilent: Boolean get() = stage == Stage.DONE
 
+    /** True once [release] was called (fading out or already silent) — such a voice no
+     *  longer counts toward the mixer's voice cap. */
+    val isReleasing: Boolean get() = stage == Stage.RELEASE || stage == Stage.DONE
+
     fun release() { if (stage != Stage.DONE) stage = Stage.RELEASE }
 
     fun applyInPlace(buf: FloatArray, count: Int) {

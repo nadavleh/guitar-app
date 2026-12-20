@@ -5,27 +5,35 @@
 // stopped, which replaces structured-concurrency cancellation.
 
 import {
+  BarConfusion, TroubleItem, barConfusionsOf, troubleMoveWeights, troubleCandidates, buildTroubleList, pickTroubleItem,
   Tuning, PitchClass, ChordShape, ChordShapeGenerator, VoicingStyle, eShapeOrFirst,
   parseChord, QUALITIES, spellPc,
   TrainingMode, ChordTypeLevel, Progression, ResolvedChord, NamedProgression,
   EarTrainingDegrees, degreeRoot, degreeRefMidi, resolve as resolveDegree, resolveProgression, resolveProgressionMixed,
-  randomProgression, ProgFocus, CarMode, romanLabel, randomAdvanced, randomAdvanced2, randomSus, randomCircleOfFifths, resolveNamed,
-  MINOR_DOMINANT, DegreeInfo, joinRoman, romanSuffix, romanLabelForQuality, keyAccidental, romanModeTag, romanIsModeAmbiguous, progressionKey, progressionFromKey,
-  MissedTake, MissedBar, encodeMissedTake, decodeMissedTake,
-  majorRelativeDegree, degreeFromMajorRelative,
-  openingRelativeLabel, circleRun as findCircleRun, CircleRun,
+  randomProgression, ProgFocus, CarMode, randomAdvanced, randomAdvanced2, randomSus, randomCircleOfFifths, resolveNamed,
+  MINOR_DOMINANT, keyAccidental, romanModeTag, romanIsModeAmbiguous, progressionKey, progressionFromKey,
+  MissedTake, encodeMissedTake, majorRelativeDegree, openingRelativeLabel, circleRun as findCircleRun, CircleRun,
   SongExample, songsForDiatonic, songsForHarmonicMinor, songsForAdvanced, songsForCircleWindow, importedSongsForDiatonic, CIRCLE_WINDOWS, namedRomanLine,
-  N2cChallenge, randomN2c, n2cAnswerLabel, n2cChordSymbol, n2cTestNote, n2cLabel,
-  N2C_MAJOR_TEST_OFFSETS, N2C_MINOR_TEST_OFFSETS,
-  inversionCount, inversionMidis, inversionGuessCorrect,
-  pickMinMovement, defaultRng,
+  N2cChallenge, randomN2c, n2cAnswerLabel, n2cChordSymbol, n2cTestNote, inversionMidis, bestPath, CagedShape, defaultRng,
+  ChordTiming, ScriptSource, ScriptStep, CarSchedule, CarStep,
   IntervalDirection, INTERVAL_CHOICES, intervalTargetMidi, IntervalChoice, IntervalSource,
   melodyNotes, melodyNotesAnchored, INTERVAL_EIGHTH_MS,
-  INTERVAL_DEFAULT_STEPS, intervalBoxSteps, intervalStepSemitones, intervalStepAnswerSet, intervalStepMode, intervalChoiceFor,
-  randomOtherKey, drawAvoiding,
-  IntervalMiss, intervalMissStats, weightedIntervalMissPick,
+  INTERVAL_DEFAULT_STEPS, intervalScaleSteps,
+  EAR_RUN_TOTAL, EarRuns, ProgRun, IntervalRun, ScoreRun, encodeEarRuns, decodeEarRuns, scoreRunResumeIndex, intervalStepAnswerSet, intervalStepMode, intervalChoiceFor,
+  randomOtherKey, IntervalMiss, intervalMissStats,
+  QuizBarGrader, quizNeedsExt, quizCombinedMode, quizBarIsDominant, quizDominantInPlay, quizExtOptions,
+  quizExtOptionsForDegree, quizCorrectExtLabel, quizScore, quizShouldRecordMiss, quizCanMarkWrong,
+  quizKeyboardKeys, quizKeyboardAnswer, quizFreshQuestionMode, quizQuestionKey, quizPickDrillProgression, quizDrawFresh, quizFreshQuestionCost,
+  quizMissedTake, quizDrillTake, quizDrillTonic, quizDrillResolve, quizDrillBarMidis, quizInversionCountOf,
+  quizNextDrillInversion, quizClampDrillInversion, QuizIntervalQuestion, quizIntervalScore,
+  quizIntervalMissToRecord, quizIntervalTonicMidi, quizIntervalActiveSteps, quizDrawInterval,
+  quizFlavorQualityOptions, quizDrawFlavor, quizFlavorGuessCorrect, quizInvCount, quizDrawInversion,
+  quizInversionGuessCorrect, quizDrawAugDim, quizAugDimFamily, quizQualityMidis, quizN2cAnswerOptions,
+  quizNearestMidiAboveChord, quizPushHistory,
+  EAR_SETTING_BOOL_KEYS, encodeEarSettings, decodeEarSettings,
 } from "../theory";
-import { WebAudioEngine, Timbres, renderCueBeep } from "../audio";
+import { WebAudioEngine, Timbres, renderCueBeep, ChordGains } from "../audio";
+import { runActionSequencer, SeqAction } from "./sequencerDriver";
 
 const DISPLAY_FRETS = 14;
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -34,6 +42,8 @@ const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 // earBoostTonic root-emphasis toggle): the lowest note of a voicing is ~40% louder,
 // tapering to none at the top, so chords sit on a fuller low end.
 const EAR_BASS_BOOST = 0.4;
+/** The boosted tonic's level: a lone note at this synth amplitude (was a separate playNote). */
+const EAR_TONIC_AMP = 0.95;
 
 /** Interval-trainer note length (ms) — short so the two pitches stay distinct. */
 const INTERVAL_NOTE_MS = 600;
@@ -71,21 +81,20 @@ export interface EarDeps {
   onIntervalMiss?: (m: IntervalMiss) => void;
   /** Snapshot of every saved interval miss — the pool the "Only my misses" draw uses. */
   intervalMissesProvider?: () => IntervalMiss[];
+  /** Fires with the wrong bars of a question counted as a miss (the trouble drill's evidence). */
+  onBarConfusions?: (list: BarConfusion[]) => void;
+  /** Snapshot of every saved wrong bar. */
+  barConfusionsProvider?: () => BarConfusion[];
   /** Speaks a car-mode chord label aloud at a 0..1 volume (see speech.ts); an EMPTY
    *  string means "stop talking now". Injected rather than imported so this class stays
    *  testable and mirrors Android, where the Activity owns the TextToSpeech engine. */
   speak?: (text: string, volume: number) => void;
 }
 
-/** One asked interval question as it stands (Kotlin IntervalQ) — kept so ‹ Prev can revisit it. */
-interface IntervalQ {
-  key: PitchClass; questionMode: TrainingMode; semitones: number; ascending: boolean;
-  step: number | null; guess: number | null; answered: boolean; missRecorded: boolean;
-}
-
 /** Where Progression Challenge questions come from: the generator settings (normal), or
  *  strictly the progressions tracked in the Drill tab, weighted most-missed-first. */
-export type ChallengeSource = "generator" | "drill";
+/** Where challenge questions come from: the generator, the Drill list, or the trouble list. */
+export type ChallengeSource = "generator" | "drill" | "trouble";
 
 /** One challenge question: the generated progression + the user's saved guesses. */
 interface QState {
@@ -150,7 +159,17 @@ export class EarTrainingState {
 
   /** Per-kind challenge start time → duration in the recorded stats. */
   private kindChallengeStart = new Map<string, number>();
-  private markChallengeStart(kind: string) { this.kindChallengeStart.set(kind, Date.now()); }
+  /** Time spent on each running challenge up to its last Next — what is saved, so the time
+   *  the app was closed does not count. Set on question changes only, never ticking. */
+  private kindElapsed = new Map<string, number>();
+  private markChallengeStart(kind: string, elapsedMs = 0) {
+    this.kindChallengeStart.set(kind, Date.now() - elapsedMs);
+    this.kindElapsed.set(kind, elapsedMs);
+  }
+  private markElapsed(kind: string) {
+    const started = this.kindChallengeStart.get(kind);
+    if (started !== undefined) this.kindElapsed.set(kind, Date.now() - started);
+  }
   private reportChallengeDone(kind: string, score: number, total: number) {
     const started = this.kindChallengeStart.get(kind) ?? Date.now();
     this.kindChallengeStart.delete(kind);
@@ -158,6 +177,8 @@ export class EarTrainingState {
   }
 
   constructor(private deps: EarDeps) {
+    // The bool-settings table must list the codec's keys in order (restore order).
+    if (this.settingBools.map(([k]) => k).join(",") !== EAR_SETTING_BOOL_KEYS.join(",")) throw new Error("ear setting keys out of sync");
     // Pre-seed a Note2Chord challenge so the UI never has to mutate during render.
     this.n2cChallenge = randomN2c(this.rng);
   }
@@ -234,18 +255,14 @@ export class EarTrainingState {
       });
       while (this.diatonicHistory.length > 20) this.diatonicHistory.shift();
     }
-    const candidates: TrainingMode[] = [];
-    if (this.includeMajor) candidates.push(TrainingMode.Major);
-    if (this.includeMinor) candidates.push(TrainingMode.Minor);
-    if (candidates.length === 0) candidates.push(TrainingMode.Major);
-    // The I→iii drill is major-only; otherwise honor the Major/Minor include flags.
-    const mode = this.iiiFocusMode ? TrainingMode.Major : candidates[this.rng.int(candidates.length)];
-    const key = this.fixedKey ?? this.rng.int(12);
-    const prog = randomProgression(mode, this.rng, this.progFocus, this.earHarmonicMinor);
-    this.progKey = key;
-    this.progMode = mode;
-    this.progProgression = prog;
-    this.progResolved = this.resolveCurrent(prog, key);
+    // Never the progression just heard, and as few of its chords as possible.
+    const prevResolved = this.progResolved;
+    const used = new Set(this.progProgression ? [progressionKey(this.progProgression)] : []);
+    const q = quizDrawFresh(() => this.generatedQuestion(), (c) => quizFreshQuestionCost(c.prog, c.resolved, used, prevResolved));
+    this.progKey = q.key;
+    this.progMode = q.mode;
+    this.progProgression = q.prog;
+    this.progResolved = q.resolved;
     this.progTranspose = 0;
     this.progBarRevealed = new Set();
     this.keyRevealed = false;
@@ -300,39 +317,83 @@ export class EarTrainingState {
   }
 
   private buildProgShapes() {
+    this.progShapes = this.voiceLeadLoop(this.progResolved.map((rc) => rc.symbol));
+  }
+
+  /** Voice-led ear-training shapes for a WHOLE looped progression, chosen together
+   *  (bestPath, Viterbi, wrap-around charged) instead of greedily bar by bar: the first
+   *  voiceable bar takes the E-shape grip (or the first candidate), a chord that comes
+   *  back keeps its grip. null = unparsable / no voicing. Mirrors Kotlin voiceLeadLoop. */
+  private voiceLeadLoop(symbols: ReadonlyArray<string>): (ChordShape | null)[] {
     const style = this.earStyle();
     const tuning = this.deps.tuningProvider();
-    let prev: ChordShape | null = null;
-    this.progShapes = this.progResolved.map((rc) => {
-      const parsed = parseChord(rc.symbol);
-      if (!parsed) return null;
-      const [root, q] = parsed;
-      const shapes = this.earShapes(this.gen(style).shapesFor(root, q, tuning, DISPLAY_FRETS));
-      if (shapes.length === 0) return null;
-      const shape = prev == null
-        ? eShapeOrFirst(shapes)
-        : shapes[pickMinMovement(prev, shapes)];
-      prev = shape;
-      return shape;
+    const cands: ChordShape[][] = symbols.map((sym) => {
+      const parsed = parseChord(sym);
+      if (!parsed) return [];
+      return this.earShapes(this.gen(style).shapesFor(parsed[0], parsed[1], tuning, DISPLAY_FRETS));
     });
+    const first = cands.find((c) => c.length > 0);
+    const e = first ? first.findIndex((sh) => sh.cagedShape === CagedShape.E) : -1;
+    const pick = bestPath(cands, true, e >= 0 ? e : 0, symbols);
+    return cands.map((c, i) => { const k = pick[i]; return k === null ? null : c[k]; });
   }
 
   /** Sound bar [idx] using its precomputed voice-led shape (block-tone fallback). Shared
    *  by the loop and every slot/chord button so they always sound the same voicing. */
   private soundBar(idx: number, sustainMs: number) {
+    if (!this.progResolved[idx]) return;
+    this.showBarShape(idx);
+    this.playBarAt(idx, sustainMs);
+  }
+
+  /** UI half of soundBar: the fretboard follows bar idx's shape. */
+  private showBarShape(idx: number) {
+    const shape = this.progShapes[idx] ?? null;
+    this.currentPlayingShape = shape;
+    if (shape) this.lastShownShape = shape;
+  }
+
+  /** Audio half of soundBar: sound bar idx at `when` (AudioContext s; undefined = now). */
+  private playBarAt(idx: number, sustainMs: number, when?: number) {
     const rc = this.progResolved[idx];
     if (!rc) return;
     const parsed = parseChord(rc.symbol);
     const root = parsed ? parsed[0] : 0;
     const shape = this.progShapes[idx] ?? null;
-    this.currentPlayingShape = shape;
     if (shape) {
-      this.lastShownShape = shape;
-      this.playEarChord(this.earMidis(shape), root, sustainMs);
+      this.playEarChord(this.earMidis(shape), root, sustainMs, when);
     } else if (parsed) {
       const rootMidi = 52 + root;
-      this.playEarChord(parsed[1].intervals.map((iv) => rootMidi + iv), root, sustainMs);
+      this.playEarChord(parsed[1].intervals.map((iv) => rootMidi + iv), root, sustainMs, when);
     }
+  }
+
+  /** Loop bars on the shared StepSequencer (review C5): every bar on the audio clock at an
+   *  exact fractional-frame onset (no `60000 / bpm` truncation, no accumulated timer
+   *  overshoot). Bar length read from progBpm as each bar is queued. `sound` plays bar i at
+   *  its time; `onBar` runs when bar i starts sounding. Mirrors Kotlin launchBarLoop. */
+  private runBarLoop(
+    barCount: () => number,
+    playing: () => boolean,
+    sound: (i: number, sustain: number, when: number) => void,
+    onBar: (i: number) => void,
+  ): void {
+    const audio = this.deps.audio;
+    const sr = audio.sampleRate;
+    const source = new ScriptSource<SeqAction, number>(null, (index) => {
+      const n = barCount();
+      if (n <= 0) return null;
+      const i = index % n;
+      const len = ChordTiming.barFrames(Math.max(this.progBpm, 10), sr);
+      const sustain = ChordTiming.sustainMillis(len, sr);
+      const step: ScriptStep<SeqAction, number> = {
+        lengthFrames: len,
+        events: [(when: number) => { if (playing()) { audio.cutReverb(when); sound(i, sustain, when); } }],
+        cue: i,
+      };
+      return step;
+    });
+    runActionSequencer(audio, source, { playing, onCue: (i) => { if (playing()) onBar(i); } });
   }
 
   playBarOnce(idx: number) {
@@ -375,21 +436,14 @@ export class EarTrainingState {
     this.loopToken++;
     const token = this.loopToken;
     this.notify();
-    void (async () => {
-      const beatMs = 60000 / Math.max(this.progBpm, 10);
-      const barMs = beatMs * 4;
-      const sustain = Math.max(Math.floor(barMs * 0.9), 200);
-      while (this.isLooping && token === this.loopToken) {
-        for (let i = 0; i < this.progResolved.length; i++) {
-          if (!this.isLooping || token !== this.loopToken) break;
-          this.currentBar = i;
-          this.notify();
-          this.deps.audio.cutReverb();   // don't let the previous chord's reverb ring over this one
-          this.soundBar(i, sustain);
-          await sleep(barMs);
-        }
-      }
-    })();
+    // One chord per 4-beat bar on the audio clock (C5); cutReverb(when) keeps the previous
+    // chord's reverb from ringing over this one.
+    this.runBarLoop(
+      () => this.progResolved.length,
+      () => this.isLooping && token === this.loopToken,
+      (i, sustain, when) => this.playBarAt(i, sustain, when),
+      (i) => { this.currentBar = i; this.showBarShape(i); this.notify(); },
+    );
   }
 
   /** The SINGLE cancellation point for both the practice looper and the Car-mode
@@ -408,45 +462,43 @@ export class EarTrainingState {
     this.notify();
   }
 
-  /** Ear-training voicing candidates: NEVER a full 6-string grip (doubled low strings
-   *  scramble into mud by ear), and prefer voicings whose bass sits at/above ~A2
-   *  (MIDI 45). Each filter falls back rather than emptying. (Mirrors Android.) */
+  /** Ear-training voicing candidates: the full CAGED grips, as a guitarist plays them
+   *  (dropping the 6-string ones threw away every E- and G-shape), preferring those whose
+   *  bass sits at/above ~A2 (MIDI 45); falls back rather than emptying. (Mirrors Android.) */
   private earShapes(shapes: ChordShape[]): ChordShape[] {
-    const compact0 = shapes.filter((sh) => sh.notes.filter((n) => n !== null).length <= 5);
-    const compact = compact0.length > 0 ? compact0 : shapes;
-    const high = compact.filter((sh) => Math.min(...sh.midis) >= 45);
-    return high.length > 0 ? high : compact;
+    const high = shapes.filter((sh) => Math.min(...sh.midis) >= 45);
+    return high.length > 0 ? high : shapes;
   }
 
   /** The pitches of an ear-training voicing: the CAGED grip exactly as a guitarist strums
-   *  it (octave doublings kept), only exact unisons removed. earShapes skips full 6-string
-   *  grips. (Mirrors EarTrainingState.earMidis on Android.) */
+   *  it (octave doublings kept), only exact unisons removed. (Mirrors EarTrainingState.earMidis on Android.) */
   private earMidis(shape: ChordShape): number[] {
     const midis = shape.midis;
     return [...new Set(midis)].sort((a, b) => a - b);
   }
 
-  /** Sound midis as an ear-training chord. When earBoostTonic is on, the lowest note
-   *  matching rootPc plays separately and louder (and is left out of the strummed
-   *  chord) so the root is clearly audible above the other strings. */
-  private playEarChord(midis: number[], rootPc: number, sustainMs: number) {
+  /** Sound midis as an ear-training chord at `when` (AudioContext s; undefined = now —
+   *  the loops pass their exact bar onset, C5). When earBoostTonic is on, the lowest note
+   *  matching rootPc is lifted to a lone note's level INSIDE the one strummed chord (D5:
+   *  it used to be a separate playNote, sounding together with the next string). */
+  private playEarChord(midis: ReadonlyArray<number>, rootPc: number, sustainMs: number, when?: number) {
     if (midis.length === 0) return;
     // Damp the previous chord first. `sustainMs` is honoured only by the synthesized
     // voices — a sampled instrument rings its whole buffer out — so without this the
     // last chord of a progression bleeds into the next one and smears the very harmony
     // the drill asks you to name.
-    this.deps.audio.chokeChords();
-    if (this.earBoostTonic) {
-      const tonics = midis.filter((m) => ((m % 12) + 12) % 12 === rootPc);
-      if (tonics.length > 0) {
-        const tonic = Math.min(...tonics);
-        this.deps.audio.playNote(tonic, sustainMs, { ...Timbres.Clarity, amplitude: 0.95 });
-        const rest = midis.filter((m) => m !== tonic);
-        if (rest.length > 0) this.deps.audio.playChord(rest, this.deps.strumProvider(), sustainMs, Timbres.Clarity, EAR_BASS_BOOST);
-        return;
-      }
-    }
-    this.deps.audio.playChord(midis, this.deps.strumProvider(), sustainMs, Timbres.Clarity, EAR_BASS_BOOST);
+    this.deps.audio.chokeChords(when);
+    this.deps.audio.playChord(midis, this.deps.strumProvider(), sustainMs, Timbres.Clarity, EAR_BASS_BOOST,
+      when, this.earChordGains(midis, rootPc));
+  }
+
+  /** Per-note gains for the tonic boost (undefined = off, or no note of rootPc). */
+  private earChordGains(midis: ReadonlyArray<number>, rootPc: number): number[] | undefined {
+    if (!this.earBoostTonic) return undefined;
+    let idx = -1;
+    midis.forEach((m, i) => { if (((m % 12) + 12) % 12 === rootPc && (idx < 0 || m < midis[idx])) idx = i; });
+    if (idx < 0) return undefined;
+    return ChordGains.tonicEmphasis(midis, idx, EAR_BASS_BOOST, EAR_TONIC_AMP, Timbres.Clarity.amplitude);
   }
 
   /** Play bar [idx] as a one-shot — same voice-led shape the loop uses for that bar. */
@@ -468,7 +520,6 @@ export class EarTrainingState {
    *  full-screen rerender (which would flash the whole overlay on every chord change). */
   libOnBar: (() => void) | null = null;
   private libToken = 0;
-  private libPrevShape: ChordShape | null = null;
 
   /** Loop `chords` as a library preview tagged `id` (fixed key baked into the chords).
    *  Voice-leads like the quiz looper with a block-tone fallback, on its own state.
@@ -477,26 +528,19 @@ export class EarTrainingState {
     this.libraryStop();
     if (chords.length === 0) return;
     this.libPlayingId = id;
-    this.libPrevShape = null;
     this.libBar = 0;
     this.libToken++;
     const token = this.libToken;
+    // The whole preview is known up front: voice-lead it as one loop (Viterbi).
+    const shapes = this.voiceLeadLoop(chords.map((c) => c.symbol));
     this.notify();
-    void (async () => {
-      const beatMs = 60000 / Math.max(this.progBpm, 10);
-      const barMs = beatMs * 4;
-      while (this.libPlayingId === id && token === this.libToken) {
-        for (let i = 0; i < chords.length; i++) {
-          if (this.libPlayingId !== id || token !== this.libToken) break;
-          this.libBar = i;
-          this.deps.audio.cutReverb();   // clear the previous chord's reverb tail first
-          this.libPlayChordOnce(chords[i].symbol, barMs);
-          // Per-bar: nudge ONLY the fretboard canvas (no full rerender → no flash).
-          this.libOnBar?.();
-          await sleep(barMs);
-        }
-      }
-    })();
+    this.runBarLoop(
+      () => chords.length,
+      () => this.libPlayingId === id && token === this.libToken,
+      (i, sustain, when) => this.libPlayChordAt(chords[i].symbol, shapes[i], sustain, when),
+      // Per-bar: nudge ONLY the fretboard canvas (no full rerender → no flash).
+      (i) => { this.libBar = i; this.libShape = shapes[i]; this.libOnBar?.(); },
+    );
   }
 
   /** Stop the library preview loop and silence its notes. */
@@ -505,32 +549,23 @@ export class EarTrainingState {
     this.libPlayingId = null;
     this.libToken++;
     this.libShape = null;
-    this.libPrevShape = null;
     this.deps.audio.stop();
     this.notify();
   }
 
-  private libPlayChordOnce(symbol: string, barMs: number) {
+  /** Sound one library chord at `when`: its voice-led shape, or — an exotic chord with no
+   *  playable guitar voicing — the chord tones as a block. */
+  private libPlayChordAt(symbol: string, shape: ChordShape | null, sustain: number, when: number) {
     const parsed = parseChord(symbol);
     if (!parsed) return;
     const [root, q] = parsed;
-    const tuning = this.deps.tuningProvider();
-    const shapes = this.earShapes(this.gen(this.earStyle()).shapesFor(root, q, tuning, DISPLAY_FRETS));
-    const sustain = Math.max(Math.floor(barMs * 0.9), 200);
-    if (shapes.length === 0) {
-      this.libShape = null;
+    if (shape === null) {
       const rootMidi = 52 + root;
-      const midis = q.intervals.map((iv) => rootMidi + iv);
-      this.playEarChord(midis, root, sustain);
+      this.playEarChord(q.intervals.map((iv) => rootMidi + iv), root, sustain, when);
       return;
     }
-    const shape = this.libPrevShape == null
-      ? eShapeOrFirst(shapes)
-      : shapes[pickMinMovement(this.libPrevShape, shapes)];
-    this.libPrevShape = shape;
-    this.libShape = shape;
     // Deduped voicing (never a full barre) + optional root boost.
-    this.playEarChord(this.earMidis(shape), root, sustain);
+    this.playEarChord(this.earMidis(shape), root, sustain, when);
   }
 
   // ---------- Mistake Drill ----------
@@ -548,6 +583,10 @@ export class EarTrainingState {
   drillInversions: (number | null)[] = [];
   /** Precomputed per-bar MIDI voicings, rebuilt on any voicing change. */
   private drillMidis: number[][] = [];
+  /** The voice-led grip of each drill bar (what the fretboard shows). */
+  private drillShapes: (ChordShape | null)[] = [];
+  /** The grip of the drill bar playing (bar 1 before the loop starts). */
+  get drillBarShape(): ChordShape | null { return this.drillShapes[Math.max(this.drillBar, 0)] ?? null; }
   /** The rendition being replayed (null = none recorded, so the drill regenerates). */
   drillTake: MissedTake | null = null;
   drillBar = -1;
@@ -564,11 +603,8 @@ export class EarTrainingState {
    *  through the challenge instead of all-at-the-end, so the drill list accumulates
    *  correctly (and early exits still count what was answered). */
   private recordCurrentMistakeIfWrong() {
-    if (this.specialProgMode) return;
-    const i = this.challengeIndex;
-    if (i < 0 || i >= this.challengeTotal) return;
-    if (this.challengeMistakesRecorded.has(i)) return;
-    if (this.challengeAnswers[i] === false) this.recordCurrentMistake();
+    if (quizShouldRecordMiss(this.specialProgMode, this.challengeIndex, this.challengeTotal,
+      this.challengeMistakesRecorded, this.challengeAnswers)) this.recordCurrentMistake();
   }
 
   /** The current question is already on the Drill list from this round. */
@@ -578,9 +614,8 @@ export class EarTrainingState {
    *  ends up correct — for when it took several tries to get there. It also costs the
    *  question its point in challengeScore(). Diatonic only, like misses. */
   markCurrentChallengeWrong() {
-    if (this.specialProgMode || !this.challengeActive) return;
-    const i = this.challengeIndex;
-    if (i < 0 || i >= this.challengeTotal || this.challengeMistakesRecorded.has(i)) return;
+    if (!quizCanMarkWrong(this.specialProgMode, this.challengeActive, this.challengeIndex, this.challengeTotal,
+      this.challengeMistakesRecorded)) return;
     this.recordCurrentMistake();
     this.notify();
   }
@@ -592,6 +627,10 @@ export class EarTrainingState {
     if (q) {
       const key = progressionKey(q.prog);
       this.deps.onProgressionMistake?.(key);
+      // Which moves fooled you: the wrong bars, with the chord move into each.
+      const guesses = i === this.challengeIndex ? this.challengeGuessDegree : q.guessDeg;
+      const conf = barConfusionsOf(q.prog, guesses, Date.now());
+      if (conf.length) this.deps.onBarConfusions?.(conf);
       // Save the rendition too: the octaves are often the whole difficulty, and they are
       // what a regenerated drill voicing throws away. This runs on Next, while the
       // current progression state IS still this question's.
@@ -607,21 +646,8 @@ export class EarTrainingState {
   private currentTake(q: QState): MissedTake | null {
     if (this.progResolved.length !== q.resolved.length) return null;
     this.ensureProgShapes();
-    const bars: MissedBar[] = [];
-    for (let i = 0; i < this.progResolved.length; i++) {
-      const rc = this.progResolved[i];
-      const shape = this.progShapes[i] ?? null;
-      let midis: number[];
-      if (shape) midis = this.earMidis(shape);
-      else {
-        const parsed = parseChord(rc.symbol);
-        if (!parsed) return null;
-        const rootMidi = 52 + parsed[0];
-        midis = parsed[1].intervals.map((iv) => rootMidi + iv);
-      }
-      bars.push({ symbol: rc.symbol, midis });
-    }
-    return { keyPc: q.key, bars };
+    return quizMissedTake(q.key, this.progResolved.map((rc) => rc.symbol),
+      this.progResolved.map((_, i) => { const shape = this.progShapes[i] ?? null; return shape ? this.earMidis(shape) : null; }));
   }
 
   /** Start (or restart) looping the missed progression identified by [progKey].
@@ -636,47 +662,34 @@ export class EarTrainingState {
     if (!prog) return;
     this.stopLoop();
     this.stopDrill();
-    const raw = this.deps.progressionMistakeTakeProvider?.(progKey) ?? null;
-    const decoded = raw ? decodeMissedTake(raw) : null;
-    const take = decoded && decoded.bars.length === prog.degrees.length ? decoded : null;
-    const tonic: PitchClass = (take ? take.keyPc : (prog.mode === TrainingMode.Major ? 0 : 9)) as PitchClass;
+    const take = quizDrillTake(this.deps.progressionMistakeTakeProvider?.(progKey) ?? null, prog);
+    const tonic = quizDrillTonic(prog, take);
     this.drillKey = progKey;
     this.drillProg = prog;
     this.drillTake = take;
     // The SYMBOLS come from the take, so an extension the quiz rolled (Imaj7 vs I) is
     // drilled as heard — and the Roman labels are derived from those symbols, not from
     // today's chord-type level.
-    const fresh = resolveProgression(prog, tonic, this.chordTypeLevel, this.rng);
-    this.drillResolved = take === null ? fresh : fresh.map((rc, i) => {
-      const sym = take.bars[i].symbol;
-      const parsed = parseChord(sym);
-      return parsed
-        ? { ...rc, symbol: sym, root: parsed[0], romanLabel: romanLabelForQuality(prog, i, parsed[1].symbol) ?? rc.romanLabel }
-        : rc;
-    });
+    this.drillResolved = quizDrillResolve(resolveProgression(prog, tonic, this.chordTypeLevel, this.rng), prog, take);
     this.drillInversions = this.drillResolved.map(() => null);
     this.rebuildDrillVoicing();
     this.drillBar = 0;
     this.drillToken++;
     const token = this.drillToken;
     this.notify();
-    void (async () => {
-      while (this.drillKey === progKey && token === this.drillToken) {
-        for (let i = 0; i < this.drillResolved.length; i++) {
-          if (this.drillKey !== progKey || token !== this.drillToken) break;
-          const barMs = (60000 / Math.max(this.progBpm, 10)) * 4;   // read live so BPM edits apply next bar
-          const sustain = Math.max(Math.floor(barMs * 0.9), 200);
-          this.drillBar = i;
-          this.deps.audio.cutReverb();
-          const rc = this.drillResolved[i];
-          const parsed = rc ? parseChord(rc.symbol) : null;
-          const midis = this.drillMidis[i] ?? [];
-          if (midis.length) this.playEarChord(midis, parsed ? parsed[0] : 0, sustain);
-          this.notify();
-          await sleep(barMs);
-        }
-      }
-    })();
+    // BPM and drillMidis are read per bar: a tempo edit or an inversion override applies
+    // from the next bar.
+    this.runBarLoop(
+      () => this.drillResolved.length,
+      () => this.drillKey === progKey && token === this.drillToken,
+      (i, sustain, when) => {
+        const rc = this.drillResolved[i];
+        const parsed = rc ? parseChord(rc.symbol) : null;
+        const midis = this.drillMidis[i] ?? [];
+        if (midis.length) this.playEarChord(midis, parsed ? parsed[0] : 0, sustain, when);
+      },
+      (i) => { this.drillBar = i; this.notify(); },
+    );
   }
 
   stopDrill() {
@@ -692,49 +705,31 @@ export class EarTrainingState {
   /** Number of inversions of bar [i]'s chord (root..n-1); 0 if unresolvable. */
   drillInversionCount(i: number): number {
     const rc = this.drillResolved[i];
-    const parsed = rc ? parseChord(rc.symbol) : null;
-    return parsed ? inversionCount(parsed[1]) : 0;
+    return rc ? quizInversionCountOf(rc.symbol) : 0;
   }
 
   /** Cycle bar [i]'s override: auto → root → 1st → … → last → auto. */
   cycleDrillInversion(i: number) {
     if (i < 0 || i >= this.drillInversions.length) return;
-    const n = this.drillInversionCount(i);
-    const cur = this.drillInversions[i];
-    this.drillInversions[i] = cur === null ? 0 : (cur + 1 >= n ? null : cur + 1);
+    this.drillInversions[i] = quizNextDrillInversion(this.drillInversions[i], this.drillInversionCount(i));
     this.rebuildDrillVoicing();
     this.notify();
   }
 
   /** Force every bar to the same inversion (2 = 5th in bass), or null = auto. */
   setAllDrillInversions(inv: number | null) {
-    this.drillInversions = this.drillInversions.map((_, i) =>
-      inv === null ? null : Math.min(inv, Math.max(this.drillInversionCount(i) - 1, 0)));
+    this.drillInversions = this.drillInversions.map((_, i) => quizClampDrillInversion(inv, this.drillInversionCount(i)));
     this.rebuildDrillVoicing();
     this.notify();
   }
 
   private rebuildDrillVoicing() {
-    const style = this.earStyle();
-    const tuning = this.deps.tuningProvider();
-    let prev: ChordShape | null = null;
-    this.drillMidis = this.drillResolved.map((rc, i) => {
-      const parsed = parseChord(rc.symbol);
-      if (!parsed) return [];
-      const [root, q] = parsed;
-      const inv = this.drillInversions[i];
-      if (inv != null) return inversionMidis(48 + root, q, inv);   // forced close voicing (5th present)
-      const shapes = this.earShapes(this.gen(style).shapesFor(root, q, tuning, DISPLAY_FRETS));
-      if (shapes.length === 0) { const rm = 52 + root; return q.intervals.map((iv) => rm + iv); }
-      const shape = prev == null
-        ? eShapeOrFirst(shapes)
-        : shapes[pickMinMovement(prev, shapes)];
-      prev = shape;
-      // "auto" means AS HEARD when a take exists — the shape chain above still runs so that
-      // any bar the user forces back to auto keeps voice-leading from its neighbour.
-      const heard = this.drillTake?.bars[i]?.midis;
-      return heard && heard.length > 0 ? heard : this.earMidis(shape);
-    });
+    // The auto shapes are voice-led over the whole loop at once (Viterbi), regardless of
+    // the overrides, so a bar the user forces back to auto still flows from its neighbours.
+    // "auto" means AS HEARD when a take exists (quizDrillBarMidis).
+    const shapes = this.voiceLeadLoop(this.drillResolved.map((rc) => rc.symbol));
+    this.drillShapes = shapes;
+    this.drillMidis = quizDrillBarMidis(this.drillResolved, this.drillInversions, shapes, this.drillTake, (s) => this.earMidis(s));
   }
 
   // ---------- Note2Chord ----------
@@ -752,10 +747,7 @@ export class EarTrainingState {
   nextN2cChallenge() {
     const c = randomN2c(this.rng);
     this.n2cChallenge = c; this.n2cRevealed = false;
-    if (this.n2cHistIndex < this.n2cHistory.length - 1) this.n2cHistory.length = this.n2cHistIndex + 1;
-    this.n2cHistory.push(c);
-    if (this.n2cHistory.length > 32) this.n2cHistory.shift();
-    this.n2cHistIndex = this.n2cHistory.length - 1;
+    this.n2cHistIndex = quizPushHistory(this.n2cHistory, this.n2cHistIndex, c);
     this.notify();
   }
   n2cPrev() {
@@ -824,14 +816,7 @@ export class EarTrainingState {
   }
 
   private nearestMidiAboveChord(testPc: PitchClass, chordMidis: number[]): number {
-    const target = (chordMidis.length ? Math.max(...chordMidis) : 60) + 4;
-    for (let delta = 0; delta <= 12; delta++) {
-      for (const sign of [1, -1]) {
-        const cand = target + sign * delta;
-        if (cand >= 0 && cand <= 127 && (((cand % 12) + 12) % 12) === testPc) return cand;
-      }
-    }
-    return 60 + testPc;
+    return quizNearestMidiAboveChord(testPc, chordMidis);
   }
 
   // ---------- Note2Chord Challenge ----------
@@ -842,10 +827,7 @@ export class EarTrainingState {
   n2cChScore = 0;
   n2cChGuess: string | null = null;
 
-  n2cAnswerOptions(): string[] {
-    const set = new Set<number>([...N2C_MAJOR_TEST_OFFSETS, ...N2C_MINOR_TEST_OFFSETS]);
-    return [...set].sort((a, b) => a - b).map((o) => n2cLabel(o));
-  }
+  n2cAnswerOptions(): string[] { return quizN2cAnswerOptions(); }
   startN2cChallenge() { this.n2cChActive = true; this.n2cChIndex = 0; this.n2cChScore = 0; this.n2cChGuess = null; this.markChallengeStart("note2chord"); this.nextN2cChallenge(); this.playN2c(true); }
   guessN2c(label: string) {
     if (!this.n2cChActive || this.n2cChGuess !== null) return;
@@ -856,6 +838,7 @@ export class EarTrainingState {
   advanceN2cChallenge() {
     if (!this.n2cChActive) return;
     if (this.n2cChIndex >= this.n2cChallengeTotal - 1) { this.n2cChIndex = this.n2cChallengeTotal; this.reportChallengeDone("note2chord", this.n2cChScore, this.n2cChallengeTotal); this.notify(); return; }
+    this.markElapsed("note2chord");
     this.n2cChIndex++; this.n2cChGuess = null; this.nextN2cChallenge(); this.playN2c(true);
   }
   exitN2cChallenge() { this.n2cChActive = false; this.n2cChIndex = 0; this.n2cChGuess = null; this.notify(); }
@@ -874,6 +857,8 @@ export class EarTrainingState {
   challengeActive = false;
   challengeRevealed = false;
   private challengeStartMs = 0;
+  /** Time spent up to the last Next (see kindElapsed). */
+  private challengeElapsedMs = 0;
   challengeDurationMs = 0;
 
   challengeGuessDegree: (number | null)[] = [null, null, null, null];
@@ -920,12 +905,7 @@ export class EarTrainingState {
   /** True once EVERY bar of the current question carries a verdict — i.e. the user has
    *  committed an answer everywhere, so naming the progression outright can no longer
    *  spoil it. Gates the relative-minor reading in the tonic banner. */
-  get challengeAllBarsAnswered(): boolean {
-    const n = this.progProgression?.degrees.length;
-    if (!n) return false;
-    for (let i = 0; i < n; i++) if (this.challengeBarCorrect(i) === null) return false;
-    return true;
-  }
+  get challengeAllBarsAnswered(): boolean { return this.challengeGrader().allAnswered(); }
 
   /** Answer-keyboard "shift": false shows the MAJOR Roman row, true the MINOR row.
    *  Both label the same seven shared diatonic chords. */
@@ -938,6 +918,7 @@ export class EarTrainingState {
     this.challengeRevealed = false;
     this.challengeActive = true;
     this.challengeStartMs = Date.now();
+    this.challengeElapsedMs = 0;
     this.challengeDurationMs = 0;
     this.challengeMistakesRecorded.clear();
     // Fresh question history; generate the first question honoring current settings.
@@ -951,10 +932,8 @@ export class EarTrainingState {
     if (!this.challengeActive || this.challengeIndex >= this.challengeTotal) return;
     const degrees = this.progProgression?.degrees;
     if (!degrees) return;
-    let correctCount = 0;
-    degrees.forEach((_, i) => {
-      if (this.challengeBarCorrect(i) === true || this.challengeGuessDegree[i] == null) correctCount++;
-    });
+    const correctCount = this.challengeGrader().skipCreditCount();
+    if (correctCount === null) return;
     if (this.challengeIndex < this.challengeBarsCorrect.length) this.challengeBarsCorrect[this.challengeIndex] = correctCount;
     this.challengeAnswers[this.challengeIndex] = correctCount === degrees.length;
   }
@@ -972,6 +951,7 @@ export class EarTrainingState {
       this.notify();
       return;
     }
+    this.challengeElapsedMs = Date.now() - this.challengeStartMs;
     const next = this.challengeIndex + 1;
     if (next < this.challengeLog.length) {
       // Revisiting a question we've already seen — restore it (and its answers).
@@ -991,7 +971,7 @@ export class EarTrainingState {
    *  bar is right AND it was not sent to the Drill list ("Mark wrong" counts as a miss — it
    *  took several tries). Bars no longer score on their own. Mirror of Kotlin challengeScore. */
   challengeScore(): number {
-    return this.challengeAnswers.filter((a, i) => a === true && !this.challengeMistakesRecorded.has(i)).length;
+    return quizScore(this.challengeAnswers, this.challengeMistakesRecorded);
   }
 
   private resetChallengeGuesses() {
@@ -1016,19 +996,12 @@ export class EarTrainingState {
    *  likely as one missed once. Avoids the same progression twice in a row when the pool
    *  allows. Returns null when nothing is tracked (caller falls back to the generator). */
   private drillSourceQuestion(): QState | null {
-    const pool = Object.entries(this.deps.progressionMistakesProvider?.() ?? {})
-      .map(([k, count]) => ({ k, count, prog: progressionFromKey(k) }))
-      .filter((e) => e.prog !== null && e.count > 0);
-    if (!pool.length) return null;
     const last = this.challengeLog[this.challengeLog.length - 1];
     const lastKey = last ? progressionKey(last.prog) : null;
-    const usable = pool.length >= 2 ? pool.filter((e) => e.k !== lastKey) : pool;
-    const total = usable.reduce((a, e) => a + e.count, 0);
-    let r = this.rng.int(total);
-    let picked = usable[usable.length - 1];
-    for (const e of usable) { if (r < e.count) { picked = e; break; } r -= e.count; }
-    const prog = picked.prog!;
-    const key = this.fixedKey ?? this.rng.int(12);
+    const picked = quizPickDrillProgression(Object.entries(this.deps.progressionMistakesProvider?.() ?? {}), lastKey, this.rng);
+    if (!picked) return null;
+    const prog = picked[1];
+    const key = quizQuestionKey(this.fixedKey, this.rng);
     return {
       key, mode: prog.mode, prog, resolved: this.resolveCurrent(prog, key),
       guessDeg: [null, null, null, null],
@@ -1038,18 +1011,55 @@ export class EarTrainingState {
     };
   }
 
+  /** The next challenge question: never one already asked in this challenge, and (as far
+   *  as the settings allow) none of the chords of the question just heard. */
   private freshChallengeQuestion(): QState {
+    const used = new Set(this.challengeLog.map((q) => progressionKey(q.prog)));
+    const previous = this.challengeLog[this.challengeLog.length - 1]?.resolved ?? [];
+    return quizDrawFresh(() => this.drawChallengeQuestion(), (c) => quizFreshQuestionCost(c.prog, c.resolved, used, previous));
+  }
+
+  /** The trouble list: the curated progressions that train the moves you get wrong most
+   *  (wrong bars, missed progressions, interval misses), honouring Major/Minor. */
+  troubleList(): TroubleItem[] {
+    return buildTroubleList(
+      troubleMoveWeights(this.deps.barConfusionsProvider?.() ?? [],
+        Object.entries(this.deps.progressionMistakesProvider?.() ?? {}), this.deps.intervalMissesProvider?.() ?? []),
+      troubleCandidates(this.includeMajor, this.includeMinor));
+  }
+
+  /** A weighted draw from troubleList() in a fresh key; null when nothing is known yet. */
+  private troubleSourceQuestion(): QState | null {
+    const last = this.challengeLog[this.challengeLog.length - 1];
+    const prog = pickTroubleItem(this.troubleList(), last ? progressionKey(last.prog) : null, this.rng)?.prog;
+    if (!prog) return null;
+    const key = quizQuestionKey(this.fixedKey, this.rng);
+    return {
+      key, mode: prog.mode, prog, resolved: this.resolveCurrent(prog, key),
+      guessDeg: [null, null, null, null],
+      guessExt: [null, null, null, null],
+      guessLabel: [null, null, null, null],
+      guessDom: [false, false, false, false],
+    };
+  }
+
+  private drawChallengeQuestion(): QState {
     if (this.challengeSource === "drill") {
       const q = this.drillSourceQuestion();
       if (q) return q;
     }
-    const candidates: TrainingMode[] = [];
-    if (this.includeMajor) candidates.push(TrainingMode.Major);
-    if (this.includeMinor) candidates.push(TrainingMode.Minor);
-    if (candidates.length === 0) candidates.push(TrainingMode.Major);
+    if (this.challengeSource === "trouble") {
+      const q = this.troubleSourceQuestion();
+      if (q) return q;
+    }
+    return this.generatedQuestion();
+  }
+
+  /** One draw from the generator, honoring the current settings. */
+  private generatedQuestion(): QState {
     // The I→iii drill is major-only; otherwise honor the Major/Minor include flags.
-    const mode = this.iiiFocusMode ? TrainingMode.Major : candidates[this.rng.int(candidates.length)];
-    const key = this.fixedKey ?? this.rng.int(12);
+    const mode = quizFreshQuestionMode(this.includeMajor, this.includeMinor, this.iiiFocusMode, this.rng);
+    const key = quizQuestionKey(this.fixedKey, this.rng);
     const prog = randomProgression(mode, this.rng, this.progFocus, this.earHarmonicMinor);
     return {
       key, mode, prog, resolved: this.resolveCurrent(prog, key),
@@ -1108,95 +1118,40 @@ export class EarTrainingState {
     this.applyChallengeQuestion(this.challengeLog[this.challengeIndex]);
   }
 
-  get challengeNeedsExt(): boolean { return this.earMixAll || this.chordTypeLevel !== ChordTypeLevel.Triads; }
+  get challengeNeedsExt(): boolean { return quizNeedsExt(this.earMixAll, this.chordTypeLevel); }
 
   /** The harmonic-minor dominant can be a bar: its suffixes (Extended "7b9") join the options. */
   private get dominantInPlay(): boolean {
-    return this.progMode === TrainingMode.Minor && (this.earHarmonicMinor || (this.progProgression?.dominantBars ?? []).length > 0);
+    return quizDominantInPlay(this.progMode, this.earHarmonicMinor, this.progProgression);
   }
 
-  /** Degree rows whose suffixes the extension row must cover (+ the harmonic dominant). */
-  private extDegreeInfos(): DegreeInfo[] {
-    const infos = [...EarTrainingDegrees(this.progMode).values()];
-    if (this.dominantInPlay) infos.push(MINOR_DOMINANT);
-    return infos;
-  }
-
-  /** The extension suffix `info`'s degree takes with `quality` ("7", "maj9", "ø7"…). */
-  private extSuffix(info: DegreeInfo, quality: string): string {
-    return romanSuffix(info.roman, romanLabel(info.roman, quality)) ?? "";
-  }
-
+  /** Distinct extension-label options for the current mode + level (quizExtOptions). */
   challengeExtOptions(): string[] {
-    if (!this.challengeNeedsExt) return [];
-    const infos = this.extDegreeInfos();
-    if (this.earMixAll) {
-      const labels = new Set<string>([""]);
-      for (const info of infos) {
-        labels.add(this.extSuffix(info, info.seventhQuality));
-        if (info.extendedOptions.length) info.extendedOptions.forEach(([, suffix]) => labels.add(suffix));
-        else labels.add(this.extSuffix(info, info.extendedQuality));
-      }
-      return [...labels].sort();
-    }
-    const out: string[] = [];
-    for (const info of infos) {
-      if (this.chordTypeLevel === ChordTypeLevel.Sevenths) {
-        out.push(this.extSuffix(info, info.seventhQuality));
-      } else if (this.chordTypeLevel === ChordTypeLevel.Extended) {
-        if (info.extendedOptions.length) info.extendedOptions.forEach(([, suffix]) => out.push(suffix));
-        else out.push(this.extSuffix(info, info.extendedQuality));
-      }
-    }
-    return [...new Set(out.filter((x) => x.length))].sort();
+    return quizExtOptions(this.progMode, this.chordTypeLevel, this.earMixAll, this.dominantInPlay);
   }
 
   /** Diatonic extension suffixes to offer for a keyboard key ([majorRel]) in
    *  Extended mode, in the actual key's mode — so after picking a degree the
    *  extension row shows only what's valid on THAT chord. Mix keeps the union. */
   challengeExtOptionsForDegree(majorRel: number): string[] {
-    if (this.earMixAll || this.chordTypeLevel !== ChordTypeLevel.Extended) return this.challengeExtOptions();
-    const deg = degreeFromMajorRelative(majorRel, this.progMode);
-    const info = EarTrainingDegrees(this.progMode).get(deg);
-    if (!info) return [];
-    const own = info.extendedOptions.length
-      ? [...new Set(info.extendedOptions.map(([, suffix]) => suffix))]
-      : [this.extSuffix(info, info.extendedQuality)];
-    // Degree 5 in minor may be the harmonic dominant (V7b9): offer its suffix too.
-    if (deg !== 5 || !this.dominantInPlay) return own;
-    const dom = MINOR_DOMINANT;
-    return [...new Set([...own, this.extSuffix(dom, dom.extendedQuality)])];
+    return quizExtOptionsForDegree(majorRel, this.progMode, this.chordTypeLevel, this.earMixAll, this.dominantInPlay);
+  }
+
+  /** The pure grader of the live question and its guesses. */
+  private challengeGrader(): QuizBarGrader {
+    return new QuizBarGrader(this.progProgression, this.progMode, this.progResolved, this.challengeNeedsExt,
+      this.challengeGuessDegree, this.challengeGuessExt, this.challengeGuessDominant);
   }
 
   correctExtLabel(i: number): string {
-    const deg = this.progProgression?.degrees[i];
-    if (deg == null) return "";
-    // A harmonic-minor dominant bar strips the "V" prefix ("" / "7" / "7b9").
-    const dominant = this.progMode === TrainingMode.Minor && (this.progProgression?.dominantBars ?? []).includes(i);
-    const info = dominant ? MINOR_DOMINANT : EarTrainingDegrees(this.progMode).get(deg);
-    if (!info) return "";
-    const label = this.progResolved[i]?.romanLabel;
-    return label === undefined ? "" : romanSuffix(info.roman, label) ?? "";
+    return quizCorrectExtLabel(this.progProgression, this.progMode, this.progResolved, i);
   }
 
-  challengeBarCorrect(i: number): boolean | null {
-    const deg = this.progProgression?.degrees[i];
-    if (deg == null) return null;
-    const g = this.challengeGuessDegree[i];
-    if (g == null) return null;
-    if (this.challengeNeedsExt && this.challengeGuessExt[i] == null) return null;
-    // Degree must match AND the major-V/natural-v choice must match: a harmonic-dominant
-    // bar is only correct via the "V7" key, a natural degree-5 bar only via plain "v".
-    const degOk = g === deg && (this.challengeGuessDominant[i] === true) === this.challengeBarIsDominant(i);
-    const extOk = !this.challengeNeedsExt || this.challengeGuessExt[i] === this.correctExtLabel(i);
-    return degOk && extOk;
-  }
+  challengeBarCorrect(i: number): boolean | null { return this.challengeGrader().barCorrect(i); }
 
   /** True when bar [i] of the current progression sounds the harmonic-minor dominant
    *  (a major V / V7 in a minor key) rather than a natural diatonic degree. */
-  challengeBarIsDominant(i: number): boolean {
-    return this.progMode === TrainingMode.Minor && (this.progProgression?.dominantBars ?? []).includes(i);
-  }
+  challengeBarIsDominant(i: number): boolean { return quizBarIsDominant(this.progProgression, this.progMode, i); }
 
   /** Bar [i]'s Roman as the ANSWER should read it: named from the relative tonic when the
    *  progression opens on it (a major vi7 opener is heard as i7, so its I chord is
@@ -1246,7 +1201,7 @@ export class EarTrainingState {
     return romanModeTag(this.challengeGuessDominant[i]);
   }
 
-  get challengeCombinedMode(): boolean { return !this.earMixAll && this.chordTypeLevel === ChordTypeLevel.Sevenths; }
+  get challengeCombinedMode(): boolean { return quizCombinedMode(this.earMixAll, this.chordTypeLevel); }
 
   /** Labels for the "hear the degrees" reference palette — PLAIN Arabic numbers
    *  1..7, never Roman numerals / qualities, so hearing a degree doesn't give away
@@ -1281,19 +1236,7 @@ export class EarTrainingState {
 
   /** Roman labels for the 7 keyboard keys in the currently-shown system, paired
    *  with the relative-major degree (1..7) each key represents. */
-  keyboardKeys(): [number, string][] {
-    const map = this.keyboardMinor ? EarTrainingDegrees(TrainingMode.Minor) : EarTrainingDegrees(TrainingMode.Major);
-    const mode = this.keyboardMinor ? TrainingMode.Minor : TrainingMode.Major;
-    const out: [number, string][] = [];
-    for (let pos = 1; pos <= 7; pos++) {
-      const info = map.get(pos);
-      const roman = info?.roman ?? String(pos);
-      // Fixed-7ths: the key IS the answer, so show the 7th (ii7, V7, Imaj7, viiø7).
-      const label = this.challengeCombinedMode && info ? romanLabel(info.roman, info.seventhQuality) : roman;
-      out.push([majorRelativeDegree(pos, mode), label]);
-    }
-    return out;
-  }
+  keyboardKeys(): [number, string][] { return quizKeyboardKeys(this.keyboardMinor, this.challengeCombinedMode); }
 
   toggleKeyboardShift() { this.keyboardMinor = !this.keyboardMinor; this.notify(); }
 
@@ -1314,21 +1257,13 @@ export class EarTrainingState {
    */
   guessChallengeKeyboard(bar: number, majorRel: number, roman: string, ext: string | null, dominant = false) {
     if (!this.challengeActive || bar < 0 || bar > 3) return;
-    const deg = degreeFromMajorRelative(majorRel, this.progMode);
-    this.challengeGuessDegree[bar] = deg;
+    // The harmonic dominant answers with MINOR_DOMINANT (major V) rather than natural `v`;
+    // the label is what shows in the square (quizKeyboardAnswer).
+    const a = quizKeyboardAnswer(majorRel, roman, ext, dominant, this.progMode, this.challengeCombinedMode, this.challengeNeedsExt);
+    this.challengeGuessDegree[bar] = a.degree;
     this.challengeGuessDominant[bar] = dominant;
-    // The harmonic dominant answers with MINOR_DOMINANT (major V) rather than natural `v`.
-    const info = dominant ? MINOR_DOMINANT : EarTrainingDegrees(this.progMode).get(deg);
-    // label = what shows in the square; roman already carries the 7th in combined
-    // mode (from keyboardKeys), so don't append the suffix again there.
-    let label = roman;
-    if (this.challengeCombinedMode) {
-      this.challengeGuessExt[bar] = info ? this.extSuffix(info, info.seventhQuality) : "";
-    } else if (this.challengeNeedsExt) {
-      this.challengeGuessExt[bar] = ext ?? "";
-      label = joinRoman(roman, ext ?? "");
-    }
-    this.challengeGuessLabel[bar] = label;
+    if (a.ext !== null) this.challengeGuessExt[bar] = a.ext;
+    this.challengeGuessLabel[bar] = a.label;
     this.maybeAutoMark();
     this.notify();
   }
@@ -1348,9 +1283,8 @@ export class EarTrainingState {
     if (this.challengeAnswers[this.challengeIndex] != null) return;
     const degrees = this.progProgression?.degrees;
     if (!degrees) return;
-    for (let i = 0; i < degrees.length; i++) if (this.challengeBarCorrect(i) === null) return;
-    let correctCount = 0;
-    degrees.forEach((_, i) => { if (this.challengeBarCorrect(i) === true) correctCount++; });
+    const correctCount = this.challengeGrader().autoMarkCount();
+    if (correctCount === null) return;
     if (this.challengeIndex < this.challengeBarsCorrect.length) this.challengeBarsCorrect[this.challengeIndex] = correctCount;
     this.challengeAnswers[this.challengeIndex] = correctCount === degrees.length;
   }
@@ -1380,12 +1314,7 @@ export class EarTrainingState {
    * diatonic for THAT degree. Falls back to the full enabled set if empty.
    */
   flavorQualityOptions(forDegree: number | null = null): string[] {
-    const candidates = this.diatonicFlavorCandidates(this.flavorMode, this.flavorAllowed);
-    const diatonic = new Set(
-      (forDegree != null ? candidates.filter(([d]) => d === forDegree) : candidates).map(([, q]) => q),
-    );
-    const ordered = this.flavorPalette.filter((q) => diatonic.has(q));
-    return ordered.length ? ordered : this.flavorPalette.filter((q) => this.flavorAllowed.has(q));
+    return quizFlavorQualityOptions(this.flavorPalette, this.flavorMode, this.flavorAllowed, forDegree);
   }
 
   toggleFlavorAllowed(sym: string) {
@@ -1397,34 +1326,25 @@ export class EarTrainingState {
   flavorDegreeRoman(): string { return EarTrainingDegrees(this.flavorMode).get(this.flavorDegree)?.roman ?? `${this.flavorDegree}`; }
   flavorCadenceLabel(): string { return this.flavorMode === TrainingMode.Major ? "I–V–I" : "i–V–i"; }
 
-  private diatonicFlavorCandidates(mode: TrainingMode, allowed: Set<string> | null): [number, string][] {
-    const map = EarTrainingDegrees(mode);
-    const out: [number, string][] = [];
-    for (const [deg, info] of map) {
-      const quals = new Set<string>([info.triadQuality, info.seventhQuality]);
-      if (info.extendedOptions.length) info.extendedOptions.forEach(([qual]) => quals.add(qual));
-      else quals.add(info.extendedQuality);
-      for (const q of quals) if (allowed === null || allowed.has(q)) out.push([deg, q]);
-    }
-    return out;
+  newFlavorChallenge() {
+    this.drawFlavorQuestion();
+    this.soundFlavorQuestion();
   }
 
-  newFlavorChallenge() {
-    this.flavorKey = this.fixedKey ?? this.rng.int(12);
-    const modes: TrainingMode[] = [];
-    if (this.flavorIncludeMajor) modes.push(TrainingMode.Major);
-    if (this.flavorIncludeMinor) modes.push(TrainingMode.Minor);
-    if (modes.length === 0) modes.push(TrainingMode.Major);
-    this.flavorMode = modes[this.rng.int(modes.length)];
-    let candidates = this.diatonicFlavorCandidates(this.flavorMode, this.flavorAllowed);
-    if (candidates.length === 0) candidates = this.diatonicFlavorCandidates(this.flavorMode, null);
-    const [deg, qual] = candidates[this.rng.int(candidates.length)];
-    this.flavorDegree = deg;
-    this.flavorQuality = qual;
+  private drawFlavorQuestion() {
+    // Only diatonic chords the user enabled (all diatonic when the palette excludes every one).
+    const draw = quizDrawFlavor(this.fixedKey, this.flavorIncludeMajor, this.flavorIncludeMinor, this.flavorAllowed, this.rng);
+    this.flavorKey = draw.key;
+    this.flavorMode = draw.mode;
+    this.flavorDegree = draw.degree;
+    this.flavorQuality = draw.quality;
     this.flavorRevealed = false;
     this.flavorGuessDegree = null;
     this.flavorGuessQuality = null;
     this.flavorStarted = true;
+  }
+
+  private soundFlavorQuestion() {
     this.flavorToken++;
     const token = this.flavorToken;
     this.flavorPlaying = true;
@@ -1471,6 +1391,15 @@ export class EarTrainingState {
   /** Degree reference palette plays full chords (default) or single root notes. */
   degreeRefChords = true;
   toggleDegreeRefChords() { this.degreeRefChords = !this.degreeRefChords; this.notify(); }
+  /** Answer-pad gesture swap (GUI review §3.2, owner decision 2026-12-08): false
+   *  (default) = tap a degree key answers, long-press plays it without answering;
+   *  true = tap plays, long-press answers. Persisted. Mirrors Kotlin degreeKeyTapAuditions. */
+  degreeKeyTapAuditions = false;
+  setDegreeKeyTapAuditions(v: boolean): void { this.degreeKeyTapAuditions = v; this.notify(); }
+  /** The one-time "Long-press a key to hear it" coach mark was dismissed (or the user
+   *  already long-pressed a key). Persisted so it shows once per install. */
+  auditionCoachSeen = false;
+  markAuditionCoachSeen(): void { if (this.auditionCoachSeen) return; this.auditionCoachSeen = true; this.notify(); }
 
   auditionProgDegree(deg: number) {
     // Note mode: just the degree's root, mid guitar register — the bare scale step,
@@ -1513,12 +1442,13 @@ export class EarTrainingState {
     if (this.flavorGuessDegree == null || this.flavorGuessQuality == null) return;
     this.flavorChAnswered = true;
     this.flavorRevealed = true;
-    if (this.flavorGuessDegree === this.flavorDegree && this.flavorGuessQuality === this.flavorQuality) this.flavorChScore++;
+    if (quizFlavorGuessCorrect(this.flavorGuessDegree, this.flavorGuessQuality, this.flavorDegree, this.flavorQuality)) this.flavorChScore++;
     this.notify();
   }
   advanceFlavorChallenge() {
     if (!this.flavorChActive) return;
     if (this.flavorChIndex >= this.flavorChallengeTotal - 1) { this.flavorChIndex = this.flavorChallengeTotal; this.reportChallengeDone("flavor", this.flavorChScore, this.flavorChallengeTotal); this.notify(); return; }
+    this.markElapsed("flavor");
     this.flavorChIndex++; this.flavorChAnswered = false; this.newFlavorChallenge();
   }
   exitFlavorChallenge() { this.flavorChActive = false; this.flavorChIndex = 0; this.flavorChAnswered = false; this.notify(); }
@@ -1637,9 +1567,9 @@ export class EarTrainingState {
   playCarSlot(i: number) {
     if (i < 0 || i >= this.progResolved.length) return;
     this.ensureProgShapes();
-    const barMs = (60000 / Math.max(this.progBpm, 10)) * 4;
+    const sr = this.deps.audio.sampleRate;
     this.deps.audio.cutReverb();
-    this.soundBar(i, Math.max(Math.floor(barMs * 0.9), 200));
+    this.soundBar(i, ChordTiming.sustainMillis(ChordTiming.barFrames(Math.max(this.progBpm, 10), sr), sr));
   }
 
   /** DOUBLE-TAP a slot to peek at its function before the schedule gets there. Doing it
@@ -1858,44 +1788,59 @@ export class EarTrainingState {
     const slots = this.progResolved.length;
     if (slots === 0) { this.carPhase = CarPhase.Idle; this.isLooping = false; this.notify(); return; }
 
-    // Lead-in: the beeps are scheduled on the AUDIO clock, not with three sleeps, so
-    // the 500 ms spacing is sample-accurate and immune to render jitter.
+    // ONE sequence on the audio clock (C5, CarSchedule): the three lead-in beeps and every
+    // chord are sequencer steps, so chord 1 lands exactly one gap after beep 3 (both
+    // sample-scheduled) and no bar drifts. Every cue checks the token, so a Stop can
+    // never stamp carRound/carPhase afterwards (a stale reveal).
     const beep = this.cachedCarBeep();
-    const t0 = this.deps.audio.now();
-    for (let k = 0; k < CarMode.BEEPS; k++) {
-      this.deps.audio.playSamples(beep, 0.9, t0 + k * CarMode.BEEP_GAP_MS / 1000);
-    }
-    await sleep(CarMode.LEAD_IN_MS);   // chord 1 lands one gap after beep 3
-    if (this.carCancelled(token)) return;
-
-    for (let round = 1; round <= CarMode.ROUNDS; round++) {
-      // Checked HERE, not just inside the bar loop: a stale frame resuming from the last
-      // `sleep` of a round would otherwise increment `round` and stamp carRound/carPhase
-      // after a Stop — revealing one more slot than the freeze is supposed to show, and
-      // on the final round handing over the complete answer. Android is immune because
-      // coroutine cancellation unwinds at `delay`; the web token model must check.
-      if (this.carCancelled(token)) return;
-      this.carRound = round;            // round 1 → 0 revealed … round 5 → 4 revealed
-      this.carPhase = CarPhase.Playing;
-      this.notify();
-      // Re-read the tempo each round so a BPM edit applies from the next round.
-      const barMs = (60000 / Math.max(this.progBpm, 10)) * 4;
-      const sustain = Math.max(Math.floor(barMs * 0.9), 200);
-      for (let i = 0; i < slots; i++) {
-        if (this.carCancelled(token)) return;
-        this.currentBar = i;
-        this.deps.audio.cutReverb();
-        this.soundBar(i, sustain);       // the SAME voicing path the looper uses
-        // AFTER currentBar moves: carSlotRevealed reads the playhead, so the schedule has
-        // only just uncovered this slot. Spoken over the chord, not instead of it — the
-        // voice is mixed well under it (CarMode.SPEECH_VOLUME).
-        this.speakCarSlot(i);
-        this.notify();
-        await sleep(barMs);
+    const audio = this.deps.audio;
+    const sr = audio.sampleRate;
+    const live = () => !this.carCancelled(token);
+    let roundLen = 0;
+    let roundSustain = 0;
+    const endCue: CarStep = { kind: "end" };
+    const source = new ScriptSource<SeqAction, CarStep>(endCue, (index) => {
+      const st = CarSchedule.stepAt(index, slots);
+      if (st.kind === "beep") {
+        return { lengthFrames: ChordTiming.msFrames(CarMode.BEEP_GAP_MS, sr), events: [(when: number) => audio.playSamples(beep, 0.9, when)], cue: null };
       }
-    }
-
-    if (this.carCancelled(token)) return;   // a Stop in the last bar must not reveal all
+      if (st.kind === "end") return null;
+      // Re-read the tempo each round so a BPM edit applies from the next round.
+      if (st.slot === 0 || roundLen <= 0) {
+        roundLen = ChordTiming.barFrames(Math.max(this.progBpm, 10), sr);
+        roundSustain = ChordTiming.sustainMillis(roundLen, sr);
+      }
+      const sustain = roundSustain;
+      return {
+        lengthFrames: roundLen,
+        // the SAME voicing path the looper uses
+        events: [(when: number) => { if (live()) { audio.cutReverb(when); this.playBarAt(st.slot, sustain, when); } }],
+        cue: st,
+      };
+    });
+    const ended = await new Promise<boolean>((resolveRaw) => {
+      let settled = false;
+      const resolve = (v: boolean) => { if (!settled) { settled = true; resolveRaw(v); } };
+      runActionSequencer(audio, source, {
+        playing: live,
+        onCue: (st) => {
+          if (st.kind !== "bar") return;
+          this.carRound = st.round;          // round 1 → 0 revealed … round 5 → 4 revealed
+          this.carPhase = CarPhase.Playing;
+          this.currentBar = st.slot;
+          this.showBarShape(st.slot);
+          // AFTER currentBar moves: carSlotRevealed reads the playhead, so the schedule
+          // has only just uncovered this slot. Spoken over the chord, not instead of it.
+          this.speakCarSlot(st.slot);
+          this.notify();
+        },
+        onFinished: () => resolve(true),
+      });
+      // A stop/cancel ends the run without onFinished: poll the token so the promise settles.
+      const poll = () => { if (settled) return; if (!live()) resolve(false); else setTimeout(poll, 100); };
+      setTimeout(poll, 100);
+    });
+    if (!ended || this.carCancelled(token)) return;   // a Stop in the last bar must not reveal all
     this.carRound = CarMode.ROUNDS;      // keep the full reveal on screen
     this.carPhase = CarPhase.Between;
     this.isLooping = false;
@@ -2006,33 +1951,27 @@ export class EarTrainingState {
     if (this.invAllowed.has(sym)) this.invAllowed.delete(sym); else this.invAllowed.add(sym);
     this.notify();
   }
-  invCount(): number {
-    const q = QUALITIES.get(this.invQuality);
-    return q ? inversionCount(q) : 3;
-  }
+  invCount(): number { return quizInvCount(this.invQuality); }
   /** The current guess is right: exact, or any inversion of a symmetric chord (aug,
    *  dim7 — every inversion sounds the same). False with no guess. */
-  get invGuessCorrect(): boolean {
-    if (this.invGuess === null) return false;
-    const q = QUALITIES.get(this.invQuality);
-    return q ? inversionGuessCorrect(q, this.invGuess, this.invInversion) : this.invGuess === this.invInversion;
-  }
+  get invGuessCorrect(): boolean { return quizInversionGuessCorrect(this.invGuess, this.invQuality, this.invInversion); }
   private invMidis(inversion: number): number[] {
     const q = QUALITIES.get(this.invQuality);
     if (!q) return [];
     return inversionMidis(52 + this.invRoot, q, inversion);
   }
   newInversion() {
-    const pool = (this.invAllowed.size ? [...this.invAllowed] : [""]);
-    this.invQuality = pool[this.rng.int(pool.length)];
-    this.invRoot = this.rng.int(12);
-    this.invInversion = this.rng.int(this.invCount());
-    this.invRevealed = false; this.invGuess = null; this.invStarted = true;
-    if (this.invHistIndex < this.invHistory.length - 1) this.invHistory.length = this.invHistIndex + 1;
-    this.invHistory.push([this.invRoot, this.invQuality, this.invInversion]);
-    if (this.invHistory.length > 32) this.invHistory.shift();
-    this.invHistIndex = this.invHistory.length - 1;
+    this.drawInversionQuestion();
     this.playInversion();
+  }
+
+  private drawInversionQuestion() {
+    const draw = quizDrawInversion(this.invAllowed, this.rng);
+    this.invQuality = draw.quality;
+    this.invRoot = draw.root;
+    this.invInversion = draw.inversion;
+    this.invRevealed = false; this.invGuess = null; this.invStarted = true;
+    this.invHistIndex = quizPushHistory(this.invHistory, this.invHistIndex, [this.invRoot, this.invQuality, this.invInversion]);
   }
   inversionPrev() {
     if (!this.invHasPrev) return;
@@ -2053,15 +1992,11 @@ export class EarTrainingState {
     const midis = this.invMidis(this.invInversion);
     if (midis.length === 0) return;
     this.invToken++;
-    this.invPlaying = true;
+    // D6: two synchronous engine calls — no async wrapper.
+    this.deps.audio.chokeChords();
+    this.deps.audio.playChord(midis, this.deps.strumProvider(), this.deps.sustainProvider(), Timbres.Clarity);
+    this.invPlaying = false;
     this.notify();
-    void (async () => {
-      try {
-        this.deps.audio.chokeChords();
-        this.deps.audio.playChord(midis, this.deps.strumProvider(), this.deps.sustainProvider(), Timbres.Clarity);
-      }
-      finally { this.invPlaying = false; this.notify(); }
-    })();
   }
   auditionInversion(k: number) {
     const midis = this.invMidis(k);
@@ -2089,6 +2024,7 @@ export class EarTrainingState {
   advanceInvChallenge() {
     if (!this.invChActive) return;
     if (this.invChIndex >= this.invChallengeTotal - 1) { this.invChIndex = this.invChallengeTotal; this.reportChallengeDone("inversions", this.invChScore, this.invChallengeTotal); this.notify(); return; }
+    this.markElapsed("inversions");
     this.invChIndex++; this.invChAnswered = false; this.newInversion();
   }
   exitInvChallenge() { this.invChActive = false; this.invChIndex = 0; this.notify(); }
@@ -2114,25 +2050,20 @@ export class EarTrainingState {
     if (this.augDimAllowed.has(sym)) this.augDimAllowed.delete(sym); else this.augDimAllowed.add(sym);
     this.notify();
   }
-  augDimFamily(sym: string): string {
-    return sym.startsWith("aug") || sym === "7#5" || sym === "maj7#5" ? "Augmented" : "Diminished";
-  }
-  private adMidis(quality: string): number[] {
-    const q = QUALITIES.get(quality);
-    if (!q) return [];
-    return q.intervals.map((iv) => 52 + this.adRoot + iv);
-  }
+  augDimFamily(sym: string): string { return quizAugDimFamily(sym); }
+  private adMidis(quality: string): number[] { return quizQualityMidis(this.adRoot, quality); }
   newAugDim() {
-    const pool = (this.augDimAllowed.size ? [...this.augDimAllowed] : ["aug", "dim"]);
-    this.adQuality = pool[this.rng.int(pool.length)];
-    this.adRoot = this.rng.int(12);
-    this.adRevealed = false; this.adGuess = null; this.adStarted = true;
-    if (this.adHistIndex < this.adHistory.length - 1) this.adHistory.length = this.adHistIndex + 1;
-    this.adHistory.push([this.adRoot, this.adQuality]);
-    if (this.adHistory.length > 32) this.adHistory.shift();
-    this.adHistIndex = this.adHistory.length - 1;
+    this.drawAugDimQuestion();
     this.playAugDim();
     this.notify();   // re-render so the reveal card + fretboard refresh to the new chord
+  }
+
+  private drawAugDimQuestion() {
+    const [root, quality] = quizDrawAugDim(this.augDimAllowed, this.rng);
+    this.adQuality = quality;
+    this.adRoot = root;
+    this.adRevealed = false; this.adGuess = null; this.adStarted = true;
+    this.adHistIndex = quizPushHistory(this.adHistory, this.adHistIndex, [this.adRoot, this.adQuality]);
   }
   augDimPrev() {
     if (!this.adHasPrev) return;
@@ -2182,6 +2113,7 @@ export class EarTrainingState {
   advanceAugDimChallenge() {
     if (!this.adChActive) return;
     if (this.adChIndex >= this.augDimChallengeTotal - 1) { this.adChIndex = this.augDimChallengeTotal; this.reportChallengeDone("augdim", this.adChScore, this.augDimChallengeTotal); this.notify(); return; }
+    this.markElapsed("augdim");
     this.adChIndex++; this.adChAnswered = false; this.newAugDim();
   }
   exitAugDimChallenge() { this.adChActive = false; this.adChIndex = 0; this.notify(); }
@@ -2210,7 +2142,7 @@ export class EarTrainingState {
   intervalPlaying = false;
   private intervalToken = 0;
 
-  intervalTonicMidi(): number { return 60 + (((this.intervalKey + 6) % 12) - 6); }
+  intervalTonicMidi(): number { return quizIntervalTonicMidi(this.intervalKey); }
 
   setIntervalDirection(d: IntervalDirection) { this.intervalDirection = d; this.notify(); }
   /** Draw from the key's scale degrees (default) or from all 13 chromatic intervals. */
@@ -2218,20 +2150,22 @@ export class EarTrainingState {
   setIntervalSource(v: IntervalSource) { this.intervalSource = v; this.notify(); }
   /** Scale the diatonic draw uses — also picks the I–V–I vs i–V–i cadence. */
   intervalMode = TrainingMode.Major;
-  setIntervalMode(m: TrainingMode) { this.intervalMode = m; this.intervalBoth = false; this.notify(); }
-  /** Draw from major AND minor together: the boxes show 3 and ♭3, 6 and ♭6, 7 and ♭7. */
+  /** Draw from major AND minor together: 3 and ♭3, 6 and ♭6, 7 and ♭7. */
   intervalBoth = true;
-  setIntervalBoth(v: boolean) { this.intervalBoth = v; this.notify(); }
-  /** Target STEPS (semitones above the tonic, 0..12) the diatonic draw may pick. Only the
-   *  steps shown for the current scale count; the tritone (6) is off by default. */
+  /** Target STEPS (semitones above the tonic, 0..12) the diatonic draw may pick. All have a
+   *  box; the unison, half step and tritone are off by default. */
   intervalSteps = new Set<number>(INTERVAL_DEFAULT_STEPS);
-  /** The boxes shown for the current scale choice (always including the tritone). */
-  get intervalBoxSteps(): number[] { return intervalBoxSteps(this.intervalMode, this.intervalBoth); }
-  /** The selected steps that actually apply to the current scale choice. */
+  /** Choose the scale (null = both): switches on exactly that scale's boxes. Any other box
+   *  can then be added. Choosing the current scale again changes nothing. */
+  chooseIntervalScale(mode: TrainingMode | null) {
+    if (mode === null ? this.intervalBoth : !this.intervalBoth && mode === this.intervalMode) return;
+    this.intervalBoth = mode === null;
+    if (mode !== null) this.intervalMode = mode;
+    this.intervalSteps = intervalScaleSteps(this.intervalMode, this.intervalBoth);
+    this.notify();
+  }
   private get intervalActiveSteps(): Set<number> {
-    const shown = this.intervalBoxSteps;
-    const on = shown.filter((s) => this.intervalSteps.has(s));
-    return new Set(on.length > 0 ? on : shown.filter((s) => INTERVAL_DEFAULT_STEPS.includes(s)));
+    return quizIntervalActiveSteps(this.intervalSteps, intervalScaleSteps(this.intervalMode, this.intervalBoth));
   }
   /** In Both, the scale the current question's cadence is played in. */
   private intervalQuestionMode: TrainingMode = TrainingMode.Major;
@@ -2247,11 +2181,11 @@ export class EarTrainingState {
     return this.intervalBoth ? this.intervalQuestionMode : this.intervalMode;
   }
 
-  /** Switch a step box on/off; the last box left on (among those shown) stays on. */
+  /** Switch a step box on/off; the last box left on stays on. */
   toggleIntervalStep(step: number) {
     const next = new Set(this.intervalSteps);
     if (next.has(step)) next.delete(step); else next.add(step);
-    if (this.intervalBoxSteps.some((s) => next.has(s))) this.intervalSteps = next;
+    if (next.size > 0) this.intervalSteps = next;
     this.notify();
   }
 
@@ -2446,35 +2380,18 @@ export class EarTrainingState {
     const oldMode = this.intervalKeyMode;
     if (this.intervalRandomKey) this.intervalKey = randomOtherKey(this.intervalKey, this.rng);
     const missStats = this.intervalFromMisses ? intervalMissStats(this.deps.intervalMissesProvider?.() ?? []) : [];
-    const d = drawAvoiding(this.lastIntervalSemitones, (x: { up: boolean; st: number; step: number | null }) => x.st, () => {
-      const m = weightedIntervalMissPick(missStats, this.rng.int(1_000_000) / 1_000_000);
-      if (m) {
-        // Diatonic keeps the key's scale step (so Both still picks major/minor);
-        // intervalStepSemitones is its own inverse.
-        const step = this.intervalSource === IntervalSource.Diatonic ? intervalStepSemitones(m.asked, m.ascending) : null;
-        return { up: m.ascending, st: m.asked, step };
-      }
-      const up = this.intervalDirection === IntervalDirection.Ascending ? true
-        : this.intervalDirection === IntervalDirection.Descending ? false
-        : this.rng.int(2) === 0;
-      if (this.intervalSource === IntervalSource.Diatonic) {
-        const pool = [...this.intervalActiveSteps].sort((x, y) => x - y);
-        const step = pool[this.rng.int(pool.length)];
-        return { up, st: intervalStepSemitones(step, up), step };
-      }
-      const lo = this.intervalIncludeUnison ? 0 : 1;
-      return { up, st: lo + this.rng.int(INTERVAL_CHOICES.length - lo), step: null };   // lo..12
-    });
-    this.intervalAscending = d.up;
-    this.intervalSemitones = d.st;
+    const d = quizDrawInterval(this.intervalSource, this.intervalDirection, this.intervalActiveSteps,
+      this.intervalIncludeUnison, missStats, this.lastIntervalSemitones, this.rng);
+    this.intervalAscending = d.ascending;
+    this.intervalSemitones = d.semitones;
     this.intervalStep = d.step;
     // Both: anchor the key in the scale the target belongs to (♭3 → minor, 3 → major);
-    // a shared step (or the tritone) keeps whichever scale the last question used.
+    // a shared step (or the half step / tritone) keeps whichever scale the last question used.
     if (this.intervalBoth && d.step !== null) {
       const m = intervalStepMode(d.step);
       if (m !== null) this.intervalQuestionMode = m;
     }
-    this.lastIntervalSemitones = d.st;
+    this.lastIntervalSemitones = d.semitones;
     this.intervalGuess = null;
     this.intervalChAnswered = false;
     return this.intervalKey !== oldKey || this.intervalKeyMode !== oldMode;
@@ -2482,18 +2399,18 @@ export class EarTrainingState {
 
   /** Every question of this challenge so far, index = intervalChIndex — kept so ‹ Prev
    *  can revisit one as it was. Mirrors Kotlin IntervalQ. */
-  private intervalLog: IntervalQ[] = [];
+  private intervalLog: QuizIntervalQuestion[] = [];
 
   /** Write the live question back into the log (keeping whether its miss was saved). */
   private saveIntervalQuestion(): void {
-    const q: IntervalQ = { key: this.intervalKey, questionMode: this.intervalQuestionMode, semitones: this.intervalSemitones,
+    const q: QuizIntervalQuestion = { key: this.intervalKey, questionMode: this.intervalQuestionMode, semitones: this.intervalSemitones,
       ascending: this.intervalAscending, step: this.intervalStep, guess: this.intervalGuess,
       answered: this.intervalChAnswered, missRecorded: this.intervalLog[this.intervalChIndex]?.missRecorded ?? false };
     if (this.intervalChIndex < this.intervalLog.length) this.intervalLog[this.intervalChIndex] = q; else this.intervalLog.push(q);
-    this.intervalChScore = this.intervalLog.filter((x) => x.answered && x.guess === x.semitones).length;
+    this.intervalChScore = quizIntervalScore(this.intervalLog);
   }
 
-  private applyIntervalQuestion(q: IntervalQ): void {
+  private applyIntervalQuestion(q: QuizIntervalQuestion): void {
     this.intervalKey = q.key; this.intervalQuestionMode = q.questionMode;
     this.intervalSemitones = q.semitones; this.intervalAscending = q.ascending; this.intervalStep = q.step;
     this.intervalGuess = q.guess; this.intervalChAnswered = q.answered;
@@ -2502,7 +2419,7 @@ export class EarTrainingState {
   /** Save the current question's miss on the device, once, if it was answered wrong. */
   private recordIntervalMissIfWrong(): void {
     const q = this.intervalLog[this.intervalChIndex];
-    if (!q || !q.answered || q.guess === null || q.guess === q.semitones || q.missRecorded) return;
+    if (!q || !quizIntervalMissToRecord(q) || q.guess === null) return;
     this.deps.onIntervalMiss?.({ asked: q.semitones, ascending: q.ascending, guess: q.guess,
       tonicMidi: this.intervalTonicMidi(), dateMillis: Date.now() });
     q.missRecorded = true;
@@ -2570,6 +2487,7 @@ export class EarTrainingState {
     this.saveIntervalQuestion();
     this.recordIntervalMissIfWrong();
     if (this.intervalChIndex >= this.intervalChallengeTotal - 1) { this.intervalChIndex = this.intervalChallengeTotal; this.reportChallengeDone("intervals", this.intervalChScore, this.intervalChallengeTotal); this.notify(); return; }
+    this.markElapsed("intervals");
     this.intervalChIndex++;
     if (this.intervalChIndex < this.intervalLog.length) {
       // Forward again after ‹ Prev: the question as it was.
@@ -2631,83 +2549,216 @@ export class EarTrainingState {
    *  Questions, scores and other per-run state are deliberately NOT here.
    *  Mirror of Kotlin EarTrainingState.exportSettings (same keys). */
   exportSettings(): string {
-    const strSet = (v: Set<string>) => [...v].map((x) => "~" + x).join("|");
-    const bools: Record<string, boolean> = {
-      shell: this.earShellVoicing, mix: this.earMixAll, harmMinor: this.earHarmonicMinor,
-      incMajor: this.includeMajor, incMinor: this.includeMinor, fret: this.showFretboard,
-      boostTonic: this.earBoostTonic, follow: this.challengeFollowPlayhead,
-      showAnsMiss: this.challengeShowAnswerOnMiss, kbMinor: this.keyboardMinor,
-      flMajor: this.flavorIncludeMajor, flMinor: this.flavorIncludeMinor, flFret: this.flavorShowFretboard,
-      refChords: this.degreeRefChords, carAuto: this.carAutoAdvance, carSpeak: this.carSpeakChords,
-      invFret: this.invShowFretboard, adFret: this.adShowFretboard,
-      ivCadence: this.intervalCadence, ivUnison: this.intervalIncludeUnison, ivBoth: this.intervalBoth,
-      ivFret: this.intervalShowFretboard, ivMisses: this.intervalFromMisses, ivHarm: this.intervalHarmonic,
-      ivRandKey: this.intervalRandomKey, adv: this.advancedMode, circle: this.circleMode,
-      iii: this.iiiFocusMode, t6: this.third6FocusMode,
-    };
-    const m: Record<string, string> = {};
-    for (const [k, v] of Object.entries(bools)) m[k] = v ? "1" : "0";
-    m.bpm = String(this.progBpm);
-    m.carVol = String(this.carSpeechVolume);
-    m.level = this.chordTypeLevel;
-    m.tab = this.progSubMode;
-    m.source = this.challengeSource;
-    m.ivDir = this.intervalDirection;
-    m.ivSource = this.intervalSource;
-    m.ivMode = this.intervalMode;
-    m.advCat = this.advCategory;
-    m.fixedKey = this.fixedKey === null ? "" : String(this.fixedKey);
-    m.flAllowed = strSet(this.flavorAllowed);
-    m.invAllowed = strSet(this.invAllowed);
-    m.adAllowed = strSet(this.augDimAllowed);
-    m.ivSteps = [...this.intervalSteps].sort((a, b) => a - b).join(",");
-    return Object.entries(m).map(([k, v]) => `${k}=${v}`).join("\n");
+    return encodeEarSettings({
+      bools: new Map(this.settingBools.map(([k, get]) => [k, get()] as [string, boolean])),
+      bpm: this.progBpm, carVolume: this.carSpeechVolume, level: this.chordTypeLevel,
+      tab: this.progSubMode, source: this.challengeSource,
+      intervalDirection: this.intervalDirection, intervalSource: this.intervalSource, intervalMode: this.intervalMode,
+      advCategory: this.advCategory, fixedKey: this.fixedKey,
+      flavorAllowed: this.flavorAllowed, invAllowed: this.invAllowed, augDimAllowed: this.augDimAllowed,
+      intervalSteps: this.intervalSteps,
+    });
   }
+
+  /** The on/off settings: saved key, getter, setter — in EAR_SETTING_BOOL_KEYS order
+   *  (restore applies them in that order). Checked against it at construction. */
+  private readonly settingBools: ReadonlyArray<readonly [string, () => boolean, (v: boolean) => void]> = [
+    ["shell", () => this.earShellVoicing, (v) => { this.earShellVoicing = v; }],
+    ["mix", () => this.earMixAll, (v) => { this.earMixAll = v; }],
+    ["harmMinor", () => this.earHarmonicMinor, (v) => { this.earHarmonicMinor = v; }],
+    ["incMajor", () => this.includeMajor, (v) => { this.includeMajor = v; }],
+    ["incMinor", () => this.includeMinor, (v) => { this.includeMinor = v; }],
+    ["fret", () => this.showFretboard, (v) => { this.showFretboard = v; }],
+    ["boostTonic", () => this.earBoostTonic, (v) => { this.earBoostTonic = v; }],
+    ["follow", () => this.challengeFollowPlayhead, (v) => { this.challengeFollowPlayhead = v; }],
+    ["showAnsMiss", () => this.challengeShowAnswerOnMiss, (v) => { this.challengeShowAnswerOnMiss = v; }],
+    ["kbMinor", () => this.keyboardMinor, (v) => { this.keyboardMinor = v; }],
+    ["flMajor", () => this.flavorIncludeMajor, (v) => { this.flavorIncludeMajor = v; }],
+    ["flMinor", () => this.flavorIncludeMinor, (v) => { this.flavorIncludeMinor = v; }],
+    ["flFret", () => this.flavorShowFretboard, (v) => { this.flavorShowFretboard = v; }],
+    ["refChords", () => this.degreeRefChords, (v) => { this.degreeRefChords = v; }],
+    ["carAuto", () => this.carAutoAdvance, (v) => { this.carAutoAdvance = v; }],
+    ["carSpeak", () => this.carSpeakChords, (v) => { this.carSpeakChords = v; }],
+    ["tapAudition", () => this.degreeKeyTapAuditions, (v) => { this.degreeKeyTapAuditions = v; }],
+    ["lpCoach", () => this.auditionCoachSeen, (v) => { this.auditionCoachSeen = v; }],
+    ["invFret", () => this.invShowFretboard, (v) => { this.invShowFretboard = v; }],
+    ["adFret", () => this.adShowFretboard, (v) => { this.adShowFretboard = v; }],
+    ["ivCadence", () => this.intervalCadence, (v) => { this.intervalCadence = v; }],
+    ["ivUnison", () => this.intervalIncludeUnison, (v) => { this.intervalIncludeUnison = v; }],
+    ["ivBoth", () => this.intervalBoth, (v) => { this.intervalBoth = v; }],
+    ["ivFret", () => this.intervalShowFretboard, (v) => { this.intervalShowFretboard = v; }],
+    ["ivMisses", () => this.intervalFromMisses, (v) => { this.intervalFromMisses = v; }],
+    ["ivHarm", () => this.intervalHarmonic, (v) => { this.intervalHarmonic = v; }],
+    ["ivRandKey", () => this.intervalRandomKey, (v) => { this.intervalRandomKey = v; }],
+    ["adv", () => this.advancedMode, (v) => { this.advancedMode = v; }],
+    ["circle", () => this.circleMode, (v) => { this.circleMode = v; }],
+    ["iii", () => this.iiiFocusMode, (v) => { this.iiiFocusMode = v; }],
+    ["t6", () => this.third6FocusMode, (v) => { this.third6FocusMode = v; }],
+  ];
 
   /** Restore exportSettings() output. Unknown keys and bad values are ignored (each field
    *  keeps its default), so an older or newer saved string never breaks launch. */
   importSettings(raw: string) {
-    const m = new Map<string, string>();
-    for (const l of raw.split("\n")) { const i = l.indexOf("="); if (i > 0) m.set(l.slice(0, i), l.slice(i + 1)); }
-    const bool = (k: string, apply: (v: boolean) => void) => { const v = m.get(k); if (v === "1") apply(true); else if (v === "0") apply(false); };
-    const strSet = (k: string): Set<string> | null => { const v = m.get(k); return v ? new Set(v.split("|").map((x) => x.replace(/^~/, ""))) : null; };
-    const oneOf = <T extends string>(k: string, values: readonly T[]): T | null => { const v = m.get(k); return v !== undefined && (values as readonly string[]).includes(v) ? v as T : null; };
-    bool("shell", (v) => { this.earShellVoicing = v; }); bool("mix", (v) => { this.earMixAll = v; }); bool("harmMinor", (v) => { this.earHarmonicMinor = v; });
-    bool("incMajor", (v) => { this.includeMajor = v; }); bool("incMinor", (v) => { this.includeMinor = v; }); bool("fret", (v) => { this.showFretboard = v; });
-    bool("boostTonic", (v) => { this.earBoostTonic = v; }); bool("follow", (v) => { this.challengeFollowPlayhead = v; });
-    bool("showAnsMiss", (v) => { this.challengeShowAnswerOnMiss = v; }); bool("kbMinor", (v) => { this.keyboardMinor = v; });
-    bool("flMajor", (v) => { this.flavorIncludeMajor = v; }); bool("flMinor", (v) => { this.flavorIncludeMinor = v; }); bool("flFret", (v) => { this.flavorShowFretboard = v; });
-    bool("refChords", (v) => { this.degreeRefChords = v; }); bool("carAuto", (v) => { this.carAutoAdvance = v; }); bool("carSpeak", (v) => { this.carSpeakChords = v; });
-    bool("invFret", (v) => { this.invShowFretboard = v; }); bool("adFret", (v) => { this.adShowFretboard = v; });
-    bool("ivCadence", (v) => { this.intervalCadence = v; }); bool("ivUnison", (v) => { this.intervalIncludeUnison = v; }); bool("ivBoth", (v) => { this.intervalBoth = v; });
-    bool("ivFret", (v) => { this.intervalShowFretboard = v; }); bool("ivMisses", (v) => { this.intervalFromMisses = v; }); bool("ivHarm", (v) => { this.intervalHarmonic = v; });
-    bool("ivRandKey", (v) => { this.intervalRandomKey = v; }); bool("adv", (v) => { this.advancedMode = v; }); bool("circle", (v) => { this.circleMode = v; });
-    bool("iii", (v) => { this.iiiFocusMode = v; }); bool("t6", (v) => { this.third6FocusMode = v; });
-    const bpm = Number(m.get("bpm")); if (Number.isInteger(bpm) && bpm >= 40 && bpm <= 220) this.progBpm = bpm;
-    const vol = m.has("carVol") ? Number(m.get("carVol")) : NaN; if (vol >= 0 && vol <= 1) this.carSpeechVolume = vol;
-    const level = oneOf("level", Object.values(ChordTypeLevel)); if (level) this.chordTypeLevel = level as ChordTypeLevel;
-    const tab = oneOf("tab", Object.values(EarSubMode)); if (tab) this.switchTab(tab as EarSubMode);
-    const src = oneOf("source", ["generator", "drill"] as const); if (src) this.challengeSource = src;
-    const dir = oneOf("ivDir", Object.values(IntervalDirection)); if (dir) this.intervalDirection = dir as IntervalDirection;
-    const isrc = oneOf("ivSource", Object.values(IntervalSource)); if (isrc) this.intervalSource = isrc as IntervalSource;
-    const imode = oneOf("ivMode", Object.values(TrainingMode)); if (imode) this.intervalMode = imode as TrainingMode;
-    const cat = oneOf("advCat", ["advanced", "sus", "advanced2"] as const); if (cat) this.advCategory = cat;
-    if (m.has("fixedKey")) {
-      const k = m.get("fixedKey")!;
-      const v = Number(k);
-      this.fixedKey = k !== "" && Number.isInteger(v) && v >= 0 && v <= 11 ? v as PitchClass : null;
-    }
-    const fa = strSet("flAllowed"); if (fa) this.flavorAllowed = fa;
-    const ia = strSet("invAllowed"); if (ia) this.invAllowed = ia;
-    const aa = strSet("adAllowed"); if (aa) this.augDimAllowed = aa;
-    const steps = (m.get("ivSteps") ?? "").split(",").filter((x) => x !== "").map(Number).filter((v) => Number.isInteger(v) && v >= 0 && v <= 12);
-    if (steps.length) this.intervalSteps = new Set(steps);
+    const p = decodeEarSettings(raw);
+    for (const [k, , set] of this.settingBools) { const v = p.bools.get(k); if (v !== undefined) set(v); }
+    if (p.bpm !== null) this.progBpm = p.bpm;
+    if (p.carVolume !== null) this.carSpeechVolume = p.carVolume;
+    if (p.level !== null) this.chordTypeLevel = p.level;
+    const tab = (Object.values(EarSubMode) as string[]).includes(p.tab ?? "") ? p.tab as EarSubMode : null;
+    if (tab !== null) this.switchTab(tab);
+    if (p.source === "generator" || p.source === "drill" || p.source === "trouble") this.challengeSource = p.source;
+    if (p.intervalDirection !== null) this.intervalDirection = p.intervalDirection;
+    if (p.intervalSource !== null) this.intervalSource = p.intervalSource;
+    if (p.intervalMode !== null) this.intervalMode = p.intervalMode;
+    if (p.advCategory === "advanced" || p.advCategory === "sus" || p.advCategory === "advanced2") this.advCategory = p.advCategory;
+    if (p.fixedKeyPresent) this.fixedKey = p.fixedKey === null ? null : p.fixedKey as PitchClass;
+    if (p.flavorAllowed !== null) this.flavorAllowed = p.flavorAllowed;
+    if (p.invAllowed !== null) this.invAllowed = p.invAllowed;
+    if (p.augDimAllowed !== null) this.augDimAllowed = p.augDimAllowed;
+    if (p.intervalSteps !== null) this.intervalSteps = p.intervalSteps;
   }
 
+  // ---------- Challenges in progress (restored on launch) ----------
+
+  /** Every challenge in progress (encodeEarRuns text; "" = none), saved like the settings so
+   *  closing the app does not lose the score. A finished challenge is not here: its result
+   *  is already in the high-score table. Mirror of Kotlin EarTrainingState.exportRuns. */
+  exportRuns(): string {
+    const scores = new Map<string, ScoreRun>();
+    const add = (kind: string, active: boolean, index: number, score: number, answered: boolean): void => {
+      if (active && index < EAR_RUN_TOTAL) scores.set(kind, { index, score, answered, elapsedMs: this.kindElapsed.get(kind) ?? 0 });
+    };
+    add("note2chord", this.n2cChActive, this.n2cChIndex, this.n2cChScore, this.n2cChGuess !== null);
+    add("flavor", this.flavorChActive, this.flavorChIndex, this.flavorChScore, this.flavorChAnswered);
+    add("advanced", this.advChActive, this.advChIndex, this.advChScore, this.advChMarked);
+    add("inversions", this.invChActive, this.invChIndex, this.invChScore, this.invChAnswered);
+    add("augdim", this.adChActive, this.adChIndex, this.adChScore, this.adChAnswered);
+    const runs: EarRuns = {
+      progression: this.exportProgRun(),
+      interval: this.intervalChActive && this.intervalChIndex < this.intervalChallengeTotal
+        ? { index: this.intervalChIndex, elapsedMs: this.kindElapsed.get("intervals") ?? 0, questions: this.intervalLog }
+        : null,
+      scores,
+    };
+    return encodeEarRuns(runs);
+  }
+
+  private exportProgRun(): ProgRun | null {
+    if (!this.challengeActive || this.challengeIndex >= this.challengeTotal) return null;
+    return {
+      index: this.challengeIndex, elapsedMs: this.challengeElapsedMs, answers: this.challengeAnswers,
+      bars: this.challengeBarsCorrect, missed: this.challengeMistakesRecorded,
+      questions: this.challengeLog.map((q, i) => (i === this.challengeIndex
+        // The open question's guesses reach the log only on Next / Prev.
+        ? { ...q, guessDeg: this.challengeGuessDegree, guessExt: this.challengeGuessExt, guessLabel: this.challengeGuessLabel, guessDom: this.challengeGuessDominant }
+        : q)),
+    };
+  }
+
+  /** Restore exportRuns() output: each challenge continues where it was, silently (Play
+   *  sounds the question). A kind with no saved run is closed — what "" (reset) does. */
+  importRuns(raw: string) {
+    const r = decodeEarRuns(raw);
+    this.restoreProgRun(r.progression);
+    this.restoreIntervalRun(r.interval);
+    this.restoreScoreRun("note2chord", r.scores, (on, i, s) => {
+      this.n2cChActive = on; this.n2cChIndex = i; this.n2cChScore = s; this.n2cChGuess = null;
+      if (on) this.nextN2cChallenge();
+    });
+    this.restoreScoreRun("flavor", r.scores, (on, i, s) => {
+      this.flavorChActive = on; this.flavorChIndex = i; this.flavorChScore = s; this.flavorChAnswered = false;
+      if (on) this.drawFlavorQuestion();
+    });
+    this.restoreScoreRun("inversions", r.scores, (on, i, s) => {
+      this.invChActive = on; this.invChIndex = i; this.invChScore = s; this.invChAnswered = false;
+      if (on) this.drawInversionQuestion();
+    });
+    this.restoreScoreRun("augdim", r.scores, (on, i, s) => {
+      this.adChActive = on; this.adChIndex = i; this.adChScore = s; this.adChAnswered = false;
+      if (on) this.drawAugDimQuestion();
+    });
+    // Shares prog* with the progression challenge: draw only when it is the one on screen.
+    this.restoreScoreRun("advanced", r.scores, (on, i, s) => {
+      this.advChActive = on; this.advChIndex = i; this.advChScore = s; this.advChMarked = false;
+      if (on && this.specialProgMode) this.nextAdvancedProgression();
+    });
+    // Land in the restored challenge (switchTab puts these tabs on Practice).
+    const t = this.progSubMode;
+    if ((t === EarSubMode.Note2Chord && this.n2cChActive) || (t === EarSubMode.Flavor && this.flavorChActive) ||
+        (t === EarSubMode.Inversions && this.invChActive) || (t === EarSubMode.AugDim && this.adChActive)) this.earMode = EarMode.Challenge;
+    this.notify();
+  }
+
+  /** `apply` gets (running, question index, score). A run closed after answering its last
+   *  question goes to the score screen and is recorded, as Next would have done. */
+  private restoreScoreRun(kind: string, runs: ReadonlyMap<string, ScoreRun>, apply: (on: boolean, index: number, score: number) => void) {
+    const run = runs.get(kind);
+    if (!run) { apply(false, 0, 0); return; }
+    this.markChallengeStart(kind, run.elapsedMs);
+    const at = scoreRunResumeIndex(run);
+    apply(true, at, run.score);
+    if (at >= EAR_RUN_TOTAL && kind !== "advanced") setTimeout(() => this.reportChallengeDone(kind, run.score, EAR_RUN_TOTAL), 0);
+  }
+
+  private restoreProgRun(run: ProgRun | null) {
+    if (!run) { if (this.challengeActive) this.exitChallenge(); return; }
+    this.challengeAnswers = [...run.answers];
+    this.challengeBarsCorrect = [...run.bars];
+    this.challengeMistakesRecorded = new Set(run.missed);
+    this.challengeLog = run.questions.map((q) => ({
+      key: q.key as PitchClass, mode: q.prog.mode, prog: q.prog, resolved: [...q.resolved],
+      guessDeg: [...q.guessDeg], guessExt: [...q.guessExt], guessLabel: [...q.guessLabel], guessDom: [...q.guessDom],
+    }));
+    this.challengeElapsedMs = run.elapsedMs;
+    this.challengeStartMs = Date.now() - run.elapsedMs;
+    this.challengeDurationMs = 0;
+    this.challengeIndex = run.index;
+    this.challengeActive = true;
+    this.applyChallengeQuestion(this.challengeLog[run.index]);
+  }
+
+  private restoreIntervalRun(run: IntervalRun | null) {
+    if (!run) { this.intervalChActive = false; this.intervalChIndex = 0; this.intervalChAnswered = false; return; }
+    this.markChallengeStart("intervals", run.elapsedMs);
+    this.intervalLog = [...run.questions];
+    this.intervalChIndex = run.index;
+    this.intervalChActive = true;
+    this.applyIntervalQuestion(this.intervalLog[run.index]);
+    this.lastIntervalSemitones = this.intervalLog[this.intervalLog.length - 1].semitones;
+    this.intervalChScore = quizIntervalScore(this.intervalLog);
+  }
+
+  /** Stop every looping sound this screen owns (practice loop / car mode, drill, library
+   *  preview, interval preview), for AppState.stopAllTransports (D3). Unlike release()
+   *  it leaves one-shot challenge playback state alone. Kotlin twin: stopTransports(). */
+  stopTransports() {
+    if (this.carRunning) this.stopCarExercise();
+    else if (this.isLooping) this.stopLoop();
+    if (this.drillKey !== null) this.stopDrill();
+    if (this.libPlayingId !== null) this.libraryStop();
+    if (this.intervalPreviewId !== null) this.stopIntervalPreview();
+  }
+
+  /** A car exercise is sounding, or waiting its gap before auto-chaining the next one. */
+  private get carRunning(): boolean {
+    return this.carPhase === CarPhase.Beeps || this.carPhase === CarPhase.Playing
+      || (this.carPhase === CarPhase.Between && this.carAutoAdvance);
+  }
+
+  /** True while any of the sounds stopTransports() stops is running. */
+  get isTransportPlaying(): boolean {
+    return this.isLooping || this.carRunning || this.drillKey !== null
+      || this.libPlayingId !== null || this.intervalPreviewId !== null;
+  }
+
+  /** Leaving the screen: stop every sound it owns — loops, library preview, drill,
+   *  interval preview — then cancel the one-shot runs (D4; Kotlin release() runs the
+   *  same list). */
   release() {
     this.stopLoop();
     this.libraryStop();
     this.stopDrill();
+    if (this.intervalPreviewId !== null) this.stopIntervalPreview();
     this.cadenceToken++; this.flavorToken++; this.n2cToken++; this.invToken++; this.adToken++;
     this.intervalToken++;
     // The bumped tokens stop the runs' finally blocks from clearing these.

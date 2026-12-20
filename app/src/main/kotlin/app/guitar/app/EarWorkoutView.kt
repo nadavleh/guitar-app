@@ -114,7 +114,7 @@ internal fun WorkoutView(state: AppState, ear: EarTrainingState) {
             for (w in EarWorkout.WEEKS.filter { it.month == month }) {
                 WorkoutGroup("w${w.week}", "Week ${w.week} — ${w.title}",
                     w.sessions.joinToString(" · ") { it.song?.title ?: "student choice" }, open, toggleOpen) {
-                    WorkoutWeekBody(ear, w, revealed, toggleReveal)
+                    WorkoutWeekBody(state, ear, w, revealed, toggleReveal)
                 }
             }
         }
@@ -220,12 +220,13 @@ private fun WorkoutMonthCard(month: Int, open: Set<String>, toggleOpen: (String)
 
 @Composable
 private fun WorkoutWeekBody(
+    state: AppState,
     ear: EarTrainingState,
     w: WorkoutWeek,
     revealed: Set<String>,
     toggleReveal: (String) -> Unit,
 ) {
-    for (s in w.sessions) WorkoutSessionCard(ear, s, revealed, toggleReveal)
+    for (s in w.sessions) WorkoutSessionCard(state, ear, s, revealed, toggleReveal)
 }
 
 /**
@@ -240,6 +241,7 @@ private fun WorkoutWeekBody(
  */
 @Composable
 private fun WorkoutSessionCard(
+    state: AppState,
     ear: EarTrainingState,
     s: WorkoutSession,
     revealed: Set<String>,
@@ -262,7 +264,7 @@ private fun WorkoutSessionCard(
             Text(note, style = MaterialTheme.typography.bodySmall, fontStyle = FontStyle.Italic,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (s.spoiler.isNotEmpty()) WorkoutSpoiler(ear, "s${s.number}", s.spoiler, s.loop, revealed, toggleReveal)
+        if (s.spoiler.isNotEmpty()) WorkoutSpoiler(state, ear, "s${s.number}", s.spoiler, s.loop, revealed, toggleReveal)
         HorizontalDivider(modifier = Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
@@ -277,6 +279,7 @@ private fun WorkoutSubHeading(text: String) {
 /** Tap-to-reveal spoiler + optional ▶ loop playback (fixed key C / Am). */
 @Composable
 private fun WorkoutSpoiler(
+    state: AppState,
     ear: EarTrainingState,
     key: String,
     spoiler: String,
@@ -307,6 +310,8 @@ private fun WorkoutSpoiler(
                     if (playing) ear.libraryStop()
                     else ear.libraryPlay(id, EarTraining.resolveProgression(loop, keyPc, ChordTypeLevel.Triads))
                 }) { Text(if (playing) "Stop ■" else "▶ Hear the loop") }
+                // The board follows the loop's chord while it plays (empty neck when stopped).
+                ShapeOnFretboard(state, ear, if (playing) ear.libShape else null)
             }
         }
     }

@@ -358,35 +358,6 @@ fun SectionLabel(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** Full-width single-choice segmented row. Selected segment is filled with the
- *  act color and uses onAct-style (dark-on-act) text via `onPrimary` — never
- *  the M3 `secondary`/`onSecondary` pair, which is too low-contrast for text
- *  (see the T1 ledger note in .superpowers/sdd/progress-signal.md). */
-@Composable
-fun <T> SegmentedRow(
-    options: List<T>,
-    selected: T,
-    onSelect: (T) -> Unit,
-    label: (T) -> String,
-    modifier: Modifier = Modifier,
-) {
-    SingleChoiceSegmentedButtonRow(modifier = modifier.fillMaxWidth()) {
-        options.forEachIndexed { i, opt ->
-            SegmentedButton(
-                selected = opt == selected,
-                onClick = { onSelect(opt) },
-                shape = SegmentedButtonDefaults.itemShape(index = i, count = options.size),
-                colors = SegmentedButtonDefaults.colors(
-                    activeContainerColor = MaterialTheme.colorScheme.primary,
-                    activeContentColor = MaterialTheme.colorScheme.onPrimary,
-                    activeBorderColor = MaterialTheme.colorScheme.primary,
-                ),
-                label = { Text(label(opt), maxLines = 1) },
-            )
-        }
-    }
-}
-
 /** Icon + label/value row with a slider directly beneath — used for the plain
  *  single-slider Tone rows (Reverb, Strum spread, Ring sustain). */
 @Composable

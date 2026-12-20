@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -50,6 +51,8 @@ fun MetronomeScreen(state: AppState, onBack: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Text("METRONOME", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f))
+            LocalGlobalBar.current?.let { GlobalBarControls(it) }
+            Spacer(Modifier.width(4.dp))
             OutlinedButton(onClick = { m.stop(); onBack() }) { Text("Back") }
         }
         Spacer(Modifier.height(12.dp))

@@ -2,6 +2,7 @@
 // Run alone: npm run verify -- ear
 
 import { parseChord, parsePitchClass, TrainingMode, ChordTypeLevel, resolve as resolveDegree, degreeRoot, romanLabel, ADVANCED_PROGRESSIONS, resolveNamed, romanIsModeAmbiguous, MAJOR_DEGREES, MINOR_DEGREES, ProgFocus, randomProgression, hasOneSixStep, thirdSixthPrimaryPool, thirdSixthContrastPool, THIRD_SIXTH_DRILL_PROGRESSIONS, THIRD_SIXTH_CONTRAST_DRILL, THIRD_SIXTH_CONTRAST_PERCENT, Progression, CarMode, progressionLacksTonic, progressionRelativeTonicMode, progressionRelativeTonicBar, progressionHomeIsObvious, relativeRomanLineFor, openingRelativeMode, openingRelativeLabel, circleRun, circleRunBars, MissedTake, encodeMissedTake, decodeMissedTake, resolveProgressionMixed, joinRoman, romanSuffix, keyAccidental, romanLabelForQuality } from "../../src/theory";
+import { quizHeardChordId, quizFreshQuestionCost, quizDrawFresh, QUIZ_FRESH_DRAW_TRIES, progressionKey, ResolvedChord, PitchClass } from "../../src/theory";
 import { check } from "./harness";
 
 export function run(): void {
@@ -275,7 +276,7 @@ export function run(): void {
   check("speechFor speaks every Roman the diatonic library can print",
     [...Object.values(MAJOR_DEGREES), ...Object.values(MINOR_DEGREES)].every((info) =>
       [info.roman, romanLabel(info.roman, info.seventhQuality), romanLabel(info.roman, info.extendedQuality),
-        ...info.extendedOptions.map(([, suffix]) => joinRoman(info.roman, suffix))]
+        ...info.extendedOptions.map(([, suffix]: [string, string]) => joinRoman(info.roman, suffix))]
         .every((r) => CarMode.speechFor(r).length > 0)));
 
   check("the spoken level defaults high and clamps into the slider range",
@@ -392,4 +393,21 @@ export function run(): void {
   check("every contrast drill entry is a 1<->6 move with no degree 3",
     THIRD_SIXTH_CONTRAST_DRILL.every((p) => hasOneSixStep(p.degrees) && !p.degrees.includes(3) &&
       (p.dominantBars ?? []).length === 0));
+
+  // Fresh questions (mirror of Kotlin EarQuizTest): never one already asked, never the
+  // chords just heard.
+  const rc = (...syms: string[]): ResolvedChord[] => syms.map((symbol) => ({ symbol, romanLabel: "?", root: (parseChord(symbol)?.[0] ?? 0) as PitchClass }));
+  check("heard chord id: Am = Am7, A7 differs", quizHeardChordId("Am7") === 19 && quizHeardChordId("Am") === 19 &&
+    quizHeardChordId("A7") === 18 && quizHeardChordId("Cmaj7") === 0 && quizHeardChordId("??") === null);
+  const fresh: Progression = { mode: TrainingMode.Major, degrees: [6, 2, 5, 1] };
+  const cand = rc("Am", "Dm", "G7", "C");
+  check("fresh cost counts chords shared with the last question", quizFreshQuestionCost(fresh, cand, new Set(), rc("C", "F", "G", "Am7")) === 3 &&
+    quizFreshQuestionCost(fresh, cand, new Set(["maj:1,4,5,1"]), rc("E", "B", "C#m", "A")) === 0 &&
+    quizFreshQuestionCost(fresh, cand, new Set([progressionKey(fresh)]), []) === 100);
+  let n = 0;
+  const first = quizDrawFresh(() => n++, (i) => [3, 2, 0, 5][i]);
+  const firstTries = n;
+  n = 0;
+  const cheapest = quizDrawFresh(() => n++, (i) => (i === 1 || i === 7 ? 1 : 4));
+  check("fresh draw: first free wins, else the cheapest", first === 2 && firstTries === 3 && cheapest === 1 && n === QUIZ_FRESH_DRAW_TRIES);
 }

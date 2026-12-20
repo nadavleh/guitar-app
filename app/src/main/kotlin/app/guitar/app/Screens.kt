@@ -450,7 +450,7 @@ private fun AppearanceSection(state: AppState) {
             Column(modifier = Modifier.weight(1f)) {
                 Text("Look & tabs", style = MaterialTheme.typography.bodyMedium)
                 Text(
-                    "Theme, accent, which 4 tabs show",
+                    "Theme, accent, haptics, motion, which 4 tabs show",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -476,6 +476,20 @@ private fun AppearanceSection(state: AppState) {
                 Text("Accent", style = MaterialTheme.typography.labelMedium)
                 Spacer(Modifier.height(6.dp))
                 AccentRow(state)
+
+                Spacer(Modifier.height(10.dp))
+                SwitchSettingRow(
+                    label = "Haptics",
+                    sub = "Light taps for answers, steps and toggles",
+                    checked = state.hapticsEnabled,
+                    onCheckedChange = { state.setHaptics(it) },
+                )
+                SwitchSettingRow(
+                    label = "Reduce motion",
+                    sub = "No answer pulses, pops or tweens",
+                    checked = state.reduceMotion,
+                    onCheckedChange = { state.setReduceMotion(it) },
+                )
 
                 Spacer(Modifier.height(14.dp))
                 Text("Tabs & order", style = MaterialTheme.typography.labelMedium)
@@ -754,9 +768,31 @@ private fun DataSection(state: AppState) {
     /** Non-null while a confirm dialog is up: (title, body, action). */
     var confirm by remember { mutableStateOf<Triple<String, String, () -> Unit>?>(null) }
     var statsExpanded by remember { mutableStateOf(false) }
+    var statsOpen by remember { mutableStateOf(false) }
+    val confusions by state.barConfusions.collectAsState(initial = emptyList())
+    if (statsOpen) EarStatsDialog(state, onDismiss = { statsOpen = false })
 
     SectionLabel("Data")
     Spacer(Modifier.height(8.dp))
+
+    Text("Saved state", style = MaterialTheme.typography.bodyMedium)
+    Text(
+        "The app reopens on the last screen with every choice you made. Reset puts every " +
+            "screen back to how a fresh install opens. Stats and drill lists are kept.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Spacer(Modifier.height(6.dp))
+    OutlinedButton(onClick = {
+        confirm = Triple(
+            "Reset saved state?",
+            "Every screen's settings and the last-opened screen go back to the defaults. " +
+                "Challenge stats, drill lists and saved beats are not affected.",
+        ) { state.resetSavedSession() }
+    }) { Text("Reset saved state") }
+    Spacer(Modifier.height(12.dp))
+    UserDataExportImport(state)   // E7: "Export my data" / "Import data…" (UserDataIO.kt)
+    Spacer(Modifier.height(12.dp))
 
     Text("Challenge stats — ${scores.size} recorded run${if (scores.size == 1) "" else "s"}",
         style = MaterialTheme.typography.bodyMedium)
@@ -767,6 +803,7 @@ private fun DataSection(state: AppState) {
     )
     Spacer(Modifier.height(6.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(onClick = { statsOpen = true }) { Text("View stats") }
         OutlinedButton(
             onClick = { statsExpanded = !statsExpanded },
             enabled = scores.isNotEmpty(),
@@ -834,13 +871,36 @@ private fun DataSection(state: AppState) {
         enabled = mistakes.isNotEmpty(),
     ) { Text("Clear drill list") }
 
+    Spacer(Modifier.height(12.dp))
+    Text("Trouble drill — ${confusions.size} wrong bar${if (confusions.size == 1) "" else "s"} recorded",
+        style = MaterialTheme.typography.bodyMedium)
+    Text(
+        "Which chord moves you answered wrong; with the Drill list and your interval misses " +
+            "it builds the Trouble challenge source. Stats are not affected.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Spacer(Modifier.height(6.dp))
+    OutlinedButton(
+        onClick = {
+            confirm = Triple(
+                "Clear the wrong-bar record?",
+                "All ${confusions.size} recorded wrong bars. The Drill list, interval misses " +
+                    "and challenge stats are not affected.",
+            ) { state.clearBarConfusions() }
+        },
+        enabled = confusions.isNotEmpty(),
+    ) { Text("Clear wrong bars") }
+
+    val fx = rememberFeedback()
     confirm?.let { (title, body, action) ->
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { confirm = null },
             title = { Text(title) },
             text = { Text(body) },
             confirmButton = {
-                TextButton(onClick = { action(); confirm = null }) {
+                // Every confirm here commits a destructive action: REJECT haptic (§5.1).
+                TextButton(onClick = { fx.haptic(app.guitar.theory.HapticKind.Reject); action(); confirm = null }) {
                     Text("Delete", color = MaterialTheme.colorScheme.error)
                 }
             },
@@ -871,6 +931,8 @@ fun LoopScreen(state: AppState) {
                 color = MaterialTheme.colorScheme.primary,
                 maxLines = 1,
                 modifier = Modifier.weight(1f))
+            LocalGlobalBar.current?.let { GlobalBarControls(it) }
+            Spacer(Modifier.width(4.dp))
             // "Watch on neck": start playback (if not already) and jump to the main
             // fretboard so the sounding chords light up live. Don't stop the loop when
             // navigating away — the Stop button on the TransportDock below is the

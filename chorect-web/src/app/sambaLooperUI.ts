@@ -12,7 +12,7 @@ import { SambaLooperState, PLAYHEAD_LEAD_MAX_MS } from "./sambaLooperState";
 import { BlocksState } from "./blocksState";
 import { EarTrainingState } from "./earTrainingState";
 import { Colors } from "./theme";
-import { el, btn, valueSlider, segmented, switchRow, labelSm } from "./dom";
+import { el, btn, valueSlider, segmented, switchRow, labelSm, globalBarControls } from "./dom";
 import { icon } from "./icons";
 import { transportDock, toneSheet } from "./transport";
 import { AppState } from "./appState";
@@ -288,6 +288,9 @@ export class SambaLooperUI {
     // header
     screen.appendChild(el("div", { class: "tool-topbar" }, [
       el("div", { class: "tool-title" }, ["DRUMS"]),
+      // Settings gear (v2.113); no Guitar/Cavaco chip — drums do not depend on it
+      // (Android has no room for it beside Beat | Blocks).
+      ...globalBarControls(false),
       btn("Back", () => { s.stop(); this.blocks.stop(); this.onBack(); }),
     ]));
 

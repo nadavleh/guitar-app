@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chorect — redesign v2 (2026-12-10)</title>
+<style>
+/* ================= page chrome ================= */
+:root{
+  --pg-bg:#0B0E15;--pg-ink:#ECE6D9;--pg-dim:#8E93A4;--pg-line:#1F2535;--pg-card:#121725;--pg-acc:#FF5C57;--pg-note:#FFB454;--pg-ok:#3DDCC8;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"Cascadia Mono",Consolas,"SF Mono",Menlo,monospace;
+}
+body[data-page=light]{--pg-bg:#F4EFE3;--pg-ink:#221D14;--pg-dim:#6E6553;--pg-line:#DDD3BD;--pg-card:#FBF8F0;--pg-acc:#E03E39;--pg-note:#B8720E;--pg-ok:#159C8B}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--pg-bg);color:var(--pg-ink);font-family:var(--sans);line-height:1.5;
+  background-image:repeating-linear-gradient(180deg,transparent 0 31px,color-mix(in srgb,var(--pg-line) 45%,transparent) 31px 32px);background-size:100% 32px}
+a{color:inherit}
+.topbar{position:sticky;top:0;z-index:60;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:10px 28px;
+  background:color-mix(in srgb,var(--pg-bg) 90%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--pg-line);font-size:13px}
+.wm{font-weight:800;font-size:20px;letter-spacing:-.02em}.wm .ct{letter-spacing:-.13em;color:var(--pg-acc)}
+.wm small{font:600 11px var(--mono);color:var(--pg-dim);letter-spacing:.08em;margin-left:8px}
+.grow{flex:1}
+.tb{display:inline-flex;border:1px solid var(--pg-line);border-radius:999px;padding:2px;gap:2px}
+.tb button{background:none;border:0;color:var(--pg-dim);padding:5px 11px;border-radius:999px;font:inherit;cursor:pointer;min-height:30px}
+.tb button.on{background:color-mix(in srgb,var(--pg-ink) 12%,transparent);color:var(--pg-ink)}
+.tb button:focus-visible,.sw-acc:focus-visible{outline:2px solid var(--pg-note);outline-offset:2px}
+.sw-acc{width:22px;height:22px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
+.sw-acc.on{border-color:var(--pg-ink)}
+.toc{display:flex;gap:14px;flex-wrap:wrap;font-size:12px}.toc a{color:var(--pg-dim);text-decoration:none}.toc a:hover{color:var(--pg-ink)}
+.hero{max-width:1500px;margin:0 auto;padding:64px 28px 36px;display:grid;grid-template-columns:1.15fr 1fr;gap:48px;align-items:end}
+.hero h1{font-family:var(--serif);font-weight:400;font-size:62px;line-height:1.02;margin:0}
+.hero h1 em{color:var(--pg-acc)}
+.hero p{color:var(--pg-dim);font-size:15px;max-width:64ch}
+.big3{display:grid;gap:10px}
+.big3 div{background:var(--pg-card);border:1px solid var(--pg-line);border-radius:14px;padding:12px 16px;font-size:13.5px;color:var(--pg-dim)}
+.big3 b{color:var(--pg-ink);display:block;font-size:15px}
+.methods{max-width:1500px;margin:0 auto;padding:0 28px 28px;display:flex;flex-wrap:wrap;gap:8px}
+.mt{display:inline-flex;align-items:center;gap:6px;font:600 11px/1 var(--mono);letter-spacing:.04em;padding:6px 9px;border-radius:999px;border:1px solid;white-space:nowrap}
+.mt i{font-style:normal;opacity:.75;font-family:var(--sans);font-weight:500;letter-spacing:0}
+.m-FITTS{color:#FF8A65;border-color:#FF8A6555}.m-HICK{color:#FFB454;border-color:#FFB45455}.m-RECOG{color:#C9DD6B;border-color:#C9DD6B55}
+.m-1TAP{color:#3DDCC8;border-color:#3DDCC855}.m-MODES{color:#8AA3FF;border-color:#8AA3FF55}.m-PLACE{color:#C98ADF;border-color:#C98ADF55}
+.m-FEED{color:#F48FB1;border-color:#F48FB155}.m-UNDO{color:#FFD54F;border-color:#FFD54F55}.m-A11Y{color:#90CAF9;border-color:#90CAF955}.m-LAND{color:#A5D6A7;border-color:#A5D6A755}
+body[data-page=light] .mt{filter:brightness(.62) saturate(1.3)}
+section.sec{max-width:1600px;margin:0 auto;padding:56px 28px 28px;border-top:1px solid var(--pg-line)}
+.sec-h{display:grid;grid-template-columns:110px 1fr;gap:24px;margin-bottom:26px}
+.sec-n{font-family:var(--serif);font-size:70px;line-height:.8;color:color-mix(in srgb,var(--pg-ink) 16%,transparent)}
+.sec-h h2{font-family:var(--serif);font-weight:400;font-size:34px;margin:0 0 6px}
+.sec-h p{margin:0;color:var(--pg-dim);max-width:86ch;font-size:14px}
+.figs{display:flex;flex-wrap:wrap;gap:40px 36px;align-items:flex-start}
+.fig{display:flex;gap:20px;align-items:flex-start}
+.fig .cap{width:300px;font-size:13px;color:var(--pg-dim)}
+.fig .cap h3{font-family:var(--serif);font-weight:400;font-size:21px;color:var(--pg-ink);margin:0 0 8px}
+.fig .cap ol{margin:0;padding:0;list-style:none;display:grid;gap:9px}
+.fig .cap li{display:block}
+.fig .cap li .mt{margin:0 4px 3px 0}
+.fig .cap li span.t{color:var(--pg-ink);display:block}
+.fig{flex-wrap:wrap}
+.fig .cap .try{margin-top:12px;font:12px var(--mono);color:var(--pg-note)}
+.fig.wide{flex-direction:column}.fig.wide .cap{width:auto;max-width:900px}
+/* phone frame */
+.phone{position:relative;flex:none;padding:9px;border-radius:44px;background:linear-gradient(145deg,#2B3144,#10131B 45%,#1C2131);
+  box-shadow:0 36px 70px -32px rgba(0,0,0,.75),0 0 0 1px #343B53 inset}
+.phone.land{border-radius:38px}
+.screen{position:relative;width:360px;height:760px;border-radius:36px;overflow:hidden;background:#000}
+.phone.land .screen{width:760px;height:360px;border-radius:30px}
+.tz{position:absolute;inset:0;pointer-events:none;z-index:80;display:none;
+  background:radial-gradient(130% 62% at 82% 100%,rgba(61,220,140,.30) 0 52%,rgba(255,200,60,.22) 52% 74%,rgba(255,80,80,.24) 74%)}
+.phone.land .tz{background:radial-gradient(40% 95% at 100% 100%,rgba(61,220,140,.30) 0 60%,transparent 60%),radial-gradient(40% 95% at 0% 100%,rgba(61,220,140,.30) 0 60%,transparent 60%),rgba(255,200,60,.16)}
+body.showtz .tz{display:block}
+body.lefty .phone:not(.land) .tz{transform:scaleX(-1)}
+.haptic{position:absolute;top:14px;left:50%;transform:translate(-50%,-6px);z-index:90;pointer-events:none;opacity:0;
+  font:600 10px/1 var(--mono);letter-spacing:.06em;color:#10141E;background:var(--pg-note);padding:5px 9px;border-radius:999px;transition:opacity .15s,transform .15s}
+.haptic.show{opacity:1;transform:translate(-50%,0)}
+
+/* ================= APP (themed with Signal tokens) ================= */
+.app{--bg:#10141E;--surface:#191F2E;--surface2:#20283C;--line:#273049;--text:#EAEEF7;--muted:#8A94B0;--error:#F0505A;--warning:#FFB454;--scale:#8AA3FF;--on-act:#10141E;
+  --actC:color-mix(in srgb,var(--act) 22%,transparent);--fbC:color-mix(in srgb,var(--feedback) 20%,transparent);--errC:color-mix(in srgb,var(--error) 20%,transparent);
+  --t70:color-mix(in srgb,var(--text) 72%,transparent);
+  position:absolute;inset:0;background:var(--bg);color:var(--text);display:flex;flex-direction:column;overflow:hidden;font-family:var(--sans);
+  font-variant-numeric:tabular-nums;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;font-size:14px;line-height:1.35}
+body[data-theme=light] .app{--bg:#F3EDDF;--surface:#FBF7EC;--surface2:#EAE1CD;--line:#DCD1B8;--text:#2B241A;--muted:#6E6450;--error:#B3282E;--warning:#B8720E;--scale:#3D5CC7;--on-act:#FFFFFF}
+:where(.app button){font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+.app button:focus-visible{outline:2px solid var(--feedback);outline-offset:2px}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.i.s{width:18px;height:18px}svg.i.l{width:30px;height:30px}
+.sbar{height:22px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 24px;font-size:11px;font-weight:600;color:var(--t70)}
+.row1{flex:1;display:flex;min-height:0}
+.main{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;position:relative}
+/* app bar */
+.appbar{height:52px;flex:none;display:flex;align-items:center;gap:6px;padding:0 4px 0 16px}
+.land .appbar{height:44px;padding-left:12px}
+.appbar .ttl{font-size:17px;font-weight:650;white-space:nowrap}
+.wm2{font-weight:800;letter-spacing:-.02em}.wm2 .ct{letter-spacing:-.13em;color:var(--act)}
+.sp{flex:1}
+.chip{display:inline-flex;align-items:center;gap:5px;min-height:30px;padding:0 11px;border-radius:999px;background:var(--surface2);border:1px solid var(--line);font-size:12.5px;white-space:nowrap;max-width:190px;overflow:hidden;text-overflow:ellipsis}
+.chip.ok{color:var(--feedback)}
+.ib{width:48px;height:48px;border-radius:999px;display:grid;place-items:center;position:relative;flex:none}
+.ib:active{background:color-mix(in srgb,var(--text) 12%,transparent)}
+.ib.on{color:var(--act)}
+.ib .dot{position:absolute;top:11px;right:11px;width:7px;height:7px;border-radius:50%;background:var(--warning)}
+/* tool tabs */
+.ttabs{height:44px;flex:none;display:flex;gap:0;padding:0 6px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.ttabs::-webkit-scrollbar{display:none}
+.ttabs button{padding:0 12px;font-size:14px;color:var(--t70);position:relative;white-space:nowrap;min-width:48px}
+.ttabs button.on{color:var(--text);font-weight:650}
+.ttabs button.on::after{content:"";position:absolute;left:10px;right:10px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:var(--act)}
+.body{flex:1;overflow-y:auto;overflow-x:hidden;padding:12px 16px;min-height:0;scrollbar-width:none;position:relative}
+.body::-webkit-scrollbar{display:none}
+.land .body{padding:8px 12px}
+.fade{animation:fade .16s ease-out}
+@keyframes fade{from{opacity:.25;transform:translateY(4px)}}
+/* generic */
+.lbl{font-size:11.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:16px 0 8px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px}
+.cap2{font-size:12px;color:var(--muted)}
+.btn{min-height:48px;padding:0 18px;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:600;font-size:15px}
+.btn.fill{background:var(--act);color:var(--on-act)}
+.btn.tonal{background:var(--surface2)}
+.btn.ghost{color:var(--t70)}
+.btn.danger{color:var(--error);border:1px solid color-mix(in srgb,var(--error) 50%,transparent)}
+.btn.wide{width:100%}
+.seg{display:flex;background:var(--surface2);border-radius:14px;padding:3px;gap:3px}
+.seg button{flex:1;min-height:42px;border-radius:11px;font-size:13.5px;color:var(--t70);white-space:nowrap;padding:0 8px}
+.seg button.on{background:var(--surface);color:var(--text);font-weight:650;box-shadow:0 0 0 1px var(--line)}
+.rowi{display:flex;align-items:center;gap:12px;min-height:56px;padding:4px 0;border-bottom:1px solid var(--line)}
+.rowi:last-child{border-bottom:0}
+.rowi .grow{flex:1;min-width:0}
+.rowi .v{color:var(--muted);display:flex;align-items:center;gap:2px}
+.sw{width:46px;height:28px;border-radius:999px;background:var(--surface2);border:1px solid var(--line);position:relative;flex:none;transition:background .15s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--muted);transition:transform .15s,background .15s}
+.sw.on{background:var(--act);border-color:transparent}.sw.on::after{transform:translateX(18px);background:var(--on-act)}
+/* dock */
+.dock{flex:none;background:var(--surface);border-top:1px solid var(--line);height:64px;display:flex;align-items:center;gap:6px;padding:0 10px}
+.land .dock{height:52px}
+.play{width:52px;height:52px;border-radius:50%;background:var(--act);color:var(--on-act);display:grid;place-items:center;flex:none;position:relative}
+.land .play{width:44px;height:44px}
+.play svg{fill:currentColor;stroke:none}
+.dk{min-height:44px;min-width:44px;padding:0 10px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;gap:5px;font-size:13px;color:var(--t70);white-space:nowrap}
+.dk.on{color:var(--act);background:var(--actC)}
+.dk b{color:var(--text);font-size:16px}
+.mini{flex:none;height:44px;margin:0 8px 6px;border-radius:14px;background:var(--surface2);border:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:0 4px 0 6px;font-size:12.5px}
+.mini .eq{display:flex;gap:2px;align-items:flex-end;height:14px}.mini .eq i{width:3px;background:var(--feedback);border-radius:2px;animation:eq .7s ease-in-out infinite alternate}
+.mini .eq i:nth-child(2){animation-delay:.2s}.mini .eq i:nth-child(3){animation-delay:.4s}
+@keyframes eq{from{height:3px}to{height:14px}}
+.mini .stop{width:36px;height:36px;border-radius:50%;background:var(--surface);display:grid;place-items:center}
+/* nav bar */
+.nav{height:66px;flex:none;display:flex;background:var(--bg);border-top:1px solid var(--line)}
+.nav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11.5px;color:var(--t70);position:relative}
+.nav button .pill{width:58px;height:30px;border-radius:999px;display:grid;place-items:center;transition:background .15s}
+.nav button.on{color:var(--text);font-weight:650}.nav button.on .pill{background:var(--actC);color:var(--act)}
+.rail{width:64px;flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border-right:1px solid var(--line);background:var(--bg)}
+.rail button{width:56px;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10.5px;color:var(--t70);border-radius:14px}
+.rail button.on{color:var(--act);background:var(--actC)}
+.rail .sp{flex:1}
+/* sheets & overlays */
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.45);z-index:40;animation:fadeo .15s}
+@keyframes fadeo{from{opacity:0}}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:86%;z-index:41;background:var(--surface);border-radius:24px 24px 0 0;display:flex;flex-direction:column;animation:up .22s cubic-bezier(.2,.8,.2,1);border-top:1px solid var(--line)}
+.land .sheet{left:auto;top:0;width:380px;max-height:none;border-radius:24px 0 0 24px;animation:left .22s cubic-bezier(.2,.8,.2,1)}
+@keyframes up{from{transform:translateY(60%)}}@keyframes left{from{transform:translateX(60%)}}
+.sheet .hd{display:flex;align-items:center;padding:6px 4px 0 18px;min-height:52px}
+.sheet .hd h3{margin:0;font-size:17px;flex:1}
+.sheet .handle{width:40px;height:4px;border-radius:2px;background:var(--line);margin:8px auto 0}
+.sheet .bd{overflow-y:auto;padding:0 18px 18px;scrollbar-width:none}
+.toast{position:absolute;left:12px;right:12px;bottom:142px;z-index:50;background:var(--text);color:var(--bg);border-radius:12px;min-height:48px;display:flex;align-items:center;gap:8px;padding:0 6px 0 14px;font-size:13.5px;animation:up .2s}
+.land .toast{bottom:62px;left:auto;width:360px}
+.toast button{color:var(--act);font-weight:700;min-height:44px;padding:0 12px;filter:brightness(.85)}
+.dialog{position:absolute;left:24px;right:24px;top:30%;z-index:51;background:var(--surface);border-radius:22px;padding:20px;border:1px solid var(--line);animation:fade .15s}
+.dialog h3{margin:0 0 6px;font-size:18px}.dialog p{margin:0 0 14px;color:var(--muted);font-size:13.5px}
+.dialog .acts{display:flex;justify-content:flex-end;gap:8px}
+.coach{position:absolute;z-index:45;background:var(--feedback);color:#10141E;font-size:12.5px;font-weight:600;padding:8px 12px;border-radius:12px;max-width:230px;animation:fade .2s}
+.coach::after{content:"";position:absolute;bottom:-6px;left:24px;border:6px solid transparent;border-bottom:0;border-top-color:var(--feedback)}
+/* ear */
+.qhead{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.prog{height:4px;border-radius:2px;background:var(--surface2);overflow:hidden;flex:1}.prog i{display:block;height:100%;background:var(--feedback);transition:width .3s}
+.bars{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.bar{aspect-ratio:1/1.05;border-radius:16px;background:var(--surface);border:2px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative;font-size:24px;font-weight:700}
+.land .bar{aspect-ratio:auto;height:96px}
+.bar small{font-size:10.5px;font-weight:500;color:var(--muted);position:absolute;top:6px;left:9px}
+.bar.cur{border-color:var(--act)}
+.bar.play{box-shadow:0 0 0 3px var(--fbC)}
+.bar.ok{border-color:var(--feedback);background:var(--fbC);animation:pop .18s}
+.bar.bad{border-color:var(--error);background:var(--errC);animation:shake .24s}
+.bar .mk{position:absolute;top:5px;right:7px}
+.bar .fix{font-size:12px;color:var(--feedback);font-weight:600}
+@keyframes pop{50%{transform:scale(1.04)}}@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.pad{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.key{min-height:58px;border-radius:16px;background:var(--surface2);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:20px;font-weight:700;position:relative;overflow:hidden;transition:background .1s}
+.land .key{min-height:52px}
+.key small{font-size:10.5px;font-weight:500;color:var(--muted)}
+.key:active{background:var(--actC)}
+.key.aud{box-shadow:0 0 0 2px var(--feedback) inset}
+.key.alt{background:transparent;border:1px dashed var(--line);font-size:14px}
+.key.ans{background:var(--actC);color:var(--act)}
+.lane{display:flex;align-items:center;gap:8px;margin-top:10px}
+.lane .next{flex:1.4}
+.hintline{font-size:12px;color:var(--muted);text-align:center;margin:8px 0 2px}
+.focus{border-left:3px solid var(--warning)}
+.reveal{border:1px dashed var(--line);border-radius:14px;min-height:48px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px;width:100%}
+.big{font-size:56px;font-weight:800;letter-spacing:-.02em;line-height:1}
+.car{position:absolute;inset:0;z-index:30;background:#000;color:#EAEEF7;display:flex;flex-direction:column}
+.car .zone{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%}
+.car .z1{flex:2;border-bottom:1px solid #222}.car .z2{flex:1}
+.ring{width:64px;height:64px}
+/* neck */
+.neckbox{position:relative;display:flex;justify-content:center}
+svg.neck{display:block;touch-action:none}
+.strip{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0}.strip::-webkit-scrollbar{display:none}
+.rk{min-width:48px;min-height:48px;border-radius:14px;background:var(--surface2);font-weight:700;font-size:15px;flex:none;padding:0 10px}
+.rk.on{background:var(--act);color:var(--on-act)}
+.qk{min-height:44px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:13.5px;flex:none;padding:0 14px}
+.qk.on{background:var(--actC);border-color:transparent;color:var(--act);font-weight:650}
+.posline{min-height:22px;font-size:12.5px;color:var(--t70);text-align:center}
+/* drums */
+.dg{display:grid;grid-template-columns:72px repeat(8,1fr);gap:4px;align-items:center}
+.dg .tn{font-size:12px;font-weight:600;min-height:44px;display:flex;align-items:center;border-radius:10px;padding-left:6px}
+.dg .tn.sel{background:var(--actC);color:var(--act)}
+.cell{height:44px;border-radius:7px;background:var(--surface2);display:grid;place-items:center;font-size:11px;touch-action:none}
+.cell.b{box-shadow:inset 2px 0 0 var(--line)}
+.cell.v1{background:color-mix(in srgb,var(--act) 55%,var(--surface2))}.cell.v2{background:var(--act)}
+.cell.ph{outline:2px solid var(--feedback);outline-offset:-2px}
+.tools{display:flex;gap:4px;background:var(--surface2);border-radius:14px;padding:3px}
+.tools button{flex:1;min-height:44px;border-radius:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10.5px;color:var(--t70);gap:1px}
+.tools button.on{background:var(--surface);color:var(--act);font-weight:650;box-shadow:0 0 0 1px var(--line)}
+/* tuner */
+.tuner{display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:24px}
+.gauge{width:300px;height:150px}
+/* small helpers */
+.flex{display:flex;align-items:center;gap:8px}.wrap{flex-wrap:wrap}.col{display:flex;flex-direction:column;gap:8px}
+.mt6{margin-top:6px}.mt12{margin-top:12px}.mt16{margin-top:16px}
+.list{display:flex;flex-direction:column}
+.more-g h4{margin:14px 0 4px;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.mi{display:flex;align-items:center;gap:12px;min-height:52px;border-radius:12px;padding:0 6px;width:100%;text-align:left}
+.mi:active{background:var(--surface2)}
+.mi .nm{flex:1}
+.pin{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:var(--muted)}.pin.on{color:var(--act)}
+.recent{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.rc{min-height:44px;padding:0 14px;border-radius:999px;background:var(--surface2);display:flex;align-items:center;gap:6px;white-space:nowrap;flex:none}
+/* v1 vs v2 wireframes */
+.vs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;max-width:1240px;margin-bottom:34px}
+.vs h4{margin:0 0 8px;font:600 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--pg-dim)}
+.wf{position:relative;width:220px;height:440px;border:2px solid var(--pg-line);border-radius:24px;overflow:hidden;display:flex;flex-direction:column;background:var(--pg-card);font-size:10.5px}
+.wf .z{border-bottom:1px dashed var(--pg-line);display:flex;align-items:center;justify-content:center;text-align:center;padding:3px;color:var(--pg-dim)}
+.wf .z.hot{background:color-mix(in srgb,var(--pg-acc) 22%,transparent);color:var(--pg-ink);font-weight:600}
+.wf .z.ok{background:color-mix(in srgb,var(--pg-ok) 18%,transparent);color:var(--pg-ink)}
+.wf .tzw{position:absolute;inset:0;pointer-events:none;background:radial-gradient(130% 62% at 82% 100%,rgba(61,220,140,.16) 0 52%,transparent 52%)}
+.vsrow{display:flex;gap:18px;align-items:flex-start}
+.vsrow .why{font-size:13px;color:var(--pg-dim);max-width:300px}.vsrow .why b{color:var(--pg-ink)}
+table.t{border-collapse:collapse;font-size:13.5px;width:100%;max-width:1200px}
+table.t th,table.t td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--pg-line);vertical-align:top}
+table.t th{font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--pg-dim)}
+table.t td.n{font:700 15px var(--mono);white-space:nowrap}
+table.t td.n s{color:var(--pg-dim);font-weight:400}
+table.t td.n b{color:var(--pg-ok)}
+footer{max-width:1600px;margin:0 auto;padding:40px 28px 80px;color:var(--pg-dim);font-size:12px;border-top:1px solid var(--pg-line)}
+@media (max-width:1000px){.hero{grid-template-columns:1fr}.hero h1{font-size:44px}.vs{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+body.rm *{animation:none!important;transition:none!important}
+</style>
+</head>
+<body data-theme="dark" data-page="dark">
+
+<div class="topbar">
+  <span class="wm">Chore<span class="ct">ct</span><small>REDESIGN V2 · 2026-12-10</small></span>
+  <span class="grow"></span>
+  <span class="tb" role="group" aria-label="Theme"><button data-th="dark" class="on">Dark</button><button data-th="light">Light</button><button data-th="auto">Auto</button></span>
+  <span class="flex" role="group" aria-label="Accent" id="accs"></span>
+  <span class="tb"><button id="tzBtn" aria-pressed="false">Thumb zone</button><button id="lhBtn" aria-pressed="false">Left-handed</button><button id="rmBtn" aria-pressed="false">Reduce motion</button></span>
+  <nav class="toc"><a href="#s1">Shell</a><a href="#s2">Ear</a><a href="#s3">Neck</a><a href="#s4">Rhythm &amp; harmony</a><a href="#s5">Library</a><a href="#s6">v1 vs v2</a><a href="#s7">Flows</a></nav>
+</div>
+
+<header class="hero">
+  <div>
+    <h1>Hear it, answer it, <em>play it</em> — with one thumb.</h1>
+    <p>v2 keeps everything the owner decided on 2026-12-08 (his own four tabs + a grouped More, Settings behind a gear, long-press to audition, backing loops that follow you with a mini dock) and rebuilds each screen around the two loops the app exists for: <b>ear training</b> (start, hear, answer, next) and <b>playing the neck</b>. Every phone below is live: tap, long-press, drag. Sound is synthesised in the page; haptics show as a yellow pill at the top of the phone.</p>
+    <p>Each design decision names the method behind it. Toggle <b>Thumb zone</b> in the top bar to see that every in-activity control now sits in the easy-reach area.</p>
+  </div>
+  <div class="big3">
+    <div><b>1 · The thumb-first frame</b>Read at the top, act at the bottom. Answer pads, Next, Play and the chord picker all live in the bottom 40 % of the screen; the top holds status only. Left-handed mirrors it.</div>
+    <div><b>2 · Two taps to the core loops</b>Ear tab opens on a Continue card that starts the last drill and plays question 1 at once. The Neck tab opens on a live neck with root and quality strips under it — any chord in two taps, no sheet.</div>
+    <div><b>3 · One degree pad, everywhere</b>The same Roman-numeral pad answers progressions, builds Looper bars and labels the play-along — with the owner's real bottleneck (ii vs II7, vi vs VI7, iii vs III7) one tap away.</div>
+  </div>
+</header>
+<div class="methods" id="legend"></div>
+
+<section class="sec" id="s1"><div class="sec-h"><div class="sec-n">01</div><div><h2>Shell — your tabs, a grouped More, one gear</h2><p>The five-fixed-areas idea of v1 is dropped (owner decision). The bar keeps 4 user-picked tabs + More. More is now a sorted, searchable launcher with your recent screens on top and pinning in place, so "pick your tabs" happens where you look for things. The gear is context-aware: first this screen's setup, then a link to all settings.</p></div></div>
+<div class="figs" id="f1"></div></section>
+
+<section class="sec" id="s2"><div class="sec-h"><div class="sec-n">02</div><div><h2>Ear training — Continue, hear, answer, next</h2><p>Built around the training digest: work directly in function, real songs in sessions and synthetic drills on the train only, spiral rather than blocks, spoilers behind a reveal, no rhythmic dictation and no solfège. Eight sub-mode chips and a "More tools" fold collapse into five tool tabs: Today, Progressions, Intervals, Chords, Review.</p></div></div>
+<div class="figs" id="f2"></div></section>
+
+<section class="sec" id="s3"><div class="sec-h"><div class="sec-n">03</div><div><h2>Neck — just play</h2><p>Portrait shows a vertical position window (fret cells 58 dp tall, string lanes 54 dp wide) instead of a 13-fret strip squeezed into 412 dp. Landscape is a play-along stage for the guitar in your hands: full neck, current and next chord huge, the right third of the screen is one "next chord" target.</p></div></div>
+<div class="figs" id="f3"></div></section>
+
+<section class="sec" id="s4"><div class="sec-h"><div class="sec-n">04</div><div><h2>Rhythm &amp; harmony — loops that follow you</h2><p>Drums, Looper and Metronome are backing sources: they keep playing when you switch tabs and shrink into the mini dock above the tab bar. Start a samba beat, tap Neck, play along. Undo is always in the app bar; the tool row and the transport are in the thumb zone.</p></div></div>
+<div class="figs" id="f4"></div></section>
+
+<section class="sec" id="s5"><div class="sec-h"><div class="sec-n">05</div><div><h2>Library &amp; settings</h2><p>Tuner, Songs and the full Settings page (reached from the gear). Settings is one searchable page in seven sections; nothing is in two places.</p></div></div>
+<div class="figs" id="f5"></div></section>
+
+<section class="sec" id="s6"><div class="sec-h"><div class="sec-n">06</div><div><h2>v1 vs v2 — the screens that changed most</h2><p>Zone diagrams at the same scale. Red = the primary action of the screen; green wash = the one-handed thumb zone (right hand; mirrored for left-handed). v1 is the 2026-12-08 mockup.</p></div></div>
+<div id="f6"></div></section>
+
+<section class="sec" id="s7"><div class="sec-h"><div class="sec-n">07</div><div><h2>Top flows — taps before and after</h2><p>"Today" = the current app (v2.105.0), counted from the code. "v2" = this design. A tap is a deliberate touch; auto-play and auto-check remove the Play and Check taps.</p></div></div>
+<table class="t" id="flows"></table>
+<p style="color:var(--pg-dim);font-size:13px;margin-top:18px">The full reasoning and the batch-by-batch implementation list (both platforms) are in <b>2026-12-10-redesign-v2-rationale.md</b> beside this file.</p>
+</section>
+<footer>Self-contained: no fonts, scripts or images are fetched. Tokens = Signal (review §5.1). Phones are 360 × 760 CSS px, drawn at about 0.87 of a 412 × 915 dp phone; all targets are ≥ 48 dp at device scale.</footer>
+
+<script>
+"use strict";
+/* ================= constants ================= */
+const ACC={coral:['#FF5C57','#E03E39'],amber:['#FFB454','#B8720E'],teal:['#3DDCC8','#159C8B'],blue:['#8AA3FF','#3D5CC7'],purple:['#C98ADF','#9A4DB5']};
+let THEME='dark',ACCENT='coral';
+const METH={FITTS:"Fitts's law · thumb zone",HICK:"Hick's law · progressive disclosure",RECOG:'Recognition over recall','1TAP':'One-tap core loop',MODES:'Minimal modes',PLACE:'Consistent placement',FEED:'Immediate audio + haptic feedback',UNDO:'Error prevention + undo',A11Y:'Accessibility',LAND:'Landscape play-along'};
+const mt=k=>`<span class="mt m-${k}">${k}<i>${METH[k]}</i></span>`;
+const NOTE=['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
+const IVN=['R','♭2','2','♭3','3','4','♭5','5','♯5','6','♭7','7'];
+const OPEN=[40,45,50,55,59,64]; // E2 A2 D3 G3 B3 E4
+const QUAL={'':[0,4,7],m:[0,3,7],'7':[0,4,7,10],maj7:[0,4,7,11],m7:[0,3,7,10],m7b5:[0,3,6,10],dim:[0,3,6],sus4:[0,5,7],'6':[0,4,7,9],add9:[0,2,4,7]};
+const QLBL={'':'maj',m:'m','7':'7',maj7:'maj7',m7:'m7',m7b5:'m7♭5',dim:'°',sus4:'sus4','6':'6',add9:'add9'};
+const SCALE=[0,2,4,5,7,9,11];
+const DEG=['I','ii','iii','IV','V','vi','vii°'];
+const DEGQ=['','m','m','','','m','dim'];
+const SEC=['V/ii','V/iii','V/IV','V/V','V/vi'];           // secondary dominants: A7 B7 C7(=I7) D7(II7) E7(III7)... in G
+const PROGS=[['I','vi','IV','V'],['I','IV','ii','V'],['vi','IV','I','V'],['I','iii','IV','V'],['ii','V','I','vi'],['I','V','vi','IV'],['IV','V','iii','vi'],['I','ii','V','I']];
+const INTS=['m2','M2','m3','M3','P4','TT','P5','m6','M6','m7','M7','P8'];
+const DESTS={
+ neck:{n:'Fretboard',g:'Neck',ic:'neck'},practice:{n:'Practice (CAGED)',g:'Neck',ic:'grid'},decompose:{n:'Decompose',g:'Neck',ic:'layers'},cavaq:{n:'Progressions (cavaq.)',g:'Neck',ic:'queue'},
+ ear:{n:'Ear',g:'Ear',ic:'ear'},
+ drums:{n:'Drums',g:'Rhythm',ic:'drum'},rhythm:{n:'Rhythm reading',g:'Rhythm',ic:'notes'},metronome:{n:'Metronome',g:'Rhythm',ic:'click'},
+ looper:{n:'Looper',g:'Harmony',ic:'loop'},
+ songs:{n:'Songs',g:'Library',ic:'book'},theory:{n:'Theory',g:'Library',ic:'book2'},tuner:{n:'Tuner',g:'Library',ic:'tuner'}};
+const GROUPS=['Neck','Ear','Rhythm','Harmony','Library'];
+/* ================= icons ================= */
+const IC={
+ play:'<path d="M8 5.5v13l11-6.5z"/>',stop:'<rect x="6.5" y="6.5" width="11" height="11" rx="2"/>',
+ gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>',
+ more:'<path d="M12 5.5v.01M12 12v.01M12 18.5v.01" stroke-width="3"/>',undo:'<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+ cl:'<path d="M15 6l-6 6 6 6"/>',cr:'<path d="M9 6l6 6-6 6"/>',cd:'<path d="M6 9l6 6 6-6"/>',close:'<path d="M6 6l12 12M18 6L6 18"/>',
+ back:'<path d="M19 12H5M11 6l-6 6 6 6"/>',search:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+ check:'<path d="M5 12.5l4.5 4.5L19 7"/>',x:'<path d="M7 7l10 10M17 7L7 17"/>',dice:'<rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M8.5 8.5v.01M15.5 15.5v.01M12 12v.01" stroke-width="2.6"/>',
+ click:'<path d="M9.5 3.5h5l4 17h-13z"/><path d="M12 15l5.5-8.5"/>',wave:'<path d="M3 12c1.8-5 3.6-5 5.4 0s3.6 5 5.4 0 3.6-5 5.4 0"/>',
+ neck:'<path d="M3 8h18M3 12h18M3 16h18"/><path d="M7 5.5v13M12.5 5.5v13M17.5 5.5v13" stroke-width="1.2"/>',
+ ear:'<path d="M7 9.5a5 5 0 0 1 10 0c0 3.2-3.5 4-3.5 7.5a3 3 0 0 1-5.5 1.5"/><path d="M10 10a2 2 0 0 1 4 0c0 1.3-1.2 1.6-1.8 2.6"/>',
+ drum:'<ellipse cx="12" cy="9" rx="8" ry="3"/><path d="M4 9v6.5c0 1.7 3.6 3 8 3s8-1.3 8-3V9"/><path d="M7.5 2.5l3.5 5M16.5 2.5l-3.5 5"/>',
+ loop:'<path d="M17 2.5l3 3-3 3"/><path d="M4 11.5v-1a5 5 0 0 1 5-5h11"/><path d="M7 21.5l-3-3 3-3"/><path d="M20 12.5v1a5 5 0 0 1-5 5H4"/>',
+ tuner:'<path d="M4 17a8 8 0 0 1 16 0"/><path d="M12 17l4-6"/><circle cx="12" cy="17" r="1.3"/>',
+ grid:'<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
+ layers:'<path d="M12 4l8 4-8 4-8-4z"/><path d="M4 12l8 4 8-4M4 16l8 4 8-4"/>',queue:'<path d="M4 6h12M4 10h12M4 14h8"/><path d="M15 14v6l5-3z"/>',
+ notes:'<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
+ book:'<path d="M5 4h3.5v16H5zM10.5 4H14v16h-3.5z"/><path d="M15.8 5.2l3.4-.9 3.6 14.8-3.4.9z"/>',book2:'<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/>',
+ dots:'<circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/>',
+ pin:'<path d="M9 4h6l-1 6 3 3H7l3-3z"/><path d="M12 16v5"/>',car:'<path d="M5 16V11l2-5h10l2 5v5M5 16h14M5 16v2.5M19 16v2.5"/>',
+ brush:'<path d="M14.5 4.5l5 5-8 8-5-5z"/><path d="M6.5 12.5L4 20l7.5-2.5"/>',accent:'<path d="M5 18L12 6l7 12"/>',dyn:'<path d="M4 18h16M6 18v-4M10 18V10M14 18V7M18 18V4"/>',
+ erase:'<path d="M8 20h12M5.5 14.5l8-8 5 5-7 7H9z"/>',vol:'<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6"/>',
+ open:'<path d="M14 5h5v5M19 5l-8 8M18 14v5H5V6h5"/>',stats:'<path d="M5 20v-8M12 20V5M19 20v-5"/>',train:'<rect x="6" y="3" width="12" height="14" rx="3"/><path d="M6 11h12M9 21l-2 0M15 21h2M8.5 17L7 21M15.5 17l1.5 4"/>',
+ song:'<path d="M9 18V5.5l10-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',bolt:'<path d="M13 3L5 13h6l-1 8 8-10h-6z"/>'
+};
+const I=(n,c='')=>`<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]||''}</svg>`;
+
+/* ================= audio + haptics ================= */
+let AC=null;
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){AC=null;}}if(AC&&AC.state==='suspended')AC.resume();return AC;}
+const hz=m=>440*Math.pow(2,(m-69)/12);
+function pluck(m,t=0,dur=1.1,vol=.16,type='triangle'){const a=ac();if(!a)return;const t0=a.currentTime+t;
+  const o=a.createOscillator(),g=a.createGain(),f=a.createBiquadFilter();o.type=type;o.frequency.value=hz(m);f.type='lowpass';f.frequency.setValueAtTime(3200,t0);f.frequency.exponentialRampToValueAtTime(700,t0+dur);
+  g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+.008);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);o.connect(f);f.connect(g);g.connect(a.destination);o.start(t0);o.stop(t0+dur+.05);}
+function blip(freq,t=0,dur=.07,vol=.18,type='square'){const a=ac();if(!a)return;const t0=a.currentTime+t,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=freq;
+  g.gain.setValueAtTime(vol,t0);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);o.connect(g);g.connect(a.destination);o.start(t0);o.stop(t0+dur+.02);}
+function chord(ms,t=0,spread=.022){ms.forEach((m,k)=>pluck(m,t+k*spread));}
+/* key of G: tonic midi 55 */
+function degChord(d,tonic=55){
+  if(d.startsWith('V/')){const tgt=DEG.indexOf(d.slice(2));let r=tonic+((SCALE[tgt]+7)%12);if(r>60)r-=12; // dominant 7th a fifth above the target
+    return [r-12,r+4,r+7,r+10];}
+  const i=DEG.indexOf(d);const out=[0,2,4].map(k=>{const j=i+k;return tonic+SCALE[j%7]+12*Math.floor(j/7);});return [out[0]-12,...out];}
+
+/* ================= phone ================= */
+const PHONES=[];
+function mkState(o){return Object.assign({
+  dest:'neck',tabs:['neck','ear','drums','tuner'],recent:['looper','metronome','theory'],
+  earTab:'Today',scored:true,
+  q:3,right:2,ans:[null,null,null,null],cur:0,checked:false,prog:['I','vi','IV','V'],aud:null,secOpen:false,playBar:-1,done:false,
+  iq:{a:'P5',pick:null},chType:'Flavor',chPick:null,chAns:'maj7',revTab:'Drill list',
+  neckMode:'Chord',root:7,qual:'',win:2,labels:'iv',sel:null,
+  playing:{drums:false,looper:false,metronome:false},step:-1,bpm:100,click:false,
+  pat:[[2,0,0,1,2,0,0,1],[0,1,1,0,1,0,1,1],[2,1,1,1,2,1,1,1],[1,0,1,0,0,1,0,1]],dtool:'Draw',dseg:'Pattern',selTrack:1,
+  loop:['I','vi','IV','V'],loopSel:2,loopIdx:0,
+  sheet:null,dialog:null,toast:null,coach:null,car:false,cents:-8,setSec:null,moreEdit:false,query:'',
+  land:false,
+},o||{});}
+class Phone{
+  constructor(host,init,opts={}){this.s=mkState(init);this.opts=opts;
+    const ph=document.createElement('div');ph.className='phone'+(this.s.land?' land':'');
+    ph.innerHTML=`<div class="screen"><div class="app" data-root></div><div class="tz"></div><div class="haptic">HAPTIC</div></div>`;
+    host.appendChild(ph);this.el=ph;this.root=ph.querySelector('[data-root]');this.hap=ph.querySelector('.haptic');
+    this.bind();this.render();PHONES.push(this);}
+  haptic(kind){this.hap.textContent='HAPTIC · '+kind;this.hap.classList.add('show');clearTimeout(this._h);this._h=setTimeout(()=>this.hap.classList.remove('show'),650);
+    try{if(navigator.vibrate&&navigator.userActivation&&navigator.userActivation.hasBeenActive)navigator.vibrate(kind==='REJECT'?[18,40,18]:12);}catch(e){}}
+  toast(msg,undo){this.s.toast={msg,undo};this.render();clearTimeout(this._t);this._t=setTimeout(()=>{this.s.toast=null;this.render();},3200);}
+  render(){const s=this.s;const L=s.land;
+    const scr=SCR[s.dest]?SCR[s.dest](s,this):SCR.neck(s,this);
+    let sb=`<div class="sbar"><span>9:41</span><span>${L?'':'5G ▮▮▮ 86%'}</span></div>`;
+    let appbar=`<div class="appbar">${scr.lead||''}<span class="ttl">${scr.title}</span>${scr.chip||''}<span class="sp"></span>${scr.actions||''}
+      <button class="ib" data-a="gear" aria-label="Setup and settings" title="Setup and settings">${I('gear')}</button></div>`;
+    if(scr.noGear)appbar=appbar.replace(/<button class="ib" data-a="gear"[\s\S]*?<\/button><\/div>$/,'</div>');
+    const tt=scr.ttabs?`<div class="ttabs" role="tablist">${scr.ttabs.map(t=>`<button role="tab" class="${t===scr.ttab?'on':''}" data-a="${scr.ttKey}:${t}">${t}</button>`).join('')}</div>`:'';
+    const mini=this.miniDock();
+    const dock=scr.dock||'';
+    const navItems=s.tabs.map(d=>`<button class="${d===s.dest?'on':''}" data-a="go:${d}" data-lp="moreEdit" aria-label="${DESTS[d].n}"><span class="pill">${I(DESTS[d].ic)}</span>${DESTS[d].n.split(' ')[0]}</button>`).join('');
+    const moreOn=!s.tabs.includes(s.dest);
+    let html;
+    if(!L){html=sb+appbar+tt+`<div class="body ${this._anim?'fade':''}" data-body>${scr.body}</div>`+(scr.under||'')+mini+dock+
+      `<nav class="nav" aria-label="Tabs">${navItems}<button class="${moreOn?'on':''}" data-a="more" aria-label="More"><span class="pill">${I('dots')}</span>More</button></nav>`;}
+    else{html=`<div class="row1"><nav class="rail" aria-label="Tabs">${s.tabs.map(d=>`<button class="${d===s.dest?'on':''}" data-a="go:${d}" aria-label="${DESTS[d].n}">${I(DESTS[d].ic)}${DESTS[d].n.split(' ')[0]}</button>`).join('')}<button class="${moreOn?'on':''}" data-a="more">${I('dots')}More</button></nav>
+      <div class="main">${scr.landFull?scr.landFull:appbar+tt+`<div class="body" data-body>${scr.land||scr.body}</div>`+mini+dock}</div></div>`;}
+    html+=this.overlays(scr);
+    this.root.innerHTML=html;this._anim=false;
+    if(this.afterRender)this.afterRender();}
+  miniDock(){const s=this.s;const src=Object.keys(s.playing).filter(k=>s.playing[k]&&k!==s.dest);if(!src.length)return '';
+    const k=src[0];const lbl=k==='drums'?'Samba partido alto':k==='looper'?`${s.loop.join(' – ')}`:'Click';
+    return `<div class="mini" role="region" aria-label="Now playing"><span class="eq"><i></i><i></i><i></i></span><b>${DESTS[k].n}</b><span class="cap2" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${lbl} · ${s.bpm}</span>
+      <button class="ib" style="width:44px;height:44px" data-a="go:${k}" aria-label="Open ${DESTS[k].n}">${I('open','s')}</button><button class="stop" data-a="stopsrc:${k}" aria-label="Stop ${DESTS[k].n}">${I('stop','s')}</button></div>`;}
+  overlays(scr){const s=this.s;let o='';
+    if(s.sheet){const [h,b]=SHEETS[s.sheet](s,scr);o+=`<div class="scrim" data-a="close"></div><div class="sheet" role="dialog" aria-label="${h}">${s.land?'':'<div class="handle"></div>'}<div class="hd"><h3>${h}</h3><button class="ib" data-a="close" aria-label="Close">${I('close')}</button></div><div class="bd">${b}</div></div>`;}
+    if(s.dialog)o+=`<div class="scrim" data-a="close"></div><div class="dialog" role="alertdialog"><h3>${s.dialog.t}</h3><p>${s.dialog.p}</p><div class="acts"><button class="btn ghost" data-a="close">Cancel</button><button class="btn danger" data-a="${s.dialog.a}">${s.dialog.b}</button></div></div>`;
+    if(s.toast)o+=`<div class="toast" role="status" ${scr.under&&!s.land?'style="bottom:auto;top:250px"':''}><span style="flex:1">${s.toast.msg}</span>${s.toast.undo?`<button data-a="${s.toast.undo}">Undo</button>`:''}</div>`;
+    if(s.coach)o+=`<div class="coach" style="${s.coach.pos}" data-a="coachoff">${s.coach.t}</div>`;
+    if(s.car)o+=CAR(s);
+    return o;}
+  bind(){const r=this.root;let lpT=null,lpFired=false,down=null;
+    r.addEventListener('pointerdown',e=>{ac();const t=e.target.closest('[data-lp]');lpFired=false;down=t;
+      const cell=e.target.closest('[data-cell]');if(cell){this.paint=true;this.act('cell:'+cell.dataset.cell);lpFired=true;return;}
+      if(t){clearTimeout(lpT);lpT=setTimeout(()=>{lpFired=true;this.act(t.dataset.lp,t);},420);}});
+    r.addEventListener('pointerover',e=>{if(!this.paint)return;const cell=e.target.closest('[data-cell]');if(cell&&cell.dataset.cell!==this._lastCell)this.act('paint:'+cell.dataset.cell);});
+    const up=()=>{clearTimeout(lpT);this.paint=false;this._lastCell=null;};
+    r.addEventListener('pointerup',up);r.addEventListener('pointerleave',up);r.addEventListener('pointercancel',up);
+    r.addEventListener('contextmenu',e=>e.preventDefault());
+    r.addEventListener('click',e=>{if(lpFired){lpFired=false;e.preventDefault();return;}const t=e.target.closest('[data-a]');if(!t)return;this.act(t.dataset.a,t);});
+    r.addEventListener('input',e=>{if(e.target.dataset.q!==undefined){this.s.query=e.target.value;this.render();const i=this.root.querySelector('[data-q]');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}}});
+  }
+  act(a,el){const s=this.s;const [k,...rest]=a.split(':');const v=rest.join(':');
+    const f=ACT[k];if(f){f(s,v,this,el);}
+    else console.warn('no action',a);}
+}
+/* ================= actions ================= */
+const ACT={
+ go(s,v,p){if(s.dest!==v){s.dest=v;s.recent=[v,...s.recent.filter(x=>x!==v)].slice(0,4);p._anim=true;}s.sheet=null;s.car=false;p.haptic('TICK');p.render();
+   if(v==='ear'&&s.earTab==='Progressions'&&!s.checked&&s.ans.every(x=>x===null))playQuestion(s,p);},
+ more(s,v,p){s.sheet='more';s.moreEdit=false;s.query='';p.render();},
+ moreEdit(s,v,p){s.sheet='more';s.moreEdit=true;p.haptic('LONG_PRESS');p.render();},
+ edit(s,v,p){s.moreEdit=!s.moreEdit;p.render();},
+ pin(s,v,p){const i=s.tabs.indexOf(v);if(i>=0){if(s.tabs.length<=2){p.toast('Keep at least two tabs');return;}s.tabs.splice(i,1);}
+   else{if(s.tabs.length>=4){p.haptic('REJECT');p.toast('Four tabs max — unpin one first');return;}s.tabs.push(v);}p.haptic('TICK');p.render();},
+ gear(s,v,p){s.sheet='gear';p.render();},
+ allset(s,v,p){s.dest='settings';s.sheet=null;p._anim=true;p.render();},
+ close(s,v,p){s.sheet=null;s.dialog=null;p.render();},
+ coachoff(s,v,p){s.coach=null;p.render();},
+ menu(s,v,p){s.sheet='menu';p.render();},
+ ask(s,v,p){s.sheet=null;s.dialog=v==='restart'?{t:'Restart this run?',p:`You have answered ${s.q-1} questions. They will not be scored.`,a:'restart',b:'Restart'}:{t:'Quit this run?',p:`${s.q-1} answered questions will not be saved.`,a:'quit',b:'Quit'};p.render();},
+ restart(s,v,p){s.dialog=null;s.q=1;s.right=0;newQ(s);p.render();playQuestion(s,p);},
+ quit(s,v,p){s.dialog=null;s.earTab='Today';s.q=1;s.right=0;newQ(s);p.render();},
+ eartab(s,v,p){s.earTab=v;s.sheet=null;p._anim=true;p.render();if(v==='Progressions'&&!s.checked&&s.ans.every(x=>x===null))playQuestion(s,p);if(v==='Intervals')playInterval(s);},
+ cont(s,v,p){s.earTab='Progressions';p._anim=true;p.render();playQuestion(s,p);},
+ focusdrill(s,v,p){s.earTab='Progressions';s.prog=['I','V/vi','vi','ii'];s.ans=[null,null,null,null];s.cur=0;s.checked=false;s.secOpen=true;p._anim=true;p.render();playQuestion(s,p);p.toast('Focus drill: plain vs dominant-arrow chords');},
+ train(s,v,p){s.car=true;p.render();playQuestion(s,p);},
+ carnext(s,v,p){newQ(s);s.q++;p.render();playQuestion(s,p);},
+ carreplay(s,v,p){playQuestion(s,p);},
+ carexit(s,v,p){s.car=false;p.render();},
+ replay(s,v,p){if(s.dest==='ear'&&s.earTab==='Intervals')playInterval(s);else playQuestion(s,p);},
+ cadence(s,v,p){chord(degChord('I'),0);chord(degChord('V'),.5);chord(degChord('I'),1);},
+ aud(s,v,p,el){chord(degChord(v));s.aud=v;p.haptic('LONG_PRESS');p.render();setTimeout(()=>{s.aud=null;p.render();},500);},
+ ans(s,v,p){if(s.checked)return;s.ans[s.cur]=v;chord(degChord(v),0,.012);p.haptic('TICK');
+   const nxt=s.ans.findIndex(x=>x===null);if(nxt<0){check(s,p);}else{s.cur=nxt;p.render();}},
+ sec(s,v,p){s.secOpen=!s.secOpen;p.render();},
+ bar(s,v,p){if(s.checked)return;s.cur=+v;p.render();},
+ clearbar(s,v,p){if(s.checked)return;const prev=s.ans[s.cur];s.ans[s.cur]=null;p.render();},
+ undoans(s,v,p){if(!s.checked)return;if(s._lastOk)s.right--;s.checked=false;const i=s._lastIdx;s.ans[i]=null;s.cur=i;s.toast=null;p.render();},
+ next(s,v,p){if(s.q>=10&&s.scored){s.done=true;p.render();return;}s.q++;newQ(s);p._anim=true;p.render();playQuestion(s,p);},
+ again(s,v,p){s.done=false;s.q=1;s.right=0;newQ(s);p.render();playQuestion(s,p);},
+ scored(s,v,p){s.scored=!s.scored;p.toast(s.scored?'Scored run: answers count':'Free practice: nothing is scored');p.render();},
+ iv(s,v,p){if(s.iq.pick)return;s.iq.pick=v;const ok=v===s.iq.a;p.haptic(ok?'CONFIRM':'REJECT');if(ok)s.right++;p.render();},
+ ivnext(s,v,p){s.iq={a:INTS[Math.floor(Math.random()*12)],pick:null};p.render();playInterval(s);},
+ ivaud(s,v,p){const n=INTS.indexOf(v)+1;pluck(55);pluck(55+n,.45);p.haptic('LONG_PRESS');},
+ chtype(s,v,p){s.chType=v;s.chPick=null;p.render();},
+ ch(s,v,p){if(s.chPick)return;s.chPick=v;p.haptic(v===s.chAns?'CONFIRM':'REJECT');p.render();},
+ chnext(s,v,p){s.chPick=null;s.chAns=['maj7','7','m7','m7b5'][Math.floor(Math.random()*4)];p.render();playChordQ(s);},
+ chplay(s,v,p){playChordQ(s);},
+ chaud(s,v,p){chord([48,...QUAL[v].map(x=>60+x)]);p.haptic('LONG_PRESS');},
+ rev(s,v,p){s.revTab=v;p.render();},
+ /* neck */
+ nmode(s,v,p){s.neckMode=v;s.sel=null;p.render();},
+ root(s,v,p){s.root=+v;s.win=Math.max(0,Math.min(9,((s.root-4+12)%12)-1));p.haptic('TICK');p.render();strumNeck(s);},
+ qual(s,v,p){s.qual=v;p.haptic('TICK');p.render();strumNeck(s);},
+ win(s,v,p){s.win=Math.max(0,Math.min(10,s.win+(+v)));p.render();},
+ fret(s,v,p){const [i,f]=v.split(',').map(Number);const m=OPEN[i]+f;pluck(m);const pc=m%12;
+   s.sel={i,f,txt:`String ${6-i} · fret ${f} · ${NOTE[pc]}${s.neckMode==='Free'?'':' · '+IVN[(pc-s.root+12)%12]+' of '+NOTE[s.root]+(s.neckMode==='Scale'?' major':QLBL[s.qual]==='maj'?'':QLBL[s.qual])}`};p.render();},
+ labels(s,v,p){s.labels=s.labels==='iv'?'note':s.labels==='note'?'none':'iv';p.render();},
+ strum(s,v,p){strumNeck(s);},
+ arp(s,v,p){strumNeck(s,.16);p.haptic('LONG_PRESS');},
+ /* drums */
+ dseg(s,v,p){s.dseg=v;p.render();},
+ dtool(s,v,p){s.dtool=v;p.haptic('TICK');p.render();},
+ cell(s,v,p){const [r,c]=v.split(',').map(Number);p._snap=JSON.stringify(s.pat);
+   const cur=s.pat[r][c];s.pat[r][c]=s.dtool==='Erase'?0:s.dtool==='Accent'?(cur?2:2):s.dtool==='Dyn'?(cur===2?1:cur?2:1):(cur?0:1);
+   p._paintVal=s.pat[r][c];p._lastCell=v;blip([90,700,1400,900][r],0,.05,.12,'triangle');p.haptic('TICK');p.render();},
+ paint(s,v,p){const [r,c]=v.split(',').map(Number);s.pat[r][c]=p._paintVal;p._lastCell=v;p.render();},
+ dundo(s,v,p){if(p._snap){s.pat=JSON.parse(p._snap);p._snap=null;p.toast('Undid last edit');}else p.toast('Nothing to undo');},
+ track(s,v,p){s.selTrack=+v;p.render();},
+ /* transport */
+ toggle(s,v,p){s.playing[v]=!s.playing[v];p.haptic('TICK');ensureClock();p.render();},
+ stopsrc(s,v,p){s.playing[v]=false;p.toast(`${DESTS[v].n} stopped`,'resume:'+v);},
+ resume(s,v,p){s.playing[v]=true;s.toast=null;ensureClock();p.render();},
+ bpm(s,v,p){s.bpm=Math.max(40,Math.min(240,s.bpm+(+v)));p.haptic('TICK');p.render();},
+ clk(s,v,p){s.click=!s.click;p.render();},
+ /* looper */
+ lsel(s,v,p){s.loopSel=+v;p.render();},
+ lset(s,v,p){s.loop[s.loopSel]=v;chord(degChord(v));s.loopSel=(s.loopSel+1)%4;p.haptic('TICK');p.render();},
+ lnext(s,v,p){s.loopIdx=(s.loopIdx+1)%4;chord(degChord(s.loop[s.loopIdx]));p.haptic('TICK');p.render();},
+ /* settings */
+ setsec(s,v,p){s.setSec=s.setSec===v?null:v;p.render();},
+ sw(s,v,p,el){el.classList.toggle('on');p.haptic('TICK');if(v==='lefty'){document.getElementById('lhBtn').click();}},
+ toast(s,v,p){p.toast(v);},
+ a4(s,v,p){p.toast('A4 stepper: 438 · 440 · 442 Hz');},
+};
+function newQ(s){s.prog=PROGS[Math.floor(Math.random()*PROGS.length)];s.ans=[null,null,null,null];s.cur=0;s.checked=false;s.playBar=-1;}
+function check(s,p){s.checked=true;s._lastIdx=s.cur;
+  const ok=s.ans.every((a,i)=>a===s.prog[i]);s._lastOk=ok;if(ok)s.right++;p.haptic(ok?'CONFIRM':'REJECT');
+  p.render();p.toast(ok?'All four bars right':'Corrected bars show the answer — long-press a key to compare','undoans');}
+function playQuestion(s,p){const b=s.prog;b.forEach((d,i)=>{chord(degChord(d),i*.9);setTimeout(()=>{s.playBar=i;p.render();},i*900);});setTimeout(()=>{s.playBar=-1;p.render();},b.length*900);}
+function playInterval(s){const n=INTS.indexOf(s.iq.a)+1;pluck(55);pluck(55+n,.6);}
+function playChordQ(s){chord([48,...QUAL[s.chAns].map(x=>60+x)]);}
+function strumNeck(s,spread=.03){if(s.neckMode==='Free')return;const tones=s.neckMode==='Scale'?SCALE:QUAL[s.qual];const out=[];
+  for(let i=0;i<6;i++){for(let f=s.win;f<=s.win+4;f++){const pc=(OPEN[i]+f)%12;if(tones.includes((pc-s.root+12)%12)){out.push(OPEN[i]+f);break;}}}
+  if(s.neckMode==='Scale'){SCALE.concat([12]).forEach((x,k)=>pluck(48+s.root+x,k*.18,.5));}else chord(out,0,spread);}
+/* shared clock for drums/looper/metronome across all phones */
+let CLOCK=null;
+function ensureClock(){if(CLOCK)return;CLOCK=setInterval(()=>{let any=false;PHONES.forEach(p=>{const s=p.s;if(!Object.values(s.playing).some(Boolean)){if(s.step!==-1){s.step=-1;if(s.dest==='drums')p.render();}return;}any=true;
+  s.step=(s.step+1)%8;
+  if(s.playing.drums)s.pat.forEach((row,r)=>{if(row[s.step])blip([70,800,1500,950][r],0,.05,row[s.step]===2?.14:.07,r===0?'sine':'triangle');});
+  if(s.playing.metronome&&s.step%2===0)blip(s.step===0?1600:1100,0,.03,.12,'square');
+  if(s.playing.looper&&s.step===0){s.loopIdx=(s.loopIdx+1)%4;chord(degChord(s.loop[s.loopIdx]),0,.02);}
+  if(['drums','looper','metronome'].includes(s.dest)&&!s.sheet)p.render();});if(!any){clearInterval(CLOCK);CLOCK=null;}},300);}
+
+/* ================= reusable pieces ================= */
+const chipBtn=(a,txt,cls='')=>`<button class="chip ${cls}" data-a="${a}">${txt}</button>`;
+const ibtn=(a,ic,lbl,cls='')=>`<button class="ib ${cls}" data-a="${a}" aria-label="${lbl}" title="${lbl}">${I(ic)}</button>`;
+const seg=(a,opts,cur)=>`<div class="seg" role="radiogroup">${opts.map(o=>`<button role="radio" aria-checked="${o===cur}" class="${o===cur?'on':''}" data-a="${a}:${o}">${o}</button>`).join('')}</div>`;
+const sw=(k,on)=>`<button class="sw ${on?'on':''}" role="switch" aria-checked="${on}" data-a="sw:${k}" aria-label="${k}"></button>`;
+const rowi=(l,r,cap='')=>`<div class="rowi"><div class="grow"><div>${l}</div>${cap?`<div class="cap2">${cap}</div>`:''}</div>${r}</div>`;
+const pick=(l,v,a='toast:Opens a picker sheet')=>`<button class="rowi" style="width:100%;text-align:left" data-a="${a}"><div class="grow">${l}</div><span class="v">${v}${I('cr','s')}</span></button>`;
+function degreePad(s,o){ // o: {act, aud, cur answers}
+  const keys=DEG.map((d,i)=>`<button class="key ${s.aud===d?'aud':''}" data-a="${o.act}:${d}" data-lp="${o.aud}:${d}" aria-label="${d}, long-press to hear">${d}<small>${o.names?NOTE[(7+SCALE[i])%12]+(DEGQ[i]==='m'?'m':DEGQ[i]==='dim'?'°':''):''}</small></button>`).join('');
+  const more=`<button class="key alt" data-a="sec" aria-expanded="${s.secOpen}">V/x ${I(s.secOpen?'cd':'cr','s')}</button>`;
+  const sec=s.secOpen?`<div class="pad mt6" style="grid-template-columns:repeat(5,1fr)">${SEC.map(d=>`<button class="key ${s.aud===d?'aud':''}" style="font-size:15px" data-a="${o.act}:${d}" data-lp="${o.aud}:${d}">${d}<small>${{'V/ii':'E7','V/iii':'F♯7','V/IV':'G7','V/V':'A7','V/vi':'B7'}[d]}</small></button>`).join('')}</div>`:'';
+  return `<div class="pad">${keys}${more}</div>${sec}`;}
+function dock(s,o){ // o: {play, playOn, mid, bpm, click}
+  return `<div class="dock">${o.play?`<button class="play" data-a="${o.play}" ${o.lp?`data-lp="${o.lp}"`:''} aria-label="${o.playOn?'Stop':'Play'}">${I(o.playOn?'stop':'play','l')}</button>`:''}
+   ${o.mid||''}<span class="sp"></span>${o.bpm?`<button class="dk" data-a="bpm:-1" aria-label="Slower">−</button><span class="dk" style="padding:0 2px"><b>${s.bpm}</b>&nbsp;bpm</span><button class="dk" data-a="bpm:1" aria-label="Faster">+</button>`:''}
+   ${o.click?`<button class="dk ${s.click?'on':''}" data-a="clk" aria-label="Click" aria-pressed="${s.click}">${I('click','s')}</button>`:''}
+   ${o.tone!==false?`<button class="dk" data-a="toast:Tone sheet = Settings › Sound (same component)">${I('wave','s')}Nylon</button>`:''}</div>`;}
+
+/* ================= screens ================= */
+const SCR={};
+/* ---------- NECK ---------- */
+function neckDots(s){const tones=s.neckMode==='Scale'?SCALE:s.neckMode==='Chord'||s.neckMode==='Strum'?QUAL[s.qual]:[];return tones;}
+function neckV(s){ // vertical position window, 5 frets
+  const W=328,H=s.land?0:356,nutH=s.win===0?10:0,top=30,fh=58,sx=i=>30+i*54;const tones=neckDots(s);
+  let g=`<svg class="neck" width="${W}" height="${top+fh*5+20}" viewBox="0 0 ${W} ${top+fh*5+20}" role="img" aria-label="Fretboard, frets ${s.win} to ${s.win+4}">`;
+  g+=`<rect x="14" y="${top}" width="${W-28}" height="${fh*5}" rx="10" fill="var(--surface)"/>`;
+  for(let k=0;k<=5;k++)g+=`<line x1="14" x2="${W-14}" y1="${top+k*fh}" y2="${top+k*fh}" stroke="var(--line)" stroke-width="${k===0&&s.win===0?6:2}"/>`;
+  for(let k=1;k<=5;k++){const fr=s.win+k;if([3,5,7,9,15].includes(fr))g+=`<circle cx="${W/2}" cy="${top+(k-.5)*fh}" r="5" fill="var(--line)"/>`;if(fr===12)g+=`<circle cx="${W/2-54}" cy="${top+(k-.5)*fh}" r="5" fill="var(--line)"/><circle cx="${W/2+54}" cy="${top+(k-.5)*fh}" r="5" fill="var(--line)"/>`;
+    g+=`<text x="6" y="${top+(k-.5)*fh+4}" font-size="11" fill="var(--muted)">${fr}</text>`;}
+  for(let i=0;i<6;i++){g+=`<line x1="${sx(i)}" x2="${sx(i)}" y1="${top}" y2="${top+fh*5}" stroke="color-mix(in srgb,var(--text) ${i<3?45:30}%,transparent)" stroke-width="${2.6-i*.3}"/>`;
+    g+=`<text x="${sx(i)}" y="18" text-anchor="middle" font-size="12" font-weight="700" fill="var(--muted)">${NOTE[OPEN[i]%12].replace('♯','#')}</text>`;}
+  for(let i=0;i<6;i++)for(let k=1;k<=5;k++){const f=s.win+k;const pc=(OPEN[i]+f)%12,d=(pc-s.root+12)%12;
+    g+=`<rect data-a="fret:${i},${f}" x="${sx(i)-27}" y="${top+(k-1)*fh}" width="54" height="${fh}" fill="transparent" style="cursor:pointer"/>`;
+    const on=tones.includes(d);const sel=s.sel&&s.sel.i===i&&s.sel.f===f;
+    if(on||sel){const root=d===0;const fill=sel&&!on?'var(--muted)':root?'var(--act)':s.neckMode==='Scale'?'var(--scale)':'var(--feedback)';
+      const lab=s.labels==='note'?NOTE[pc]:s.labels==='none'?'':IVN[d];
+      g+=`<g style="pointer-events:none"><circle cx="${sx(i)}" cy="${top+(k-.5)*fh}" r="18" fill="${fill}" ${sel?'stroke="var(--text)" stroke-width="2.5"':''}/><text x="${sx(i)}" y="${top+(k-.5)*fh+5}" text-anchor="middle" font-size="13" font-weight="800" fill="var(--on-act)">${lab}</text></g>`;}}
+  return g+'</svg>';}
+function neckH(s,W=600,H=190,frets=15){const nut=26,fw=(W-nut-8)/frets,top=14,bot=H-26,sg=(bot-top)/5,y=i=>bot-i*sg,x=f=>f===0?nut-12:nut+(f-.5)*fw;const tones=neckDots(s);
+  let g=`<svg class="neck" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Full fretboard">`;
+  g+=`<rect x="${nut}" y="${top-8}" width="${W-nut-8}" height="${bot-top+16}" rx="8" fill="var(--surface)"/>`;
+  [3,5,7,9,15].forEach(m=>g+=`<circle cx="${nut+(m-.5)*fw}" cy="${(top+bot)/2}" r="4" fill="var(--line)"/>`);
+  for(let k=1;k<=frets;k++)g+=`<line x1="${nut+k*fw}" y1="${top-8}" x2="${nut+k*fw}" y2="${bot+8}" stroke="var(--line)" stroke-width="2"/>`;
+  g+=`<rect x="${nut-4}" y="${top-8}" width="5" height="${bot-top+16}" rx="2" fill="var(--muted)"/>`;
+  for(let i=0;i<6;i++)g+=`<line x1="${nut}" x2="${W-8}" y1="${y(i)}" y2="${y(i)}" stroke="color-mix(in srgb,var(--text) ${i<3?45:30}%,transparent)" stroke-width="${2.6-i*.3}"/>`;
+  [3,5,7,9,12,15].forEach(m=>g+=`<text x="${nut+(m-.5)*fw}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--muted)">${m}</text>`);
+  for(let i=0;i<6;i++)for(let f=0;f<=frets;f++){g+=`<rect data-a="fret:${i},${f}" x="${f===0?0:nut+(f-1)*fw}" y="${y(i)-sg/2}" width="${f===0?nut:fw}" height="${sg}" fill="transparent" style="cursor:pointer"/>`;
+    const pc=(OPEN[i]+f)%12,d=(pc-s.root+12)%12;if(!tones.includes(d))continue;const inWin=f>=s.win&&f<=s.win+4;
+    const fill=d===0?'var(--act)':s.neckMode==='Scale'?'var(--scale)':'var(--feedback)';
+    g+=`<g style="pointer-events:none;opacity:${inWin?1:.28}"><circle cx="${x(f)}" cy="${y(i)}" r="${Math.min(13,sg/2-2)}" fill="${fill}"/><text x="${x(f)}" y="${y(i)+4}" text-anchor="middle" font-size="10.5" font-weight="800" fill="var(--on-act)">${s.labels==='note'?NOTE[pc]:s.labels==='none'?'':IVN[d]}</text></g>`;}
+  return g+'</svg>';}
+const chName=s=>s.neckMode==='Scale'?NOTE[s.root]+' major':s.neckMode==='Free'?'Free play':NOTE[s.root]+(QLBL[s.qual]==='maj'?'':QLBL[s.qual]);
+SCR.neck=(s)=>{
+  const rootStrip=`<div class="strip" role="radiogroup" aria-label="Root">${NOTE.map((n,k)=>`<button class="rk ${k===s.root?'on':''}" data-a="root:${k}">${n}</button>`).join('')}</div>`;
+  const qs=s.neckMode==='Scale'?['major','minor','pent.','blues','dorian']:['','m','7','maj7','m7','m7b5','dim','sus4','6','add9'];
+  const qStrip=s.neckMode==='Free'?`<div class="cap2" style="min-height:48px;display:flex;align-items:center">Tap any fret to hear and name it — nothing is lit.</div>`:
+    `<div class="strip" role="radiogroup" aria-label="Quality">${qs.map(q=>`<button class="qk ${(s.neckMode==='Scale'?q==='major':q===s.qual)?'on':''}" data-a="${s.neckMode==='Scale'?'toast:Scale picker':'qual:'+q}">${s.neckMode==='Scale'?q:QLBL[q]}</button>`).join('')}</div>`;
+  return {title:'<span class="wm2">Chore<span class="ct">ct</span></span>',chip:chipBtn('go:tuner','Standard · E A D G B E'),
+    actions:ibtn('labels',s.labels==='iv'?'notes':'neck','Dot labels: '+s.labels),
+    body:`${seg('nmode',['Chord','Scale','Strum','Free'],s.neckMode)}
+      <div class="flex mt6" style="justify-content:space-between"><b style="font-size:22px">${chName(s)}</b>
+        <span class="flex"><button class="ib" data-a="win:-1" aria-label="Move toward the nut">${I('cl')}</button><span class="cap2">frets ${s.win+1}–${s.win+5}</span><button class="ib" data-a="win:1" aria-label="Move up the neck">${I('cr')}</button></span></div>
+      <div class="neckbox">${neckV(s)}</div>
+      <div class="posline" aria-live="polite">${s.sel?s.sel.txt:'Tap = hear and name · swipe the neck up/down = move position'}</div>`,
+    under:`<div style="padding:4px 12px 6px;display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line)">${rootStrip}${qStrip}</div>`,
+    land:`<div class="flex" style="gap:14px;align-items:stretch;height:100%">
+       <div style="flex:1;display:flex;flex-direction:column;justify-content:center">${neckH(s,520,210,15)}<div class="posline">${s.sel?s.sel.txt:'Full neck · lit window = current position'}</div></div>
+       <button data-a="lnext" style="width:150px;border-radius:18px;background:var(--surface);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px" aria-label="Next chord">
+         <span class="cap2">NOW · bar ${s.loopIdx+1}/4</span><span class="big" style="font-size:44px">${s.loop[s.loopIdx]}</span><span style="font-size:18px;font-weight:700">${degName(s.loop[s.loopIdx])}</span>
+         <span class="cap2 mt6">NEXT</span><span style="font-size:22px;font-weight:700;color:var(--muted)">${s.loop[(s.loopIdx+1)%4]}</span><span class="cap2">tap anywhere here</span></button></div>`,
+    dock:dock(s,{play:'strum',lp:'arp',mid:`<span class="cap2" style="max-width:120px">Play = strum<br>hold = arpeggio</span>`,bpm:false,click:false})};};
+function degName(d){if(d.startsWith('V/'))return {'V/ii':'E7','V/iii':'F♯7','V/IV':'G7','V/V':'A7','V/vi':'B7'}[d];const i=DEG.indexOf(d);return NOTE[(7+SCALE[i])%12]+(DEGQ[i]==='m'?'m':DEGQ[i]==='dim'?'°':'');}
+
+/* ---------- EAR ---------- */
+const EARTABS=['Today','Progressions','Intervals','Chords','Review'];
+SCR.ear=(s,p)=>{const T=s.earTab;const base={title:'Ear',ttabs:EARTABS,ttab:T,ttKey:'eartab',actions:ibtn('menu','more','More actions')};
+  if(T==='Today')return Object.assign(base,{chip:`<span class="chip">Day 12 · Month 2</span>`,body:`
+    <button class="card" data-a="cont" style="width:100%;text-align:left;display:flex;align-items:center;gap:14px;border-color:var(--act);background:var(--actC)">
+      <span class="play" style="width:56px;height:56px">${I('play','l')}</span>
+      <span style="flex:1"><b style="font-size:17px;display:block">Continue progressions</b><span class="cap2" style="color:var(--t70)">Diatonic + secondary dominants · Q ${s.q}/10 · plays at once</span></span></button>
+    <div class="lbl">Session · real songs · 45 min frame</div>
+    <div class="card" style="padding:4px 14px">
+      ${[['0–5','Guitarless listen','form a guess before touching the guitar'],['5–18','Function + quality on guitar','Song: Fly Me to the Moon (Sinatra 1964)'],['18–25','Speed loop','call function + quality in time'],['25–33','Melody playback','first phrase, by ear'],['33–42','Harmonize (L1: R/3/5 only)','Scarborough Fair'],['42–45','Play-through','bass → chords → melody']]
+        .map(([t,a,b],k)=>`<div class="rowi"><span class="cap2" style="width:42px">${t}</span><div class="grow"><div>${a}</div><div class="cap2">${b}</div></div>${k<2?I('check','s'):`<button class="btn tonal" style="min-height:44px;padding:0 14px" data-a="toast:Opens the right tool with the right settings">Start</button>`}</div>`).join('')}</div>
+    <button class="reveal mt6" data-a="toast:Spoilers stay in the appendix — revealed only on tap">Reveal answers (song appendix)</button>
+    <div class="lbl">Your bottleneck</div>
+    <button class="card focus" data-a="focusdrill" style="width:100%;text-align:left;display:flex;gap:12px;align-items:center"><span style="flex:1"><b>Plain chord vs dominant arrow</b><div class="cap2">iii vs III7 · vi vs VI7 · ii vs II7 — 8 min, from your All of Me misses</div></span>${I('cr')}</button>
+    <div class="lbl">On the train · synthetic drills</div>
+    <button class="card" data-a="train" style="width:100%;text-align:left;display:flex;gap:12px;align-items:center">${I('train')}<span style="flex:1"><b>Train ride</b><div class="cap2">Hands-free: hear, say it, hear the answer. No screen needed.</div></span>${I('cr')}</button>`});
+  if(T==='Progressions'){
+    if(s.done)return Object.assign(base,{chip:`<span class="chip ok">${s.right}/10</span>`,body:`<div class="card" style="text-align:center;padding:24px"><svg class="ring" viewBox="0 0 48 48" style="width:110px;height:110px"><circle cx="24" cy="24" r="20" fill="none" stroke="var(--line)" stroke-width="5"/><circle cx="24" cy="24" r="20" fill="none" stroke="var(--feedback)" stroke-width="5" stroke-linecap="round" stroke-dasharray="125.6" stroke-dashoffset="${125.6*(1-s.right/10)}" transform="rotate(-90 24 24)"/><text x="24" y="28" text-anchor="middle" font-size="12" font-weight="800" fill="var(--text)">${s.right}/10</text></svg>
+       <div style="font-size:18px;font-weight:700" class="mt6">Run done</div><div class="cap2">Misses went to Review › Drill list automatically</div></div>`,
+       dock:`<div class="dock"><button class="btn tonal" data-a="eartab:Review">Review misses</button><span class="sp"></span><button class="btn ghost" data-a="eartab:Today">Done</button><button class="btn fill" data-a="again">Again</button></div>`});
+    const bars=s.prog.map((d,i)=>{const a=s.ans[i];const ok=s.checked&&a===d;const bad=s.checked&&a!==d;
+      return `<button class="bar ${i===s.cur&&!s.checked?'cur':''} ${s.playBar===i?'play':''} ${ok?'ok':''} ${bad?'bad':''}" data-a="bar:${i}" aria-label="Bar ${i+1}${a?', answered '+a:''}"><small>${i+1}</small>${a||'<span style="color:var(--muted)">?</span>'}
+        ${s.checked?`<span class="mk" style="color:${ok?'var(--feedback)':'var(--error)'}">${I(ok?'check':'x','s')}</span>`:''}${bad?`<span class="fix">${d}</span>`:''}</button>`;}).join('');
+    return Object.assign(base,{chip:`<button class="chip" data-a="scored">${s.scored?`Q ${s.q}/10 · ${s.right} ✓`:'Free practice'}</button>`,
+      body:`<div class="qhead"><div class="prog"><i style="width:${(s.q-1)*10}%"></i></div><span class="cap2">key hidden</span></div>
+        <div class="bars">${bars}</div>
+        <div class="hintline">${s.checked?'Tap Next — the next question plays by itself':`Answer bar ${s.cur+1} · tap a bar to change it`}</div>`,
+      under:`<div style="padding:8px 12px 10px;border-top:1px solid var(--line)">${degreePad(s,{act:'ans',aud:'aud'})}
+        <div class="lane"><button class="btn ghost" data-a="clearbar" ${s.checked?'disabled':''}>Clear bar</button><button class="btn tonal" data-a="cadence" aria-label="Hear I–V–I cadence">I–V–I</button><button class="btn fill next" data-a="next">Next ${I('cr','s')}</button></div></div>`,
+      land:`<div class="flex" style="gap:14px;align-items:flex-start;height:100%">
+         <div style="flex:1"><div class="qhead"><div class="prog"><i style="width:${(s.q-1)*10}%"></i></div><span class="cap2">Q ${s.q}/10</span></div><div class="bars">${bars}</div><div class="hintline">${s.checked?'Next plays the next question':'Long-press a key to hear it'}</div></div>
+         <div style="width:330px">${degreePad(s,{act:'ans',aud:'aud'})}<div class="lane"><button class="btn tonal" data-a="cadence">I–V–I</button><button class="btn fill next" data-a="next">Next ${I('cr','s')}</button></div></div></div>`,
+      dock:dock(s,{play:'replay',mid:`<button class="dk" data-a="toast:Reference keys sound as: chords · notes">${I('song','s')}chords</button>`,bpm:true})});}
+  if(T==='Intervals'){const q=s.iq;return Object.assign(base,{chip:`<span class="chip">Ascending · song refs</span>`,
+    body:`<div class="card" style="text-align:center;padding:20px"><div class="cap2">What interval?</div><div class="big" style="margin:6px 0">${q.pick?q.a:'?'}</div>
+      <div class="cap2">${q.pick?(q.pick===q.a?'Right — <b style="color:var(--feedback)">':'You said '+q.pick+' — <b style="color:var(--error)">')+(q.a==='P4'?'Here Comes the Bride':q.a==='P5'?'Star Wars':q.a==='M6'?'My Bonnie':'song ref')+'</b>':'Long-press any key to compare before you answer'}</div></div>
+      <div class="flex mt12 wrap"><button class="btn tonal" data-a="toast:Tonic">Tonic</button><button class="btn tonal" data-a="toast:Note">Note</button><button class="btn tonal" data-a="toast:Together">Together</button></div>`,
+    under:`<div style="padding:8px 12px 10px;border-top:1px solid var(--line)"><div class="pad">${INTS.map(n=>`<button class="key ${q.pick===n?(n===q.a?'ans':''):''}" style="${q.pick&&n===q.a?'background:var(--fbC);color:var(--feedback)':q.pick===n?'background:var(--errC);color:var(--error)':''}" data-a="iv:${n}" data-lp="ivaud:${n}">${n}</button>`).join('')}</div>
+      <div class="lane"><span class="cap2" style="flex:1">Fixed grid: keys never move between questions</span><button class="btn fill next" data-a="ivnext">Next ${I('cr','s')}</button></div></div>`,
+    dock:dock(s,{play:'replay',bpm:false})});}
+  if(T==='Chords'){const opts={'Note→Chord':['maj7','7','m7','m7b5'],Flavor:['maj7','7','m7','m7b5'],Inversions:['maj7','7','m7','m7b5'],'Aug/Dim':['maj7','7','m7','m7b5']}[s.chType];
+    return Object.assign(base,{chip:`<span class="chip">${s.chType}</span>`,body:`${seg('chtype',['Note→Chord','Flavor','Inversions','Aug/Dim'],s.chType)}
+      <div class="card mt12" style="text-align:center;padding:22px"><div class="cap2">${s.chType==='Flavor'?'Which seventh chord?':s.chType==='Inversions'?'Which inversion?':s.chType==='Aug/Dim'?'Augmented or diminished?':'Which chord has this note?'}</div>
+      <div class="big" style="margin:8px 0">${s.chPick?QLBL[s.chAns]:'?'}</div><div class="cap2">One page, four question types — same layout, same keys position.</div></div>`,
+      under:`<div style="padding:8px 12px 10px;border-top:1px solid var(--line)"><div class="pad" style="grid-template-columns:repeat(2,1fr)">${opts.map(q=>`<button class="key" style="${s.chPick&&q===s.chAns?'background:var(--fbC);color:var(--feedback)':s.chPick===q?'background:var(--errC);color:var(--error)':''}" data-a="ch:${q}" data-lp="chaud:${q}">${QLBL[q]}</button>`).join('')}</div>
+      <div class="lane"><span class="sp" style="flex:1"></span><button class="btn fill next" data-a="chnext">Next ${I('cr','s')}</button></div></div>`,dock:dock(s,{play:'chplay',bpm:false})});}
+  /* Review */
+  const lists={'Drill list':[['I – V/vi – vi – ii','missed 3× · bar 2 heard as iii'],['ii – V/V – V – I','missed 2× · bar 2 heard as ii'],['I – iii – IV – V','missed 1×']],Misses:[['m6 ↑','heard as P5 · 4×'],['M7 ↓','heard as m7 · 2×'],['TT ↑','heard as P4 · 2×']],Stats:[['Progressions','74 % · last 10 runs ↑ 8 %'],['Intervals','81 %'],['Chords · Flavor','69 %']]};
+  return Object.assign(base,{chip:`<span class="chip">3 to drill</span>`,body:`${seg('rev',['Drill list','Misses','Stats'],s.revTab)}<div class="card mt12" style="padding:4px 14px">${lists[s.revTab].map(([a,b])=>`<div class="rowi"><div class="grow"><b>${a}</b><div class="cap2">${b}</div></div>${s.revTab==='Stats'?'':`<button class="btn tonal" style="min-height:44px;padding:0 14px" data-a="cont">Drill</button>`}</div>`).join('')}</div>
+    <div class="cap2 mt12">Swipe a row left to drop it — with Undo. Deleting stats lives only in Settings › Data.</div>`,dock:''});
+};
+function CAR(s){return `<div class="car" role="dialog" aria-label="Train ride">
+  <button class="zone z1" data-a="carreplay" style="color:inherit"><span style="font:600 12px var(--mono);letter-spacing:.1em;color:#7C86A2">TRAIN RIDE · Q ${s.q}</span><span style="font-size:64px;font-weight:800">${I('play','l')}</span><span style="font-size:22px;font-weight:700">Tap anywhere to replay</span><span style="color:#7C86A2;font-size:14px">Say the functions out loud — the answer is spoken after 8 s</span></button>
+  <button class="zone z2" data-a="carnext" style="color:inherit;background:#0D1A18"><span style="font-size:26px;font-weight:800;color:#3DDCC8">Next ${I('cr','l')}</span><span style="color:#7C86A2;font-size:13px">bottom third = next · Back asks before leaving</span></button>
+  <button data-a="carexit" style="position:absolute;top:10px;left:10px;width:48px;height:48px;color:#7C86A2" aria-label="Leave train ride">${I('close')}</button></div>`;}
+
+/* ---------- DRUMS ---------- */
+const TR=['Surdo','Tamborim','Pandeiro','Agogô'];
+SCR.drums=(s)=>{const grid=`<div class="dg" role="grid" aria-label="Step grid">${TR.map((t,r)=>`<button class="tn ${r===s.selTrack?'sel':''}" data-a="track:${r}" data-lp="toast:Track menu: duplicate · rename · move · remove">${t}</button>`+s.pat[r].map((v,c)=>`<div class="cell ${c===4?'b':''} ${v===1?'v1':v===2?'v2':''} ${s.step===c&&s.playing.drums?'ph':''}" data-cell="${r},${c}" role="gridcell" aria-label="${t} step ${c+1} ${v?'on':'off'}">${v===2?'›':''}</div>`).join('')).join('')}</div>`;
+  const mixer=`<div class="card" style="padding:4px 14px">${TR.map((t,r)=>rowi(t,`<input type="range" min="0" max="100" value="${80-r*8}" style="width:120px" aria-label="${t} volume"><button class="dk">M</button><button class="dk">S</button>`)).join('')}</div>`;
+  return {title:'Drums',chip:chipBtn('toast:Beat picker: load · save · rename','Samba partido alto '+I('cd','s')),
+    actions:ibtn('dundo','undo','Undo (long-press = redo)'),
+    ttabs:['Pattern','Mixer','Blocks'],ttab:s.dseg,ttKey:'dseg',
+    body:s.dseg==='Pattern'?`<div class="flex" style="margin-bottom:10px">${chipBtn('toast:Meter popover: bars · time signature · division','2 bars · 2/4 · 16ths')}${chipBtn('toast:Swing popover: amount + model','Swing 35 %')}</div>${grid}
+      <div class="hintline">${s.dtool==='Draw'?'Draw: tap to toggle, drag to paint':s.dtool==='Erase'?'Erase: drag to clear':s.dtool==='Accent'?'Accent: tap or drag to accent':'Dynamics: tap to cycle soft / normal / loud'}</div>`
+      :s.dseg==='Mixer'?mixer:`<div class="card"><b>Blocks</b><div class="cap2">Same frame: block chip in the app bar, file actions in ⋮, count-in in the dock.</div></div>`,
+    under:s.dseg==='Pattern'?`<div style="padding:6px 12px;border-top:1px solid var(--line)"><div class="tools" role="radiogroup" aria-label="Tool">${[['Draw','brush'],['Accent','accent'],['Dyn','dyn'],['Erase','erase']].map(([t,ic])=>`<button class="${s.dtool===t?'on':''}" data-a="dtool:${t}" role="radio" aria-checked="${s.dtool===t}">${I(ic,'s')}${t==='Dyn'?'Dynamics':t}</button>`).join('')}</div></div>`:'',
+    dock:dock(s,{play:'toggle:drums',playOn:s.playing.drums,bpm:true,click:true,tone:false})};};
+
+/* ---------- LOOPER ---------- */
+SCR.looper=(s)=>({title:'Looper',chip:chipBtn('toast:Key stepper: ‹ G › + 12-key grid','Key G'),actions:ibtn('toast:Undo','undo','Undo'),
+  body:`<div class="bars">${s.loop.map((d,i)=>`<button class="bar ${i===s.loopSel?'cur':''} ${s.playing.looper&&s.loopIdx===i?'play':''}" data-a="lsel:${i}" data-lp="toast:Bar menu: duplicate · clear · delete"><small>${i+1}</small>${d}<span class="cap2" style="font-size:12px">${degName(d)}</span></button>`).join('')}</div>
+    <div class="flex mt12">${chipBtn('toast:Meter popover (same as Drums)','4 bars · 1 chord/bar')}${chipBtn('toast:Opens the neck peek panel','Watch on neck')}</div>
+    <div class="hintline">Pick a bar, tap a degree. Same pad as Ear — long-press to hear first.</div>`,
+  under:`<div style="padding:8px 12px 10px;border-top:1px solid var(--line)">${degreePad(s,{act:'lset',aud:'aud',names:true})}</div>`,
+  dock:dock(s,{play:'toggle:looper',playOn:s.playing.looper,bpm:true,click:true})});
+/* ---------- METRONOME ---------- */
+SCR.metronome=(s)=>({title:'Metronome',chip:'',body:`<div style="text-align:center;padding-top:30px"><div class="cap2">drag up/down on the number · double-tap to type</div><div class="big" style="font-size:96px">${s.bpm}</div><div class="cap2">BPM</div>
+  <div class="flex" style="justify-content:center;gap:14px;margin:24px 0">${[0,1,2,3].map(k=>`<span style="width:18px;height:18px;border-radius:50%;background:${s.playing.metronome&&Math.floor(s.step/2)===k?'var(--act)':'var(--surface2)'}"></span>`).join('')}</div>
+  ${seg('toast',['2/4','3/4','4/4','6/8'],'4/4')}<button class="btn tonal wide mt16" style="min-height:96px;font-size:18px" data-a="toast:Tap tempo">Tap tempo</button></div>`,
+  dock:dock(s,{play:'toggle:metronome',playOn:s.playing.metronome,bpm:true,tone:false})});
+/* ---------- TUNER ---------- */
+SCR.tuner=(s)=>{const c=s.cents;const ang=c*1.5;const ok=Math.abs(c)<=5;
+  return {title:'Tuner',chip:chipBtn('a4','A4 = 440 Hz'),body:`<div class="tuner"><svg class="gauge" viewBox="0 0 300 160" aria-label="${c} cents"><path d="M30 150a120 120 0 0 1 240 0" fill="none" stroke="var(--surface2)" stroke-width="16" stroke-linecap="round"/>
+   <path d="M138 32a120 120 0 0 1 24 0" fill="none" stroke="var(--feedback)" stroke-width="16"/><line x1="150" y1="150" x2="150" y2="44" stroke="${ok?'var(--feedback)':'var(--text)'}" stroke-width="4" stroke-linecap="round" transform="rotate(${ang} 150 150)" style="transition:transform .2s"/><circle cx="150" cy="150" r="8" fill="var(--text)"/></svg>
+   <div class="big" style="font-size:88px;color:${ok?'var(--feedback)':'var(--text)'}">A</div><div style="font-size:18px">${c>0?'+':''}${c} cents ${ok?'· in tune '+I('check','s'):c<0?'· tune up':'· tune down'}</div>
+   <div class="flex mt16">${['E','A','D','G','B','E'].map((n,i)=>`<span class="rk ${i===1?'on':''}" style="display:grid;place-items:center">${n}</span>`).join('')}</div>
+   <div class="cap2 mt12">Screen stays awake · haptic tick on entering ±5 cents</div></div>`,dock:''};};
+/* ---------- SONGS / THEORY / others ---------- */
+SCR.songs=(s)=>({title:'Songs',chip:'',actions:ibtn('toast:Search','search','Search'),body:`<div class="card" style="padding:4px 14px">${[['All of Me','Billie Holiday 1941 · L1 secondary dominants'],['Fly Me to the Moon','Sinatra 1964 · L1'],['Stand by Me','Ben E. King · L0 diatonic'],['Girl','The Beatles · L4'],['Trem das Onze','Adoniran Barbosa · L5 dim. passing']].map(([a,b])=>pick(`<b>${a}</b><div class="cap2">${b}</div>`,'')).join('')}</div>
+  <div class="cap2 mt12">Grouped by the harmonic concept they teach (training digest). Detail: transpose · degrees · text size in the bottom row.</div>`,dock:''});
+SCR.theory=(s)=>({title:'Theory',chip:'',body:`<div class="card" style="padding:4px 14px">${INTS.map(n=>pick(n,'song refs')).join('')}</div>`,dock:''});
+SCR.practice=(s)=>({title:'Practice',chip:chipBtn('toast:Key stepper','Key G'),ttabs:['Scales','Triads'],ttab:'Scales',ttKey:'toast',body:`${seg('toast',['Guided','Challenge','Explore'],'Guided')}<div class="neckbox mt12">${neckV(Object.assign({},s,{neckMode:'Scale'}))}</div><div class="hintline">Step 3/12 · swipe the neck or use ‹ › </div>`,under:`<div class="lane" style="padding:6px 12px"><button class="btn tonal">${I('cl','s')} Prev</button><span class="sp" style="flex:1"></span><button class="btn fill">Next ${I('cr','s')}</button></div>`,dock:dock(s,{play:'strum',bpm:true,click:true})});
+SCR.decompose=(s)=>({title:'Decompose',chip:'<span class="chip">Cmaj9</span>',body:`<div class="card"><b style="font-size:22px">Cmaj9</b><div class="cap2">C–E–B shell + Em triad on top</div></div><div class="lbl">What you hear</div>${seg('toast',['Shell→triad','Shell','Triad','Full'],'Shell→triad')}`,dock:dock(s,{play:'strum'})});
+SCR.cavaq=(s)=>({title:'Progressions',chip:chipBtn('toast:Key stepper','Key G'),ttabs:['Sequences','Shapes'],ttab:'Sequences',ttKey:'toast',body:`${pick('Sequence','Samba in major — I VI7 ii V7')}<div class="neckbox mt12">${neckV(s)}</div>`,dock:dock(s,{play:'strum',bpm:true})});
+SCR.rhythm=(s)=>({title:'Rhythm reading',chip:'',ttabs:['Units','Phrases'],ttab:'Units',ttKey:'toast',body:`<div class="card"><b>Units</b><div class="cap2">Tempo and click live in the dock, not in a slider per page.</div></div>`,dock:dock(s,{play:'toggle:metronome',playOn:s.playing.metronome,bpm:true,click:true})});
+/* ---------- SETTINGS ---------- */
+const SETS=[['Instrument & tuning',[['Instrument','seg:Guitar|Cavaquinho'],['Tuning','pick:Standard'],['Left-handed','sw:lefty'],['Chord voicings','seg:Standard|Shell']]],
+ ['Neck display',[['Labels on dots','seg:Notes|Intervals|None'],['Play on touch-down','sw:td'],['Fret numbers','sw:fn:1']]],
+ ['Sound',[['Instrument sound','pick:Nylon'],['Volume, EQ, reverb','pick:'],['Strum spread','pick:22 ms']]],
+ ['Audio & latency',[['A4 reference','pick:440 Hz'],['Playhead lead','pick:80 ms'],['Output latency','pick:measure']]],
+ ['Ear training',[['Auto-play each question','sw:ap:1'],['Long-press = audition (swap)','sw:lp:1'],['Boost root note','sw:br:1'],['Show answer on miss','sw:sm:1']]],
+ ['Appearance & feedback',[['Theme','seg:Dark|Light|Auto'],['Haptics','sw:hp:1'],['Reduce motion','sw:rm'],['Edit tabs','pick:in More']]],
+ ['Data',[['Challenge stats','pick:42 runs'],['Drill list','pick:3 tracked'],['Export / import all data','pick:']]]];
+SCR.settings=(s)=>{const q=s.query.toLowerCase();
+  const rowsOf=(rs)=>rs.filter(r=>!q||r[0].toLowerCase().includes(q)).map(([l,spec])=>{const [t,v,on]=spec.split(':');
+    if(t==='sw')return rowi(l,sw(v,!!on));if(t==='seg')return `<div class="rowi" style="flex-wrap:wrap"><div class="grow" style="min-width:100%">${l}</div>${seg('toast',v.split('|'),v.split('|')[0])}</div>`;return pick(l,v);}).join('');
+  return {lead:`<button class="ib" data-a="go:neck" aria-label="Back">${I('back')}</button>`,title:'Settings',chip:'',noGear:true,body:`<div class="flex" style="background:var(--surface2);border-radius:14px;padding:0 12px;min-height:48px">${I('search','s')}<input data-q value="${s.query}" placeholder="Search settings" aria-label="Search settings" style="flex:1;background:none;border:0;color:var(--text);font:inherit;outline:none;min-height:44px"></div>
+   ${SETS.map(([h,rs])=>{const r=rowsOf(rs);if(!r)return '';const open=q||s.setSec===h;return `<button class="rowi" style="width:100%;text-align:left" data-a="setsec:${h}" aria-expanded="${!!open}"><b class="grow">${h}</b>${I(open?'cd':'cr','s')}</button>${open?`<div style="padding:0 0 8px 8px">${r}</div>`:''}`;}).join('')}`,dock:''};};
+
+/* ================= sheets ================= */
+const SHEETS={
+ more:(s)=>{const q=s.query.toLowerCase();return ['More',`
+   <div class="flex" style="background:var(--surface2);border-radius:14px;padding:0 12px;min-height:48px">${I('search','s')}<input data-q value="${s.query}" placeholder="Find a screen" aria-label="Find a screen" style="flex:1;background:none;border:0;color:var(--text);font:inherit;outline:none;min-height:44px"></div>
+   ${q?'':`<div class="lbl">Recent</div><div class="recent">${s.recent.filter(d=>DESTS[d]).map(d=>`<button class="rc" data-a="go:${d}">${I(DESTS[d].ic,'s')}${DESTS[d].n}</button>`).join('')}</div>`}
+   <div class="flex mt12"><span class="cap2" style="flex:1">${s.moreEdit?'Tap a pin to put a screen in the tab bar (max 4)':'Long-press a tab or tap Edit to choose your tabs'}</span><button class="btn ${s.moreEdit?'fill':'tonal'}" style="min-height:40px" data-a="edit">${s.moreEdit?'Done':'Edit tabs'}</button></div>
+   <div class="more-g">${GROUPS.map(g=>{const items=Object.entries(DESTS).filter(([k,d])=>d.g===g&&(!q||d.n.toLowerCase().includes(q)));if(!items.length)return '';
+     return `<h4>${g}</h4>`+items.map(([k,d])=>`<div class="flex"><button class="mi" data-a="go:${k}">${I(d.ic)}<span class="nm">${d.n}</span>${s.tabs.includes(k)?'<span class="cap2">in tab bar</span>':''}</button>${s.moreEdit?`<button class="pin ${s.tabs.includes(k)?'on':''}" data-a="pin:${k}" aria-pressed="${s.tabs.includes(k)}" aria-label="Pin ${d.n}">${I('pin')}</button>`:''}</div>`).join('');}).join('')}</div>`];},
+ gear:(s,scr)=>{const name=s.dest==='ear'?s.earTab:(DESTS[s.dest]||{n:'Screen'}).n;
+   const ctx={ear:s.earTab==='Progressions'?`<div class="lbl">This question</div>${rowi('Reference keys play','<span class="v">chords</span>')}${rowi('Show chord on the neck',sw('x',false))}
+       <div class="lbl" style="color:var(--warning)">From the next question</div>${pick('Source','Diatonic + secondary dominants')}${pick('Voicing','Close')}${pick('Key','Random each question')}${rowi('Scored',sw('sc',s.scored),'Off = free practice, same screen')}${rowi('Auto-play each question',sw('ap',true))}`
+       :`${pick('Direction','Ascending')}${pick('Intervals in play','12')}${rowi('Song references',sw('sr',true))}`,
+     neck:`${pick('Tuning','Standard')}${rowi('Play on touch-down',sw('td',false))}${rowi('Fret numbers',sw('fn',true))}${pick('Labels','Intervals')}`,
+     drums:`${pick('Swing model','Static')}${rowi('Lock landscape',sw('ll',false))}${pick('Playhead lead','80 ms')}`}[s.dest]||`<div class="cap2">Nothing to set up on this screen.</div>`;
+   return [`${name} setup`,`${ctx}<button class="rowi" style="width:100%;text-align:left;margin-top:10px" data-a="allset">${I('gear')}<b class="grow">All settings</b>${I('cr','s')}</button>`];},
+ menu:(s)=>['More actions',`<button class="mi" data-a="ask:restart">${I('undo')}<span class="nm">Restart run…</span></button><button class="mi" data-a="ask:quit">${I('close')}<span class="nm">Quit run…</span></button><button class="mi" data-a="train">${I('train')}<span class="nm">Train ride (hands-free)</span></button><button class="mi" data-a="eartab:Review">${I('stats')}<span class="nm">Stats &amp; review</span></button><button class="mi" data-a="toast:Gesture guide replays the coach marks">${I('bolt')}<span class="nm">Gesture guide</span></button>`],
+};
+
+/* ================= figures ================= */
+function fig(hostId,title,notes,init,opts={}){const host=document.getElementById(hostId);const f=document.createElement('div');f.className='fig'+(opts.wide?' wide':'');
+  const stage=document.createElement('div');f.appendChild(stage);
+  const cap=document.createElement('div');cap.className='cap';cap.innerHTML=`<h3>${title}</h3><ol>${notes.map(([m,t])=>`<li>${m.split(' ').map(mt).join(' ')}<span class="t">${t}</span></li>`).join('')}</ol>${opts.tryit?`<div class="try">Try: ${opts.tryit}</div>`:''}`;
+  f.appendChild(cap);host.appendChild(f);const p=new Phone(stage,init);if(opts.coach){p.s.coach=opts.coach;p.render();}return p;}
+
+fig('f1','Shell: your four tabs + More',[
+ ['PLACE','Tab bar keeps your own 4 tabs (owner decision). Every screen has the same frame: app bar (title, one status chip, ≤ 2 icons, gear), body, bottom controls, dock, tabs.'],
+ ['RECOG HICK','More is a launcher, not a list: Recent on top, then five labelled groups (Neck, Ear, Rhythm, Harmony, Library), plus search. Twelve items are scanned as five groups of 1–4.'],
+ ['MODES','Choosing tabs happens inside More (Edit tabs → pins). Long-press any tab jumps straight there. No separate "Look & tabs" editor.'],
+ ['UNDO','Pinning a fifth tab is prevented with a clear message instead of silently dropping one.'],
+ ['PLACE HICK','One gear, two depths: it opens this screen\'s setup first, with "All settings" at the bottom. Replaces per-screen Tune icons, dialogs and the Options sheet.']
+],{dest:'neck'},{tryit:'More → Edit tabs → pin Looper; long-press a tab; the gear'});
+fig('f1','Mini dock: backing loops follow you',[
+ ['1TAP','Owner decision: Drums, Looper and Metronome keep playing across screens. The mini dock (44 dp, above the tabs) shows what sounds, opens it, or stops it.'],
+ ['UNDO','Stop from the mini dock shows "Drums stopped · Undo" for 3 s — a mis-tap never costs the groove.'],
+ ['FITTS','Stop sits bottom-right, inside the thumb arc, 36 dp visual / 48 dp hit area.']
+],{dest:'neck',playing:{drums:true,looper:false,metronome:false}},{tryit:'press Stop in the mini dock, then Undo'});
+
+/* ear */
+const pEar=fig('f2','Ear · Today: one tap to sound',[
+ ['1TAP','The Ear tab opens on Today. The Continue card resumes the last drill and plays question 1 at once: Ear → Continue = 2 taps to sound (today 4).'],
+ ['RECOG','The 45-minute session frame from the digest is a checklist with times; each step\'s Start opens the right tool with the right settings.'],
+ ['HICK','Spoilers stay behind one Reveal (hard preference). Session text never names the mode.'],
+ ['RECOG','"Your bottleneck" is the drill the digest names: plain chord vs dominant arrow (iii/III7, vi/VI7, ii/II7).'],
+ ['MODES','Synthetic drills live under "On the train" only (hard preference) — Train ride is the old Car mode, renamed for when it is used.']
+],{dest:'ear',earTab:'Today'},{tryit:'Continue; the bottleneck card; Train ride'});
+fig('f2','Ear · Progressions: hear, answer, next',[
+ ['FITTS','Read zone on top (progress, four bars). Act zone at the bottom: 4 × 2 degree pad of 58 dp keys, then the action lane with Next as the widest target at the right thumb.'],
+ ['FEED','Auto-play on every question. A tap answers and sounds the chord; after bar 4 the bars flip teal ✓ / red ✗ with the right numeral, plus CONFIRM / REJECT haptics.'],
+ ['UNDO','A snackbar offers Undo after the auto-check; before that, tap any bar to re-answer it. Restart / Quit sit in ⋮ and ask first.'],
+ ['HICK','V/x opens the secondary-dominant row only when you need it, so the pad stays at 8 keys.'],
+ ['MODES','Practice vs Challenge is no longer a mode switch: the status chip toggles Scored ↔ Free practice on the same screen.'],
+ ['FEED','Long-press a key = hear it without answering (owner decision); the key rings teal.']
+],{dest:'ear',earTab:'Progressions'},{tryit:'long-press IV; tap I vi IV V; Next; tap the chip'});
+fig('f2','Ear · Intervals and Chords',[
+ ['PLACE','Interval keys sit in a fixed 4 × 3 grid: positions never move between questions (the old FlowRow reflowed).'],
+ ['MODES','Note→Chord, Flavor, Inversions and Aug/Dim share one page with a Type control instead of four sub-modes.'],
+ ['RECOG','After a miss the card names a song reference for the right interval.']
+],{dest:'ear',earTab:'Intervals'},{tryit:'switch to the Chords tab'});
+fig('f2','Ear · Progressions, landscape',[
+ ['LAND FITTS','Bars on the left, pad under the right thumb, Next at the bottom-right corner. Rail on the left replaces the tab bar so the content keeps the full height.']
+],{dest:'ear',earTab:'Progressions',land:true});
+
+/* neck */
+fig('f3','Neck · portrait: vertical position window',[
+ ['FITTS A11Y','Five frets at 58 dp × 54 dp per cell, against ~30 × 26 dp on today\'s horizontal 13-fret strip — 4× the target area.'],
+ ['1TAP','Root strip and quality strip are always on screen in the thumb zone: any chord in 2 taps, and the neck stays visible while you choose (no modal sheet).'],
+ ['FEED','Every tap sounds; the line under the neck names it ("String 3 · fret 4 · B · 3 of G").'],
+ ['MODES','Chord / Scale / Strum / Free are one visible segmented control; "None" becomes "Free".'],
+ ['FITTS','Play = strum, hold = arpeggio, at the same dock spot as every other Play.']
+],{dest:'neck'},{tryit:'tap C, then maj7; tap a fret; hold Play'});
+fig('f3','Neck · landscape play-along (guitar in hand)',[
+ ['LAND','Full 15-fret neck; the current position is lit, the rest dimmed. The right panel is one 150 × 290 dp target: tap anywhere to step to the next chord of the Looper progression.'],
+ ['FITTS','Glanceable from 60 cm: the numeral is 44 pt and the chord name 18 pt; nothing needs aiming while both hands are busy.'],
+ ['1TAP','If the Looper is playing, the panel follows it by itself — no taps at all.']
+],{dest:'neck',land:true},{tryit:'tap the NOW / NEXT panel'});
+
+fig('f4','Drums',[
+ ['PLACE UNDO','Undo always in the app bar (long-press = redo). The beat-name chip is load / save / rename.'],
+ ['MODES','One tool row — Draw, Accent, Dynamics, Erase — replaces three toolbar toggles plus a second brush system.'],
+ ['FITTS','Tool row and transport sit under the grid in the thumb zone; cells are 44 dp tall; drag paints a whole row.'],
+ ['RECOG','Meter and swing are visible chips above the grid instead of hidden in ⋮.'],
+ ['1TAP','Press Play, then switch to Neck: the beat keeps going in the mini dock.']
+],{dest:'drums'},{tryit:'drag across a row; pick Erase; Undo; Play then the Neck tab'});
+fig('f4','Looper — the same degree pad',[
+ ['PLACE RECOG','Bars are filled with the same Roman-numeral pad as the ear trainer (with chord names under each numeral). One component, learned once.'],
+ ['FEED','Each tap sounds the chord and moves to the next bar.'],
+ ['LAND','The Neck play-along panel follows this progression.']
+],{dest:'looper'},{tryit:'tap bar 2, then ii'});
+fig('f4','Metronome',[
+ ['FITTS','A big tap-tempo pad and a 96 pt BPM you drag to change. The same click is a toggle in every dock that has a tempo, so this screen is rarely needed.']
+],{dest:'metronome'});
+
+fig('f5','Tuner',[
+ ['FEED A11Y','In tune shows colour, a tick and words — never colour alone. Haptic once on entering ±5 cents. Screen stays awake.'],
+ ['RECOG','The A4 chip opens a stepper right here instead of in Settings.']
+],{dest:'tuner'});
+fig('f5','Settings (from the gear)',[
+ ['HICK RECOG','Seven sections, collapsed, with search across every row. Opened from the gear\'s "All settings" — never in two places.'],
+ ['A11Y','Haptics and Reduce motion are user switches and also follow the OS setting.'],
+ ['UNDO','Destructive data actions (stats, drill list) live only in Data and ask first.']
+],{dest:'settings',setSec:'Ear training'},{tryit:'type "tab" in search'});
+fig('f5','Songs',[
+ ['RECOG','Songs are grouped by the harmonic concept they teach and always name the performer, as the training digest asks.']
+],{dest:'songs'});
+setInterval(()=>PHONES.forEach(p=>{if(p.s.dest==='tuner'&&!p.s.sheet){p.s.cents=Math.max(-30,Math.min(30,Math.round(p.s.cents*0.6+(Math.random()*8-4))));p.render();}}),700);
+
+/* ================= v1 vs v2 ================= */
+const VS=[
+ ['Navigation',
+  [['status',22],['app bar',48],['tool tabs',40],['body',420],['quick row',44],['dock',56],['5 fixed AREAS bar',60,'hot']],
+  [['status',22],['app bar + gear',52],['body',436],['mini dock (when a loop plays)',44,'ok'],['dock',64],['YOUR 4 tabs + More',66,'hot']],
+  '<b>v1</b> replaced user-picked tabs with five fixed areas — rejected by the owner. <b>v2</b> keeps his tabs, makes More a grouped launcher with Recent + search + pinning, and folds Settings and per-screen Setup into one gear.'],
+ ['Ear · Progressions',
+  [['app bar',48],['tool tabs',40],['progress',12],['4 bars',110],['ANSWER PAD (mid-screen)',170,'hot'],['Prev · Mark wrong · Next',56],['body slack',120],['quick row: ref · cadence · key · re-roll · songs',44],['dock (Play)',56],['area bar',60]],
+  [['app bar',52],['tool tabs',44],['progress + 4 bars',150],['hint',40],['DEGREE PAD 4×2',140,'hot'],['Clear · I–V–I · NEXT',58,'hot'],['dock: Replay · ref · bpm',64],['tabs',66]],
+  '<b>v1</b> put the pad mid-screen with Next in a row above a five-chip quick row — the hand travels up and down. <b>v2</b> stacks pad → Next → Replay at the bottom, auto-plays and auto-checks, so the loop is "tap 4 keys, tap Next".'],
+ ['Neck',
+  [['app bar',48],['Chord|Scale|Strum|Free',44],['horizontal 13-fret neck (tiny cells)',170,'hot'],['card + positions grid',200],['quick row: root ‹ › · quality ▾ · pos',44],['dock',56],['area bar',60]],
+  [['app bar',52],['Chord|Scale|Strum|Free',46],['VERTICAL 5-fret window (58 dp cells)',336,'hot'],['root strip',54,'ok'],['quality strip',50,'ok'],['dock: Play/hold',64],['tabs',66]],
+  '<b>v1</b> kept a horizontal neck with ~30 dp fret cells and hid the full chord picker behind a panel. <b>v2</b> turns portrait into a vertical position window with 4× larger cells and both pickers always visible; landscape becomes the full-neck play-along stage.'],
+ ['Ear entry',
+  [['app bar',48],['Workout|Progressions|Intervals|Chords|Review',40],['Workout checklist',300],['curriculum pickers',120],['(no dock)',0],['area bar',60]],
+  [['app bar',52],['Today|Progressions|…',44],['CONTINUE ▶ (plays Q1)',80,'hot'],['session frame · 45 min',260],['bottleneck drill',70,'ok'],['Train ride',70,'ok'],['tabs',66]],
+  '<b>v1</b> landed on a checklist; starting the drill you were doing took 3+ taps. <b>v2</b> leads with Continue (1 tap to sound) and separates real-song sessions from train-ride drills, as the digest requires.']];
+(function(){const host=document.getElementById('f6');VS.forEach(([t,a,b,why])=>{const mk=zs=>`<div class="wf"><div class="tzw"></div>${zs.filter(z=>z[1]>0).map(([n,h,c])=>`<div class="z ${c||''}" style="height:${h/2}px">${n}</div>`).join('')}</div>`;
+  const d=document.createElement('div');d.innerHTML=`<h3 style="font-family:var(--serif);font-weight:400;font-size:22px;margin:0 0 10px">${t}</h3><div class="vsrow"><div><h4 style="font:600 11px var(--mono);letter-spacing:.1em;color:var(--pg-dim);margin:0 0 6px">V1 · 2026-12-08</h4>${mk(a)}</div><div><h4 style="font:600 11px var(--mono);letter-spacing:.1em;color:var(--pg-dim);margin:0 0 6px">V2 · 2026-12-10</h4>${mk(b)}</div><div class="why">${why}</div></div>`;
+  d.style.marginBottom='34px';host.appendChild(d);});})();
+
+/* ================= flows ================= */
+const FLOWS=[
+ ['Start a progression challenge and hear Q1','Ear tab · Challenge · Start · Play','4','Ear tab · Continue (auto-play)','2','1TAP'],
+ ['Answer one 4-bar question and move on','4 degrees · Next · Play','6','4 degrees (auto-check) · Next (auto-play)','5','FEED'],
+ ['Hear a degree before answering','open More tools · chords/notes · reference button','3','long-press the key','1','RECOG'],
+ ['Show Cmaj7 on the neck','Fretboard tab (opens sheet) · Chord · C · maj7 · close sheet','5','C · maj7 (strips under the neck)','2','1TAP'],
+ ['Play a drum beat and look at a chord shape','impossible: leaving Drums stops the beat','—','Play · Neck tab (mini dock keeps it)','2','1TAP'],
+ ['Turn on a click while practising','More · Metronome · Play','3','click icon in the dock','1','PLACE'],
+ ['Open the settings for this screen','varies: dialog / sheet / More tools','2–3','gear','1','PLACE'],
+ ['Undo a drum edit','⋯ · Undo','2','Undo in app bar','1','UNDO'],
+ ['Put Looper in the tab bar','More · Settings · Look & tabs · edit','4','long-press a tab · pin Looper','2','RECOG'],
+ ['Train on the train, one-handed','Ear · Challenge · Car mode · Start','4','Ear · Train ride','2','MODES'],
+];
+document.getElementById('flows').innerHTML=`<tr><th>Flow</th><th>Today (v2.105.0)</th><th>Taps</th><th>v2</th><th>Taps</th><th>Method</th></tr>`+
+ FLOWS.map(f=>`<tr><td>${f[0]}</td><td style="color:var(--pg-dim)">${f[1]}</td><td class="n"><s>${f[2]}</s></td><td>${f[3]}</td><td class="n"><b>${f[4]}</b></td><td>${mt(f[5])}</td></tr>`).join('');
+document.getElementById('legend').innerHTML=Object.keys(METH).map(mt).join('');
+
+/* ================= page controls ================= */
+function applyTheme(){const dark=THEME==='dark'||(THEME==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);
+  const t=dark?'dark':'light';document.body.dataset.theme=t;document.body.dataset.page=t;
+  document.querySelectorAll('.app').forEach(a=>{a.style.setProperty('--act',ACC[ACCENT][dark?0:1]);a.style.setProperty('--feedback',ACCENT==='teal'?(dark?'#8AA3FF':'#3D5CC7'):(dark?'#3DDCC8':'#159C8B'));});}
+const accHost=document.getElementById('accs');accHost.innerHTML=Object.keys(ACC).map(k=>`<button class="sw-acc ${k===ACCENT?'on':''}" data-acc="${k}" style="background:${ACC[k][0]}" aria-label="Accent ${k}"></button>`).join('');
+accHost.addEventListener('click',e=>{const b=e.target.closest('[data-acc]');if(!b)return;ACCENT=b.dataset.acc;accHost.querySelectorAll('.sw-acc').forEach(x=>x.classList.toggle('on',x===b));applyTheme();});
+document.querySelectorAll('[data-th]').forEach(b=>b.addEventListener('click',()=>{THEME=b.dataset.th;document.querySelectorAll('[data-th]').forEach(x=>x.classList.toggle('on',x===b));applyTheme();}));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme);
+function tgl(id,cls){const b=document.getElementById(id);b.addEventListener('click',()=>{const on=document.body.classList.toggle(cls);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);
+  if(cls==='lefty')PHONES.forEach(p=>p.render());});}
+tgl('tzBtn','showtz');tgl('lhBtn','lefty');tgl('rmBtn','rm');
+/* left-handed: mirror the action lane */
+const st=document.createElement('style');st.textContent='body.lefty .lane{flex-direction:row-reverse}body.lefty .dock{flex-direction:row-reverse}';document.head.appendChild(st);
+/* re-apply accent after every render */
+const _r=Phone.prototype.render;Phone.prototype.render=function(){_r.call(this);const dark=document.body.dataset.theme==='dark';this.root.style.setProperty('--act',ACC[ACCENT][dark?0:1]);this.root.style.setProperty('--feedback',ACCENT==='teal'?(dark?'#8AA3FF':'#3D5CC7'):(dark?'#3DDCC8':'#159C8B'));};
+PHONES.forEach(p=>p.render());applyTheme();
+</script>
+</body>
+</html>

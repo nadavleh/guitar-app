@@ -3,7 +3,7 @@
 // of beat dots that light up on each click (the "1" accented).
 
 import { MetronomeState, METRONOME_TIME_SIGNATURES } from "./metronomeState";
-import { el, btn, valueSlider } from "./dom";
+import { el, btn, valueSlider, globalBarControls } from "./dom";
 
 export class MetronomeUI {
   constructor(
@@ -19,6 +19,7 @@ export class MetronomeUI {
     // Header (fixed)
     const topbar = el("div", { class: "tool-topbar" }, [el("h2", {}, ["Metronome"])]);
     topbar.appendChild(el("span", { style: "flex:1" }));
+    for (const c of globalBarControls()) topbar.appendChild(c);
     topbar.appendChild(btn("Back", () => { m.stop(); this.onBack(); }));
     screen.appendChild(topbar);
 

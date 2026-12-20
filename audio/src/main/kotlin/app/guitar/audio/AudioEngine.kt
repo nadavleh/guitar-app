@@ -37,6 +37,25 @@ interface AudioEngine {
     fun playChord(midiNotes: List<Int>, strumDelayMillis: Int = 40, sustainMillis: Int = 2000, timbre: Timbre = Timbre.Guitar, bassBoost: Float = 0f)
 
     /**
+     * [playChord] with two extras (review C5, D5):
+     *  - [noteGains]: optional per-note level multiplier, index-aligned with [midiNotes]
+     *    (null = all 1). Lets the ear trainer lift the tonic INSIDE the one strummed chord
+     *    instead of sounding it as a separate note, so the strum spacing stays intact.
+     *  - [atFrame]: absolute onset of string 0 on [nowFrames]' clock (sample-accurate, the
+     *    whole strum keeps its spacing); [NOW] = immediately, a past frame plays at once.
+     * Default (engines without a mixer clock): plays now through [playChord], gains ignored.
+     */
+    fun playChordAt(
+        midiNotes: List<Int>,
+        strumDelayMillis: Int = 40,
+        sustainMillis: Int = 2000,
+        timbre: Timbre = Timbre.Guitar,
+        bassBoost: Float = 0f,
+        noteGains: List<Float>? = null,
+        atFrame: Long = NOW,
+    ) = playChord(midiNotes, strumDelayMillis, sustainMillis, timbre, bassBoost)
+
+    /**
      * Play a pre-synthesized one-shot mono buffer (samples in [-1, 1] at the
      * engine's sample rate). Mixed polyphonically with everything else, like a
      * pluck. Used by the percussion looper, which renders its voices once and
@@ -60,6 +79,22 @@ interface AudioEngine {
     fun playSamplesAt(samples: FloatArray, gain: Float = 1f, delayFrames: Int = 0, chokeKey: String? = null) =
         playSamples(samples, gain)
 
+    /**
+     * The engine's audio clock (review C4): a monotonically increasing count of output
+     * frames at [sampleRate]. Sequencers keep their whole schedule on it and hand onsets to
+     * [playSamplesAtFrame], never touching the wall clock except to decide when to wake.
+     * Default (engines without a mixer clock): derived from [System.nanoTime].
+     */
+    fun nowFrames(): Long = (System.nanoTime() / 1e9 * sampleRate).toLong()
+
+    /**
+     * Like [playSamplesAt], but the onset is an ABSOLUTE frame on [nowFrames]' clock, so it
+     * does not depend on when the mixer next drains its queue — sample-accurate. A frame
+     * already past plays at once. Default: converted to a relative delay.
+     */
+    fun playSamplesAtFrame(samples: FloatArray, gain: Float = 1f, frame: Long, chokeKey: String? = null) =
+        playSamplesAt(samples, gain, (frame - nowFrames()).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt(), chokeKey)
+
     /** Stop any currently-playing audio immediately. */
     fun stop()
 
@@ -79,6 +114,14 @@ interface AudioEngine {
      *  Fades out, never hard-cuts. Default no-op for engines without a voice mixer. */
     fun chokeChords() {}
 
+    /** [chokeChords] when the clock reaches [frame] (a scheduled chord loop damps the
+     *  previous chord exactly at the next one's onset). Voices queued after this call are
+     *  not affected. Default: at once. */
+    fun chokeChordsAt(frame: Long) = chokeChords()
+
+    /** [cutReverb] timed so the old tail is gone by [frame]. Default: at once. */
+    fun cutReverbAt(frame: Long) = cutReverb()
+
     /** Release all audio resources. Must be called when the engine is no longer needed. */
     fun close()
 
@@ -86,6 +129,9 @@ interface AudioEngine {
         /** Bus label carried by every pitched (note/chord) voice — the group
          *  [chokeChords] releases. Drums and cue beeps never carry it. */
         const val PITCHED_GROUP = "pitched"
+
+        /** [playChordAt]'s "no frame": sound immediately. */
+        const val NOW = -1L
 
         /** A no-op engine for previews and tests. */
         val Silent: AudioEngine = object : AudioEngine {

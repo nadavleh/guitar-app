@@ -6,6 +6,7 @@
 
 import { WebAudioEngine } from "../audio";
 import { clickAt } from "./woodClick";
+import { Kv } from "./session";
 import { RhythmUnit, rhythmUnitById, clickFractions } from "../theory";
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -83,6 +84,25 @@ export class RhythmUnitState {
       nextBeat += beatSec;
       await sleep((base + beatSec) * 1000);
     }
+  }
+
+  // ---- Saved session (see session.ts) ----
+  exportSession(): string {
+    return Kv.encode({ sel: this.selectedId ?? "", bpm: `${this.bpm}` });
+  }
+  importSession(raw: string): void {
+    const m = Kv.decode(raw);
+    const sel = m.get("sel");
+    if (sel !== undefined) {
+      const id = sel && rhythmUnitById(sel) ? sel : null;
+      if (id !== this.selectedId) {
+        if (this.isPlaying) { this.stopLoop(); this.isPlaying = false; }
+        this.selectedId = id;
+      }
+    }
+    const bpm = Kv.int(m.get("bpm"));
+    if (bpm !== null) this.bpm = Math.min(Math.max(bpm, 10), 300);
+    this.deps.onChange();
   }
 }
 

@@ -1,0 +1,111 @@
+{
+  "format": "chorect-user-data",
+  "version": 1,
+  "exportedAt": "2026-12-10T09:00:00.000Z",
+  "app": "fixture",
+  "data": {
+    "settings": {
+      "instrument": "Guitar",
+      "tuning": "Open D",
+      "labelMode": "Notes",
+      "leftHanded": false,
+      "themeMode": "dark",
+      "accent": "teal",
+      "tabOrder": [
+        "Neck",
+        "Ear",
+        "Rhythm",
+        "Tuner"
+      ],
+      "voicingShell": true,
+      "a4Hz": 442,
+      "ringSustainMs": 1800,
+      "strumMs": 25,
+      "tapOnTouchDown": true,
+      "guitarVolumePct": 80,
+      "cavaquinhoVolumePct": 90,
+      "sound": "Synth",
+      "eq": {
+        "Synth": {
+          "bass": 2,
+          "mid": -1.5,
+          "treble": 0
+        }
+      },
+      "reverb": {
+        "Synth": 0.03
+      },
+      "chordSlots": [
+        "C",
+        "G",
+        "Am",
+        "F",
+        "D",
+        "Em",
+        "E7",
+        "A"
+      ],
+      "futureSetting": true
+    },
+    "customTunings": {
+      "Open D": [
+        38,
+        45,
+        50,
+        54,
+        57,
+        62
+      ],
+      "Bad tuning": "E,A,D"
+    },
+    "savedBeats": {
+      "Samba groove": "M:1,4,4,4;surdo:x...x...",
+      "Partido": "M:1,4,4,4;pandeiro:x.x.~M:1,4,4,4;surdo:x...~call%7Eresponse",
+      "Bad, name": "M:1,4,4,4;surdo:x..."
+    },
+    "drumBlocks": {
+      "Intro": "Intro=surdo:Marcação,Marcação",
+      "Mismatch": "Other=surdo:Marcação"
+    },
+    "userPhrases": {
+      "My surdo": "My surdo=surdo:0:1,-,-,-"
+    },
+    "drumVolumes": {
+      "surdo": 0.85,
+      "tamborim:1": 0.5,
+      "~master": 1,
+      "loud": 1.5
+    },
+    "challengeScores": [
+      {
+        "score": 14,
+        "total": 16,
+        "durationMs": 61234,
+        "dateMillis": 1765000000000,
+        "kind": "progression"
+      },
+      {
+        "score": 9,
+        "total": 10,
+        "durationMs": 30500,
+        "dateMillis": 1765000500000,
+        "kind": "intervals"
+      },
+      {
+        "score": "x"
+      }
+    ],
+    "progressionMistakes": {
+      "I-vi-ii-V": 3,
+      "ii-V-I": 1
+    },
+    "progressionMistakeTakes": {
+      "I-vi-ii-V": "0:48.52.55,45.48.52"
+    },
+    "intervalMisses": "7,1,5,60,1765000000000;4,0,3,62,1765000001000",
+    "futureSection": {
+      "x": 1
+    }
+  },
+  "note": "hand-written fixture shared by UserDataBundleTest.kt and test/verify/userdata.ts"
+}

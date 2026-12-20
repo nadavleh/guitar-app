@@ -110,6 +110,7 @@ fun TunerScreen(state: AppState, onBack: () -> Unit) {
             IconButton(onClick = { toneSheetOpen = true }) {
                 Icon(Icons.Outlined.Tune, contentDescription = "Tone")
             }
+            LocalGlobalBar.current?.let { GlobalBarControls(it) }
             Spacer(Modifier.width(4.dp))
             OutlinedButton(onClick = onBack) { Text("Back") }
         }
@@ -179,6 +180,13 @@ private fun TunerDial(tuner: TunerState, state: AppState) {
     val cents = tuner.cents
     // Signal spec: the needle/note turn FEEDBACK (teal) once within ±5 cents.
     val inTune = cents != null && abs(cents) <= 5f
+    // CONFIRM once per entry into ±5 ¢ (with exit hysteresis, theory InTuneEdge). A dial
+    // locked to a reference tone is not a reading of the string, so it does not count.
+    val fx = rememberFeedback()
+    val inTuneEdge = remember { app.guitar.theory.InTuneEdge() }
+    androidx.compose.runtime.SideEffect {
+        if (inTuneEdge.update(if (tuner.lockedMidi != null) null else cents)) fx.haptic(app.guitar.theory.HapticKind.Confirm)
+    }
     val tunedColor = palette.feedback
     val noteColor = if (inTune) tunedColor else MaterialTheme.colorScheme.onSurface
     // Track = outline (the Signal "line" token); needle = act (primary) until in tune.

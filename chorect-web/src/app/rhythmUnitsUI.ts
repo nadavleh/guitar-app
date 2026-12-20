@@ -4,7 +4,7 @@
 
 import { RhythmUnitState } from "./rhythmUnitState";
 import { RhythmPhraseState } from "./rhythmPhraseState";
-import { el, btn, valueSlider, segmented } from "./dom";
+import { el, btn, valueSlider, segmented, globalBarControls } from "./dom";
 import {
   RHYTHM_UNITS, RHYTHM_UNITS_RESTS, RhythmUnit, RhythmNoteType, starts,
   RhythmPhrase, phraseOnsets, phraseTotalSlots, PHRASE_TIME_SIGNATURES,
@@ -102,6 +102,7 @@ export class RhythmUnitsUI {
     // Header (fixed)
     const topbar = el("div", { class: "tool-topbar" }, [el("h2", {}, ["Rhythm"])]);
     topbar.appendChild(el("span", { style: "flex:1" }));
+    for (const c of globalBarControls()) topbar.appendChild(c);
     topbar.appendChild(btn("Back", () => { this.ru.stop(); this.rp.stop(); this.onBack(); }));
     screen.appendChild(topbar);
 

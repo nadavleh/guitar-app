@@ -1,4 +1,4 @@
-import { el, btn, externalSongRow } from "./dom";
+import { el, btn, externalSongRow, globalBarControls } from "./dom";
 import { EarTrainingState } from "./earTrainingState";
 import {
   IntervalSongRef, intervalRefFor,
@@ -152,6 +152,7 @@ export class TheoryUI {
     const screen = el("div", { class: "tool-screen" });
     screen.appendChild(el("div", { class: "tool-topbar" }, [
       el("div", { class: "tool-title" }, ["THEORY"]),
+      ...globalBarControls(),
       btn("Back", () => { this.ear.stopIntervalPreview(); this.onBack(); }),
     ]));
     const body = el("div", { class: "et-scroll" });

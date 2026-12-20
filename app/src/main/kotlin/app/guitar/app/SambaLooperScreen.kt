@@ -186,7 +186,11 @@ fun SambaLooperScreen(state: AppState, onBack: () -> Unit) {
                 Icon(ShellIcons.Rotate, contentDescription = if (landscape) "Portrait" else "Rotate",
                     tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
             }
-            Spacer(Modifier.width(6.dp))
+            // Settings gear (v2.113); no Guitar/Cavaco chip — drums do not depend on it and
+            // the row has no room beside the Beat | Blocks switch.
+            Spacer(Modifier.width(4.dp))
+            LocalGlobalBar.current?.let { GlobalBarControls(it, showChip = false) }
+            Spacer(Modifier.width(4.dp))
             OutlinedButton(onClick = { samba.stop(); blocks.stop(); onBack() }, contentPadding = STEP_PAD,
                 modifier = Modifier.height(36.dp)) { Text("Back") }
         }

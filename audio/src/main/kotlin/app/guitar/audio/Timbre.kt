@@ -6,8 +6,9 @@ package app.guitar.audio
  * without having to know the synth internals.
  */
 data class Timbre(
-    /** Karplus-Strong damping per sample. Closer to 1.0 = longer sustain.
-     *  Below ~0.99 the tone gets noticeably brighter / quicker-decaying. */
+    /** Sustain, as the Karplus-Strong loop gain per period at E2. The synth turns it into a
+     *  T60 (0.997 ≈ 28 s, 0.989 ≈ 7.6 s at E2) and derives every other pitch's loop gain from
+     *  that T60 with a mild f^−0.3 tilt (PluckedSynth.loopGainFor). Closer to 1.0 = longer. */
     val damping: Double = 0.997,
     /** Peak amplitude in [0, 1]. */
     val amplitude: Double = 0.6,
@@ -21,6 +22,11 @@ data class Timbre(
      *  (samples otherwise ring to their natural end), sends nothing to the reverb, and
      *  the synth's high harmonics die faster for a rounder, softer tone. */
     val gated: Boolean = false,
+    /** Time constant (s) of the synth's brightness envelope: how fast the high harmonics
+     *  settle to the darker tail (PluckedSynth A3). The default suits long guitar notes;
+     *  [Soft] uses a short one so its ~0.6 s notes still end as dark as they used to when
+     *  the darkening was spread over the note's own length. */
+    val brightnessTauSec: Double = PluckedSynth.DEFAULT_BRIGHTNESS_TAU_SEC,
 ) {
     companion object {
         /** Default — bronze-wound + plain steel, long sustain. */
@@ -33,6 +39,11 @@ data class Timbre(
         val Clarity = Timbre(damping = 0.997, amplitude = 0.62, reverbSend = 0.03)
         /** Interval trainer + song snippets: soft, short, no reverb — every note ends
          *  where the next begins, so a leap is heard as two clean pitches. */
-        val Soft = Timbre(damping = 0.994, amplitude = 0.42, reverbSend = 0.0, releaseMs = 70, gated = true)
+        val Soft = Timbre(damping = 0.994, amplitude = 0.42, reverbSend = 0.0, releaseMs = 70, gated = true,
+            brightnessTauSec = SOFT_BRIGHTNESS_TAU_SEC)
+
+        /** τ for [Soft]: by the end of a 600 ms interval note exp(−3) ≈ 5 % of the bright
+         *  part is left, close to the old fraction-of-note envelope's fully dark ending. */
+        const val SOFT_BRIGHTNESS_TAU_SEC = 0.2
     }
 }

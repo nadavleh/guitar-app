@@ -85,6 +85,7 @@ fun DecomposeScreen(state: AppState, onBack: () -> Unit) {
             IconButton(onClick = { toneSheetOpen = true }) {
                 Icon(Icons.Outlined.Tune, contentDescription = "Tone")
             }
+            LocalGlobalBar.current?.let { GlobalBarControls(it) }
             Spacer(Modifier.width(4.dp))
             OutlinedButton(onClick = onBack) { Text("Back") }
         }

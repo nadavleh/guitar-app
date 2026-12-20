@@ -1,0 +1,354 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chorect redesign v2 rationale</title><style>:root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#5f6368;--line:#ddd8cf;--code:#f0ede6;--accent:#b4531f}
+@media (prefers-color-scheme:dark){:root{--bg:#16171a;--fg:#e8e6e1;--muted:#a3a19c;--line:#33353a;--code:#23252a;--accent:#f0915a}}
+body{background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,Segoe UI,sans-serif;max-width:980px;margin:0 auto;padding:24px 16px}
+h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:4px;margin-top:2em}
+a{color:var(--accent)}code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:.92em}
+pre{background:var(--code);padding:12px;border-radius:8px;overflow:auto}pre code{padding:0}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.94em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}th{background:var(--code)}
+blockquote{border-left:3px solid var(--accent);margin:1em 0;padding:2px 14px;color:var(--muted)}</style></head><body><h1 id="chorect-redesign-v2-rationale-and-implementation-plan-2026-12-10">Chorect redesign v2 — rationale and implementation plan (2026-12-10)</h1>
+<p>Companion to <code>docs/design/2026-12-10-redesign-v2.html</code> (the clickable mockup). Inputs: the GUI review <code>docs/reviews/2026-12-08-gui-review.md</code> (its "Owner decisions" are binding), the v1 mockup <code>docs/design/2026-12-08-redesign-mockup.html</code>, the current screens on both platforms (v2.105.0), and <code>docs/ear-training-conversation-digest.md</code>.</p>
+<p>Method tags used throughout: <strong>FITTS</strong> (Fitts's law, thumb zone) · <strong>HICK</strong> (Hick's law, progressive disclosure) · <strong>RECOG</strong> (recognition over recall) · <strong>1TAP</strong> (one-tap path to a core loop) · <strong>MODES</strong> (minimal modes) · <strong>PLACE</strong> (consistent placement) · <strong>FEED</strong> (immediate audio + haptic feedback) · <strong>UNDO</strong> (error prevention + undo) · <strong>A11Y</strong> (accessibility) · <strong>LAND</strong> (landscape play-along).</p>
+<hr />
+<h2 id="1-what-changed-from-v1-and-why">1. What changed from v1, and why</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Area</th>
+<th>v1 (2026-12-08)</th>
+<th>v2 (2026-12-10)</th>
+<th>Why (method)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Navigation</td>
+<td>Five fixed areas (Neck, Ear, Rhythm, Harmony, Library) replacing the user's tabs</td>
+<td><strong>Owner decision kept:</strong> 4 user-picked tabs + More. More is a launcher: Recent row, search, five group headers, and <strong>Edit tabs</strong> (pins) inside it. Long-press any tab opens More in edit mode.</td>
+<td>Owner decision; RECOG (recent + groups), HICK (5 groups of 1–4 instead of 12 flat rows), MODES (no separate tab editor)</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Settings</td>
+<td>Library &gt; Settings page + per-screen Tune icon + Setup sheet</td>
+<td><strong>One gear</strong> in every app bar. It opens this screen's setup first; the last row is "All settings" (the full searchable page).</td>
+<td>PLACE (one icon, one spot), HICK (screen options first, global options one level down)</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Frame</td>
+<td>App bar, tool tabs, body, quick row, dock, area bar</td>
+<td>Same bands, but the <strong>quick row is gone</strong>: in-activity controls moved into a bottom "act zone" directly above the dock (answer pad, Next lane, root/quality strips, drum tool row). The top holds status only.</td>
+<td>FITTS (everything you press during an activity is in the thumb arc)</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Ear entry</td>
+<td>Workout checklist as landing page</td>
+<td><strong>Today</strong> tab: a <strong>Continue</strong> card (resumes the last drill, plays Q1 immediately), the 45-min session frame from the digest as a timed checklist, the owner's named bottleneck drill, and <strong>Train ride</strong> for synthetic drills.</td>
+<td>1TAP; RECOG; digest hard preferences (sessions = real songs, synthetic = train only, spoilers behind Reveal)</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Progression question</td>
+<td>Pad mid-screen; Next in a row above a five-chip quick row; Play in the dock</td>
+<td>Read zone on top (progress + 4 bars), act zone at the bottom: <strong>4 × 2 degree pad (58 dp keys)</strong>, then lane <code>Clear bar · I–V–I · Next</code> with <strong>Next as the widest button at the right thumb</strong>, then dock with Replay. <strong>Auto-play</strong> each question; <strong>auto-check</strong> after the last bar; Undo snackbar.</td>
+<td>FITTS, FEED, UNDO, 1TAP</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Practice vs Challenge</td>
+<td>Segmented control (two modes)</td>
+<td><strong>One screen</strong>; the status chip toggles <code>Q 3/10 · 2 ✓</code> (Scored) ↔ <code>Free practice</code>. Car mode becomes <strong>Train ride</strong>.</td>
+<td>MODES</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Secondary dominants</td>
+<td>"7th ▾" key</td>
+<td><strong>V/x</strong> key opens a 5-key row (V/ii … V/vi, with chord names) only when needed; the "Plain chord vs dominant arrow" drill on Today targets the digest's bottleneck (iii/III7, vi/VI7, ii/II7).</td>
+<td>HICK; digest</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Neck portrait</td>
+<td>Horizontal 13-fret neck (~30 × 26 dp cells), chord picker in a two-detent panel</td>
+<td><strong>Vertical 5-fret position window</strong> (58 × 54 dp cells — about 4× the target area), root strip and quality strip <strong>always visible</strong> under it, position ‹ › stepper, tap line names the note and its function.</td>
+<td>FITTS, A11Y, 1TAP (any chord in 2 taps, neck never covered)</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Neck landscape</td>
+<td>Same screen, wider</td>
+<td><strong>Play-along stage</strong>: full 15-fret neck (current window lit, rest dimmed) plus a 150 × 290 dp <strong>NOW / NEXT</strong> panel showing the Looper progression; tapping anywhere on it steps the chord; it follows the Looper by itself when playing.</td>
+<td>LAND, FITTS</td>
+</tr>
+<tr>
+<td>10</td>
+<td>One degree pad</td>
+<td>Separate controls in Ear and Looper</td>
+<td>The <strong>same Roman-numeral pad component</strong> answers progressions, fills Looper bars (with chord names) and drives the play-along.</td>
+<td>PLACE, RECOG</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Mini dock</td>
+<td>Proposed, "needs confirmation"</td>
+<td><strong>Owner decision kept</strong>: Drums, Looper, Metronome keep playing across screens; mini dock (44 dp) above the tabs with Open and Stop; Stop shows "Undo" for 3 s. Ear questions still stop on leave.</td>
+<td>1TAP, UNDO</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Drums</td>
+<td>Tool row + chips + Undo in app bar</td>
+<td>Kept from v1; tool row and dock both in the thumb zone; drag paints rows.</td>
+<td>FITTS, UNDO</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Intervals / Chords</td>
+<td>Fixed grid; merged Chords page</td>
+<td>Kept; plus long-press audition on every answer key, and the miss card names a song reference.</td>
+<td>PLACE, RECOG, FEED</td>
+</tr>
+<tr>
+<td>14</td>
+<td>Left-handed</td>
+<td>Not covered</td>
+<td>Left-handed setting mirrors the action lane and dock (Next and Play swap sides).</td>
+<td>FITTS, A11Y</td>
+</tr>
+<tr>
+<td>15</td>
+<td>Accessibility</td>
+<td>44 dp targets</td>
+<td><strong>48 dp</strong> minimum hit area everywhere (keys 58 dp), state never by colour alone (✓/✗ + shake + text), Reduce motion follows OS, haptics switchable.</td>
+<td>A11Y</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="2-top-user-flows-taps-before-and-after">2. Top user flows — taps before and after</h2>
+<p>"Today" = the current app v2.105.0, counted from the code. A tap = one deliberate touch; v2's auto-play and auto-check remove the Play and Check taps.</p>
+<table>
+<thead>
+<tr>
+<th>Flow</th>
+<th>Today (v2.105.0)</th>
+<th>Taps</th>
+<th>v2</th>
+<th>Taps</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Start a progression challenge and hear Q1</td>
+<td>Ear tab · Challenge · Start · Play</td>
+<td>4</td>
+<td>Ear tab · Continue (auto-play)</td>
+<td>2</td>
+</tr>
+<tr>
+<td>Answer one 4-bar question and move on</td>
+<td>4 degrees · Next · Play</td>
+<td>6</td>
+<td>4 degrees (auto-check) · Next (auto-play)</td>
+<td>5</td>
+</tr>
+<tr>
+<td>Hear a degree before answering</td>
+<td>More tools · chords/notes · reference button</td>
+<td>3</td>
+<td>long-press the key</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Show Cmaj7 on the neck</td>
+<td>Fretboard tab (opens sheet) · Chord · C · maj7 · close</td>
+<td>5</td>
+<td>C · maj7 (strips under the neck)</td>
+<td>2</td>
+</tr>
+<tr>
+<td>Play a drum beat and look at a chord shape</td>
+<td>impossible (leaving Drums stops the beat)</td>
+<td>—</td>
+<td>Play · Neck tab</td>
+<td>2</td>
+</tr>
+<tr>
+<td>Turn on a click while practising</td>
+<td>More · Metronome · Play</td>
+<td>3</td>
+<td>click icon in the dock</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Open settings for this screen</td>
+<td>dialog / sheet / More tools, varies</td>
+<td>2–3</td>
+<td>gear</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Undo a drum edit</td>
+<td>⋯ · Undo</td>
+<td>2</td>
+<td>Undo in the app bar</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Put Looper in the tab bar</td>
+<td>More · Settings · Look &amp; tabs · edit</td>
+<td>4</td>
+<td>long-press a tab · pin Looper</td>
+<td>2</td>
+</tr>
+<tr>
+<td>Train-ride drill one-handed</td>
+<td>Ear · Challenge · Car mode · Start</td>
+<td>4</td>
+<td>Ear · Train ride</td>
+<td>2</td>
+</tr>
+<tr>
+<td>A 10-question challenge, start to score</td>
+<td>4 + 10 × 6 = 64</td>
+<td>64</td>
+<td>2 + 10 × 5 = 52</td>
+<td>52</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="3-prioritised-implementation-list-both-platforms-lockstep">3. Prioritised implementation list (both platforms, lockstep)</h2>
+<p>Effort: <strong>S</strong> = under a day for one agent on both platforms, <strong>M</strong> = 1–3 days, <strong>L</strong> = more.</p>
+<p><strong>Precondition.</strong> A parallel run ("chorect-backend-fixes") is implementing GUI-review items 1–7: Back handling (Android <code>BackHandler</code>, web hash routing — <code>chorect-web/src/app/route.ts</code> already exists), the <code>GUI_DESIGN.md</code> rewrite, a shared app bar, dissolving the progression "More tools" fold, the Drums toolbar rework, component consolidation and haptics. <strong>Batch 0 must read what landed</strong> and only fill gaps; later batches build on those components (<code>AppBar</code>, <code>SetupSheet</code>, haptics helper) rather than duplicating them.</p>
+<p>Each batch builds, passes <code>./gradlew.bat test :app:assembleDebug</code> and the web CI (<code>tsc --noEmit</code> + <code>npm run verify</code>), and ships on its own, in this order, one branch per batch (<code>redesign-v2/NN-name</code>).</p>
+<table>
+<thead>
+<tr>
+<th>Batch</th>
+<th>Title</th>
+<th>Effort</th>
+<th>Android (Kotlin, <code>app/src/main/kotlin/app/guitar/app/</code>)</th>
+<th>Web (TypeScript, <code>chorect-web/src/</code>)</th>
+<th>Done when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>00</td>
+<td>Baseline + GUI_DESIGN v2</td>
+<td>S</td>
+<td>Audit what the backend run shipped for review items 1–7; no code unless a gap.</td>
+<td>Same audit for <code>app/</code>, <code>style.css</code>.</td>
+<td><code>GUI_DESIGN.md</code> describes v2 (frame, act zone, gear, More launcher, degree pad, mini dock, tokens, 48 dp rule, method per rule).</td>
+</tr>
+<tr>
+<td>01</td>
+<td>Shared components</td>
+<td>M</td>
+<td>New <code>Components.kt</code> (or extend what batch 00 found): <code>ActZone</code> container, <code>DegreePad</code> (I–vii° + V/x row, tap = answer, long-press = audition, <code>names</code> flag), <code>ActionLane</code> (Clear · secondary · Next, mirrors when left-handed), <code>StatusChip</code>, 48 dp min hit modifier; haptics helper hooked to <code>CONFIRM/REJECT/TICK/LONG_PRESS</code>.</td>
+<td>Same in <code>app/dom.ts</code> (+ <code>icons.ts</code> for gear, pin, train, V/x chevron), tokens and <code>.key/.lane/.actzone</code> classes in <code>style.css</code>.</td>
+<td>Components used by at least one screen each side; <code>prefers-reduced-motion</code> + <code>ANIMATOR_DURATION_SCALE</code> honoured.</td>
+</tr>
+<tr>
+<td>02</td>
+<td>One gear + More launcher</td>
+<td>M</td>
+<td><code>Shell.kt</code> (More overlay → grouped launcher with Recent, search, Edit-tabs pins, long-press on <code>TabBarItem</code> opens edit mode; group = <code>TabDest</code> → group map, enum names unchanged), <code>MainActivity.kt</code> (gear in the app bar opens the current screen's setup sheet with "All settings" row), <code>Screens.kt</code> (Options sheet becomes the full Settings page with search + 7 sections), <code>AppState.kt</code> (recent list pref).</td>
+<td><code>app/ui.ts</code> (tab bar, More overlay, gear, settings page), <code>app/appState.ts</code> (recent pref), <code>app/route.ts</code> (settings route).</td>
+<td>Settings reachable only via gear; tab order pref migrates unchanged; max-4 pin guard.</td>
+</tr>
+<tr>
+<td>03</td>
+<td>Ear: Today tab + tool tabs</td>
+<td>M</td>
+<td><code>EarTrainingScreen.kt</code> (sub-mode chips → tool tabs Today · Progressions · Intervals · Chords · Review; Car → "Train ride"), <code>EarWorkoutView.kt</code> (Today: Continue card, session frame checklist, bottleneck drill card, Train ride card; spoilers stay behind Reveal), <code>EarTrainingState.kt</code> (last-drill memory for Continue; bottleneck-drill preset = plain vs dominant-arrow progressions). <strong>Read the digest first.</strong></td>
+<td><code>app/earTrainingUI.ts</code> (<code>workoutView()</code> + tab strip), <code>app/earTrainingState.ts</code> (same fields). <code>theory/earWorkout.ts</code> only if the session frame needs new data (mirror <code>EarWorkout.kt</code>).</td>
+<td>Ear tab → Continue plays Q1 (2 taps); every sub-mode reachable from the tabs; verify area <code>ear</code> green.</td>
+</tr>
+<tr>
+<td>04</td>
+<td>Ear: progression act zone</td>
+<td>M</td>
+<td><code>EarTrainingScreen.kt</code> progression question: bars in the read zone, <code>DegreePad</code> + <code>ActionLane</code> at the bottom, Replay in the dock, auto-play per question (new pref, default on), auto-check after the last bar + Undo snackbar, tap a bar to re-answer, Scored/Free chip replaces Practice/Challenge segment (state keeps <code>EarMode</code>; chip maps to it), Restart/Quit in ⋮ with confirm. <code>EarTrainingState.kt</code>: <code>autoPlay</code> pref, <code>undoLastAnswer()</code>.</td>
+<td><code>app/earTrainingUI.ts</code>, <code>app/earTrainingState.ts</code> same. Add verify checks for <code>undoLastAnswer</code> + auto-check scoring in <code>test/verify/ear.ts</code>.</td>
+<td>Skip = credit rule unchanged; Kotlin test + web verify for undo/auto-check.</td>
+</tr>
+<tr>
+<td>05</td>
+<td>Ear: Intervals, Chords, Review on the act zone</td>
+<td>M</td>
+<td><code>EarTrainingScreen.kt</code>: Intervals fixed 4×3 grid with long-press audition, song ref in the miss card; Chords page with Type segmented (Note→Chord, Flavor, Inversions, Aug/Dim) over the existing sub-modes; Review = Drill list · Misses · Stats tabs (stats dialog content moves here).</td>
+<td><code>app/earTrainingUI.ts</code>, <code>app/statsOverlay.ts</code> (content reused in Review).</td>
+<td>No sub-mode lost; stats deletion only in Settings › Data.</td>
+</tr>
+<tr>
+<td>06</td>
+<td>Neck portrait: vertical window + strips</td>
+<td>L</td>
+<td><code>FretboardView.kt</code> (vertical orientation: strings as columns, 5-fret window, position stepper, vertical swipe moves the window; left-handed mirrors columns), <code>Screens.kt</code> (<code>FretboardSheet</code> → on-screen Chord/Scale/Strum/Free segmented + root strip + quality strip in the act zone; sheet removed), <code>MainActivity.kt</code> (home layout, tap line).</td>
+<td><code>app/fretboardCanvas.ts</code> (vertical mode), <code>app/ui.ts</code> (home screen strips), <code>app/marks.ts</code> if mark positions need the window.</td>
+<td>Any chord in 2 taps; landscape still horizontal; screenshot both orientations.</td>
+</tr>
+<tr>
+<td>07</td>
+<td>Mini dock + backing loops across screens</td>
+<td>L</td>
+<td><code>Transport.kt</code> (mini dock composable; global "what is sounding" query), <code>MainActivity.kt</code> (show above the tab bar when the sounding source ≠ current screen), <code>SambaLooperScreen.kt</code> / <code>MetronomeScreen.kt</code> / <code>Screens.kt</code> Loop (remove stop-on-leave for backing sources; Ear keeps stop-on-leave), Stop → Undo snackbar.</td>
+<td><code>app/transport.ts</code>, <code>app/ui.ts</code>, <code>app/sambaLooperUI.ts</code>, <code>app/metronomeUI.ts</code>, <code>app/loopUI.ts</code>.</td>
+<td>Drums play under Neck; two sources show two stop chips + Stop all; wake lock while any source plays.</td>
+</tr>
+<tr>
+<td>08</td>
+<td>Looper on the degree pad</td>
+<td>M</td>
+<td><code>Screens.kt</code> Loop section: bar lane on top, <code>DegreePad(names = true)</code> fills the selected bar and advances; long-press bar = duplicate / clear / delete; "Watch on neck" opens the neck peek.</td>
+<td><code>app/loopUI.ts</code>, <code>app/loopState.ts</code>.</td>
+<td>Free-text chord entry still available (Name mode).</td>
+</tr>
+<tr>
+<td>09</td>
+<td>Neck landscape play-along</td>
+<td>M</td>
+<td><code>MainActivity.kt</code> / <code>Screens.kt</code> landscape home: full neck + NOW/NEXT panel bound to the Looper progression (tap = next chord; follows playback when playing); rail replaces the tab bar.</td>
+<td><code>app/ui.ts</code> (landscape ≥ 720 px wide and height &lt; 480 px), <code>style.css</code>.</td>
+<td>Panel ≥ 150 × 290 dp; works with Looper stopped (manual step) and playing (auto).</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Ear landscape + left-handed mirroring</td>
+<td>S</td>
+<td><code>EarTrainingScreen.kt</code> landscape: bars left, pad right, Next bottom-right; <code>ActionLane</code>/dock mirror on left-handed.</td>
+<td><code>app/earTrainingUI.ts</code>, <code>style.css</code> (<code>.lefty</code> mirroring).</td>
+<td>Screenshots both orientations, both handedness.</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Drums, Metronome, Tuner, Songs polish</td>
+<td>M</td>
+<td><code>SambaLooperScreen.kt</code> (tool row in the act zone, drag-paint rows), <code>MetronomeScreen.kt</code> (big drag BPM, tap pad), <code>TunerScreen.kt</code> (A4 chip stepper, ±5 cent haptic once, keep screen on), <code>SongsScreen.kt</code> (concept grouping header, performer shown).</td>
+<td><code>app/sambaLooperUI.ts</code>, <code>app/metronomeUI.ts</code>, <code>app/ui.ts</code> (tuner), <code>app/songsUI.ts</code>, <code>app/wakeLock.ts</code>.</td>
+<td>Only if batch 00 shows the backend run did not already cover the drums part.</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Coach marks + gesture guide + version</td>
+<td>S</td>
+<td>One-time coach marks (long-press to audition, V/x, mini dock, swipe the neck), Settings › About › Gesture guide replays them; version bump.</td>
+<td><code>app/ui.ts</code>, <code>app/earTrainingUI.ts</code>, <code>style.css</code>; version in <code>appState.ts</code> + <code>package.json</code>.</td>
+<td><code>app/build.gradle.kts</code>, <code>appState.ts</code>, <code>package.json</code> bumped together; APK copied to <code>releases/</code> with <code>-redesign</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>Notes for the implementer:</p>
+<ul>
+<li><strong>Tests.</strong> <code>app/</code> has no test source set: Compose screens are verified by build + install + screenshot (portrait and landscape). State changes (auto-play pref, <code>undoLastAnswer</code>, last-drill memory, recent list, Scored chip → <code>EarMode</code>) get unit tests in <code>theory/</code> or <code>audio/</code> only if they live there; otherwise add web <code>npm run verify</code> checks that pin the TS ports to the Kotlin behaviour.</li>
+<li><strong>Persisted names stay.</strong> <code>TabDest</code>, <code>Sheet</code>, <code>EarSubMode</code>, <code>EarMode</code> enum names are persisted; v2 renames labels only ("Car" → "Train ride", "Fretboard" stays the tab label).</li>
+<li><strong>Ear-training constraints</strong> (digest): no rhythmic dictation, no solfège, no key-centre drill; synthetic progressions are train-ride work; spoilers only behind Reveal; session text never names major/minor.</li>
+<li><strong>Owner decisions</strong> (review, 2026-12-08): user-picked tabs stay; long-press auditions, tap answers; backing loops play across screens with a mini dock.</li>
+</ul></body></html>

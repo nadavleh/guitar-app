@@ -6,15 +6,21 @@
 //
 // The output chain mirrors the Kotlin AudioTrackEngine + VoiceMixer: one voice
 // per note with attack declick, constant-power pan, a shared reverb send/return
-// bus, and a limiter on the master bus. `stop()` fades (releases) note voices
+// bus, and a zero-latency soft clip on the master bus. `stop()` fades (releases) note voices
 // instead of hard-cutting them. (The pre-overhaul LEGACY A/B chain is gone on
 // both platforms.)
 
-import { PluckedSynth } from "./pluckedSynth";
+import { PluckedSynth, DEFAULT_BRIGHTNESS_TAU_SEC } from "./pluckedSynth";
 import { Timbre, Timbres } from "./timbre";
 import { panForMidi } from "./panner";
 import { buildReverbIR } from "./reverbIR";
-import { SampleBank, nearestRoot, pitchRate } from "./sampleInstrument";
+import { SampleBank, nearestRoot, pitchRate, frequencyRate, nearestMidiForFreq } from "./sampleInstrument";
+import { fillSoftClipCurve, SOFT_CLIP_RANGE } from "./softClip";
+
+/** Reverb-return duck time for cutReverb() (seconds). */
+const REVERB_DUCK_S = 0.015;
+/** Time constant for EQ gain glides (setTargetAtTime): ~95 % of the way in 20 ms. */
+const EQ_GLIDE_TAU_S = 0.007;
 
 /** A voice tracked for `stop()`. `env` is present only for MODERN note/chord
  *  voices (which get a release ramp on stop); drum voices (dry, no envelope)
@@ -40,16 +46,26 @@ export class WebAudioEngine {
   private ctx: AudioContext | null = null;
   private synth: PluckedSynth | null = null;
 
-  // MODERN chain: reverbBus -> reverb -> modernMaster -> modernLimiter -> destination.
-  // Dry voices (and the dry side of wet voices) connect directly to modernMaster.
+  // MODERN chain: reverbBus -> (in[k] -> reverb[k] -> ret[k]) -> modernMaster -> EQ
+  // -> clipIn -> softClip -> destination. Dry voices (and the dry side of wet voices)
+  // connect directly to modernMaster.
+  //
+  // Two convolvers, used in turn: cutReverb() moves the send to the idle (clean) one
+  // and ramps the busy one's input and return to 0 over ~15 ms, so the old tail is
+  // ducked out instead of being cut by re-assigning the buffer (which clicked and made
+  // the browser rebuild the convolver's FFT state every bar). The idle convolver has
+  // been fed nothing since its own cut, so by the next swap its residue has decayed.
   private modernMaster: GainNode | null = null;
-  private modernLimiter: DynamicsCompressorNode | null = null;
-  private reverb: ConvolverNode | null = null;
+  private clipIn: GainNode | null = null;
+  private softClip: WaveShaperNode | null = null;
+  private reverbs: ConvolverNode[] = [];
+  private reverbIns: GainNode[] = [];
+  private reverbRets: GainNode[] = [];
+  private activeReverb = 0;
   private reverbBus: GainNode | null = null;
-  private reverbBuffer: AudioBuffer | null = null;
 
   // Per-instrument runtime EQ, inserted modernMaster -> eqLow -> eqMid -> eqHigh
-  // -> modernLimiter (reverb still feeds modernMaster, so it passes through the
+  // -> clipIn -> softClip (reverb still feeds modernMaster, so it passes through the
   // EQ too — mirrors the Kotlin AudioTrackEngine chain).
   private eqLow: BiquadFilterNode | null = null;
   private eqMid: BiquadFilterNode | null = null;
@@ -82,14 +98,22 @@ export class WebAudioEngine {
     this.voiceReverbSend = Math.max(0, Math.min(1, amount));
   }
 
-  /** Flush the reverb tail (reset the convolver's state) so a previous chord's
-   *  ambience doesn't ring on top of the next one. Re-assigning the buffer resets
-   *  the convolution; null→buffer guarantees the reset even for the same buffer. */
-  cutReverb(): void {
-    if (this.reverb && this.reverbBuffer) {
-      this.reverb.buffer = null;
-      this.reverb.buffer = this.reverbBuffer;
-    }
+  /** Flush the reverb tail so a previous chord's ambience doesn't ring on top of the
+   *  next one — without a click: the busy convolver's input and return ramp to 0 over
+   *  ~15 ms while the send moves to the other (clean) convolver, whose return ramps up.
+   *  Mirrors VoiceMixer.clearReverb (duck the return, flush, ramp back). */
+  cutReverb(when?: number): void {
+    if (!this.ctx || this.reverbs.length < 2) return;
+    // `when` (C5): duck so the old tail is gone by a scheduled chord onset.
+    const now = this.ctx.currentTime;
+    const t = when !== undefined && when - REVERB_DUCK_S > now ? when - REVERB_DUCK_S : now;
+    const old = this.activeReverb;
+    const next = 1 - old;
+    this.activeReverb = next;
+    rampParam(this.reverbIns[old].gain, 0, t, REVERB_DUCK_S);
+    rampParam(this.reverbRets[old].gain, 0, t, REVERB_DUCK_S);
+    rampParam(this.reverbIns[next].gain, 1, t, REVERB_DUCK_S);
+    rampParam(this.reverbRets[next].gain, 1, t, REVERB_DUCK_S);
   }
 
   /** Select (or clear, with null) the sampled bank used by MODERN note/chord voices. */
@@ -136,14 +160,18 @@ export class WebAudioEngine {
       this.ctx = new Ctor({ latencyHint: "interactive" });
       this.synth = new PluckedSynth(this.ctx.sampleRate);
 
-      // Brickwall-ish limiter guarding the modern master bus.
-      this.modernLimiter = this.ctx.createDynamicsCompressor();
-      this.modernLimiter.threshold.value = -1;
-      this.modernLimiter.knee.value = 0;
-      this.modernLimiter.ratio.value = 20;
-      this.modernLimiter.attack.value = 0.003;
-      this.modernLimiter.release.value = 0.08;
-      this.modernLimiter.connect(this.ctx.destination);
+      // Zero-latency soft clip guarding the master bus (see softClip.ts for why it
+      // replaced the DynamicsCompressorNode). The shaper's curve spans ±SOFT_CLIP_RANGE,
+      // so the bus is scaled by 1/RANGE into it; the curve itself restores the level.
+      this.clipIn = this.ctx.createGain();
+      this.clipIn.gain.value = 1 / SOFT_CLIP_RANGE;
+      this.softClip = this.ctx.createWaveShaper();
+      const curve = new Float32Array(8193);
+      fillSoftClipCurve(curve);
+      this.softClip.curve = curve;
+      this.softClip.oversample = "none";
+      this.clipIn.connect(this.softClip);
+      this.softClip.connect(this.ctx.destination);
 
       this.modernMaster = this.ctx.createGain();
       this.modernMaster.gain.value = 1.0;
@@ -161,19 +189,50 @@ export class WebAudioEngine {
       this.modernMaster.connect(this.eqLow);
       this.eqLow.connect(this.eqMid);
       this.eqMid.connect(this.eqHigh);
-      this.eqHigh.connect(this.modernLimiter);
-
-      this.reverb = this.ctx.createConvolver();
-      this.reverbBuffer = buildReverbIR(this.ctx);
-      this.reverb.buffer = this.reverbBuffer;
-      this.reverb.connect(this.modernMaster);
+      this.eqHigh.connect(this.clipIn);
 
       this.reverbBus = this.ctx.createGain();
       this.reverbBus.gain.value = 1.0;
-      this.reverbBus.connect(this.reverb);
+      const ir = buildReverbIR(this.ctx);
+      for (let k = 0; k < 2; k++) {
+        const input = this.ctx.createGain();
+        input.gain.value = k === 0 ? 1 : 0;
+        const conv = this.ctx.createConvolver();
+        conv.buffer = ir;
+        const ret = this.ctx.createGain();
+        ret.gain.value = k === 0 ? 1 : 0;
+        this.reverbBus.connect(input);
+        input.connect(conv);
+        conv.connect(ret);
+        ret.connect(this.modernMaster);
+        this.reverbIns.push(input);
+        this.reverbs.push(conv);
+        this.reverbRets.push(ret);
+      }
+      this.activeReverb = 0;
+
+      // D3: tell the app when the output stops running (suspended, iOS "interrupted"
+      // after a call / screen lock, closed) so it can stop its transports instead of
+      // "playing" silently.
+      const ctx = this.ctx;
+      ctx.addEventListener("statechange", () => {
+        const st: string = ctx.state;
+        for (const fn of this.stateListeners) fn(st);
+      });
     }
-    if (this.ctx.state === "suspended") void this.ctx.resume();
+    // Resume from "suspended" AND Safari's "interrupted" (not in lib.dom's union).
+    const state: string = this.ctx.state;
+    if (state === "suspended" || state === "interrupted") void this.ctx.resume();
     return this.ctx;
+  }
+
+  private readonly stateListeners = new Set<(state: string) => void>();
+
+  /** Subscribe to AudioContext state changes ("running" / "suspended" / "interrupted" /
+   *  "closed"). Works before the context exists: it is created lazily on first use. */
+  onStateChange(fn: (state: string) => void): () => void {
+    this.stateListeners.add(fn);
+    return () => { this.stateListeners.delete(fn); };
   }
 
   /** The live AudioContext (creating it if needed) — used by the tuner's mic input. */
@@ -186,10 +245,15 @@ export class WebAudioEngine {
    *  everything on modernMaster, including reverb. Mirrors AppState.EqSettings
    *  on Android. */
   setEq(bass: number, mid: number, treble: number): void {
-    if (!this.eqLow) this.ensure();
-    this.eqLow!.gain.value = bass;
-    this.eqMid!.gain.value = mid;
-    this.eqHigh!.gain.value = treble;
+    const ctx = this.ensure();
+    // Glide (~20 ms) instead of jumping: a dragged slider would otherwise zipper.
+    // Mirrors the Kotlin ThreeBandEq smoothing.
+    const t = ctx.currentTime;
+    for (const [node, db] of [[this.eqLow!, bass], [this.eqMid!, mid], [this.eqHigh!, treble]] as const) {
+      node.gain.cancelScheduledValues(t);
+      node.gain.setValueAtTime(node.gain.value, t);
+      node.gain.setTargetAtTime(db, t, EQ_GLIDE_TAU_S);
+    }
   }
 
   /** Decode an encoded audio file (WAV/MP3/…) to a mono Float32Array at the engine's
@@ -306,7 +370,7 @@ export class WebAudioEngine {
       );
       return;
     }
-    const samples = synth.synthesize(midiNote, durationMillis / 1000, randomSeed(), timbre.damping, timbre.amplitude, brightnessFor(timbre));
+    const samples = synth.synthesize(midiNote, durationMillis / 1000, randomSeed(), timbre.damping, timbre.amplitude, brightnessFor(timbre), brightnessTauFor(timbre));
     this.playModernVoice(samples, panForMidi(midiNote), this.sendFor(timbre), 1.0, timbre.releaseMs, undefined, gateFor(timbre, durationMillis));
   }
 
@@ -314,43 +378,64 @@ export class WebAudioEngine {
     if (freqHz <= 0) return;
     const synth = this.ensureSynth();
     if (this.currentBank) {
-      const [buffer, rate] = this.bankVoice(this.currentBank, Math.round(69 + 12 * Math.log2(freqHz / 440)));
+      // Exact pitch, not the nearest MIDI note: the tuner's reference tone must honour
+      // the A4 setting (432 / 445 Hz ...) on a sampled sound too. Mirrors Kotlin
+      // SampleSource.forFrequency.
+      const root = nearestRoot(this.currentBank.roots, nearestMidiForFreq(freqHz));
+      const buffer = this.currentBank.buffers.get(root)!;
+      const rate = frequencyRate(freqHz, root);
       // amplitude → level (0.6 = unity); see playNote
       this.playModernSampleVoice(buffer, rate, 0, this.voiceReverbSend, timbre.amplitude / 0.6, timbre.releaseMs);
       return;
     }
-    const samples = synth.synthesizeFrequency(freqHz, durationMillis / 1000, randomSeed(), timbre.damping, timbre.amplitude, 0.6);
+    const samples = synth.synthesizeFrequency(freqHz, durationMillis / 1000, randomSeed(), timbre.damping, timbre.amplitude, 0.6, brightnessTauFor(timbre));
     this.playModernVoice(samples, 0, this.voiceReverbSend, 1.0, timbre.releaseMs);
   }
 
   // bassBoost (0 = off): the lowest-pitched note is scaled by (1 + bassBoost),
   // tapering linearly to no boost at the top note, so a voicing's low strings sit
   // fuller.
-  playChord(midiNotes: number[], strumDelayMillis = 40, sustainMillis = 2000, timbre: Timbre = Timbres.Guitar, bassBoost = 0): void {
+  // `when` (AudioContext seconds, review C5): onset of string 0 on the audio clock — a
+  // chord loop places every bar sample-accurately; omitted/past = now. `noteGains`
+  // (index-aligned with midiNotes, D5): per-note level multipliers, e.g. the ear
+  // trainer's tonic lift inside the one strummed chord. Mirrors Kotlin playChordAt.
+  playChord(
+    midiNotes: ReadonlyArray<number>, strumDelayMillis = 40, sustainMillis = 2000, timbre: Timbre = Timbres.Guitar,
+    bassBoost = 0, when?: number, noteGains?: ReadonlyArray<number>,
+  ): void {
     const synth = this.ensureSynth();
-    const notes = midiNotes.filter((m) => m >= 0 && m <= 127);
+    const keep: number[] = [];
+    midiNotes.forEach((m, i) => { if (m >= 0 && m <= 127) keep.push(i); });
+    const notes = keep.map((i) => midiNotes[i]);
+    const mult = keep.map((i) => noteGains?.[i] ?? 1);
     if (notes.length === 0) return;
     const ctx = this.ensure();
     const strumDelaySeconds = strumDelayMillis / 1000;
     const level = 1 / Math.sqrt(notes.length);
     const minMidi = Math.min(...notes), maxMidi = Math.max(...notes);
     const span = Math.max(1, maxMidi - minMidi);
-    const startNow = ctx.currentTime;
     // Fresh noise per strike (Kotlin seeds with nanoTime): a constant seed made every
     // repeat of a note sound bit-identical.
     const seedBase = randomSeed();
     const bank = this.currentBank;
     const gate = gateFor(timbre, sustainMillis);
+    // A4: synthesize EVERY string first, then read the clock and schedule. Reading
+    // currentTime before the (synchronous) synthesis loop made string 0 start late by the
+    // synthesis time while later strings kept their absolute times, shortening the first gap.
+    const synthBuffers: (Float32Array | undefined)[] = notes.map((midi, i) => bank ? undefined
+      : synth.synthesize(midi, sustainMillis / 1000, seedBase + i, timbre.damping, timbre.amplitude, brightnessFor(timbre), brightnessTauFor(timbre)));
+    const t0 = when !== undefined && when > ctx.currentTime ? when : ctx.currentTime;
+    const starts = strumStartTimes(t0, notes.length, strumDelaySeconds);
     notes.forEach((midi, i) => {
-      const startAt = startNow + i * strumDelaySeconds;
-      const boost = 1 + bassBoost * ((maxMidi - midi) / span);
-      if (bank) {
-        const [buffer, rate] = this.bankVoice(bank, midi);
+      const startAt = starts[i];
+      const boost = (1 + bassBoost * ((maxMidi - midi) / span)) * mult[i];
+      const samples = synthBuffers[i];
+      if (samples === undefined) {
+        const [buffer, rate] = this.bankVoice(bank!, midi);
         // amplitude → level (0.6 = unity); see playNote
         this.playModernSampleVoice(buffer, rate, panForMidi(midi), this.sendFor(timbre), level * boost * (timbre.amplitude / 0.6), timbre.releaseMs, startAt, gate);
         return;
       }
-      const samples = synth.synthesize(midi, sustainMillis / 1000, seedBase + i, timbre.damping, timbre.amplitude, brightnessFor(timbre));
       this.playModernVoice(samples, panForMidi(midi), this.sendFor(timbre), level * boost, timbre.releaseMs, startAt, gate);
     });
   }
@@ -392,7 +477,7 @@ export class WebAudioEngine {
   /** Play a pre-rendered one-shot buffer (e.g. a percussion voice), scaled by [gain].
    *  [when] (AudioContext seconds, from [now]) schedules the start sample-accurately;
    *  omitted/past values start immediately. Always dry (no panner/reverb send) — keeps
-   *  drums punchy — but still passes through the limiter via modernMaster. */
+   *  drums punchy — but still passes through the soft clip via modernMaster. */
   playSamples(samples: Float32Array, gain = 1, when = 0, chokeKey?: string): void {
     if (samples.length === 0) return;
     const ctx = this.ensure();
@@ -456,13 +541,29 @@ export class WebAudioEngine {
    *
    *  Fades out, never hard-cuts. Mirrors AudioTrackEngine.chokeChords() ->
    *  VoiceMixer.releaseGroup(PITCHED_GROUP). */
-  chokeChords(): void {
+  chokeChords(when?: number): void {
     const now = this.ctx ? this.ctx.currentTime : 0;
+    // `when` (C5): a scheduled chord loop damps the previous chord exactly at the next
+    // one's onset; only voices already started or queued now are affected.
+    const t = when !== undefined && when > now ? when : now;
     for (const v of this.active) {
       if (!v.pitched) continue;
-      this.silenceVoice(v, now);
+      if (t > now) this.silenceVoiceAt(v, t);
+      else this.silenceVoice(v, now);
       this.active.delete(v);
     }
+  }
+
+  /** Release a MODERN voice at a FUTURE time `t` (its gain at `t` is not known yet, so
+   *  glide from whatever it is then toward 0 with a ~releaseMs/3 time constant). */
+  private silenceVoiceAt(v: ActiveVoice, t: number): void {
+    if (!v.env) { try { v.src.stop(t); } catch { /* already stopped */ } return; }
+    const rel = (v.releaseMs ?? 20) / 1000;
+    try {
+      v.env.gain.cancelScheduledValues(t);
+      v.env.gain.setTargetAtTime(0, t, rel / 3);
+    } catch { /* already stopped */ }
+    try { v.src.stop(t + 2 * rel + 0.005); } catch { /* already stopped */ }   // e^-6: inaudible
   }
 
   /** Ramp one voice to silence: MODERN voices (which carry an envelope) get a short
@@ -501,13 +602,34 @@ export class WebAudioEngine {
   }
 }
 
+/** Ramp an AudioParam linearly from wherever it is now to [to] over [dur] seconds. */
+function rampParam(p: AudioParam, to: number, t: number, dur: number): void {
+  p.cancelScheduledValues(t);
+  p.setValueAtTime(p.value, t);
+  p.linearRampToValueAtTime(to, t + dur);
+}
+
 /** Seconds after which a gated voice is released (undefined = let it ring). */
 function gateFor(timbre: Timbre, durationMillis: number): number | undefined {
   return timbre.gated ? durationMillis / 1000 : undefined;
 }
 
 /** Gated voices lose their high harmonics faster — a rounder, softer tone. Mirrors
- *  AudioTrackEngine.brightnessFor (0.6 guitar, 0.25 soft). */
-function brightnessFor(timbre: Timbre): number {
+ *  PitchedVoices.brightnessFor (0.6 guitar, 0.25 soft). */
+export function brightnessFor(timbre: Timbre): number {
   return timbre.gated ? 0.25 : 0.6;
+}
+
+/** The timbre's brightness time constant (s), defaulting like Kotlin Timbre.brightnessTauSec. */
+export function brightnessTauFor(timbre: Timbre): number {
+  return timbre.brightnessTauSec ?? DEFAULT_BRIGHTNESS_TAU_SEC;
+}
+
+/** Absolute start times of a strum: string i at `startNow + i * strumDelaySec`. playChord
+ *  reads `startNow` only AFTER every string's buffer is synthesized (A4), so string 0 no
+ *  longer starts late by the synthesis time while the rest keep their absolute times. */
+export function strumStartTimes(startNow: number, count: number, strumDelaySec: number): number[] {
+  const out: number[] = [];
+  for (let i = 0; i < count; i++) out.push(startNow + i * strumDelaySec);
+  return out;
 }

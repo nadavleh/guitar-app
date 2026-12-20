@@ -73,7 +73,15 @@ export class FretboardCanvas {
   // Hover ghost (mouse only): previews the note name before you commit.
   private hover: FretPosition | null = null;
 
-  constructor(private canvas: HTMLCanvasElement) {
+  /** A board inside a scrolling page (ear training): vertical drags scroll the page
+   *  (touch-action pan-y), horizontal drags still pan the neck, two fingers still pinch,
+   *  and the mouse wheel scrolls the page unless Ctrl is held (trackpad pinch sends Ctrl).
+   *  Off for the main Fretboard screen, where every drag and wheel turn is the neck's. */
+  private readonly pageScroll: boolean;
+
+  constructor(private canvas: HTMLCanvasElement, opts: { pageScroll?: boolean } = {}) {
+    this.pageScroll = opts.pageScroll === true;
+    if (this.pageScroll) canvas.style.touchAction = "pan-y";
     this.ctx = canvas.getContext("2d")!;
     const ro = new ResizeObserver(() => this.resize());
     ro.observe(canvas);
@@ -177,7 +185,8 @@ export class FretboardCanvas {
     c.addEventListener("pointerdown", (e) => this.onPointerDown(e));
     c.addEventListener("pointermove", (e) => this.onPointerMove(e));
     c.addEventListener("pointerup", (e) => this.onPointerUp(e));
-    c.addEventListener("pointercancel", (e) => this.onPointerUp(e));
+    // The browser cancels a touch it takes over (a page scroll): never a tap.
+    c.addEventListener("pointercancel", (e) => { this.dragged = true; this.onPointerUp(e); });
     c.addEventListener("pointerleave", () => {
       if (this.hover) { this.hover = null; this.draw(); }
     });
@@ -323,6 +332,7 @@ export class FretboardCanvas {
   }
 
   private onWheel(e: WheelEvent): void {
+    if (this.pageScroll && !e.ctrlKey) return;   // let the page scroll
     e.preventDefault();
     const p = this.localXY(e);
     const zoom = Math.exp(-e.deltaY * 0.0015);

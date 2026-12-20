@@ -6,7 +6,7 @@ import { AppState } from "./appState";
 import { EarTrainingState } from "./earTrainingState";
 import { FretboardCanvas } from "./fretboardCanvas";
 import { FretMark, MarkKind } from "./marks";
-import { el, btn, clear } from "./dom";
+import { el, btn, clear, globalBarControls } from "./dom";
 import { icon } from "./icons";
 import { toneSheet } from "./transport";
 
@@ -91,6 +91,7 @@ export class DecomposeUI {
       el("div", { class: "tool-title" }, ["DECOMPOSE"]),
       btn("Guide", () => { this.showGuide = true; this.rerender(); }),
       tuneBtn,
+      ...globalBarControls(),
       btn("Back", () => this.onBack()),
     ]));
 

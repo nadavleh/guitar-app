@@ -6,14 +6,21 @@ import {
   PercussionInstrument, PercussionCatalog, basePercussionId, PresetTrack,
   PercussionMeter, PercussionPattern, swungSlotMsExact, SwingModel, voiceCount, BUILTIN_PATTERNS,
   BEAT_UNITS, DIVISIONS, PERCUSSION_DYN_FACTORS, PERCUSSION_ACCENT,
-  renderPercussion, encodeWavMono16, PercussionRenderResult,
+  renderPercussion, encodeWavMono16, PercussionRenderResult, slotMsExact, StepSink, StepSource,
+  drumPlaybackTrackSwing, drumPlaybackOnsetDeltaPrefix, encodeSambaSession, decodeSambaSession,
 } from "../theory";
 import { WebAudioEngine, PercussionSynth } from "../audio";
 import { clickAt, ACCENT_CLICK_HZ, BEAT_CLICK_HZ } from "./woodClick";
 import { TapTempo } from "./metronomeState";
 import { pandeiroEq } from "./pandeiroEq";
+import { runSequencer, SeqHit } from "./sequencerDriver";
 
-const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+/** Playhead updates, applied at (onset − playheadLeadMs). Mirror of SambaLooperState.Cue. */
+type SambaCue =
+  | { readonly kind: "master"; readonly slot: number; readonly opening: boolean }
+  /** MULTIPLE PLAYHEADS: tracks with their own swing move at THEIR onset. */
+  | { readonly kind: "tracks"; readonly ids: readonly string[]; readonly slot: number }
+  | { readonly kind: "clearTracks" };
 
 export interface SambaDeps {
   audio: WebAudioEngine;
@@ -76,6 +83,10 @@ export const MASTER_VOLUME_KEY = "~master";
 /** Per-device PLAYHEAD LEAD, stored in the volume map (seconds, 0..0.25) under a
  *  reserved key. Mirror of Kotlin SambaLooperState.PLAYHEAD_LEAD_KEY. */
 export const PLAYHEAD_LEAD_KEY = "~playheadLead";
+
+/** The drum grid's one cell tool (GUI review §3.4): a single radio in the tool row.
+ *  Mirrors Kotlin `DrumTool`. */
+export type DrumTool = "draw" | "accent" | "dynamics" | "erase";
 export const PLAYHEAD_LEAD_DEFAULT_MS = 80;
 export const PLAYHEAD_LEAD_MAX_MS = 250;
 
@@ -134,14 +145,14 @@ export class SambaLooperState {
   /** Switch which section (loop or opening) edits target. Both grids are always
    *  visible; interacting with a section's rows calls this first, so header
    *  tools (meter, palette, add) follow the section you touched last. Clears the
-   *  track selection on a switch so the brush can't leak across sections. */
+   *  track selection on a switch so the draw voice can't leak across sections. */
   editOpening(on: boolean) {
     if (on && !this.opening) { this.addOpening(); return; }
     const target = on && this.opening !== null;
     if (this.editingOpening === target) return;
     this.editingOpening = target;
     this.selectedTrackId = null;
-    this.brush = "cycle";
+    this.drawVoice = null;
     this.notify();
   }
   /** Overlay a wood-click metronome on the loop (higher click on each bar's "1"). */
@@ -151,44 +162,80 @@ export class SambaLooperState {
   private get mAccent(): Float32Array { return clickAt(ACCENT_CLICK_HZ, 45, this.deps.audio.sampleRate); }
   toggleMetronome() { this.metronomeOn = !this.metronomeOn; this.notify(); }
 
-  // ---- track selection + voice brush (the bottom palette) ----
+  // ---- track selection + the ONE cell tool (GUI review §3.4) ----
 
   /** Id of the selected track (tap its name), or null. Selecting shows the voice
-   *  palette; cells of the selected track follow [brush] instead of cycling. */
+   *  chips in the tool row; with `tool` = "draw", cells of the selected track paint
+   *  `drawVoice` instead of cycling. */
   selectedTrackId: string | null = null;
-  /** What a tap paints on the selected track: "cycle" (default, classic behavior),
-   *  "erase", or a voice index to place directly (tap a same-voice cell to clear). */
-  brush: number | "cycle" | "erase" = "cycle";
+  /** What a cell tap does. Replaces the three hand-kept-exclusive toolbar booleans
+   *  (Erase / Accent / Dyn) and the palette's own Cycle / voice / Erase brush. Not
+   *  persisted (a fresh screen starts on Draw). */
+  tool: DrumTool = "draw";
+  setTool(t: DrumTool) { this.tool = t; this.notify(); }
+  /** Draw's voice on the SELECTED track: null = cycle the voices (the classic tap),
+   *  else place this voice (tapping a same-voice cell clears it). Other tracks
+   *  always cycle. Reset to null whenever the selection changes. */
+  drawVoice: number | null = null;
+  /** Pick the draw voice (null = cycle); also switches the tool to Draw. */
+  setDrawVoice(v: number | null) { this.drawVoice = v; this.tool = "draw"; this.notify(); }
 
-  /** Toggle track selection; a fresh selection resets the brush to Cycle. */
+  /** Toggle track selection; a fresh selection resets the draw voice to cycle. */
   selectTrack(id: string) {
     if (this.selectedTrackId === id) { this.selectedTrackId = null; }
-    else { this.selectedTrackId = id; this.brush = "cycle"; }
+    else { this.selectedTrackId = id; this.drawVoice = null; if (this.tool === "erase") this.tool = "draw"; }
     this.notify();
   }
-  setBrush(b: number | "cycle" | "erase") { this.brush = b; this.notify(); }
 
-  /** Apply the current brush to a cell of the selected track. Voice brush paints
-   *  that voice (tapping a cell already holding it clears — quick-clear). */
+  /** Apply the current tool to one cell: the grid's single tap handler. */
+  /** The 6 Dec voice palette's brush on top of `tool` + `drawVoice`: "erase" = the Erase
+   *  tool, a voice index = `drawVoice`, "cycle" = neither. Mirrors Kotlin's Brush. */
+  get brush(): number | "cycle" | "erase" {
+    if (this.tool === "erase") return "erase";
+    return this.drawVoice ?? "cycle";
+  }
+  setBrush(b: number | "cycle" | "erase") {
+    if (b === "erase") { this.drawVoice = null; this.tool = "erase"; this.notify(); }
+    else this.setDrawVoice(b === "cycle" ? null : b);
+  }
+  /** Apply the current brush to a cell of the selected track (the palette's taps). */
   applyBrush(instrument: PercussionInstrument, slot: number) {
-    if (this.brush === "cycle") { this.toggleSlot(instrument, slot); return; }
-    if (this.brush === "erase") { this.clearCell(instrument, slot); return; }
-    const v = this.brush;
-    const cur = this.editPattern.voiceAt(instrument, slot);
-    if (cur === v) { this.clearCell(instrument, slot); return; }
-    this.ensureSamplesLoaded();
-    this.commit(this.editPattern.withCell(instrument, slot, v));
-    if (!this.isPlaying) this.deps.audio.playSamples(this.buffer(instrument, v), this.effectiveGain(instrument, v));
+    const b = this.brush;
+    if (b === "cycle") { this.toggleSlot(instrument, slot); return; }
+    if (b === "erase") { this.clearCell(instrument, slot); return; }
+    // A voice brush = tool Draw + drawVoice on the selected track: tapCell's Draw branch.
+    this.tapCell(instrument, slot);
+  }
+
+  tapCell(instrument: PercussionInstrument, slot: number) {
+    switch (this.tool) {
+      case "erase": this.clearCell(instrument, slot); return;
+      case "accent": this.toggleAccent(instrument, slot); return;
+      case "dynamics": this.dynCycle(instrument, slot); return;
+      case "draw": {
+        const v = this.drawVoice;
+        if (v === null || this.selectedTrackId !== instrument.id) { this.toggleSlot(instrument, slot); return; }
+        if (this.editPattern.voiceAt(instrument, slot) === v) { this.clearCell(instrument, slot); return; }
+        this.ensureSamplesLoaded();
+        this.commit(this.editPattern.withCell(instrument, slot, v));
+        if (!this.isPlaying) this.deps.audio.playSamples(this.buffer(instrument, v), this.effectiveGain(instrument, v));
+        return;
+      }
+    }
   }
 
   // Undo stack (Ctrl-Z / Undo). Every edit pushes a snapshot of BOTH patterns via
   // commit(), so undo restores loop + opening together.
   private undoStack: { main: PercussionPattern; opening: PercussionPattern | null }[] = [];
   get canUndo(): boolean { return this.undoStack.length > 0; }
+  // Redo: filled by undo(), emptied by any new edit (pushUndo).
+  private redoStack: { main: PercussionPattern; opening: PercussionPattern | null }[] = [];
+  get canRedo(): boolean { return this.redoStack.length > 0; }
 
   private pushUndo() {
     this.undoStack.push({ main: this.pattern, opening: this.opening });
     while (this.undoStack.length > 50) this.undoStack.shift();
+    this.redoStack = [];
   }
 
   /** Apply an edit to whichever pattern the grid is editing (loop or opening),
@@ -198,6 +245,7 @@ export class SambaLooperState {
     this.pushUndo();
     if (this.editingOpening && this.opening) this.opening = next;
     else this.pattern = next;
+    this.ensureSamplesLoaded();   // a new track starts decoding now, not on its first hit
     this.loadedName = null;   // an edit means it's no longer the named beat (load/save re-sets)
     this.notify();
   }
@@ -206,8 +254,21 @@ export class SambaLooperState {
   undo() {
     const prev = this.undoStack.pop();
     if (!prev) return;
+    this.redoStack.push({ main: this.pattern, opening: this.opening });
     this.pattern = prev.main;
     this.opening = prev.opening;
+    if (!this.opening) this.editingOpening = false;
+    this.ensureSamplesLoaded();
+    this.notify();
+  }
+
+  /** Re-apply the last undone edit (app-bar Undo, long-press). */
+  redo() {
+    const next = this.redoStack.pop();
+    if (!next) return;
+    this.undoStack.push({ main: this.pattern, opening: this.opening });
+    this.pattern = next.main;
+    this.opening = next.opening;
     if (!this.opening) this.editingOpening = false;
     this.notify();
   }
@@ -224,6 +285,7 @@ export class SambaLooperState {
   /** Seconds until a buffer first reaches 90% of its peak (crescendos bloom late). */
   private peakOffsetCache = new Map<string, number>();
   private peakOffsetSec(inst: PercussionInstrument, voiceIndex: number, buf: Float32Array): number {
+    if (buf.length === 0) return 0;   // still loading: never cache the silence's 0
     const k = this.key(inst, voiceIndex);
     const hit = this.peakOffsetCache.get(k);
     if (hit !== undefined) return hit;
@@ -613,7 +675,7 @@ export class SambaLooperState {
     this.muted.clear();
     this.soloed.clear();
     this.selectedTrackId = null;
-    this.brush = "cycle";
+    this.drawVoice = null;
     this.notify();
   }
 
@@ -622,7 +684,7 @@ export class SambaLooperState {
     this.commit(this.editPattern.removeInstrument(inst));
     this.muted.delete(inst.id);
     this.soloed.delete(inst.id);
-    if (this.selectedTrackId === inst.id) { this.selectedTrackId = null; this.brush = "cycle"; }
+    if (this.selectedTrackId === inst.id) { this.selectedTrackId = null; this.drawVoice = null; }
     this.notify();
   }
 
@@ -699,17 +761,18 @@ export class SambaLooperState {
     this.beatNotes = notes;
     if (bpm !== null) this.bpm = Math.min(Math.max(Math.round(bpm), 10), 300);
     if (swing !== null) this.swing = Math.min(Math.max(Math.round(swing), 0), 100);
+    this.ensureSamplesLoaded();
     this.notify();
   }
   deleteSaved(name: string) { this.deps.del(name); }
 
   /**
-   * Lookahead sequencer ("a tale of two clocks"): each slot's audio is scheduled
-   * ONE SLOT AHEAD on the AudioContext clock via playSamples(…, when), so
-   * setTimeout jitter no longer moves hits and timing never drifts. Crescendo
-   * voices (peak later than ~20 ms) are started early — capped by the one-slot
-   * lookahead — so their peak lands on the beat. The sleep loop only drives the
-   * UI playhead.
+   * Playback runs on the shared StepSequencer (review C6), one step per slot: exact
+   * frames on the AudioContext clock, a ~150 ms horizon woken by a worker (C2) and a
+   * stall guard that skips missed slots instead of bursting them (C1). Each slot's
+   * cells are read only as it enters the horizon, so a live edit sounds on the next
+   * beat. Crescendo voices (peak later than ~20 ms) start early so their peak lands on
+   * the beat. Mirror of SambaLooperState.kt start() / GrooveSource.
    */
   start() {
     if (this.isPlaying) return;
@@ -717,96 +780,112 @@ export class SambaLooperState {
     this.isPlaying = true;
     this.token++;
     const token = this.token;
+    const op = this.opening && !this.opening.isEmpty() ? this.opening : null;
+    this.playingOpening = op !== null;
     this.notify();
-    const scheduleSlot = (snapshot: PercussionPattern, slot: number, when: number) => {
+    runSequencer(this.deps.audio, this.grooveSource(op), {
+      playing: () => this.isPlaying && token === this.token,
+      onCue: (c) => this.applyCue(c),
+    });
+  }
+
+  private applyCue(c: SambaCue): void {
+    if (c.kind === "master") {
+      this.currentSlot = c.slot;
+      if (!c.opening && this.playingOpening) this.playingOpening = false;
+    } else if (c.kind === "tracks") {
+      for (const id of c.ids) this.trackPlayhead.set(id, c.slot);
+    } else {
+      if (this.trackPlayhead.size === 0) return;
+      this.trackPlayhead.clear();
+    }
+    this.playTick();
+  }
+
+  /** The groove as steps: one pass of the (non-empty) opening, then the loop forever.
+   *  A loop pass keeps its timing on the pattern read at its first slot, while each
+   *  slot's CELLS come from the live pattern whenever its meter still matches — so a
+   *  cell toggled mid-pass sounds on its next slot, not after up to 8 bars. */
+  private grooveSource(op: PercussionPattern | null): StepSource<SeqHit, SambaCue> {
+    const sr = this.deps.audio.sampleRate;
+    let inOpening = op !== null;
+    let pos = 0;
+    let snapshot: PercussionPattern = op ?? this.pattern;
+    const baseSlotFrames = (m: PercussionMeter) => slotMsExact(this.bpm, m.division) / 1000 * sr;
+    const crescendoCap = (m: PercussionMeter) => Math.min(baseSlotFrames(m), 0.25 * sr);
+    const leadFrames = () => this.playheadLeadMs / 1000 * sr;
+
+    const emit = (cells: PercussionPattern, slot: number, onset: number, timing: PercussionMeter,
+      opening: boolean, sink: StepSink<SeqHit, SambaCue>) => {
+      const lead = leadFrames();
+      sink.cue(onset - lead, { kind: "master", slot, opening });
+      if (slot >= cells.slots) return;
       // Metronome click track: one click per beat, higher click on each bar's "1".
       if (this.metronomeOn) {
-        const m = snapshot.meter;
+        const m = cells.meter;
         if (slot % m.slotsPerBeat === 0) {
           const barDownbeat = slot % m.slotsPerBar === 0;
-          this.deps.audio.playSamples(barDownbeat ? this.mAccent : this.mClick,
-            this.masterVolume * (barDownbeat ? 0.9 : 0.6), when);
+          sink.event(onset, { samples: barDownbeat ? this.mAccent : this.mClick, gain: this.masterVolume * (barDownbeat ? 0.9 : 0.6) });
         }
       }
-      for (const inst of snapshot.instruments) {
+      const cap = crescendoCap(timing);
+      for (const inst of cells.instruments) {
         if (!this.isAudible(inst)) continue;
-        const v = snapshot.voiceAt(inst, slot);
+        const v = cells.voiceAt(inst, slot);
         if (v === null) continue;
-        // Per-TRACK swing: the master clock walks the GLOBAL swing grid; a track
-        // with its own swing (only honored while global is 0) shifts each hit by
-        // its clock's onset difference. Anchors coincide, so the shift is ≤ 0.4
-        // slot of ANTICIPATION — safely inside the one-slot scheduling lookahead.
-        const trackWhen = when + this.trackOnsetDeltaSec(snapshot, inst.id, slot);
+        // Per-TRACK swing: the master clock walks the GLOBAL swing grid; a track with
+        // its own swing (only honored while global is 0) shifts each hit by its
+        // clock's onset difference — ≤ 0.4 slot of ANTICIPATION.
+        const at = onset + this.trackOnsetDeltaSec(cells, inst.id, slot) * sr;
         const buf = this.buffer(inst, v);
-        const peak = this.peakOffsetSec(inst, v, buf);
-        const now = this.deps.audio.now();
-        const advance = peak > 0.02 ? Math.min(peak, Math.max(trackWhen - now, 0)) : 0;
+        const peak = this.peakOffsetSec(inst, v, buf) * sr;
+        const advance = peak > sr / 50 ? Math.min(peak, cap) : 0;
         // Accented hits play ~1.4× louder (mixer clamps overall); per-slot
         // dynamics scale the hit down (100/75/50/25 %).
-        const gain = this.effectiveGain(inst, v, snapshot)
-          * (snapshot.isAccented(inst, slot) ? 1.4 : 1)
-          * PERCUSSION_DYN_FACTORS[snapshot.dynLevelAt(inst, slot)];
+        const gain = this.effectiveGain(inst, v, cells)
+          * (cells.isAccented(inst, slot) ? 1.4 : 1)
+          * PERCUSSION_DYN_FACTORS[cells.dynLevelAt(inst, slot)];
         // Self-choking instruments (pandeiro): each hit damps the track's
         // previous one at its own onset (kit ids are unique per track).
-        this.deps.audio.playSamples(buf, gain, trackWhen - advance, inst.selfChoke ? inst.id : undefined);
+        sink.event(at - advance, { samples: buf, gain, chokeKey: inst.selfChoke ? inst.id : undefined });
+      }
+      // MULTIPLE PLAYHEADS (only while the global swing is 0).
+      if (this.swing > 0) { sink.cue(onset - lead, { kind: "clearTracks" }); return; }
+      const groups = new Map<number, string[]>();
+      for (const inst of cells.instruments) {
+        const sw = cells.trackSwingOf(inst.id);
+        if (sw > 0) {
+          const ids = groups.get(sw) ?? [];
+          ids.push(inst.id);
+          groups.set(sw, ids);
+        }
+      }
+      for (const [, ids] of groups) {
+        sink.cue(onset + this.trackOnsetDeltaSec(cells, ids[0], slot) * sr - lead, { kind: "tracks", ids, slot });
       }
     };
-    void (async () => {
-      let nextOnset = this.deps.audio.now();
-      let first = true;
 
-      // ---- Opening: one pass of the (non-empty) opening pattern, then the loop.
-      const op = this.opening;
-      if (op && !op.isEmpty()) {
-        this.playingOpening = true;
-        for (let slot = 0; slot < op.slots; slot++) {
-          if (!this.isPlaying || token !== this.token) break;
-          this.currentSlot = slot;
-          if (first) { scheduleSlot(op, slot, 0); first = false; }
-          // Exact (fractional ms), so the loop runs at the true tempo instead of
-          // drifting on rounded slot durations.
-          const slotSec = swungSlotMsExact(slot, this.bpm, this.swing, op.meter, this.swingModel) / 1000;
-          nextOnset += slotSec;
-          // Next up: the opening's next slot, or the loop's downbeat when it ends.
-          if (slot + 1 < op.slots) {
-            scheduleSlot(op, slot + 1, nextOnset);
-            this.schedulePlayheads(op, slot + 1, nextOnset, token);
-          } else {
-            scheduleSlot(this.pattern, 0, nextOnset);
-            this.schedulePlayheads(this.pattern, 0, nextOnset, token);
-          }
-          this.playTick();
-          await sleep(Math.max((nextOnset - this.deps.audio.now()) * 1000 - this.playheadLeadMs, 0));
+    return {
+      // Track-swing anticipation (≤ 0.4 slot) + crescendo pre-roll + playhead lead.
+      maxEarlyFrames: () => 0.4 * baseSlotFrames(snapshot.meter) + crescendoCap(snapshot.meter) + leadFrames(),
+      step: (_index: number, onsetFrame: number, sink: StepSink<SeqHit, SambaCue>): number => {
+        if (inOpening && op) {
+          const slot = pos;
+          emit(op, slot, onsetFrame, op.meter, true, sink);
+          const len = swungSlotMsExact(slot, this.bpm, this.swing, op.meter, this.swingModel);
+          if (++pos >= op.slots) { inOpening = false; pos = 0; }
+          return len / 1000 * sr;
         }
-        // A stopped/restarted run must not clear the NEW run's opening flag.
-        if (token === this.token) this.playingOpening = false;
-      }
-
-      while (this.isPlaying && token === this.token) {
-        const snapshot = this.pattern;          // re-read each loop so meter edits take effect
-        for (let slot = 0; slot < snapshot.slots; slot++) {
-          if (!this.isPlaying || token !== this.token) break;
-          this.currentSlot = slot;
-          if (first) { scheduleSlot(snapshot, slot, 0); first = false; }
-          const slotSec = swungSlotMsExact(slot, this.bpm, this.swing, snapshot.meter, this.swingModel) / 1000;
-          nextOnset += slotSec;
-          const nextSlot = (slot + 1) % snapshot.slots;
-          // The pass's timing stays on `snapshot`, but each slot's CELLS come from the
-          // live pattern whenever its meter still matches — so a cell toggled mid-pass
-          // sounds on its next slot, not after up to 8 bars.
-          const live = this.pattern;
-          const nextSnapshot =
-            nextSlot === 0 || (live.meter.equals(snapshot.meter) && nextSlot < live.slots) ? live : snapshot;
-          if (nextSlot < nextSnapshot.slots) {
-            scheduleSlot(nextSnapshot, nextSlot, nextOnset);
-            this.schedulePlayheads(nextSnapshot, nextSlot, nextOnset, token);
-          }
-          this.playTick();
-          // Sleep till the next onset (UI playhead only — audio is already queued).
-          await sleep(Math.max((nextOnset - this.deps.audio.now()) * 1000 - this.playheadLeadMs, 0));
-        }
-      }
-    })();
+        if (pos === 0) snapshot = this.pattern;          // a new pass: meter edits take effect
+        const slot = pos;
+        const live = this.pattern;
+        const cells = slot === 0 || (live.meter.equals(snapshot.meter) && slot < live.slots) ? live : snapshot;
+        emit(cells, slot, onsetFrame, snapshot.meter, false, sink);
+        const len = swungSlotMsExact(slot, this.bpm, this.swing, snapshot.meter, this.swingModel);
+        pos = (slot + 1) % snapshot.slots;
+        return len / 1000 * sr;
+      },
+    };
   }
 
   stop() {
@@ -835,7 +914,7 @@ export class SambaLooperState {
 
   /** The swing a track actually plays with: global overrides when nonzero. */
   effectiveTrackSwing(snapshot: PercussionPattern, id: string): number {
-    return this.swing > 0 ? this.swing : snapshot.trackSwingOf(id);
+    return drumPlaybackTrackSwing(this.swing, snapshot.trackSwingOf(id));
   }
 
   /** Set one track's own swing (audible only while the global swing is 0).
@@ -859,11 +938,7 @@ export class SambaLooperState {
     let prefix = this.onsetDeltaCache.get(key);
     if (!prefix) {
       if (this.onsetDeltaCache.size > 64) this.onsetDeltaCache.clear();
-      const n = snapshot.slots;
-      prefix = new Float64Array(n + 1);
-      for (let k = 0; k < n; k++) {
-        prefix[k + 1] = prefix[k] + (swungSlotMsExact(k, this.bpm, s, m, tm) - swungSlotMsExact(k, this.bpm, this.swing, m, this.swingModel));
-      }
+      prefix = drumPlaybackOnsetDeltaPrefix(m, this.bpm, snapshot.slots, s, tm, this.swing, this.swingModel);
       this.onsetDeltaCache.set(key, prefix);
     }
     return prefix[Math.min(Math.max(slot, 0), prefix.length - 1)] / 1000;
@@ -880,27 +955,35 @@ export class SambaLooperState {
     return this.trackPlayhead.get(inst.id) ?? this.currentSlot;
   }
 
-  private schedulePlayheads(snapshot: PercussionPattern, slot: number, onset: number, token: number) {
-    if (this.swing > 0) {
-      if (this.trackPlayhead.size) { this.trackPlayhead.clear(); this.playTick(); }
-      return;
+  // ---- Saved session (see session.ts): the beat on screen and its feel ----
+  exportSession(): string {
+    return encodeSambaSession({
+      beat: encodeBeatPatterns(this.pattern, this.opening, this.beatNotes),
+      name: this.loadedName, bpm: this.bpm, swing: this.swing, swingModel: this.swingModel,
+      metronome: this.metronomeOn, lockLandscape: null, trackModels: this.trackSwingModel,
+    });
+  }
+  /** Restore exportSession() output (validation/clamping: decodeSambaSession). */
+  importSession(raw: string): void {
+    const p = decodeSambaSession(raw);
+    if (this.isPlaying) this.stop();
+    const beat = p.beat !== null ? decodeBeatPatterns(p.beat) : null;
+    if (beat) {
+      this.pattern = beat.main;
+      this.opening = beat.opening;
+      this.beatNotes = beat.notes;
+      this.editingOpening = false;
     }
-    const groups = new Map<number, string[]>();
-    for (const inst of snapshot.instruments) {
-      const s = snapshot.trackSwingOf(inst.id);
-      if (s > 0) {
-        const ids = groups.get(s) ?? [];
-        ids.push(inst.id);
-        groups.set(s, ids);
-      }
+    if (p.name !== null) this.loadedName = p.name === "" ? null : p.name;
+    if (p.bpm !== null) this.bpm = p.bpm;
+    if (p.swing !== null) this.swing = p.swing;
+    if (p.swingModel !== null) this.swingModel = p.swingModel;
+    if (p.metronome !== null) this.metronomeOn = p.metronome;
+    if (p.trackModels !== null) {
+      this.trackSwingModel.clear();
+      for (const [k, v] of p.trackModels) this.trackSwingModel.set(k, v);
     }
-    for (const [, ids] of groups) {
-      const fireIn = (onset + this.trackOnsetDeltaSec(snapshot, ids[0], slot) - this.deps.audio.now()) * 1000 - this.playheadLeadMs;
-      setTimeout(() => {
-        if (token !== this.token || !this.isPlaying) return;
-        for (const id of ids) this.trackPlayhead.set(id, slot);
-        this.playTick();
-      }, Math.max(fireIn, 0));
-    }
+    this.ensureSamplesLoaded();
+    this.notify();
   }
 }

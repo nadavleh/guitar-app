@@ -1,0 +1,403 @@
+<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Chorect backend review</title><style>
+:root{--bg:#f7f6f2;--fg:#1d1d1f;--mut:#5b5b62;--acc:#0b6bcb;--line:#dedcd5;--card:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#141416;--fg:#ececef;--mut:#a3a3ad;--acc:#5aa9ff;--line:#2c2c31;--card:#1c1c20}}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:980px;margin:0 auto;padding:40px 28px 80px}
+h1{font-size:2rem;line-height:1.2;margin:.2em 0 .6em}
+h2{font-size:1.4rem;margin:2em 0 .5em;padding-top:.6em;border-top:1px solid var(--line)}
+h3{font-size:1.12rem;margin:1.6em 0 .4em;color:var(--acc)}
+p,li{max-width:75ch}
+code{font:0.88em ui-monospace,Consolas,monospace;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+pre{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;overflow:auto}
+pre code{border:0;padding:0}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.92rem;background:var(--card);border-radius:8px;overflow:hidden}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:color-mix(in srgb,var(--acc) 12%,var(--card));font-weight:600}
+tr:last-child td{border-bottom:0}
+strong{font-weight:650}
+.cost{background:var(--card);border:2px solid var(--acc);border-radius:12px;padding:6px 20px 12px;margin:1.2em 0 2em}
+.cost h2{border:0;margin-top:.6em}
+</style></head><body><main><h1 id="chorect-backend-review-2026-12-08">Chorect backend review — 2026-12-08</h1>
+<div class="cost">
+<h2>Estimated cost to fix (added 2026-12-08)</h2>
+<table>
+<tr><th>Scope</th><th>Work</th><th>Agents (Opus)</th><th>Weekly allowance</th><th>Wall clock</th></tr>
+<tr><td>Top 15</td><td>8 small, 5 medium, 1 medium-to-large, 1 large</td><td>~9 (small fixes batched 3&ndash;4 per agent)</td><td><b>~5&ndash;6%</b></td><td>~2&ndash;3 h</td></tr>
+<tr><td>All ~40 findings</td><td>top 15 + ~25 smaller items batched in</td><td>~13</td><td><b>~7&ndash;8%</b></td><td>~3&ndash;4 h</td></tr>
+</table>
+<p>Basis: measured ~0.2% per small-fix agent, ~0.4% per feature, ~0.75% per engine-size job, plus ~1% for orchestration, CI rounds and the APK build. The 5-hour session window is the tighter limit: run at most 5&ndash;6 agents at once.</p>
+</div>
+
+<p>Scope: audio engine and synth models, sequencer timing, theory engine, state, persistence, tests, cross-platform duplication. No GUI/visual items. Read-only review at commit <code>c177e46</code> (v2.104.1); nothing was built or run, so every finding is from reading the code. Items marked <strong>(verify)</strong> rest on hand calculation or on a code path I did not trace end to end.</p>
+<p>Sampled, not exhaustive: both audio engines and their DSP helpers, the drum looper scheduler on both platforms, the other sequencers' clock code, <code>ChordShapeGenerator</code>, <code>VoiceLeading</code>, <code>ChordLibrary.parse</code>, <code>TuningRepository.kt</code>, web <code>appState.ts</code> persistence, the timing/lifecycle parts of <code>EarTrainingState</code>. Not read: <code>EarWorkout</code>, <code>CagedShapes</code>, <code>CavaquinhoShapes</code>, <code>ProgressionSongs</code>, <code>PercussionPattern</code> codecs, the song-pack store, the UI files.</p>
+<p>Paths are relative to <code>E:\dev\guitar_app\</code>. Kotlin audio = <code>audio/src/main/kotlin/app/guitar/audio/</code>, Kotlin app = <code>app/src/main/kotlin/app/guitar/app/</code>, Kotlin theory = <code>theory/src/main/kotlin/app/guitar/theory/</code>, web = <code>chorect-web/src/</code>.</p>
+<p>Severity: <strong>bug</strong> (wrong behaviour), <strong>perf</strong> (latency, CPU, jank, timing accuracy), <strong>quality</strong> (sound quality, robustness, maintainability). Effort: S &lt; 1 h, M = a few hours, L = a day or more.</p>
+<hr />
+<h2 id="executive-summary">Executive summary</h2>
+<ol>
+<li><strong>The Karplus-Strong synth is out of tune, on both platforms.</strong> The delay line is rounded to an integer and the half-sample delay of the loop's averaging filter is not compensated, so notes run sharp by a pitch-dependent amount (roughly +1 to +20 cents, worst on the cavaquinho's upper range). Chord tones are mistuned against each other, which matters most in the ear-training modes.</li>
+<li><strong>The drum looper has no catch-up guard and only one slot of lookahead</strong>, and on Android it runs on the main thread and loads samples lazily inside the scheduling loop. A stall (jank, backgrounded tab, first use of a sample) produces late hits and then a burst of catch-up hits. The metronome already has the guard; the looper does not.</li>
+<li><strong>Chord loops (ear progressions, cavaquinho progressions, CAGED trainer) are timed with relative <code>delay(barMs)</code></strong>, with integer-truncated beat lengths. They drift and jitter, unlike the drum machine's absolute schedule.</li>
+<li><strong>Android synthesizes every note as a whole buffer before it can sound.</strong> A streaming Karplus-Strong voice would remove the synthesis latency, fix strum spacing, and stop the per-bar multi-megabyte allocations.</li>
+<li><strong>Lifecycle gaps:</strong> Android has no audio focus handling, no pause/stop handling, and keeps all app state in a <code>remember {}</code> that dies on any non-rotation configuration change. The web app does not react to tab visibility or AudioContext interruption.</li>
+<li><strong>Persistence is fragile on both sides:</strong> web load is all-or-nothing inside one <code>try</code>, save is unguarded and runs on every slider tick; Android re-decodes every preference on every write and silently drops undecodable saved beats on the next save.</li>
+<li><strong>Five sequencers each carry their own copy of the lookahead clock</strong>, and the 3000-line ear-training state has no tests on either platform. A shared, pure, virtual-time-testable sequencer core would remove most of the timing bugs above in one place.</li>
+<li><code>CLAUDE.md</code> tells every agent to start at <code>docs/ARCHITECTURE.md</code>. <strong>That file does not exist</strong> in the tree or in git history.</li>
+</ol>
+<hr />
+<h2 id="a-guitar-synth-karplus-strong">A. Guitar synth (Karplus-Strong)</h2>
+<h3 id="a1-pitch-error-from-integer-delay-length-bug-m">A1. Pitch error from integer delay length — bug — M</h3>
+<ul>
+<li>Kotlin <code>PluckedSynth.kt:52</code> (<code>n = (sampleRate / freqHz).roundToInt()</code>), loop at <code>:94-106</code>.</li>
+<li>Web <code>audio/pluckedSynth.ts:49</code>, same code.</li>
+<li>The loop writes <code>damping * 0.5 * (cur + nxt)</code>, i.e. <code>x[k] = 0.5·d·(x[k-n] + x[k-n+1])</code>. The true loop period is therefore <code>n − 0.5</code> samples, not <code>n</code>. With rounding on top, the period is short by 0 to 1 sample, so the pitch is sharp by up to <code>1731 / period_in_samples</code> cents. Hand-computed at 48 kHz <strong>(verify with a test)</strong>: A4 ≈ +9 cents, B4 ≈ +12, G5 ≈ +21, D6 ≈ +15, E2 ≈ +3, E4 ≈ +1. The error changes note to note, so intervals inside a chord are off by up to ~20 cents relative to each other, and the synth disagrees with the sampled banks and the tuner.</li>
+<li>Fix: standard fractional-delay tuning. Target loop delay <code>D = sampleRate / freq</code>. Use <code>n = floor(D − 0.5 − ε)</code> and put a first-order allpass in the loop with coefficient <code>C = (1 − δ) / (1 + δ)</code>, where <code>δ = D − 0.5 − n</code> (keep δ in about 0.1..1.1 for stability). The allpass is <code>y = C·x + x_prev − C·y_prev</code>, applied to the value written back into the buffer.</li>
+<li>Test to add (both platforms): for MIDI 40..96, synthesize 1 s, estimate pitch (the existing YIN detector with parabolic interpolation, or zero-crossing count over a long window) and assert within ±2 cents. <code>PluckedSynthTest.kt</code> and <code>test/verify/audio.ts</code> currently only check bounds and determinism.</li>
+</ul>
+<h3 id="a2-decay-time-falls-steeply-with-pitch-quality-sm">A2. Decay time falls steeply with pitch — quality — S/M</h3>
+<ul>
+<li><code>PluckedSynth.kt:102</code>, <code>pluckedSynth.ts</code> same loop. <code>damping</code> (default 0.997, per <code>Timbre</code>) is applied once per period, so the amplitude time constant is <code>−1 / (f · ln d)</code>: about 4 s at E2 but about 0.28 s at D6, before the averaging filter's own loss. High cavaquinho notes die almost at once while low guitar notes ring far past the bar.</li>
+<li>Fix: specify decay as a T60 in seconds per timbre and derive <code>d = 10^(−3 / (f · T60))</code>, optionally with a mild pitch tilt (e.g. T60 ∝ f^−0.3) for realism. Clamp <code>d ≤ 0.9995</code>.</li>
+</ul>
+<h3 id="a3-brightness-envelope-is-tied-to-note-length-not-to-time-quality-s">A3. Brightness envelope is tied to note length, not to time — quality — S</h3>
+<ul>
+<li><code>PluckedSynth.kt:97-99</code>: <code>prog = i / numSamples</code>. The same pluck darkens four times faster when asked for 500 ms than for 2 s, so tone changes with the sustain setting and with tempo in the loopers.</li>
+<li>Fix: drive <code>extra</code> from elapsed seconds with a per-timbre time constant (e.g. <code>extra = bright + (1 − bright)·exp(−t/τ)</code>).</li>
+</ul>
+<h3 id="a4-whole-buffer-synthesis-before-playback-android-perf-ml">A4. Whole-buffer synthesis before playback (Android) — perf — M/L</h3>
+<ul>
+<li><code>AudioTrackEngine.kt:231-284</code> (<code>playNote</code>), <code>:311-346</code> (<code>playChord</code>).</li>
+<li>Each note is rendered completely on the single <code>GuitarAudio-synth</code> thread, then handed to the mixer. A six-note chord at a 2 s bar is roughly 500k samples of double-precision work and ~2 MB of fresh <code>FloatArray</code> per bar. Consequences: (a) the chord starts late by the synthesis time of its first note; (b) strum spacing is wrong, because <code>delayFrames = strumFrames * i</code> is counted from the moment each voice is <em>added</em>, and voice <em>i</em> is added only after voices 0..i have been synthesized — real spacing = strum delay + synthesis time per note; (c) steady allocation pressure during loops.</li>
+<li>Fix: a streaming <code>KarplusStrongSource : VoiceSource</code> that keeps the delay line and filter state and renders block by block inside <code>VoiceMixer.mixBlock</code>. Excitation setup is one period of samples, so a voice can be added immediately; no large buffers. Then <code>playChord</code> adds all voices in one synchronized call, making the strum sample-accurate. Keep <code>PluckedSynth.synthesize</code> as a thin wrapper that drains the source, so existing tests and the WAV export keep working.</li>
+<li>Web <code>engine.ts:329-356</code> has a milder version: <code>startNow</code> is captured before the synchronous synthesis loop, so note 0 starts late while later notes keep their absolute times, shortening the first strum gap. Cheap fix: synthesize all buffers first, then read <code>ctx.currentTime</code> and schedule. A proper fix is an <code>AudioWorklet</code> voice, which is a larger job.</li>
+</ul>
+<h3 id="a5-tuner-reference-tone-ignores-the-a4-setting-when-a-sample-bank-is-active-bug-s">A5. Tuner reference tone ignores the A4 setting when a sample bank is active — bug — S</h3>
+<ul>
+<li>Kotlin <code>AudioTrackEngine.kt:290-296</code>: <code>playFrequency</code> rounds to the nearest MIDI note in sample mode.</li>
+<li>Web <code>engine.ts:316-320</code>: same.</li>
+<li>With A4 = 432 or 445 Hz and any sampled sound selected, the reference pitch plays at 440-based tuning.</li>
+<li>Fix: compute the playback rate from the exact frequency: <code>rate = freqHz / midiToFreq(rootMidi)</code>. Kotlin <code>SampleSource</code> needs a constructor taking a rate; web passes the rate straight to <code>playModernSampleVoice</code>.</li>
+</ul>
+<hr />
+<h2 id="b-mixer-effects-output-android-and-web-audio-graph">B. Mixer, effects, output (Android) and Web Audio graph</h2>
+<h3 id="b1-output-thread-is-not-at-audio-priority-perf-s">B1. Output thread is not at audio priority — perf — S</h3>
+<ul>
+<li><code>AudioTrackEngine.kt:130-136</code> uses <code>Thread.MAX_PRIORITY</code> (nice −8). Android audio threads normally run at <code>THREAD_PRIORITY_URGENT_AUDIO</code> (−19).</li>
+<li>Fix: first line of <code>runOutputLoop()</code>: <code>Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)</code>. Likely reduces the underrun-driven buffer growth at <code>:200-209</code>.</li>
+</ul>
+<h3 id="b2-voice-cap-of-16-counts-scheduled-and-releasing-voices-bug-audible-voice-stealing-s">B2. Voice cap of 16 counts scheduled and releasing voices — bug (audible voice stealing) — S</h3>
+<ul>
+<li><code>AudioTrackEngine.kt:461</code> (<code>MAX_VOICES = 16</code>), <code>VoiceMixer.kt:96-106</code> (<code>capVoices</code>).</li>
+<li>A six-string chord, its predecessor still in its release ramp, a handful of drum tails and the next slot's pre-queued hits exceed 16 easily. <code>capVoices</code> then releases the "quietest" voice, which can be an audible chord tone or a long surdo tail. Voices still waiting on <code>remainingDelay</code> are protected from stealing but still count toward the cap.</li>
+<li>Fix: raise the cap to 48 (mixing cost is trivial), and count only voices with <code>remainingDelay == 0</code> and not already releasing when deciding to steal. Add a <code>VoiceMixerTest</code> case: 6 pitched + 12 delayed drum voices, assert nothing audible is released.</li>
+</ul>
+<h3 id="b3-reverb-send-also-raises-the-dry-level-quality-s">B3. Reverb send also raises the dry level — quality — S</h3>
+<ul>
+<li><code>VoiceMixer.kt:159-169</code> with <code>Freeverb.kt:232-244</code>. The send buses hold a dry copy scaled by <code>send</code>; <code>Freeverb.process</code> adds its wet signal <em>into</em> those buffers; the mixer then adds the whole send bus to the output. Result: output = dry·(1 + send) + wet. The Reverb control changes the dry level too, unlike the web graph (<code>engine.ts:258-265</code>, convolver returns wet only).</li>
+<li>Fix: have <code>Freeverb.process</code> overwrite the buffers with wet only (or give it separate in/out arrays). Re-balance <code>wet</code> afterwards. Update <code>FreeverbTest</code>.</li>
+</ul>
+<h3 id="b4-cutreverb-hard-clears-the-tail-every-bar-qualityperf-s">B4. <code>cutReverb()</code> hard-clears the tail every bar — quality/perf — S</h3>
+<ul>
+<li>Kotlin <code>VoiceMixer.kt:94</code> → <code>Freeverb.clear()</code> zeroes all comb and allpass state instantly; called every bar from <code>EarTrainingState.kt:564</code>, <code>:2120</code> and others. A discontinuity in a ringing tail is a click.</li>
+<li>Web <code>engine.ts:88-93</code> reassigns the <code>ConvolverNode</code> buffer every bar. That forces the browser to rebuild the convolver's internal FFT state each time and also cuts abruptly.</li>
+<li>Fix: add a reverb-return gain and duck it (ramp to 0 over ~10 ms, clear, ramp back) on Android; on web ramp a return <code>GainNode</code> to 0 and back over ~15 ms instead of touching the buffer.</li>
+</ul>
+<h3 id="b5-lock-shared-between-the-audio-thread-and-callers-perf-m">B5. Lock shared between the audio thread and callers — perf — M</h3>
+<ul>
+<li><code>VoiceMixer.kt</code>: <code>mixBlock</code>, <code>addAndCap</code>, <code>setEq</code>, <code>releaseGroup</code> are all <code>@Synchronized</code>. The UI thread or synth thread holding the monitor (for example inside <code>capVoices</code>' <code>minByOrNull</code>) blocks the output thread. <code>mixBlock</code> also allocates an iterator per block (<code>:124</code>).</li>
+<li>Fix: single-consumer command queue (<code>ConcurrentLinkedQueue&lt;MixerCommand&gt;</code> drained at the top of <code>mixBlock</code>), voices owned only by the output thread, index-based loop with swap-remove. Smaller step: keep the lock but replace the iterator with an index loop.</li>
+</ul>
+<h3 id="b6-16-bit-conversion-truncates-toward-zero-quality-s">B6. 16-bit conversion truncates toward zero — quality — S</h3>
+<ul>
+<li><code>OutputBlock.kt:29-30</code>: <code>(l[i] * 32767f).toInt()</code>. Truncation adds a small distortion on quiet tails.</li>
+<li>Fix: <code>roundToInt()</code>, or switch the track to <code>ENCODING_PCM_FLOAT</code> and write the float buffers directly, which also removes the conversion loop.</li>
+</ul>
+<h3 id="b7-limiter-attacks-instantly-quality-m">B7. Limiter attacks instantly — quality — M</h3>
+<ul>
+<li><code>SoftLimiter.kt:22</code>: the gain drops to target within one sample, which distorts transients (drum hits over a chord). No look-ahead.</li>
+<li>Fix: 1–2 ms look-ahead delay line with a short attack ramp. Low priority; only audible on loud mixes.</li>
+</ul>
+<h3 id="b8-per-note-logging-on-the-synth-thread-perf-s">B8. Per-note logging on the synth thread — perf — S</h3>
+<ul>
+<li><code>AudioTrackEngine.kt:273-282</code> builds and logs a string for every note, including a call to <code>track.playbackHeadPosition</code>. Gate behind a debug flag or <code>Log.isLoggable</code>.</li>
+</ul>
+<h3 id="b9-eq-coefficient-changes-are-abrupt-quality-s">B9. EQ coefficient changes are abrupt — quality — S</h3>
+<ul>
+<li><code>ThreeBandEq.kt:74-84</code>: new coefficients are swapped in mid-stream while a slider is dragged, producing zipper noise. Smooth the gain values over ~20 ms or cross-fade between old and new chains. Web is fine apart from using <code>.value =</code> (<code>engine.ts:190-192</code>); <code>setTargetAtTime</code> would be smoother.</li>
+</ul>
+<h3 id="b10-sample-pitch-shifting-uses-linear-interpolation-quality-s">B10. Sample pitch-shifting uses linear interpolation — quality — S</h3>
+<ul>
+<li><code>SampleInstrument.kt:41-42</code>. The WAV decoder was already moved to Catmull-Rom for audible reasons (<code>WavDecoder.kt:83-91</code>); the per-voice shifter still uses linear. Use the same 4-point cubic. Web uses the browser's resampler, so this is Android-only (<code>Lockstep: n/a</code>).</li>
+</ul>
+<h3 id="b11-web-limiter-adds-latency-perf-s">B11. Web limiter adds latency — perf — S</h3>
+<ul>
+<li><code>engine.ts:140-146</code>: <code>DynamicsCompressorNode</code> has a fixed look-ahead (about 6 ms in Chromium) on every sound. If touch-to-sound latency matters more than limiting, replace it with a <code>WaveShaperNode</code> soft clip, or bypass it for single-note taps. Measure before changing.</li>
+</ul>
+<hr />
+<h2 id="c-sequencers-and-timing">C. Sequencers and timing</h2>
+<h3 id="c1-drum-looper-has-no-catch-up-guard-bug-s">C1. Drum looper has no catch-up guard — bug — S</h3>
+<ul>
+<li>Kotlin <code>SambaLooperState.kt:693-768</code>: <code>nextOnsetNanos</code> only ever advances by slot lengths. After any stall longer than a slot, <code>delayNanos</code> clamps to 0 and the loop schedules every missed slot back to back with <code>delay(0)</code> — a burst of hits until it has caught up.</li>
+<li>Web <code>sambaLooperState.ts:755-806</code>: same; <code>playSamples</code> starts past-due hits immediately (<code>engine.ts:420,435</code>).</li>
+<li><code>MetronomeState.kt:79</code> already has the guard (<code>if (now − nextBeat &gt; beat) nextBeat = now</code>). Port that to the looper on both platforms, and to <code>BlocksState.kt:232-314</code> and <code>RhythmPhraseState.kt:96-108</code> <strong>(verify those two)</strong>.</li>
+</ul>
+<h3 id="c2-one-slot-lookahead-on-a-throttled-or-busy-thread-perf-m">C2. One-slot lookahead on a throttled or busy thread — perf — M</h3>
+<ul>
+<li>Kotlin: the scheduler coroutine runs on <code>rememberCoroutineScope()</code> (<code>MainActivity.kt:148</code>, passed at <code>AppState.kt:550</code>), i.e. the main thread. At 140 BPM with swing the shortest slot is well under 100 ms; a recomposition or GC pause longer than that makes hits late.</li>
+<li>Web: the loop sleeps with <code>setTimeout</code> (<code>sambaLooperState.ts:16</code>). Background tabs clamp timers to 1 s or more, so the groove falls apart as soon as the tab loses focus or the phone screen locks.</li>
+<li>Fix (both): schedule by horizon rather than by slot — each wake-up queues every slot whose onset is earlier than <code>now + ~150 ms</code>, remembering the last slot queued. Keep the horizon short so live cell edits still take effect on the next beat. Kotlin: run the scheduling loop on <code>Dispatchers.Default</code> and post only playhead updates to Main (Compose snapshot state is safe to read off-thread). Web: drive the wake-ups from a tiny Web Worker <code>setInterval</code> (not throttled the same way) and pause cleanly on <code>visibilitychange</code> if the tab is hidden for long.</li>
+</ul>
+<h3 id="c3-drum-samples-are-loaded-inside-the-scheduling-loop-android-perf-s">C3. Drum samples are loaded inside the scheduling loop (Android) — perf — S</h3>
+<ul>
+<li><code>SambaLooperState.kt:394-401</code>: <code>buffer()</code> reads the asset, decodes, resamples and (for pandeiro) EQs on first use — on the main thread, from inside <code>scheduleSlot</code>. The first pass of any groove hitches at each new voice.</li>
+<li>Fix: preload on <code>Dispatchers.IO</code> whenever the pattern or track list changes (<code>loadPattern</code>, <code>addInstrument</code>, <code>addPresetTrack</code>, state init), and have <code>buffer()</code> return silence for a voice that is still loading, as the web already does (<code>sambaLooperState.ts:296-305</code>).</li>
+</ul>
+<h3 id="c4-scheduling-relative-to-whenever-the-mixer-next-runs-android-perf-m">C4. Scheduling relative to "whenever the mixer next runs" (Android) — perf — M</h3>
+<ul>
+<li><code>playSamplesAt(delayFrames)</code> (<code>AudioTrackEngine.kt:353-356</code>) counts the delay from the first <code>mixBlock</code> after the voice is added. The scheduler computes that delay from <code>System.nanoTime()</code>. The two clocks are tied only loosely, so every hit carries a jitter of up to one output burst plus thread wake-up time. On devices whose burst is 20 ms that is audible on sixteenths.</li>
+<li>Fix: expose a monotonically increasing <code>framesMixed</code> counter from <code>VoiceMixer</code> and add <code>playSamplesAtFrame(absoluteFrame)</code>. The sequencer then keeps its schedule in frames and never touches the wall clock except to decide when to wake. This is the same model the web already has with <code>AudioContext.currentTime</code>.</li>
+</ul>
+<h3 id="c5-chord-loops-drift-bug-m">C5. Chord loops drift — bug — M</h3>
+<ul>
+<li>Kotlin <code>EarTrainingState.kt:555-568</code> (progression loop), <code>:472-481</code>, <code>:739-750</code>, <code>:2112-2127</code> (car mode), <code>CavaqProgState.kt:198-209</code>, <code>:314</code>, <code>CagedTrainerState.kt:179-203</code>.</li>
+<li>Web <code>earTrainingState.ts:389</code>, <code>:496</code>, <code>:676</code>, <code>:1894</code> and the cavaquinho/CAGED twins.</li>
+<li>Two errors: <code>beatMs = 60_000L / bpm</code> truncates (140 BPM → 428 ms, 0.13 % fast), and each bar waits a relative <code>delay(barMs)</code>, so every wake-up overshoot accumulates. The car-mode lead-in beeps are sample-scheduled (<code>:2104-2107</code>) but the chords that follow are not, so chord 1 does not land exactly one gap after beep 3.</li>
+<li>Fix: absolute schedule (<code>nextBarNanos += exactBarNanos; delay(nextBar − now)</code>), plus <code>playChordAt(..., delayFrames)</code> in <code>AudioEngine</code> / a <code>when</code> parameter on the web <code>playChord</code>, so the chord onset itself is on the audio clock. Best done as part of C6.</li>
+</ul>
+<h3 id="c6-five-copies-of-the-clock-quality-l">C6. Five copies of the clock — quality — L</h3>
+<ul>
+<li><code>SambaLooperState</code>, <code>MetronomeState</code>, <code>BlocksState</code>, <code>RhythmPhraseState</code> each re-implement "absolute schedule + lookahead + playhead lead", with small differences (only the metronome resyncs; <code>BlocksState.kt:239</code> quantises to whole milliseconds). The chord loopers use none of it.</li>
+<li>Fix: one pure <code>StepSequencer</code> in <code>theory/</code> (and its TS twin) that takes a clock interface (<code>nowFrames()</code>, <code>scheduleAt(frame, event)</code>, <code>sleepUntil(frame)</code>) and an event source. It is unit-testable with a virtual clock: assert exact onset frames across tempo changes, swing, stalls and resync. The platform classes shrink to event sources and playhead observers.</li>
+</ul>
+<hr />
+<h2 id="d-lifecycle-and-state-management">D. Lifecycle and state management</h2>
+<h3 id="d1-no-audio-focus-no-pause-handling-android-bug-m">D1. No audio focus, no pause handling (Android) — bug — M</h3>
+<ul>
+<li>No match for <code>AudioFocus</code>, <code>onPause</code>, <code>onStop</code>, <code>ACTION_AUDIO_BECOMING_NOISY</code> anywhere under <code>app/</code> or <code>audio/</code>. A phone call or another music app plays on top of the looper; pulling headphones keeps the groove going on the speaker; pressing Home leaves loops running on a main-thread coroutine that the system may freeze.</li>
+<li>Fix: request <code>AUDIOFOCUS_GAIN</code> when a transport starts and stop all transports on loss; register a <code>BECOMING_NOISY</code> receiver; stop transports in <code>onStop</code> (or add a foreground media service if background play is wanted — a product decision).</li>
+</ul>
+<h3 id="d2-app-state-does-not-survive-configuration-changes-android-bug-m">D2. App state does not survive configuration changes (Android) — bug — M</h3>
+<ul>
+<li><code>MainActivity.kt:179</code>: <code>remember { AppState(...) }</code>. The manifest handles <code>orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden</code> only. A dark-mode switch (<code>uiMode</code>), font-scale, locale or density change recreates the Activity: the audio engine is closed, an ear-training challenge in progress and unsaved looper edits are lost.</li>
+<li>Fix: host <code>AppState</code> and the engine in a <code>ViewModel</code> (scope = <code>viewModelScope</code>), release in <code>onCleared</code>. As a stopgap add <code>uiMode|fontScale|density|locale|layoutDirection</code> to <code>configChanges</code>.</li>
+</ul>
+<h3 id="d3-tab-visibility-and-audiocontext-interruption-are-ignored-web-bug-s">D3. Tab visibility and AudioContext interruption are ignored (web) — bug — S</h3>
+<ul>
+<li>No <code>visibilitychange</code> or <code>statechange</code> listener in <code>chorect-web/src</code>. On iOS Safari the context goes to <code>interrupted</code> after a call or screen lock and sequencers keep "playing" silently; <code>ensure()</code> (<code>engine.ts:175</code>) only handles <code>suspended</code>.</li>
+<li>Fix: on <code>statechange</code> to a non-running state, stop transports and show the play buttons as stopped; on <code>visibilitychange</code> → hidden, stop (or rely on C2's worker clock if background play is wanted).</li>
+</ul>
+<h3 id="d4-release-differs-between-platforms-ear-training-bug-s">D4. <code>release()</code> differs between platforms (ear training) — bug — S</h3>
+<ul>
+<li>Kotlin <code>EarTrainingState.kt:3025-3040</code> does not call <code>libraryStop()</code>; web <code>earTrainingState.ts:2707-2717</code> does. Neither calls <code>stopIntervalPreview()</code>. Leaving the screen while a library preview or interval preview is looping keeps it running on Android <strong>(verify the call site of <code>release()</code>)</strong>.</li>
+<li>Fix: make both <code>release()</code> bodies call <code>stopLoop</code>, <code>libraryStop</code>, <code>stopDrill</code>, <code>stopIntervalPreview</code>, then cancel the remaining jobs.</li>
+</ul>
+<h3 id="d5-tonic-boost-path-shifts-the-strum-bug-minor-s">D5. Tonic-boost path shifts the strum — bug (minor) — S</h3>
+<ul>
+<li><code>EarTrainingState.kt:242-251</code> (and the web twin): with <code>earBoostTonic</code>, the tonic is played with <code>playNote</code> and the remaining notes with <code>playChord</code>, whose strum index restarts at 0. The tonic and the next string sound together instead of one strum step apart, and on Android they pass through the synth queue as two jobs.</li>
+<li>Fix: add an optional per-note gain list to <code>playChord</code> and send one chord.</li>
+</ul>
+<h3 id="d6-fire-and-forget-audition-coroutines-quality-s">D6. Fire-and-forget audition coroutines — quality — S</h3>
+<ul>
+<li><code>EarTrainingState.kt:2343</code>, <code>:2476</code> launch untracked jobs wrapping two non-suspending calls. The <code>scope.launch</code> adds a frame of latency for no benefit; call the audio methods directly.</li>
+</ul>
+<hr />
+<h2 id="e-persistence">E. Persistence</h2>
+<h3 id="e1-web-load-is-all-or-nothing-bug-s">E1. Web load is all-or-nothing — bug — S</h3>
+<ul>
+<li><code>app/appState.ts:270-349</code>: one <code>try</code> around every field. A single malformed value (for example <code>customTunings</code> whose entry is not an array, which throws at <code>:318</code>) aborts the rest of the load: saved beats, blocks, mixer volumes and chord slots stay at defaults. The next <code>commit()</code> then writes those defaults back, permanently erasing the user's data.</li>
+<li>Fix: guard each field separately; on any failure copy the raw string to <code>LS_KEY + ".bak"</code> before the first save. Add a <code>schemaVersion</code> field.</li>
+</ul>
+<h3 id="e2-web-save-is-unguarded-and-runs-on-every-change-bugperf-s">E2. Web save is unguarded and runs on every change — bug/perf — S</h3>
+<ul>
+<li><code>appState.ts:479-483</code>: <code>commit</code> = mutate → <code>save()</code> → <code>notify()</code>. <code>localStorage.setItem</code> (<code>:386</code>) throws on quota or in some private modes; when it does, <code>notify()</code> never runs and the UI stops updating. It also serializes the entire state (all saved beats, misses, scores) synchronously on every slider tick (<code>setDrumVolume</code> at <code>:475</code>, EQ, reverb).</li>
+<li>Fix: <code>try/catch</code> around <code>setItem</code>; move <code>notify()</code> before the save; debounce saves (~300 ms) and flush on <code>pagehide</code>.</li>
+</ul>
+<h3 id="e3-two-tabs-overwrite-each-other-web-bug-minor-s">E3. Two tabs overwrite each other (web) — bug (minor) — S</h3>
+<ul>
+<li>Whole-blob last-writer-wins. Listen for the <code>storage</code> event and reload, or at least merge the map-valued fields.</li>
+</ul>
+<h3 id="e4-android-re-decodes-everything-on-every-write-perf-s">E4. Android re-decodes everything on every write — perf — S</h3>
+<ul>
+<li><code>TuningRepository.kt</code>: every flow is <code>dataStore.data.map { decode(prefs[key]) }</code> (e.g. <code>:47</code>, <code>:297</code>, <code>:467</code>, <code>:501</code>, <code>:527</code>, <code>:555</code>). Any preference write re-emits <code>data</code>, so every collected flow re-parses its string — saved beats, scores, presets — even when its own key did not change.</li>
+<li>Fix: <code>data.map { it[key] }.distinctUntilChanged().map(::decode)</code> for each flow.</li>
+</ul>
+<h3 id="e5-slider-drags-write-the-datastore-file-per-event-perf-s">E5. Slider drags write the DataStore file per event — perf — S</h3>
+<ul>
+<li><code>SambaLooperState.kt:273-304</code> (<code>setMasterVolume</code>, <code>setPlayheadLeadMs</code>, <code>setVoiceVolume</code>) launch a <code>repo.setDrumVolume</code> per drag event; each is a decode–modify–encode and a full file rewrite, and each triggers E4. Debounce (persist on drag end, or ~300 ms after the last change).</li>
+</ul>
+<h3 id="e6-undecodable-entries-are-dropped-on-the-next-save-bug-s">E6. Undecodable entries are dropped on the next save — bug — S</h3>
+<ul>
+<li><code>TuningRepository.kt:591-601</code> (<code>decodeDrumMap</code> skips entries that fail <code>SavedBeat.decode</code>), then <code>saveDrumPattern</code> (<code>:505-513</code>) re-encodes only what decoded. One codec regression, or installing an older APK from <code>releases/</code>, silently deletes saved beats on the next save. The same pattern applies to tunings (<code>:57-65</code>, where a decode failure of the whole map falls back to empty and is then written), blocks and track presets.</li>
+<li>Fix: keep raw lines that fail to decode and write them back unchanged; never replace a map with empty on decode failure — abort the edit instead.</li>
+</ul>
+<h3 id="e7-no-exportimport-of-user-data-quality-m">E7. No export/import of user data — quality — M</h3>
+<ul>
+<li>Saved beats, blocks, presets, tunings, scores and the ear-training miss history live only in app storage, in two different formats (delimiter strings on Android, JSON on web). Add one versioned JSON export/import shared by both platforms; it also gives a migration path between the two.</li>
+</ul>
+<hr />
+<h2 id="f-theory-engine">F. Theory engine</h2>
+<h3 id="f1-voice-leading-is-greedy-and-prices-open-strings-as-distance-quality-m">F1. Voice leading is greedy and prices open strings as distance — quality — M</h3>
+<ul>
+<li><code>VoiceLeading.kt:24-54</code> (web twin in <code>theory/chords.ts</code> or its caller). <code>pickMinMovement</code> chooses each chord from the previous one only, so an early cheap move can force an expensive one later. <code>movementCost</code> counts <code>|a − b|</code> even when one side is an open string, which costs no finger travel.</li>
+<li>Fix: Viterbi over the whole progression (states = candidate shapes per bar, at most ~5 each, so the cost is negligible); for loops, close the cycle by also charging last → first. Treat fret 0 as a fixed small cost rather than a distance. The recent "repeated chords keep their grip" rule becomes a zero-cost self-transition. Add tests comparing total path cost against the greedy result.</li>
+</ul>
+<h3 id="f2-brute-force-generator-latent-range-bug-and-no-playability-filter-bug-latent-quality-sm">F2. Brute-force generator: latent range bug and no playability filter — bug (latent) / quality — S/M</h3>
+<ul>
+<li><code>ChordShapeGenerator.kt:64-66</code>, web <code>theory/chords.ts:815-817</code>: <code>maxAnchor = (lastFret − maxFretSpan).coerceAtLeast(0)</code> can be below <code>anchorStart</code>, so a window exactly <code>maxFretSpan</code> frets wide (e.g. 5..8) yields no shapes. No caller currently passes <code>fretRange</code> to <code>shapesFor</code>, so this is dormant. Fix: <code>coerceAtLeast(anchorStart)</code>.</li>
+<li><code>isValid</code> (<code>:133-188</code>) accepts shapes with muted strings in the middle of the grip and more than four separately fretted notes. Add: at most one interior mute, and a finger-count check via the existing <code>Fingering</code> logic. Only matters where the curated tables have no entry.</li>
+<li>The enumeration (<code>:190-213</code>) allocates a list per combination and a <code>HashSet</code> per validity check; a 13th chord is on the order of 10^5 combinations. Replace with a depth-first search that prunes on span and uses a pitch-class bitmask. Low priority while curated tables cover the common cases.</li>
+</ul>
+<h3 id="f3-69-chord-symbols-are-rejected-bug-minor-s">F3. "6/9" chord symbols are rejected — bug (minor) — S</h3>
+<ul>
+<li><code>ChordLibrary.kt:176-192</code>: the first <code>/</code> is always treated as a slash-bass separator, so <code>C6/9</code> fails (bass "9" is not a note). Only <code>6add9</code> is recognised (<code>:48</code>). Fix: before splitting, test whether the text after the slash parses as a pitch class; if not, try the whole string as a quality, and add <code>"6/9"</code> and <code>"69"</code> to <code>ALIASES</code>. Mirror in <code>chords.ts</code>.</li>
+</ul>
+<h3 id="f4-tuner-pitch-detector-cost-perf-s">F4. Tuner pitch detector cost — perf — S</h3>
+<ul>
+<li><code>PitchDetector.kt:38-48</code>: the YIN difference function is O(window × tauMax), about 3 M multiply-adds per call at a 4096 window and 50 Hz floor. Fine at the current call rate; if the tuner refresh is raised, compute the difference function via FFT autocorrelation or decimate by 2–4 for low strings.</li>
+</ul>
+<hr />
+<h2 id="g-tests-and-cross-platform-duplication">G. Tests and cross-platform duplication</h2>
+<h3 id="g1-the-largest-stateful-code-has-no-tests-quality-l">G1. The largest stateful code has no tests — quality — L</h3>
+<ul>
+<li><code>EarTrainingState.kt</code> (3054 lines) and <code>earTrainingState.ts</code> (2718), <code>SambaLooperState</code>, <code>BlocksState</code>, <code>CavaqProgState</code> are outside every test source set: <code>app/</code> has none, and <code>test/verify/*.ts</code> imports only <code>src/theory</code>, <code>src/audio</code> and one <code>src/app/woodClick</code>.</li>
+<li>Fix: move question drawing, grading, miss recording and settings encode/decode out of the state classes into pure functions in <code>theory/</code> (both platforms), leaving the state classes as thin holders. The web state classes take injected deps already, so they can also be exercised directly from <code>verify</code> with a fake audio engine and fake timers.</li>
+</ul>
+<h3 id="g2-parity-is-asserted-by-hand-written-twin-tests-quality-m">G2. Parity is asserted by hand-written twin tests — quality — M</h3>
+<ul>
+<li>The only machine-generated shared fixture is <code>tools/cavaco_g_shapes.json</code>. Generalise it: a Gradle task that emits golden JSON (chord shapes per quality and tuning, swing onset tables, built-in grooves, voice-leading picks, ear-workout curriculum) and a <code>verify</code> area that asserts the TS engine reproduces each file exactly. This catches the "module with no parity assertion" class that CI cannot see today.</li>
+</ul>
+<h3 id="g3-longer-term-one-theory-engine-quality-l">G3. Longer term: one theory engine — quality — L</h3>
+<ul>
+<li>The theory layer exists twice, by hand, at roughly 15k lines each. Compiling the Kotlin <code>theory</code> module to JavaScript (Kotlin Multiplatform, already noted as planned for iOS) would remove the TS mirror and the lockstep rule for that layer. Large migration; G2 is the cheap interim.</li>
+</ul>
+<h3 id="g4-audio-tests-that-are-missing-quality-s-each">G4. Audio tests that are missing — quality — S each</h3>
+<ul>
+<li>Pitch accuracy of the synth (A1). Voice cap behaviour with delayed voices (B2). Reverb send leaves dry level unchanged (B3). Sequencer resync after a stall (C1, once C6 exists).</li>
+</ul>
+<h3 id="g5-housekeeping-quality-s">G5. Housekeeping — quality — S</h3>
+<ul>
+<li><code>CLAUDE.md</code> and the memory notes point to <code>docs/ARCHITECTURE.md</code> as the file-pair map and big-file index; it is not in the repository. Either restore it or remove the references — agents are currently told to consult a file that is not there.</li>
+<li><code>chorect-web/src/app/appState.ts:5</code> has a mojibake sequence in a comment (a mis-encoded dash).</li>
+<li><code>TuningRepository</code> now stores every setting in the app; rename or split when next touched.</li>
+</ul>
+<hr />
+<h2 id="prioritized-top-15">Prioritized top 15</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Item</th>
+<th>Severity</th>
+<th>Effort</th>
+<th>Ref</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Fractional-delay tuning for the Karplus-Strong synth, with a pitch-accuracy test on both platforms</td>
+<td>bug</td>
+<td>M</td>
+<td>A1</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Catch-up guard in the drum looper (and blocks / rhythm-phrase sequencers) on both platforms</td>
+<td>bug</td>
+<td>S</td>
+<td>C1</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Preload drum samples off the main thread on Android</td>
+<td>perf</td>
+<td>S</td>
+<td>C3</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Web load per-field guards + backup; guard and debounce save</td>
+<td>bug</td>
+<td>S</td>
+<td>E1, E2</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Android: stop dropping undecodable saved beats/tunings on save</td>
+<td>bug</td>
+<td>S</td>
+<td>E6</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Absolute scheduling for chord loops, exact beat lengths, <code>playChordAt</code></td>
+<td>bug</td>
+<td>M</td>
+<td>C5</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Horizon-based lookahead; scheduler off the main thread (Android) and worker-driven (web)</td>
+<td>perf</td>
+<td>M</td>
+<td>C2</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Audio focus, becoming-noisy and <code>onStop</code> handling (Android); <code>statechange</code> / <code>visibilitychange</code> (web)</td>
+<td>bug</td>
+<td>M</td>
+<td>D1, D3</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Streaming Karplus-Strong voice on Android (latency, strum accuracy, allocations)</td>
+<td>perf</td>
+<td>M/L</td>
+<td>A4</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Raise the voice cap and stop counting delayed/releasing voices</td>
+<td>bug</td>
+<td>S</td>
+<td>B2</td>
+</tr>
+<tr>
+<td>11</td>
+<td><code>URGENT_AUDIO</code> priority for the output thread; gate per-note logging</td>
+<td>perf</td>
+<td>S</td>
+<td>B1, B8</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Move <code>AppState</code> and the engine into a <code>ViewModel</code></td>
+<td>bug</td>
+<td>M</td>
+<td>D2</td>
+</tr>
+<tr>
+<td>13</td>
+<td><code>distinctUntilChanged</code> on repository flows; debounce slider persistence</td>
+<td>perf</td>
+<td>S</td>
+<td>E4, E5</td>
+</tr>
+<tr>
+<td>14</td>
+<td>Wet-only reverb return and click-free <code>cutReverb</code> on both platforms</td>
+<td>quality</td>
+<td>S</td>
+<td>B3, B4</td>
+</tr>
+<tr>
+<td>15</td>
+<td>Shared pure <code>StepSequencer</code> with virtual-clock tests; golden-fixture parity tests</td>
+<td>quality</td>
+<td>L</td>
+<td>C6, G2</td>
+</tr>
+</tbody>
+</table>
+<p>Smaller fixes worth batching with the above: A5 (tuner reference in sample mode), D4 (<code>release()</code> parity), F3 (<code>6/9</code>), F2 (anchor range), B6 (rounding), G5 (missing <code>ARCHITECTURE.md</code>).</p></main></body></html>
