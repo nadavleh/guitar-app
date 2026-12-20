@@ -377,15 +377,24 @@ private fun PatternSection(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp),
         ) {
-            Text(
-                samba.loadedName ?: "Untitled beat",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
+            // Tapping the beat's name opens the saved-beats list (same menu as Load…).
+            // The Box takes the Text's old weight(1f) slot, so nothing moves.
+            Box(Modifier.weight(1f)) {
+                LoadBeatsControl(samba, blocks, onExportPhrase = { p ->
+                    phraseToExport = p
+                    phraseExportLauncher.launch(p.label.replace(Regex("[^\\w-]+"), "_") + ".chorect-phrase.json")
+                }) { openList ->
+                    Text(
+                        samba.loadedName ?: "Untitled beat",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        modifier = Modifier.fillMaxWidth().clickable(onClick = openList),
+                    )
+                }
+            }
             // (Tempo lives in the dock below — repeating it here collided with long names.)
             Spacer(Modifier.width(8.dp))
             // The opening (when present) renders as its own grid section above the
@@ -689,16 +698,34 @@ private fun PatternSection(
                     translationY = offsetY.floatValue
                 },
         ) {
+            // The "2 bars · 2/4 · 1/16" caption is tappable: it opens the bars / time /
+            // note / shift picker in a popup (one tap, no extra row on screen).
             @Composable
-            fun caption(text: String) {
+            fun caption(text: String, inOpening: Boolean) {
+                var meterOpen by remember { mutableStateOf(false) }
                 Row(modifier = Modifier.fillMaxWidth()) {
                     Spacer(Modifier.width(ROW_LABEL_DP.dp))
-                    Text(
-                        text,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                    )
+                    Box {
+                        Text(
+                            text,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            modifier = Modifier.clickable {
+                                samba.editOpening(inOpening); meterOpen = true
+                            },
+                        )
+                        DropdownMenu(expanded = meterOpen, onDismissRequest = { meterOpen = false }) {
+                            Column(Modifier.width(320.dp).padding(horizontal = 12.dp, vertical = 6.dp)) {
+                                Text(
+                                    if (inOpening) "Opening meter" else "Loop meter",
+                                    style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                LoopSetupControls(samba)
+                            }
+                        }
+                    }
                 }
             }
 
@@ -733,7 +760,7 @@ private fun PatternSection(
                         modifier = Modifier.padding(vertical = 10.dp),
                     )
                 }
-                caption(pat.meter.describe())
+                caption(pat.meter.describe(), inOpening)
             }
 
             if (op != null) {
@@ -1425,6 +1452,10 @@ private fun LoadBeatsControl(
     samba: SambaLooperState,
     blocks: BlocksState,
     onExportPhrase: (app.guitar.theory.PercussionBuiltins.PresetTrack) -> Unit = {},
+    /** What opens the list: the "Load…" button by default; the beat-name text in the header. */
+    trigger: @Composable (open: () -> Unit) -> Unit = { open ->
+        OutlinedButton(onClick = open, contentPadding = STEP_PAD, modifier = STEP_MOD) { Text("Load…") }
+    },
 ) {
     val saved by samba.savedPatterns.collectAsState(initial = emptyMap())
     var open by remember { mutableStateOf(false) }
@@ -1433,7 +1464,7 @@ private fun LoadBeatsControl(
     var presetsOpen by remember { mutableStateOf(false) }
     var groovesOpen by remember { mutableStateOf(false) }
     Box {
-        OutlinedButton(onClick = { open = true }, contentPadding = STEP_PAD, modifier = STEP_MOD) { Text("Load…") }
+        trigger { open = true }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             BeatList(samba, blocks, saved, listScroll, onLoaded = { open = false }, onExportPhrase = onExportPhrase,
                 presetsOpen = presetsOpen, onTogglePresets = { presetsOpen = !presetsOpen },

@@ -496,3 +496,16 @@ export function appBar(o: AppBarOptions): HTMLElement {
   }
   return bar;
 }
+
+/** Transient message floating above the content (position: fixed, so it takes no
+ *  layout space and moves nothing); fades out on its own. Mirrors an Android Toast. */
+export function showToast(text: string, ms = 3500): void {
+  if (typeof document === "undefined") return;
+  const t = document.createElement("div");
+  t.className = "app-toast";
+  t.setAttribute("role", "status");
+  t.textContent = text;
+  document.body.appendChild(t);
+  window.setTimeout(() => { t.classList.add("out"); }, ms);
+  window.setTimeout(() => { t.remove(); }, ms + 400);
+}

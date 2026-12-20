@@ -2,6 +2,8 @@ package app.guitar.app
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -177,11 +179,41 @@ fun SelectedPositionInfo(
         // Show the current tuning here too (handy in portrait, where the top status
         // bar is far from the neck): low → high open-string note names.
         val tuningNotes = tuning.openStrings.joinToString(" ") { NoteSpeller.spell(it.pitchClass) }
-        Text(
-            "Tuning:  $tuningNotes    ·    tap any spot to inspect",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        // On a phone (< 600 dp) the home top bar has no room for the Guitar/Cavaco chip,
+        // so the switch rides at the end of this line. It sits in a matchParentSize
+        // overlay, so it can never make the line taller (the ⇄ glyph's fallback font
+        // grew a plain Row by ~2 px and nudged the neck): nothing moves.
+        val g = LocalGlobalBar.current
+        val phone = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 600
+        val line = "Tuning:  $tuningNotes    ·    tap any spot to inspect"
+        Box(Modifier.fillMaxWidth()) {
+            Text(
+                line,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (g != null && phone) {
+                val cavaco = g.instrument == app.guitar.theory.Instrument.Cavaquinho
+                Row(Modifier.matchParentSize(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    // Invisible copy of the line = the exact offset of the switch.
+                    Text(line, style = MaterialTheme.typography.bodySmall, color = androidx.compose.ui.graphics.Color.Transparent,
+                        maxLines = 1, softWrap = false,
+                        modifier = Modifier.clearAndSetSemantics { })
+                    Text(
+                        "    ·    " + (if (cavaco) "Cavaco ⇄" else "Guitar ⇄"),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Visible,
+                        modifier = Modifier.clickable(
+                            onClickLabel = "Switch to ${if (cavaco) "guitar" else "cavaquinho"}",
+                        ) { g.toggleInstrument() },
+                    )
+                }
+            }
+        }
         return
     }
     if (selected.stringIndex >= tuning.stringCount) return
