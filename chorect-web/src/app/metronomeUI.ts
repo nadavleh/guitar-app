@@ -3,11 +3,12 @@
 // of beat dots that light up on each click (the "1" accented).
 
 import { MetronomeState, METRONOME_TIME_SIGNATURES } from "./metronomeState";
-import { el, btn, valueSlider, appBar, playStopButton } from "./dom";
+import { el, btn, valueSlider } from "./dom";
 
 export class MetronomeUI {
   constructor(
     private m: MetronomeState,
+    private onBack: () => void,
     private rerender: () => void = () => {},
   ) {}
 
@@ -15,8 +16,11 @@ export class MetronomeUI {
     const m = this.m;
     const screen = el("div", { class: "tool-screen" });
 
-    // Shared app bar; leaving (browser Back / tab bar) stops the click in App.renderInner.
-    screen.appendChild(appBar({ title: "Metronome" }));
+    // Header (fixed)
+    const topbar = el("div", { class: "tool-topbar" }, [el("h2", {}, ["Metronome"])]);
+    topbar.appendChild(el("span", { style: "flex:1" }));
+    topbar.appendChild(btn("Back", () => { m.stop(); this.onBack(); }));
+    screen.appendChild(topbar);
 
     const body = el("div", { class: "et-scroll" });
 
@@ -39,7 +43,7 @@ export class MetronomeUI {
     const bpmVS = valueSlider((v) => `${Math.round(v)} BPM`, 10, 300, m.bpm, (v) => m.setBpm(v));
     bpmVS.label.className = "mono";
     bpmVS.label.style.cssText = "font-weight:700;font-size:16px";
-    const playBtn = playStopButton(m.isPlaying, () => { m.toggle(); this.rerender(); });
+    const playBtn = btn(m.isPlaying ? "Stop ■" : "Play ▶", () => { m.toggle(); this.rerender(); }, "btn primary");
     body.appendChild(el("div", { class: "row", style: "align-items:center;gap:10px" }, [
       playBtn, el("span", { style: "flex:1" }), bpmVS.label,
     ]));

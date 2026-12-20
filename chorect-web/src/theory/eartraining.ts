@@ -1004,26 +1004,21 @@ export function diatonicIntervalAnswerSet(mode: TrainingMode, degrees: Set<numbe
 }
 
 // ---- Scale-STEP boxes: a target named by its semitones above the tonic (0..12) ----
-// Every half step has a box, whatever the scale; the scale only picks which start on.
+// One box row carries major, minor, BOTH (3 and ♭3 side by side) and the tritone.
 
-/** The half step (♭2) and the tritone (♭5) are in neither scale: shown, off by default. */
-export const INTERVAL_HALF_STEP = 1;
+/** The tritone box (♭5) — in neither scale, so it is shown always but off by default. */
 export const INTERVAL_TRITONE_STEP = 6;
 
-/** The boxes shown: the unison and all 12 half steps up to the octave. */
-export const INTERVAL_BOX_STEPS: readonly number[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
-
-/** The boxes choosing a scale switches on: its degrees (both scales' union when `both`)
- *  without the unison. */
-export function intervalScaleSteps(mode: TrainingMode, both: boolean): Set<number> {
-  const modes = both ? [TrainingMode.Major, TrainingMode.Minor] : [mode];
-  const out = new Set<number>();
-  for (const m of modes) for (const d of INTERVAL_DEGREES) out.add(intervalDegreeSemitones(m, d));
-  return new Set([...out].filter((s) => s > 0).sort((a, b) => a - b));
-}
-
-/** Default selection (Both): every step except the unison, half step and tritone. */
+/** Default selection: every step except the unison and the tritone. */
 export const INTERVAL_DEFAULT_STEPS: number[] = [2, 3, 4, 5, 7, 8, 9, 10, 11, 12];
+
+/** The boxes shown: the scale's steps (both scales' union when `both`) + the tritone. */
+export function intervalBoxSteps(mode: TrainingMode, both: boolean): number[] {
+  const modes = both ? [TrainingMode.Major, TrainingMode.Minor] : [mode];
+  const out = new Set<number>([INTERVAL_TRITONE_STEP]);
+  for (const m of modes) for (const d of INTERVAL_DEGREES) out.add(intervalDegreeSemitones(m, d));
+  return [...out].sort((a, b) => a - b);
+}
 
 /** Box label for a step: "1", "2", "♭3", "3", "4", "♭5", "5", "♭6", "6", "♭7", "7", "8". */
 export function intervalStepLabel(step: number): string {
@@ -1046,7 +1041,7 @@ export function intervalStepAnswerSet(steps: Set<number>, direction: IntervalDir
 }
 
 /** The scale a step belongs to ONLY in: ♭3/♭6/♭7 → minor, 3/6/7 → major; null when both
- *  scales share it (1, 2, 4, 5, 8) or neither has it (half step, tritone). */
+ *  scales share it (1, 2, 4, 5, 8) or neither has it (the tritone). */
 export function intervalStepMode(step: number): TrainingMode | null {
   if (step === 3 || step === 8 || step === 10) return TrainingMode.Minor;
   if (step === 4 || step === 9 || step === 11) return TrainingMode.Major;

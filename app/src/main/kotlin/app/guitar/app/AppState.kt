@@ -1,6 +1,5 @@
 package app.guitar.app
 
-import app.guitar.theory.Kv
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -57,7 +56,7 @@ enum class Sheet { Fretboard, Options, Loop, Tuner, EarTraining, SambaLooper, De
 /** UI theme mode (Settings → Personalize). Auto follows the system light/dark
  *  setting (resolved in MainActivity via `isSystemInDarkTheme()`); Dark/Light
  *  are explicit. Replaces the old dark-only boolean pref, which is kept around
- *  purely as a migration fallback (see [SettingsRepository.themeMode]). */
+ *  purely as a migration fallback (see [TuningRepository.themeMode]). */
 enum class ThemeMode { Dark, Light, Auto }
 
 /** All-notes vs single-position view, for chord & scale display. */
@@ -73,7 +72,7 @@ enum class Band { Bass, Mid, Treble }
 
 @Stable
 class AppState(
-    private val repo: SettingsRepository,
+    private val repo: TuningRepository,
     val scope: CoroutineScope,
     val audio: AudioEngine,
     /** Loads a bundled drum one-shot for (instrument, voice), or null to fall back
@@ -385,17 +384,6 @@ class AppState(
         private set
 
     fun openMore() { moreOpen = true }
-
-    /** Settings shown OVER the current screen (the app bar's gear): unlike
-     *  openSheet(Sheet.Options) it does not replace the screen you are on. */
-    var quickSettingsOpen by mutableStateOf(false)
-        private set
-    fun openQuickSettings() { moreOpen = false; quickSettingsOpen = true }
-    fun closeQuickSettings() { quickSettingsOpen = false }
-
-    /** The app bar chip: one tap switches guitar <-> cavaquinho, applied everywhere at once. */
-    fun toggleInstrument() =
-        setInstrument(if (instrument == Instrument.Guitar) Instrument.Cavaquinho else Instrument.Guitar)
     fun closeMore() { moreOpen = false }
 
     var chordInput by mutableStateOf("Cmaj7")
@@ -414,11 +402,6 @@ class AppState(
      *  `remember` inside the sheet so it survives both recomposition and the
      *  sheet being dismissed/reopened — and app restarts. */
     var appearanceExpanded by mutableStateOf(false)
-
-    /** Settings > Look & tabs > "Haptics" (default on) and "Reduce motion" (default off),
-     *  GUI_DESIGN.md §5. Read by [FeedbackFx]'s LocalFeedback; persisted in the repository. */
-    var hapticsEnabled by mutableStateOf(true)
-    var reduceMotion by mutableStateOf(false)
 
     // v1 GUI state.
     // Start with NOTHING lit on the neck (task #5): the user wants a clean
@@ -466,31 +449,6 @@ class AppState(
         scope.launch { repo.setStrumMs(clamped) }
     }
 
-    // ---------- transports (D1) ----------
-
-    private class Transport(val playing: () -> Boolean, val stop: () -> Unit)
-
-    /** Every transport that exists so far (each lazy screen state adds itself when it is
-     *  first created). A snapshot list, so [anyTransportPlaying] re-evaluates when a new
-     *  state appears, not only when a known one starts. Web twin: AppState.transports. */
-    private val transports = androidx.compose.runtime.mutableStateListOf<Transport>()
-
-    private fun registerTransport(playing: () -> Boolean, stop: () -> Unit) {
-        transports.add(Transport(playing, stop))
-    }
-
-    /** True while any transport plays (snapshot-observable: drives audio focus). */
-    val anyTransportPlaying: Boolean
-        get() = transports.any { it.playing() }
-
-    /** Stop everything that plays: drums looper, blocks, metronome, rhythm units/phrase,
-     *  chord loop, ear-training loops (car mode, drill, library + interval previews),
-     *  cavaquinho progression, CAGED trainer. Only playing ones are stopped, so an idle
-     *  screen keeps its display. Used on focus loss, headphones pulled and onStop. */
-    fun stopAllTransports() {
-        for (t in transports.toList()) if (t.playing()) t.stop()
-    }
-
     /**
      * #7: Ear-training state is owned by AppState (app-lifetime) rather than by the
      * EarTrainingScreen composable, so navigating away (e.g. to check yourself on the
@@ -503,10 +461,10 @@ class AppState(
         EarTrainingState(
             audio = audio,
             scope = scope,
-            // Ear training follows the selected instrument: cavaquinho voicings in its own
-            // tuning when Cavaco is picked (the voicing cache is keyed by tuning, so a
-            // switch re-voices at once).
-            tuningProvider = { liveTuning },
+            // Ear training is ALWAYS a guitar exercise: use the live tuning only when the
+            // guitar is selected, otherwise fall back to standard guitar tuning (so the
+            // cavaquinho's 4-string DGBD never drives ear-training voicings). Cavaco later.
+            tuningProvider = { if (instrument == Instrument.Guitar) liveTuning else Tunings.standard },
             sustainProvider = { ringSustainMs },
             strumProvider = { strumMs },
             onProgressionChallengeComplete = { score, total, durationMs ->
@@ -523,13 +481,17 @@ class AppState(
             progressionMistakeTakeProvider = { progKey -> progressionMistakeTakesSnapshot.value[progKey] },
             onIntervalMiss = { m -> scope.launch { repo.recordIntervalMiss(m) } },
             intervalMissesProvider = { missesWarm.value },
-            onBarConfusions = { list -> scope.launch { repo.recordBarConfusions(list) } },
-            barConfusionsProvider = { barConfusionsSnapshot.value },
             speak = speak,
         ).also { ear ->
-            registerSession("ear", ear::exportSettings, ear::importSettings)
-            registerSession("earRuns", ear::exportRuns, ear::importRuns)   // after the settings: they choose the tab
-            registerTransport({ ear.isTransportPlaying }, ear::stopTransports)
+            // Remember the last-chosen settings: restore once, then save on every change.
+            scope.launch {
+                val saved = repo.earSettings.first()
+                if (saved.isNotEmpty()) ear.importSettings(saved)
+                androidx.compose.runtime.snapshotFlow { ear.exportSettings() }
+                    .distinctUntilChanged()
+                    .drop(1)                     // the value just restored needs no write
+                    .collectLatest { delay(400); repo.setEarSettings(it) }   // debounce slider drags
+            }
         }
     }
 
@@ -539,19 +501,12 @@ class AppState(
         repo.progressionMistakes.stateIn(scope, SharingStarted.Eagerly, emptyMap())
     }
 
-    /** Eager mirror of [SettingsRepository.barConfusions] for the trouble drill. */
-    private val barConfusionsSnapshot by lazy {
-        repo.barConfusions.stateIn(scope, SharingStarted.Eagerly, emptyList())
-    }
-    val barConfusions get() = repo.barConfusions
-    fun clearBarConfusions() { scope.launch { repo.clearBarConfusions() } }
-
-    /** Eager mirror of [SettingsRepository.intervalMisses] for the "Only my misses" draw. */
+    /** Eager mirror of [TuningRepository.intervalMisses] for the "Only my misses" draw. */
     private val intervalMissesSnapshot by lazy {
         repo.intervalMisses.stateIn(scope, SharingStarted.Eagerly, emptyList())
     }
 
-    /** Eager mirror of [SettingsRepository.progressionMistakeTakes] — the drill looper reads
+    /** Eager mirror of [TuningRepository.progressionMistakeTakes] — the drill looper reads
      *  it synchronously when it starts, like the counts above. */
     private val progressionMistakeTakesSnapshot by lazy {
         repo.progressionMistakeTakes.stateIn(scope, SharingStarted.Eagerly, emptyMap())
@@ -592,10 +547,7 @@ class AppState(
     /** App-lifetime samba percussion looper (drum-machine tab). Lazily created so
      *  the pattern you build persists across leaving and returning to the screen. */
     val sambaLooper: SambaLooperState by lazy {
-        SambaLooperState(audio = audio, scope = scope, repo = repo, sampleLoader = drumSampleLoader).also {
-            registerSession("drums", it::exportSession, it::importSession)
-            registerTransport({ it.isPlaying }, it::stop)
-        }
+        SambaLooperState(audio = audio, scope = scope, repo = repo, sampleLoader = drumSampleLoader)
     }
 
     /** App-lifetime cavaquinho Progressions state (functional-sequence looper + neck). */
@@ -611,37 +563,20 @@ class AppState(
             sustainProvider = { ringSustainMs },
             strumProvider = { strumMs },
             timbreProvider = { app.guitar.audio.Timbre.Cavaquinho },
-            lyricsLoader = { song -> repo.sheetLyrics(song) },
-            lyricsSaver = { song, text -> scope.launch { repo.setSheetLyrics(song, text) } },
-        ).also {
-            registerSession("cavaq", it::exportSession, it::importSession)
-            registerTransport({ it.isPlaying }, it::stop)
-        }
+        )
     }
 
     /** App-lifetime guitar CAGED "Scales & Triads" trainer state. */
-    val cagedTrainer: CagedTrainerState by lazy { CagedTrainerState(audio = audio, scope = scope).also {
-        registerSession("caged", it::exportSession, it::importSession)
-        registerTransport({ it.isPlaying }, it::stop)
-    } }
+    val cagedTrainer: CagedTrainerState by lazy { CagedTrainerState(audio = audio, scope = scope) }
 
     /** App-lifetime Rhythmic Units state (one-beat rhythm trainer looper). */
-    val rhythmUnits: RhythmUnitState by lazy { RhythmUnitState(audio = audio, scope = scope).also {
-        registerSession("rhythmUnits", it::exportSession, it::importSession)
-        registerTransport({ it.isPlaying }, it::stop)
-    } }
+    val rhythmUnits: RhythmUnitState by lazy { RhythmUnitState(audio = audio, scope = scope) }
 
     /** App-lifetime Rhythmic Phrases state (multi-bar phrase generator + looper). */
-    val rhythmPhrase: RhythmPhraseState by lazy { RhythmPhraseState(audio = audio, scope = scope).also {
-        registerSession("rhythmPhrase", it::exportSession, it::importSession)
-        registerTransport({ it.isPlaying }, it::stop)
-    } }
+    val rhythmPhrase: RhythmPhraseState by lazy { RhythmPhraseState(audio = audio, scope = scope) }
 
     /** App-lifetime Metronome state (standalone click track). */
-    val metronome: MetronomeState by lazy { MetronomeState(audio = audio, scope = scope).also {
-        registerSession("metronome", it::exportSession, it::importSession)
-        registerTransport({ it.isPlaying }, it::stop)
-    } }
+    val metronome: MetronomeState by lazy { MetronomeState(audio = audio, scope = scope) }
 
     /** App-lifetime Blocks state (the drum machine's phrase sequencer). */
     val drumBlocks: BlocksState by lazy {
@@ -649,10 +584,7 @@ class AppState(
         BlocksState(
             audio = audio, scope = scope, repo = repo, sampleLoader = drumSampleLoader,
             masterVolume = { sambaLooper.masterVolume },
-        ).also {
-            registerSession("blocks", it::exportSession, it::importSession)
-            registerTransport({ it.isPlaying }, it::stop)
-        }
+        )
     }
 
     @JvmName("applyA4Hz")
@@ -945,17 +877,6 @@ class AppState(
         scope.launch { repo.setAppearanceExpanded(value) }
     }
 
-    fun setHaptics(value: Boolean) {
-        hapticsEnabled = value
-        scope.launch { repo.setHaptics(value) }
-    }
-
-    @JvmName("applyReduceMotion")
-    fun setReduceMotion(value: Boolean) {
-        reduceMotion = value
-        scope.launch { repo.setReduceMotion(value) }
-    }
-
     // ---------- Sheet / display-mode interactions ----------
 
     fun openSheet(sheet: Sheet) {
@@ -1042,33 +963,46 @@ class AppState(
 
     /**
      * Pick a voicing for every slot in the progression so the sequence flows
-     * smoothly: first chord prefers the E-shape (most common movable barre); the
-     * rest are chosen together for the least total finger movement around the loop
-     * ([app.guitar.theory.VoiceLeading.bestPath], Viterbi, wrap-around included).
+     * smoothly: first chord prefers the E-shape (most common movable barre);
+     * every subsequent chord is picked to minimize finger movement from the
+     * previously-chosen voicing (the way a human player chooses voicings).
      *
      * Idempotent: re-running is safe — the chosen voicings only depend on the
      * chord-symbol sequence, the current tuning, and the current voicing style.
      */
     fun normalizeLoopVoicings() {
-        // Flatten the chord slots, solve the whole loop, then write the picks back.
-        val where = ArrayList<Pair<Int, Int>>()
-        val syms = ArrayList<String>()
-        val cands = ArrayList<List<app.guitar.theory.ChordShape>>()
-        loopProgression.forEachIndexed { b, bar ->
-            bar.forEachIndexed { s, slot ->
-                val sym = slot.chordSymbol ?: return@forEachIndexed // sustain / empty
-                val (root, q) = ChordLibrary.parse(sym) ?: return@forEachIndexed
+        val newBars = ArrayList<List<LoopSlot>>(loopProgression.size)
+        var prevShape: app.guitar.theory.ChordShape? = null
+        for (bar in loopProgression) {
+            val newBar = ArrayList<LoopSlot>(bar.size)
+            for (slot in bar) {
+                val sym = slot.chordSymbol
+                if (sym == null) {
+                    // Sustain / empty — prevShape carries through.
+                    newBar.add(slot)
+                    continue
+                }
+                val parsed = ChordLibrary.parse(sym)
+                if (parsed == null) {
+                    newBar.add(slot)
+                    continue
+                }
+                val (root, q) = parsed
                 val shapes = loopShapeGen.shapesFor(root, q, liveTuning, frets = DISPLAY_FRETS)
-                if (shapes.isEmpty()) return@forEachIndexed
-                where.add(b to s); syms.add(sym); cands.add(shapes)
+                if (shapes.isEmpty()) {
+                    newBar.add(slot)
+                    continue
+                }
+                val pickedIdx = if (prevShape == null) {
+                    val eIdx = shapes.indexOfFirst { it.cagedShape == CagedShape.E }
+                    if (eIdx >= 0) eIdx else 0
+                } else {
+                    app.guitar.theory.VoiceLeading.pickMinMovement(prevShape!!, shapes)
+                }
+                newBar.add(slot.copy(voicingIndex = pickedIdx))
+                prevShape = shapes[pickedIdx]
             }
-        }
-        val first = cands.firstOrNull()
-        val eIdx = first?.indexOfFirst { it.cagedShape == CagedShape.E }?.takeIf { it >= 0 } ?: 0
-        val pick = app.guitar.theory.VoiceLeading.bestPath(cands, loop = true, fixedFirst = eIdx, keys = syms)
-        val newBars = loopProgression.map { it.toMutableList() }
-        where.forEachIndexed { k, (b, s) ->
-            newBars[b][s] = newBars[b][s].copy(voicingIndex = pick[k] ?: 0)
+            newBars.add(newBar)
         }
         loopProgression = newBars
         loopNormalized = true
@@ -1207,110 +1141,5 @@ class AppState(
             nextOnsetMs += slotMs
         }
         return nextOnsetMs
-    }
-
-    // ---------- Saved session: last screen + every screen's choices (Session.kt) ----------
-
-    /** Parts saved last time, by key. Read once, synchronously, at launch (one small
-     *  DataStore string) so every holder restores itself the moment it is created. */
-    private val savedSession: MutableMap<String, String> by lazy { kotlinx.coroutines.runBlocking {
-        val m = Kv.decodeParts(repo.appSession.first()).toMutableMap()
-        // Ear settings were saved on their own before v2.105.0: carry them over once.
-        if ("ear" !in m) repo.earSettings.first().takeIf { it.isNotEmpty() }?.let { m["ear"] = it }
-        m
-    } }
-    private val sessionParts by lazy { androidx.compose.runtime.mutableStateListOf<SessionPart>() }
-
-    /** Make [export]/[import] a saved part: restore it now, keep it saved from here on. */
-    private fun registerSession(key: String, export: () -> String, import: (String) -> Unit) {
-        val part = SessionPart(key, export, import)   // captures the defaults first
-        savedSession[key]?.let { runCatching { import(it) } }
-        sessionParts.add(part)
-    }
-
-    /** Settings → Data → "Reset saved state": every screen back to how a fresh launch
-     *  shows it. Statistics, drill lists, misses, saved beats and the older prefs stay. */
-    fun resetSavedSession() {
-        savedSession.clear()
-        for (p in sessionParts.toList()) runCatching { p.import(p.defaults) }
-        scope.launch { repo.setAppSession(""); repo.setEarSettings("") }
-    }
-
-    // ---------- Settings → Data → Export / Import (review E7) ----------
-
-    /** Every piece of user data as one chorect-user-data JSON file (UserDataBundle). */
-    suspend fun exportUserDataJson(): String =
-        app.guitar.theory.UserDataBundle.encode(
-            repo.exportUserData(java.time.Instant.now().toString(), "android ${BuildConfig.VERSION_NAME}"))
-
-    /** Result of an import: the message to show, and whether the app must restart to
-     *  pick up settings / mixer levels (AppState reads those once, at launch). */
-    data class ImportResult(val message: String, val ok: Boolean, val needsRestart: Boolean)
-
-    /** MERGE a data file into storage (never wipes anything); see SettingsRepository.importUserData. */
-    suspend fun importUserDataJson(text: String): ImportResult =
-        when (val r = app.guitar.theory.UserDataBundle.decode(text)) {
-            is app.guitar.theory.UserDataBundle.Decoded.Error -> ImportResult(r.message, ok = false, needsRestart = false)
-            is app.guitar.theory.UserDataBundle.Decoded.Ok -> {
-                repo.importUserData(r.data)
-                ImportResult(app.guitar.theory.UserDataBundle.summary(r.data), ok = true,
-                    needsRestart = r.data.settings.isNotEmpty() || r.data.drumVolumes.isNotEmpty())
-            }
-        }
-
-    private fun encodeLoop(p: List<List<LoopSlot>>): String =
-        p.joinToString("|") { bar -> bar.joinToString(";") { "${it.chordSymbol ?: ""},${it.voicingIndex},${it.strum.name}" } }
-
-    private fun decodeLoop(raw: String): List<List<LoopSlot>>? = runCatching {
-        raw.split("|").map { bar ->
-            bar.split(";").map { sl ->
-                val f = sl.split(",")
-                LoopSlot(f[0].ifEmpty { null }, f[1].toInt(), StrumPattern.valueOf(f[2]))
-            }
-        }
-    }.getOrNull()?.takeIf { it.isNotEmpty() && it.all { b -> b.isNotEmpty() } }
-
-    private fun exportAppSession(): String = Kv.encode(mapOf(
-        // Settings is a detour, not a place to land: save the screen behind it.
-        "sheet" to ((if (currentSheet == Sheet.Options) lastSheet else currentSheet)?.name ?: ""),
-        "chord" to chordInput, "scaleRoot" to scaleRoot, "scaleType" to scaleType,
-        "highlight" to highlight.name, "display" to displayMode.name,
-        "chordView" to chordView.name, "scaleView" to scaleView.name,
-        "chordPos" to "$chordPositionIndex", "scalePos" to "$scalePositionIndex",
-        "loopBpm" to "$bpm", "slots" to "$slotsPerBar", "loop" to encodeLoop(loopProgression),
-        "buildKey" to "${loopBuildKey.value}", "buildMode" to loopBuildMode.name, "buildLevel" to loopBuildLevel.name,
-    ))
-
-    private fun importAppSession(raw: String) {
-        val m = Kv.decode(raw)
-        m["sheet"]?.let { v -> currentSheet = if (v.isEmpty()) null else Kv.enumOf(v, Sheet.values()) ?: currentSheet }
-        m["chord"]?.let { chordInput = it }
-        m["scaleRoot"]?.let { scaleRoot = it }
-        m["scaleType"]?.let { scaleType = it }
-        Kv.enumOf(m["highlight"], Highlight.values())?.let { highlight = it }
-        Kv.enumOf(m["display"], DisplayMode.values())?.let { displayMode = it }
-        Kv.enumOf(m["chordView"], ChordScaleView.values())?.let { chordView = it }
-        Kv.enumOf(m["scaleView"], ChordScaleView.values())?.let { scaleView = it }
-        m["chordPos"]?.toIntOrNull()?.let { chordPositionIndex = it }
-        m["scalePos"]?.toIntOrNull()?.let { scalePositionIndex = it }
-        m["loopBpm"]?.toIntOrNull()?.let { bpm = it }
-        m["slots"]?.toIntOrNull()?.let { slotsPerBar = it }
-        m["loop"]?.let { decodeLoop(it) }?.let { loopProgression = it }
-        m["buildKey"]?.toIntOrNull()?.let { loopBuildKey = PitchClass.of(it) }
-        Kv.enumOf(m["buildMode"], TrainingMode.values())?.let { loopBuildMode = it }
-        Kv.enumOf(m["buildLevel"], ChordTypeLevel.values())?.let { loopBuildLevel = it }
-    }
-
-    init {
-        registerSession("app", ::exportAppSession, ::importAppSession)
-        registerTransport({ isLooping }, ::stopLoop)
-        // Save on every change (debounced), keeping parts whose screen was not opened yet.
-        scope.launch {
-            androidx.compose.runtime.snapshotFlow {
-                val all = LinkedHashMap(savedSession)
-                for (p in sessionParts) all[p.key] = p.export()
-                Kv.encodeParts(all)
-            }.distinctUntilChanged().drop(1).collectLatest { delay(500); repo.setAppSession(it) }
-        }
     }
 }

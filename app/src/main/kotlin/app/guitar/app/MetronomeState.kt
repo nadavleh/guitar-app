@@ -1,22 +1,21 @@
 package app.guitar.app
 
-import app.guitar.theory.Kv
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.guitar.audio.AudioEngine
-import app.guitar.theory.StepSink
-import app.guitar.theory.StepSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 
 /**
  * Standalone metronome: clicks [beatsPerBar] wood clicks per bar at [bpm], the
  * downbeat ("1") accented with a higher wood click. Mirror of chorect-web's
- * MetronomeState. Runs on the shared [app.guitar.theory.StepSequencer] (one step per
- * beat): sample-accurate on the engine's frame clock, horizon lookahead off the main
- * thread, and a stall skips missed beats instead of bursting them.
+ * MetronomeState. Uses the mixer-clock lookahead ([AudioEngine.playSamplesAt])
+ * like [RhythmUnitState] so timing is sample-accurate and never drifts.
  */
 class MetronomeState(
     private val audio: AudioEngine,
@@ -54,7 +53,7 @@ class MetronomeState(
     fun start() {
         if (isPlaying) return
         isPlaying = true
-        job = scope.launchSequencer(audio, BeatSource(), playing = { isPlaying }, onCue = { currentBeat = it })
+        job = scope.launch { loop() }
     }
 
     fun stop() {
@@ -65,15 +64,30 @@ class MetronomeState(
 
     fun release() = stop()
 
-    /** One step per beat; the tempo and bar length are read live as each beat is queued. */
-    private inner class BeatSource : StepSource<SeqHit, Int> {
-        private var beat = 0
-        override fun step(index: Long, onsetFrame: Double, sink: StepSink<SeqHit, Int>): Double {
-            if (beat >= beatsPerBar) beat = 0
-            sink.event(onsetFrame, if (beat == 0) SeqHit(accentClick, 1.0f) else SeqHit(click, 0.72f))
-            sink.cue(onsetFrame, beat)    // the beat dot lights at the onset itself
+    /**
+     * Lookahead scheduler: wake [LOOKAHEAD_MS] BEFORE each beat and queue its click at
+     * the beat's absolute time on the mixer clock (delayFrames), so coroutine wake-up
+     * jitter never moves a click. The beat dot updates at the onset itself.
+     */
+    private suspend fun loop() {
+        val sr = audio.sampleRate
+        var nextBeatNanos = System.nanoTime()
+        var beat = 0
+        while (isPlaying) {
+            val beatNanos = 60e9 / bpm
+            // Fell more than a beat behind (process paused): resync, don't burst.
+            if (System.nanoTime() - nextBeatNanos > beatNanos) nextBeatNanos = System.nanoTime()
+            val delayNanos = (nextBeatNanos - System.nanoTime()).coerceAtLeast(0)
+            val delayFrames = (delayNanos * sr / 1e9).roundToInt()
+            if (beat == 0) audio.playSamplesAt(accentClick, 1.0f, delayFrames)
+            else audio.playSamplesAt(click, 0.72f, delayFrames)
+            delay(delayNanos / 1_000_000)
+            if (!isPlaying) break
+            currentBeat = beat
+            nextBeatNanos += beatNanos.roundToLong()
             beat = (beat + 1) % beatsPerBar
-            return 60.0 / bpm * audio.sampleRate
+            val wakeNanos = nextBeatNanos - LOOKAHEAD_MS * 1_000_000L - System.nanoTime()
+            if (wakeNanos > 0) delay(wakeNanos / 1_000_000)
         }
     }
 
@@ -89,19 +103,12 @@ class MetronomeState(
     }
 
     companion object {
+        /** How far ahead of each beat its click is queued (≥ worst-case wake-up jitter). */
+        private const val LOOKAHEAD_MS = 100L
+
         /** Time signatures offered (beatsPerBar to beatUnit). Cadence uses beatsPerBar. */
         val TIME_SIGNATURES = listOf(2 to 4, 3 to 4, 4 to 4, 5 to 4, 6 to 8, 7 to 8, 3 to 8, 12 to 8, 2 to 2)
     }
-
-    // ---- Saved session (see Session.kt) ----
-    fun exportSession(): String = Kv.encode(mapOf("bpm" to "$bpm", "beats" to "$beatsPerBar", "unit" to "$beatUnit"))
-    fun importSession(raw: String) {
-        val m = Kv.decode(raw)
-        m["bpm"]?.toIntOrNull()?.let { bpm = it }
-        m["beats"]?.toIntOrNull()?.let { beatsPerBar = it }
-        m["unit"]?.toIntOrNull()?.let { beatUnit = it }
-    }
-
 }
 
 /** Tap-tempo: average the intervals of the recent taps (2 s window, last 6). Shared by

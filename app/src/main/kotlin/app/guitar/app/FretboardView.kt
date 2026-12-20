@@ -3,10 +3,6 @@ package app.guitar.app
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.calculateCentroid
-import androidx.compose.foundation.gestures.calculatePan
-import androidx.compose.foundation.gestures.calculateZoom
-import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
@@ -156,11 +152,6 @@ fun FretboardView(
     /** Resolves what sounds when a sweep crosses [stringIndex]: play it and return
      *  the fret that sounded (drives the ripple), or null for silence (muted). */
     onStrumPluck: (stringIndex: Int) -> Int? = { null },
-    /** For a board inside a scrolling page (ear training): a one-finger drag that is
-     *  mostly VERTICAL is left to the page, so the page scrolls past the board; horizontal
-     *  drags still pan the neck and two fingers still pinch-zoom. Off on the main
-     *  Fretboard screen, where every drag pans the neck. */
-    pageScroll: Boolean = false,
 ) {
     // Every fret/note label is a distinct string: the default 8-entry layout cache
     // thrashed on each frame.
@@ -321,8 +312,8 @@ fun FretboardView(
         // parent of the centered Canvas; graphicsLayer's origin is the box center,
         // which coincides with the centered neck's center, so the focal math and
         // pixel translations line up even though the gesture sees the larger box.
-        val zoomModifier = Modifier.pointerInput(minScale, maxScale, canvasWpx, canvasHpx, pageScroll) {
-            fun transform(centroid: Offset, pan: Offset, zoom: Float) {
+        val zoomModifier = Modifier.pointerInput(minScale, maxScale, canvasWpx, canvasHpx) {
+            detectTransformGestures { centroid, pan, zoom, _ ->
                 val oldScale = cam.scale
                 val newScale = (oldScale * zoom).coerceIn(minScale, maxScale)
                 val cx = size.width / 2f
@@ -332,34 +323,6 @@ fun FretboardView(
                 val maxY = max(0f, canvasHpx * (newScale - 1f) / 2f)
                 cam.offsetX = (cam.offsetX + pan.x + (centroid.x - cx) * (oldScale - newScale)).coerceIn(-maxX, maxX)
                 cam.offsetY = (cam.offsetY + pan.y + (centroid.y - cy) * (oldScale - newScale)).coerceIn(-maxY, maxY)
-            }
-            if (!pageScroll) {
-                detectTransformGestures { centroid, pan, zoom, _ -> transform(centroid, pan, zoom) }
-                return@pointerInput
-            }
-            // Page-friendly: decide once the drag passes the touch slop. Vertical one-finger
-            // drag → never consumed, so the scrolling parent gets it; otherwise the board.
-            awaitEachGesture {
-                awaitFirstDown(requireUnconsumed = false)
-                var board = false
-                var travel = Offset.Zero
-                while (true) {
-                    val event = awaitPointerEvent()
-                    if (event.changes.none { it.pressed }) break
-                    if (!board && event.changes.any { it.isConsumed }) break   // the page took it
-                    if (event.changes.count { it.pressed } >= 2) board = true
-                    if (!board) {
-                        travel += event.calculatePan()
-                        if (travel.getDistance() > viewConfiguration.touchSlop) {
-                            if (abs(travel.y) > abs(travel.x)) break   // the page scrolls
-                            board = true
-                        }
-                    }
-                    if (board) {
-                        transform(event.calculateCentroid(), event.calculatePan(), event.calculateZoom())
-                        event.changes.forEach { if (it.positionChanged()) it.consume() }
-                    }
-                }
             }
         }
 

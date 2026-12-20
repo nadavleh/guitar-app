@@ -28,18 +28,6 @@ export interface TransportDockOpts {
   onVolume?: (v: number) => void;
   toneLabel: string;
   onTone: () => void;
-  /** Inline (tall) dock only: chips after the ±5 steppers (Drums: Tap, Click; Blocks:
-   *  Click, Count-in), so transport functions live in the dock, not under the grid. */
-  chips?: readonly DockChip[];
-}
-
-/** A small chip in the tall (drum) dock: Tap tempo, the metronome click, Count-in.
- *  `on` = null for a plain action (Tap). Mirrors Kotlin `DockChip`. */
-export interface DockChip {
-  readonly label: string;
-  readonly on: boolean | null;
-  readonly onClick: () => void;
-  readonly title?: string;
 }
 
 /**
@@ -91,16 +79,10 @@ export function transportDock(opts: TransportDockOpts): HTMLElement {
       // tempo slider to nothing on a phone.
       const top = el("div", { class: "transport-row" }, [
         playBtn, readout, bpmStep(vs.input, vs.label, "−", -5), bpmStep(vs.input, vs.label, "+", +5),
+        el("div", { class: "spacer" }),
       ]);
-      for (const c of opts.chips ?? []) {
-        const chip = el("button", { class: c.on === true ? "dock-chip on" : "dock-chip", title: c.title ?? "" }, [c.label]);
-        if (c.on !== null) chip.setAttribute("aria-pressed", String(c.on));
-        chip.addEventListener("click", c.onClick);
-        top.appendChild(chip);
-      }
-      top.appendChild(el("div", { class: "spacer" }));
       const bottom = el("div", { class: "transport-row" }, [
-        el("span", { class: "transport-vol-icon", title: "Tempo" }, [icon("timer", 16)]), vs.input,
+        el("span", { class: "transport-vol-icon", title: "Tempo" }, ["⏱"]), vs.input,
       ]);
       if (opts.volume !== undefined && opts.onVolume) {
         const onVolume = opts.onVolume;
@@ -109,7 +91,7 @@ export function transportDock(opts: TransportDockOpts): HTMLElement {
         vvs.label.className = "transport-vol-val";
         vvs.input.classList.add("transport-vol-slider");
         bottom.appendChild(el("div", { class: "transport-vol" }, [
-          el("span", { class: "transport-vol-icon", title: "Master volume" }, [icon("volume", 16)]),
+          el("span", { class: "transport-vol-icon", title: "Master volume" }, ["🔊"]),
           vvs.input,
           vvs.label,
         ]));
@@ -176,7 +158,7 @@ export function transportDock(opts: TransportDockOpts): HTMLElement {
     vvs.label.className = "transport-vol-val";
     vvs.input.classList.add("transport-vol-slider");
     children.push(el("div", { class: "transport-vol" }, [
-      el("span", { class: "transport-vol-icon", title: "Master volume" }, [icon("volume", 16)]),
+      el("span", { class: "transport-vol-icon", title: "Master volume" }, ["🔊"]),
       vvs.input,
       vvs.label,
     ]));
@@ -293,7 +275,7 @@ function eqRow(state: AppState): HTMLElement {
 export function toneSheet(state: AppState, ear: EarTrainingState, onClose: () => void): HTMLElement {
   const sheet = el("div", { class: "sheet tone-sheet" });
   sheet.appendChild(el("div", { class: "sheet-grabber" }));
-  const closeBtn = el("button", { class: "btn text icon-only", "aria-label": "Close", title: "Close" }, [icon("close", 18)]);
+  const closeBtn = el("button", { class: "btn text" }, ["✕"]);
   closeBtn.addEventListener("click", onClose);
   sheet.appendChild(el("div", { class: "sheet-header" }, [el("h2", {}, ["TONE"]), closeBtn]));
 

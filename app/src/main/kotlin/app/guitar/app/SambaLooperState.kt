@@ -1,8 +1,5 @@
 package app.guitar.app
 
-import app.guitar.theory.DrumPlayback
-import app.guitar.theory.SambaSession
-import app.guitar.theory.SambaSessionCodec
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,26 +15,21 @@ import app.guitar.theory.PercussionRender
 import app.guitar.theory.PercussionTiming
 import app.guitar.theory.WavFile
 import app.guitar.theory.SavedBeat
-import app.guitar.theory.StepSink
-import app.guitar.theory.StepSource
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 
 /**
  * State + scheduler for the samba percussion looper (drum-machine tab).
  *
  * Holds the editable [pattern], transport ([bpm], [isPlaying], [currentSlot]),
- * and a per-voice buffer cache. Each kit's voices are decoded once on [Dispatchers.IO]
- * as soon as the kit changes — a bundled one-shot sample via [sampleLoader], falling back
- * to [PercussionSynth] — so the scheduler only ever pushes ready buffers (review C3).
+ * and a per-voice buffer cache. Each voice is loaded once on first use — a bundled
+ * one-shot sample via [sampleLoader], falling back to [PercussionSynth] — then
+ * replayed from the cache, so the per-slot tick just pushes ready buffers into the mixer.
  *
  * App-lifetime (owned by AppState), so leaving the screen and coming back keeps
  * the pattern you built.
@@ -46,7 +38,7 @@ import kotlin.math.roundToInt
 class SambaLooperState(
     private val audio: AudioEngine,
     private val scope: CoroutineScope,
-    private val repo: SettingsRepository,
+    private val repo: TuningRepository,
     /** Loads a bundled one-shot sample for (instrument, voice), or null to fall
      *  back to the built-in synth. Injected so the pure state stays Context-free. */
     private val sampleLoader: (PercussionInstrument, Int) -> FloatArray? = { _, _ -> null },
@@ -99,14 +91,14 @@ class SambaLooperState(
     /** Switch which section (loop or opening) edits target. Both grids are always
      *  visible; interacting with a section's rows calls this first, so header
      *  tools (meter, palette, add) follow the section you touched last. Clears
-     *  the track selection on a switch so the draw voice can't leak across sections. */
+     *  the track selection on a switch so the brush can't leak across sections. */
     fun editOpening(on: Boolean) {
         if (on && opening == null) { addOpening(); return }
         val target = on && opening != null
         if (editingOpening == target) return
         editingOpening = target
         selectedTrackId = null
-        drawVoice = null
+        brush = Brush.Cycle
     }
 
     /** Name of the most recently loaded/saved beat (for the header caption); null = unnamed. */
@@ -121,55 +113,47 @@ class SambaLooperState(
         private set
     fun toggleMetronome() { metronomeOn = !metronomeOn }
 
-    // ---- track selection + the ONE cell tool (GUI review §3.4) ----
+    // ---- track selection + voice brush (the bottom palette) ----
 
     /** Id of the selected track (tap its name), or null. Selecting shows the voice
-     *  chips in the tool row; with [tool] = Draw, cells of the selected track paint
-     *  [drawVoice] instead of cycling. */
+     *  palette; cells of the selected track follow [brush] instead of cycling. */
     var selectedTrackId by mutableStateOf<String?>(null)
         private set
 
-    /** What a cell tap does. Replaces the three hand-kept-exclusive toolbar booleans
-     *  (Erase / Accent / Dyn) and the palette's own Cycle / voice / Erase brush. Not
-     *  persisted (a fresh screen starts on Draw). */
-    var tool by mutableStateOf(DrumTool.Draw)
-        private set
-    fun changeTool(t: DrumTool) { tool = t }
-
-    /** Draw's voice on the SELECTED track: null = cycle the voices (the classic tap),
-     *  else place this voice (tapping a same-voice cell clears it). Other tracks
-     *  always cycle. Reset to null whenever the selection changes. */
-    var drawVoice by mutableStateOf<Int?>(null)
-        private set
-    /** Pick the draw voice (null = cycle); also switches the tool to Draw. */
-    fun changeDrawVoice(v: Int?) { drawVoice = v; tool = DrumTool.Draw }
-
-    /** Toggle track selection; a fresh selection resets the draw voice to cycle. */
-    fun selectTrack(id: String) {
-        if (selectedTrackId == id) selectedTrackId = null
-        else { selectedTrackId = id; drawVoice = null }
+    /** What a tap paints on the selected track (mirrors chorect-web's brush). */
+    sealed interface Brush {
+        /** Classic behavior: tap steps through the voices. The default. */
+        object Cycle : Brush
+        /** Tap clears the cell. */
+        object Erase : Brush
+        /** Tap places this voice; tapping a same-voice cell clears it (quick-clear). */
+        data class Voice(val index: Int) : Brush
     }
 
-    /** Apply the current [tool] to one cell: the grid's single tap handler. */
-    fun tapCell(instrument: PercussionInstrument, slot: Int) {
-        when (tool) {
-            DrumTool.Erase -> clearCell(instrument, slot)
-            DrumTool.Accent -> toggleAccent(instrument, slot)
-            DrumTool.Dynamics -> dynCycle(instrument, slot)
-            DrumTool.Draw -> {
-                val v = drawVoice
-                if (v == null || selectedTrackId != instrument.id) { toggleSlot(instrument, slot); return }
-                if (editPattern.voiceAt(instrument, slot) == v) { clearCell(instrument, slot); return }
-                commit(editPattern.withCell(instrument, slot, v))
-                if (!isPlaying) audio.playSamples(bufferNow(instrument, v), effectiveGain(instrument, v))
+    var brush by mutableStateOf<Brush>(Brush.Cycle)
+        private set
+
+    /** Toggle track selection; a fresh selection resets the brush to Cycle. */
+    fun selectTrack(id: String) {
+        if (selectedTrackId == id) selectedTrackId = null
+        else { selectedTrackId = id; brush = Brush.Cycle }
+    }
+
+    // Named changeBrush (not setBrush) to avoid clashing with the generated `brush` setter.
+    fun changeBrush(b: Brush) { brush = b }
+
+    /** Apply the current brush to a cell of the selected track. */
+    fun applyBrush(instrument: PercussionInstrument, slot: Int) {
+        when (val b = brush) {
+            is Brush.Cycle -> toggleSlot(instrument, slot)
+            is Brush.Erase -> clearCell(instrument, slot)
+            is Brush.Voice -> {
+                if (editPattern.voiceAt(instrument, slot) == b.index) { clearCell(instrument, slot); return }
+                commit(editPattern.withCell(instrument, slot, b.index))
+                if (!isPlaying) audio.playSamples(buffer(instrument, b.index), effectiveGain(instrument, b.index))
             }
         }
     }
-
-    /** Persistent "Lock landscape" (the overflow menu): the drum screen never
-     *  auto-rotates, so this is its only orientation switch. Saved with the session. */
-    var lockLandscape by mutableStateOf(false)
-
     private val mClick: FloatArray by lazy { synthClick(2000.0, 45) }
     private val mAccent: FloatArray by lazy { synthClick(2800.0, 45) }
     private fun synthClick(freqHz: Double, ms: Int, sr: Int = audio.sampleRate): FloatArray {
@@ -186,17 +170,10 @@ class SambaLooperState(
     var canUndo by mutableStateOf(false)
         private set
 
-    // Redo: filled by undo(), emptied by any new edit (pushUndo).
-    private val redoStack = ArrayDeque<Pair<PercussionPattern, PercussionPattern?>>()
-    var canRedo by mutableStateOf(false)
-        private set
-
     private fun pushUndo() {
         undoStack.addLast(pattern to opening)
         while (undoStack.size > 50) undoStack.removeFirst()
         canUndo = true
-        redoStack.clear()
-        canRedo = false
     }
 
     /** Apply an edit to whichever pattern the grid is editing (loop or opening),
@@ -205,32 +182,16 @@ class SambaLooperState(
         if (next == editPattern) return
         pushUndo()
         if (editingOpening && opening != null) opening = next else pattern = next
-        preloadKit()
         loadedName = null   // an edit means it's no longer the named beat (load/save re-sets)
     }
 
     /** Undo the last edit (restores both loop and opening). */
     fun undo() {
         val prev = undoStack.removeLastOrNull() ?: return
-        redoStack.addLast(pattern to opening)
         pattern = prev.first
         opening = prev.second
         if (opening == null) editingOpening = false
         canUndo = undoStack.isNotEmpty()
-        canRedo = true
-        preloadKit()
-    }
-
-    /** Re-apply the last undone edit (app-bar Undo, long-press). */
-    fun redo() {
-        val next = redoStack.removeLastOrNull() ?: return
-        undoStack.addLast(pattern to opening)
-        pattern = next.first
-        opening = next.second
-        if (opening == null) editingOpening = false
-        canUndo = true
-        canRedo = redoStack.isNotEmpty()
-        preloadKit()
     }
 
     /** Reorder the kit: move the track at [from] to index [to]. */
@@ -283,10 +244,9 @@ class SambaLooperState(
     /** Per (track id, voice): the mixer key and default level, built once — the hot
      *  path asks for them on every hit and must not build strings there. */
     private class VoiceSlot(val key: String, val defaultVolume: Float)
-    // Concurrent: the scheduler (Dispatchers.Default) reads it on every hit.
-    private val voiceSlots = ConcurrentHashMap<String, ConcurrentHashMap<Int, VoiceSlot>>()
+    private val voiceSlots = HashMap<String, HashMap<Int, VoiceSlot>>()
     private fun voiceSlot(inst: PercussionInstrument, voiceIndex: Int): VoiceSlot =
-        voiceSlots.getOrPut(inst.id) { ConcurrentHashMap() }.getOrPut(voiceIndex) {
+        voiceSlots.getOrPut(inst.id) { HashMap() }.getOrPut(voiceIndex) {
             VoiceSlot("${inst.id}:$voiceIndex", defaultVoiceVolume(PercussionCatalog.baseId(inst.id), voiceIndex))
         }
 
@@ -313,26 +273,7 @@ class SambaLooperState(
     fun setMasterVolume(value: Float) {
         val v = value.coerceIn(0f, 1f)
         volumes = volumes + (MASTER_VOLUME_KEY to v)
-        persistVolume(MASTER_VOLUME_KEY, v)
-    }
-
-    /** Mixer entries changed since the last write; flushed in ONE DataStore write
-     *  [VOLUME_PERSIST_DEBOUNCE_MS] after the last change, so a slider drag no longer
-     *  rewrites the whole preferences file per drag event (review E5). */
-    private val pendingVolumes = LinkedHashMap<String, Float>()
-    private var volumeFlush: Job? = null
-
-    private fun persistVolume(key: String, v: Float) {
-        pendingVolumes[key] = v
-        volumeFlush?.cancel()
-        volumeFlush = scope.launch {
-            delay(VOLUME_PERSIST_DEBOUNCE_MS)
-            val batch = LinkedHashMap(pendingVolumes)
-            pendingVolumes.clear()
-            // Once taken off the pending map the batch must land even if a newer
-            // change cancels this job mid-write.
-            withContext(NonCancellable) { repo.setDrumVolumes(batch) }
-        }
+        scope.launch { repo.setDrumVolume(MASTER_VOLUME_KEY, v) }
     }
 
     /** PLAYHEAD LEAD (ms): the highlight moves this much BEFORE its hit's audio
@@ -345,7 +286,7 @@ class SambaLooperState(
     fun setPlayheadLeadMs(ms: Int) {
         val v = ms.coerceIn(0, PLAYHEAD_LEAD_MAX_MS) / 1000f
         volumes = volumes + (PLAYHEAD_LEAD_KEY to v)
-        persistVolume(PLAYHEAD_LEAD_KEY, v)
+        scope.launch { repo.setDrumVolume(PLAYHEAD_LEAD_KEY, v) }
     }
 
     /** Combined gain a hit of [voiceIndex] actually plays at: master × track (from [pat]) × per-voice. */
@@ -360,21 +301,15 @@ class SambaLooperState(
         val v = value.coerceIn(0f, 1f)
         val key = voiceKey(inst, voiceIndex)
         volumes = volumes + (key to v)
-        persistVolume(key, v)
+        scope.launch { repo.setDrumVolume(key, v) }
     }
 
     companion object {
-        /** Silence for a voice still loading (playSamples no-ops on an empty buffer). */
-        private val SILENT = FloatArray(0)
-
         /** Reserved key for the master fader inside the persisted mixer map.
          *  Instrument ids are catalog slugs (`surdo`, `tamborim#2`, …), so a
          *  leading "~" can never collide with one — and an old build simply
          *  ignores the unknown key. */
         const val MASTER_VOLUME_KEY = "~master"
-
-        /** Quiet time after the last mixer change before it is written to disk (E5). */
-        const val VOLUME_PERSIST_DEBOUNCE_MS = 300L
 
         /** Per-device PLAYHEAD LEAD, stored in the same map (seconds, 0..0.25). */
         const val PLAYHEAD_LEAD_KEY = "~playheadLead"
@@ -438,7 +373,7 @@ class SambaLooperState(
             // The kit's own instance, so the buffer cache hits (a clone id like
             // "surdo#2" resolves to a fresh copy each call otherwise).
             val inst = pattern.instruments.firstOrNull { it.id == id } ?: PercussionCatalog.resolve(id)
-            inst?.let { bufferNow(it, voice).takeIf { b -> b.isNotEmpty() } }
+            inst?.let { buffer(it, voice).takeIf { b -> b.isNotEmpty() } }
         }
         return ExportedWav(exportFileName(onlyTrack), WavFile.encodeMono16(result.samples, result.sampleRate), result)
     }
@@ -454,14 +389,10 @@ class SambaLooperState(
     private val synth = PercussionSynth(audio.sampleRate)
     /** Keyed on track id → voice (not the whole instrument data class, which would
      *  be hashed on every hit). Kit ids are unique per track. */
-    // Concurrent: filled on Dispatchers.IO, read by the scheduler thread.
-    private val cache = ConcurrentHashMap<String, ConcurrentHashMap<Int, FloatArray>>()
-    private val requestedKits = ConcurrentHashMap.newKeySet<String>()
+    private val cache = HashMap<String, HashMap<Int, FloatArray>>()
 
-    /** Decode (or fetch from the cache) one voice — on the CALLER's thread. Used by user
-     *  previews (one voice, on a tap) and the WAV export, never by the scheduler. */
-    private fun bufferNow(instrument: PercussionInstrument, voiceIndex: Int): FloatArray =
-        cache.getOrPut(instrument.id) { ConcurrentHashMap() }.getOrPut(voiceIndex) {
+    private fun buffer(instrument: PercussionInstrument, voiceIndex: Int): FloatArray =
+        cache.getOrPut(instrument.id) { HashMap() }.getOrPut(voiceIndex) {
             // Prefer a bundled sample; fall back to the on-device synth if absent.
             val raw = sampleLoader(instrument, voiceIndex) ?: synth.synthesize(instrument, voiceIndex)
             // Pandeiro voices are high-passed + brightened so they clear the surdo's
@@ -469,37 +400,16 @@ class SambaLooperState(
             if (PercussionCatalog.baseId(instrument.id) == "pandeiro") pandeiroEq(raw, audio.sampleRate) else raw
         }
 
-    /** The scheduler's lookup (review C3): the decoded voice, or SILENCE while it is still
-     *  loading (as the web does) — never an asset read / decode / EQ on the scheduling
-     *  thread, which used to hitch the first pass of every groove at each new voice. */
-    private fun buffer(instrument: PercussionInstrument, voiceIndex: Int): FloatArray =
-        cache[instrument.id]?.get(voiceIndex) ?: run { preload(listOf(instrument)); SILENT }
-
-    /** Decode every voice of [insts] on [Dispatchers.IO], once per track id. */
-    private fun preload(insts: Iterable<PercussionInstrument>) {
-        val todo = insts.filter { requestedKits.add(it.id) }
-        if (todo.isEmpty()) return
-        scope.launch(Dispatchers.IO) { for (i in todo) for (v in i.voices.indices) bufferNow(i, v) }
-    }
-
-    /** Preload the loop's and the opening's kits (init, edits, loads, undo, session). */
-    private fun preloadKit() {
-        preload(pattern.instruments)
-        opening?.let { preload(it.instruments) }
-    }
-
-    init { preloadKit() }
-
     /** Cycle a cell's voice and, if it became audible, preview the new voice. */
     fun toggleSlot(instrument: PercussionInstrument, slot: Int) {
         commit(editPattern.cycled(instrument, slot))
         val v = editPattern.voiceAt(instrument, slot)
-        if (v != null && !isPlaying) audio.playSamples(bufferNow(instrument, v), effectiveGain(instrument, v))
+        if (v != null && !isPlaying) audio.playSamples(buffer(instrument, v), effectiveGain(instrument, v))
     }
 
     /** Audition a single voice (used by the row-label tap). */
     fun preview(instrument: PercussionInstrument, voiceIndex: Int) {
-        audio.playSamplesAt(bufferNow(instrument, voiceIndex), effectiveGain(instrument, voiceIndex),
+        audio.playSamplesAt(buffer(instrument, voiceIndex), effectiveGain(instrument, voiceIndex),
             0, if (instrument.selfChoke) instrument.id else null)
     }
 
@@ -531,7 +441,7 @@ class SambaLooperState(
     /** Add [inst] to the kit (silent row) and audition its first voice. */
     fun addInstrument(inst: PercussionInstrument) {
         commit(editPattern.addInstrument(inst))
-        if (!isPlaying) audio.playSamples(bufferNow(inst, 0), effectiveGain(inst, 0))
+        if (!isPlaying) audio.playSamples(buffer(inst, 0), effectiveGain(inst, 0))
     }
 
     /** Duplicate [inst]'s track — same sound + a copy of its row, no re-picking the
@@ -545,7 +455,7 @@ class SambaLooperState(
     fun addPresetTrack(p: PercussionBuiltins.PresetTrack) {
         // The phrase's own swing lands on the new TRACK (audible while global is 0).
         commit(editPattern.withPresetTrack(p.instrument, p.template, p.swing))
-        if (!isPlaying) audio.playSamples(bufferNow(p.instrument, 0), effectiveGain(p.instrument, 0))
+        if (!isPlaying) audio.playSamples(buffer(p.instrument, 0), effectiveGain(p.instrument, 0))
     }
 
     /** Replace the whole beat with JUST this phrase as one looping track — the
@@ -558,7 +468,7 @@ class SambaLooperState(
         val solo = PercussionPattern.empty(emptyList(), pattern.meter)
             .withPresetTrack(p.instrument, p.template, p.swing)
         loadPattern(solo, p.label, swing = 0)
-        if (!isPlaying) audio.playSamples(bufferNow(p.instrument, 0), effectiveGain(p.instrument, 0))
+        if (!isPlaying) audio.playSamples(buffer(p.instrument, 0), effectiveGain(p.instrument, 0))
     }
 
     // ---- Per-track swing (see PercussionPattern.trackSwing) ----
@@ -572,7 +482,7 @@ class SambaLooperState(
 
     /** The swing a track actually plays with: global overrides when nonzero. */
     fun effectiveTrackSwing(snapshot: PercussionPattern, id: String): Int =
-        DrumPlayback.effectiveTrackSwing(swing, snapshot.trackSwing[id] ?: 0)
+        if (swing > 0) swing else snapshot.trackSwing[id] ?: 0
 
     /** Set one track's own swing (audible only while the global swing is 0).
      *  Part of the pattern → undo/save/export carry it. */
@@ -594,7 +504,12 @@ class SambaLooperState(
         var prefix = onsetDeltaCache[key]
         if (prefix == null) {
             if (onsetDeltaCache.size > 64) onsetDeltaCache.clear()
-            prefix = DrumPlayback.trackOnsetDeltaPrefix(snapshot.meter, bpm, snapshot.slots, s, tm, swing, swingModel)
+            val n = snapshot.slots
+            prefix = DoubleArray(n + 1)
+            for (k in 0 until n) {
+                prefix[k + 1] = prefix[k] + (PercussionTiming.swungSlotMsExact(k, bpm, s, snapshot.meter, tm) -
+                    PercussionTiming.swungSlotMsExact(k, bpm, swing, snapshot.meter, swingModel))
+            }
             onsetDeltaCache[key] = prefix
         }
         return prefix[slot.coerceIn(0, prefix.size - 1)]
@@ -605,7 +520,7 @@ class SambaLooperState(
         val trackSwing: Int, val trackModel: app.guitar.theory.SwingModel,
         val swing: Int, val model: app.guitar.theory.SwingModel,
     )
-    private val onsetDeltaCache = ConcurrentHashMap<OnsetDeltaKey, DoubleArray>()
+    private val onsetDeltaCache = HashMap<OnsetDeltaKey, DoubleArray>()
 
     /** MULTIPLE PLAYHEADS: tracks with their own swing carry their own playhead
      *  slot (they anticipate the master clock); straight tracks follow [currentSlot]. */
@@ -622,7 +537,7 @@ class SambaLooperState(
         muted = emptySet()
         soloed = emptySet()
         selectedTrackId = null
-        drawVoice = null
+        brush = Brush.Cycle
     }
 
     /** Remove [inst] from the kit, also clearing its mute/solo/selection state. */
@@ -630,7 +545,7 @@ class SambaLooperState(
         commit(editPattern.removeInstrument(inst))
         muted = muted - inst
         soloed = soloed - inst
-        if (selectedTrackId == inst.id) { selectedTrackId = null; drawVoice = null }
+        if (selectedTrackId == inst.id) { selectedTrackId = null; brush = Brush.Cycle }
     }
 
     // ---- Meter (bars / time signature / division) ----
@@ -703,7 +618,6 @@ class SambaLooperState(
         beatNotes = notes
         if (bpm != null) this.bpm = bpm.coerceIn(10, 300)
         if (swing != null) this.swing = swing.coerceIn(0, 100)
-        preloadKit()
     }
 
     fun deleteSaved(name: String) {
@@ -713,9 +627,9 @@ class SambaLooperState(
     /** Frames until a buffer first reaches 90 % of its peak. Aligned hits sit at
      *  ~3 ms; crescendo articulations (shake rolls, long scrapes) bloom much later
      *  and are started early so their accent lands on the grid. */
-    private val peakOffsetCache = ConcurrentHashMap<String, ConcurrentHashMap<Int, Int>>()
+    private val peakOffsetCache = HashMap<String, HashMap<Int, Int>>()
     private fun peakOffsetFrames(inst: PercussionInstrument, voiceIndex: Int, buf: FloatArray): Int =
-        if (buf.isEmpty()) 0 else peakOffsetCache.getOrPut(inst.id) { ConcurrentHashMap() }.getOrPut(voiceIndex) {
+        peakOffsetCache.getOrPut(inst.id) { HashMap() }.getOrPut(voiceIndex) {
             var peak = 0f
             for (s in buf) { val a = kotlin.math.abs(s); if (a > peak) peak = a }
             if (peak <= 0f) return@getOrPut 0
@@ -726,120 +640,131 @@ class SambaLooperState(
         }
 
     /**
-     * Playback runs on the shared [app.guitar.theory.StepSequencer] (review C6), one step per
-     * slot: exact frames on the engine's clock (C4), a ~150 ms horizon on a background
-     * thread (C2) and a stall guard that skips missed slots instead of bursting them (C1).
-     * Each slot's cells are read only as it enters the horizon, so a live edit sounds on
-     * the next beat. Crescendo voices (peak later than ~20 ms) start early so their peak
-     * lands on the beat.
+     * Lookahead sequencer. Each slot's audio is queued ONE SLOT AHEAD via
+     * [AudioEngine.playSamplesAt] with a delay counted on the mixer's own
+     * sample clock, computed from an absolute wall-clock schedule. So:
+     *   - coroutine wake-up jitter no longer moves hits (it's absorbed by the
+     *     delay), and timing errors never accumulate across the loop;
+     *   - crescendo voices (peak later than ~20 ms) are started early — capped
+     *     by the one-slot lookahead — so their peak lands on the beat.
+     * The delay() loop itself only drives the UI playhead.
      */
     fun start() {
         if (isPlaying) return
-        preloadKit()
         isPlaying = true
-        val op = opening?.takeIf { !it.isEmpty() }
-        playingOpening = op != null
-        job = scope.launchSequencer(audio, GrooveSource(op), playing = { isPlaying }, onCue = ::applyCue)
-    }
-
-    /** Playhead updates, applied on Main at (onset − [playheadLeadMs]). */
-    private sealed class Cue {
-        class Master(val slot: Int, val opening: Boolean) : Cue()
-        /** MULTIPLE PLAYHEADS: tracks with their own swing move at THEIR onset. */
-        class Tracks(val ids: List<String>, val slot: Int) : Cue()
-        object ClearTracks : Cue()
-    }
-
-    private fun applyCue(c: Cue) {
-        when (c) {
-            is Cue.Master -> { currentSlot = c.slot; if (!c.opening && playingOpening) playingOpening = false }
-            is Cue.Tracks -> trackPlayhead = trackPlayhead + c.ids.associateWith { c.slot }
-            Cue.ClearTracks -> if (trackPlayhead.isNotEmpty()) trackPlayhead = emptyMap()
-        }
-    }
-
-    /** The groove as steps: one pass of the (non-empty) [op]ening, then the loop forever.
-     *  A loop pass keeps its timing on the pattern read at its first slot, while each
-     *  slot's CELLS come from the live pattern whenever its meter still matches — so a
-     *  cell toggled mid-pass sounds on its next slot, not after up to 8 bars. */
-    private inner class GrooveSource(private val op: PercussionPattern?) : StepSource<SeqHit, Cue> {
-        private val sr = audio.sampleRate
-        private var inOpening = op != null
-        private var pos = 0
-        private var snapshot: PercussionPattern = op ?: pattern
-
-        private fun baseSlotFrames(m: PercussionMeter) = PercussionTiming.slotMsExact(bpm, m.division) / 1000.0 * sr
-        private fun crescendoCap(m: PercussionMeter) = minOf(baseSlotFrames(m), 0.25 * sr)
-        private fun leadFrames() = playheadLeadMs / 1000.0 * sr
-
-        /** Track-swing anticipation (≤ 0.4 slot) + crescendo pre-roll + playhead lead. */
-        override fun maxEarlyFrames(): Double {
-            val m = snapshot.meter
-            return 0.4 * baseSlotFrames(m) + crescendoCap(m) + leadFrames()
-        }
-
-        override fun step(index: Long, onsetFrame: Double, sink: StepSink<SeqHit, Cue>): Double {
-            if (inOpening && op != null) {
-                val slot = pos
-                emit(op, slot, onsetFrame, op.meter, true, sink)
-                val len = PercussionTiming.swungSlotMsExact(slot, bpm, swing, op.meter, swingModel)
-                if (++pos >= op.slots) { inOpening = false; pos = 0 }
-                return len / 1000.0 * sr
-            }
-            if (pos == 0) snapshot = pattern            // a new pass: meter edits take effect
-            val slot = pos
-            val live = pattern
-            val cells = if (slot == 0 || (live.meter == snapshot.meter && slot < live.slots)) live else snapshot
-            emit(cells, slot, onsetFrame, snapshot.meter, false, sink)
-            val len = PercussionTiming.swungSlotMsExact(slot, bpm, swing, snapshot.meter, swingModel)
-            pos = (slot + 1) % snapshot.slots
-            return len / 1000.0 * sr
-        }
-
-        private fun emit(
-            cells: PercussionPattern, slot: Int, onset: Double, timing: PercussionMeter,
-            opening: Boolean, sink: StepSink<SeqHit, Cue>,
-        ) {
-            val lead = leadFrames()
-            sink.cue(onset - lead, Cue.Master(slot, opening))
-            if (slot >= cells.slots) return
-            // Metronome click track: one click per beat, higher click on each bar's "1".
-            if (metronomeOn) {
-                val m = cells.meter
-                if (slot % m.slotsPerBeat == 0) {
-                    val barDown = slot % m.slotsPerBar == 0
-                    sink.event(onset, SeqHit(if (barDown) mAccent else mClick, masterVolume * (if (barDown) 0.9f else 0.6f)))
+        job = scope.launch {
+            val sr = audio.sampleRate
+            fun scheduleSlot(snapshot: PercussionPattern, slot: Int, delayMs: Double) {
+                val baseFrames = (delayMs * sr / 1000).roundToInt()
+                // Metronome click track: one click per beat, higher click on each bar's "1".
+                if (metronomeOn) {
+                    val m = snapshot.meter
+                    if (slot % m.slotsPerBeat == 0) {
+                        val barDown = slot % m.slotsPerBar == 0
+                        audio.playSamplesAt(
+                            if (barDown) mAccent else mClick,
+                            masterVolume * (if (barDown) 0.9f else 0.6f),
+                            baseFrames,
+                        )
+                    }
+                }
+                for (inst in snapshot.instruments) {
+                    if (!isAudible(inst)) continue
+                    val v = snapshot.voiceAt(inst, slot) ?: continue
+                    // Per-TRACK swing: the master clock walks the GLOBAL swing grid;
+                    // a track with its own swing (honored while global is 0) shifts
+                    // each hit by its clock's onset difference — ≤ 0.4 slot of
+                    // ANTICIPATION, safely inside the one-slot lookahead.
+                    val instFrames =
+                        (((delayMs + trackOnsetDeltaMs(snapshot, inst.id, slot)) * sr) / 1000).roundToInt()
+                    val buf = buffer(inst, v)
+                    val peak = peakOffsetFrames(inst, v, buf)
+                    val advance = if (peak > sr / 50) minOf(peak, instFrames) else 0
+                    // Accented hits play ~1.4× louder (mixer clamps overall); per-slot
+                    // dynamics scale the hit down (100/75/50/25 %).
+                    val gain = effectiveGain(inst, v, snapshot) *
+                        (if (snapshot.isAccented(inst, slot)) 1.4f else 1f) *
+                        app.guitar.theory.PERCUSSION_DYN_FACTORS[snapshot.dynLevelAt(inst, slot)]
+                    // Self-choking instruments (pandeiro): each hit damps the track's
+                    // previous one at its own onset (kit ids are unique per track).
+                    audio.playSamplesAt(buf, gain, (instFrames - advance).coerceAtLeast(0), if (inst.selfChoke) inst.id else null)
                 }
             }
-            val cap = crescendoCap(timing)
-            for (inst in cells.instruments) {
-                if (!isAudible(inst)) continue
-                val v = cells.voiceAt(inst, slot) ?: continue
-                // Per-TRACK swing: the master clock walks the GLOBAL swing grid; a track
-                // with its own swing (honored while global is 0) shifts each hit by its
-                // clock's onset difference — ≤ 0.4 slot of ANTICIPATION.
-                val at = onset + trackOnsetDeltaMs(cells, inst.id, slot) / 1000.0 * sr
-                val buf = buffer(inst, v)
-                val peak = peakOffsetFrames(inst, v, buf)
-                val advance = if (peak > sr / 50) minOf(peak.toDouble(), cap) else 0.0
-                // Accented hits play ~1.4× louder (mixer clamps overall); per-slot
-                // dynamics scale the hit down (100/75/50/25 %).
-                val gain = effectiveGain(inst, v, cells) *
-                    (if (cells.isAccented(inst, slot)) 1.4f else 1f) *
-                    app.guitar.theory.PERCUSSION_DYN_FACTORS[cells.dynLevelAt(inst, slot)]
-                // Self-choking instruments (pandeiro): each hit damps the track's
-                // previous one at its own onset (kit ids are unique per track).
-                sink.event(at - advance, SeqHit(buf, gain, if (inst.selfChoke) inst.id else null))
+            var nextOnsetNanos = System.nanoTime()
+            var first = true
+
+            // MULTIPLE PLAYHEADS: a track with its own swing gets its playhead
+            // updated by a child coroutine at ITS onset (which anticipates the
+            // master clock's). Children die with this scheduler job.
+            fun CoroutineScope.schedulePlayheads(snapshot: PercussionPattern, slot: Int, delayMs: Double) {
+                if (swing > 0) {
+                    if (trackPlayhead.isNotEmpty()) trackPlayhead = emptyMap()
+                    return
+                }
+                val groups = HashMap<Int, MutableList<String>>()
+                for (inst in snapshot.instruments) {
+                    val s = snapshot.trackSwing[inst.id] ?: 0
+                    if (s > 0) groups.getOrPut(s) { mutableListOf() }.add(inst.id)
+                }
+                for ((_, ids) in groups) {
+                    val fireIn = (delayMs + trackOnsetDeltaMs(snapshot, ids[0], slot) - playheadLeadMs).coerceAtLeast(0.0).roundToLong()
+                    launch {
+                        delay(fireIn)
+                        if (isPlaying) trackPlayhead = trackPlayhead + ids.associateWith { slot }
+                    }
+                }
             }
-            // MULTIPLE PLAYHEADS (only while the global swing is 0).
-            if (swing > 0) { sink.cue(onset - lead, Cue.ClearTracks); return }
-            val groups = HashMap<Int, MutableList<String>>()
-            for (inst in cells.instruments) {
-                val s = cells.trackSwing[inst.id] ?: 0
-                if (s > 0) groups.getOrPut(s) { mutableListOf() }.add(inst.id)
+
+            // ---- Opening: one pass of the (non-empty) opening pattern, then the loop.
+            val op = opening
+            if (op != null && !op.isEmpty()) {
+                playingOpening = true
+                for (slot in 0 until op.slots) {
+                    if (!isPlaying) break
+                    currentSlot = slot
+                    if (first) { scheduleSlot(op, slot, 0.0); first = false }
+                    // Exact (fractional ms) accumulated in NANOSECONDS, so the loop runs
+                    // at the true tempo instead of drifting on rounded slot durations.
+                    val slotMs = PercussionTiming.swungSlotMsExact(slot, bpm, swing, op.meter, swingModel)
+                    nextOnsetNanos += Math.round(slotMs * 1_000_000)
+                    val delayNanos = (nextOnsetNanos - System.nanoTime()).coerceAtLeast(0)
+                    val delayMs = delayNanos / 1e6
+                    // Next up: the opening's next slot, or the loop's downbeat when it ends.
+                    if (slot + 1 < op.slots) {
+                        scheduleSlot(op, slot + 1, delayMs)
+                        schedulePlayheads(op, slot + 1, delayMs)
+                    } else {
+                        scheduleSlot(pattern, 0, delayMs)
+                        schedulePlayheads(pattern, 0, delayMs)
+                    }
+                    delay((delayNanos / 1_000_000 - playheadLeadMs).coerceAtLeast(0))
+                }
+                playingOpening = false
             }
-            for ((_, ids) in groups) {
-                sink.cue(onset + trackOnsetDeltaMs(cells, ids[0], slot) / 1000.0 * sr - lead, Cue.Tracks(ids, slot))
+
+            while (isPlaying) {
+                val snapshot = pattern        // re-read each pass so meter edits take effect
+                for (slot in 0 until snapshot.slots) {
+                    if (!isPlaying) break
+                    currentSlot = slot
+                    if (first) { scheduleSlot(snapshot, slot, 0.0); first = false }
+                    val slotMs = PercussionTiming.swungSlotMsExact(slot, bpm, swing, snapshot.meter, swingModel)
+                    nextOnsetNanos += Math.round(slotMs * 1_000_000)
+                    val nextSlot = (slot + 1) % snapshot.slots
+                    // The pass's timing stays on `snapshot`, but each slot's CELLS come
+                    // from the live pattern whenever its meter still matches — so a cell
+                    // toggled mid-pass sounds on its next slot, not after up to 8 bars.
+                    val live = pattern
+                    val nextSnapshot =
+                        if (nextSlot == 0 || (live.meter == snapshot.meter && nextSlot < live.slots)) live else snapshot
+                    val delayNanos = (nextOnsetNanos - System.nanoTime()).coerceAtLeast(0)
+                    val delayMs = delayNanos / 1e6
+                    if (nextSlot < nextSnapshot.slots) {
+                        scheduleSlot(nextSnapshot, nextSlot, delayMs)
+                        schedulePlayheads(nextSnapshot, nextSlot, delayMs)
+                    }
+                    delay((delayNanos / 1_000_000 - playheadLeadMs).coerceAtLeast(0))
+                }
             }
         }
     }
@@ -857,30 +782,4 @@ class SambaLooperState(
     fun release() {
         stop()
     }
-
-    // ---- Saved session (see Session.kt): the beat on screen and its feel ----
-    fun exportSession(): String = SambaSessionCodec.encode(SambaSession(
-        beat = app.guitar.theory.SavedBeat(pattern, opening, beatNotes).encode(),
-        name = loadedName, bpm = bpm, swing = swing, swingModel = swingModel,
-        metronome = metronomeOn, lockLandscape = lockLandscape, trackModels = trackSwingModel.toMap()))
-
-    /** Restore [exportSession] output (validation/clamping: [SambaSessionCodec]). */
-    fun importSession(raw: String) {
-        val p = SambaSessionCodec.decode(raw)
-        p.beat?.let { app.guitar.theory.SavedBeat.decode(it) }?.let { b ->
-            pattern = b.main; opening = b.opening; beatNotes = b.notes; editingOpening = false
-            preloadKit()
-        }
-        p.name?.let { loadedName = it.ifEmpty { null } }
-        p.bpm?.let { bpm = it }
-        p.swing?.let { swing = it }
-        p.swingModel?.let { swingModel = it }
-        p.metronome?.let { metronomeOn = it }
-        p.lockLandscape?.let { lockLandscape = it }
-        p.trackModels?.let { tm -> trackSwingModel.clear(); trackSwingModel.putAll(tm) }
-    }
-
 }
-
-/** The drum grid's one cell tool (GUI review §3.4): a single radio in the tool row. */
-enum class DrumTool { Draw, Accent, Dynamics, Erase }

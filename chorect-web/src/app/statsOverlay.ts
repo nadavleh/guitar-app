@@ -24,7 +24,7 @@ const KIND_LABEL: Record<string, string> = {
  *  had just set, and hitting one wiped a history that took weeks to build. Deleting now
  *  lives in Settings -> Data, behind a confirm. */
 export function renderChallengeStatsOverlay(state: AppState, onClose: () => void): HTMLElement {
-  const body = el("div", { class: "et-card", style: "max-width:460px;max-height:80vh;overflow:auto;margin:auto;background:var(--surface-elev);box-shadow:0 8px 32px rgba(0,0,0,.35)" });
+  const body = el("div", { class: "et-card", style: "max-width:460px;max-height:80vh;overflow:auto;margin:auto" });
   body.addEventListener("click", (e) => e.stopPropagation());
 
   const rebuild = () => {

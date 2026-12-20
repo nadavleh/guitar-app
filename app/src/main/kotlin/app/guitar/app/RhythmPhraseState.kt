@@ -1,22 +1,21 @@
 package app.guitar.app
 
-import app.guitar.theory.Kv
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.guitar.audio.AudioEngine
 import app.guitar.theory.RhythmPhrase
 import app.guitar.theory.RhythmPhrases
-import app.guitar.theory.StepSink
-import app.guitar.theory.StepSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * Generates & loops a multi-bar rhythmic phrase (see [RhythmPhrases]). Plays a
  * synthesized woodblock click on each onset (bar downbeats accented) and publishes
- * [currentSlot] to drive the notation + drum-grid playheads. Runs on the shared
- * [app.guitar.theory.StepSequencer] (one step per 16th slot), like the drum machine.
+ * [currentSlot] to drive the notation + drum-grid playheads. Same mixer-clock
+ * lookahead scheduling as the drum machine, so timing never drifts.
  */
 class RhythmPhraseState(
     private val audio: AudioEngine,
@@ -67,7 +66,7 @@ class RhythmPhraseState(
         val p = phrase ?: run { generate(); phrase } ?: return
         if (isPlaying) return
         isPlaying = true
-        job = scope.launchSequencer(audio, PhraseSource(p), playing = { isPlaying }, onCue = { currentSlot = it })
+        job = scope.launch { loop(p) }
     }
 
     fun stop() {
@@ -76,22 +75,38 @@ class RhythmPhraseState(
         currentSlot = -1
     }
 
-    /** One step per 16th slot of [p]; tempo and the metronome switch are read live. */
-    private inner class PhraseSource(private val p: RhythmPhrase) : StepSource<SeqHit, Int> {
-        override fun step(index: Long, onsetFrame: Double, sink: StepSink<SeqHit, Int>): Double {
-            val slot = (index % p.totalSlots).toInt()
-            when (onsetAccent[slot]) {
-                true -> sink.event(onsetFrame, SeqHit(accentClick, 1.0f))
-                false -> sink.event(onsetFrame, SeqHit(click, 0.72f))
-                null -> {}
+    private fun scheduleClick(slot: Int, delayMs: Double, sr: Int) {
+        val frames = (delayMs * sr / 1000.0).toInt().coerceAtLeast(0)
+        val accent = onsetAccent[slot]
+        if (accent != null) {
+            if (accent) audio.playSamplesAt(accentClick, 1.0f, frames)
+            else audio.playSamplesAt(click, 0.72f, frames)
+        }
+        // Background metronome on the beats (soft; bar downbeats slightly higher).
+        val p = phrase
+        if (metronomeOn && p != null && slot % RhythmPhrases.SLOTS_PER_BEAT == 0) {
+            val bar = slot % (p.beatsPerBar * RhythmPhrases.SLOTS_PER_BEAT) == 0
+            audio.playSamplesAt(if (bar) mAccent else mClick, if (bar) 0.55f else 0.4f, frames)
+        }
+    }
+
+    private suspend fun loop(p: RhythmPhrase) {
+        val sr = audio.sampleRate
+        val total = p.totalSlots
+        var nextOnsetNanos = System.nanoTime()
+        var first = true
+        while (isPlaying) {
+            for (slot in 0 until total) {
+                if (!isPlaying) break
+                currentSlot = slot
+                if (first) { scheduleClick(slot, 0.0, sr); first = false }
+                val slotMs = (60_000.0 / bpm) / RhythmPhrases.SLOTS_PER_BEAT
+                nextOnsetNanos += (slotMs * 1_000_000).toLong()
+                val nextSlot = (slot + 1) % total
+                val delayMs = ((nextOnsetNanos - System.nanoTime()) / 1_000_000.0).coerceAtLeast(0.0)
+                scheduleClick(nextSlot, delayMs, sr)
+                delay(delayMs.toLong().coerceAtLeast(0))
             }
-            // Background metronome on the beats (soft; bar downbeats slightly higher).
-            if (metronomeOn && slot % RhythmPhrases.SLOTS_PER_BEAT == 0) {
-                val bar = slot % (p.beatsPerBar * RhythmPhrases.SLOTS_PER_BEAT) == 0
-                sink.event(onsetFrame, if (bar) SeqHit(mAccent, 0.55f) else SeqHit(mClick, 0.4f))
-            }
-            sink.cue(onsetFrame, slot)
-            return (60.0 / bpm) / RhythmPhrases.SLOTS_PER_BEAT * audio.sampleRate
         }
     }
 
@@ -105,16 +120,4 @@ class RhythmPhraseState(
         }
         return buf
     }
-
-    // ---- Saved session (see Session.kt) ----
-    fun exportSession(): String = Kv.encode(mapOf(
-        "bars" to "$bars", "beats" to "$beatsPerBar", "bpm" to "$bpm", "metro" to Kv.b(metronomeOn)))
-    fun importSession(raw: String) {
-        val m = Kv.decode(raw)
-        m["bars"]?.toIntOrNull()?.let { bars = it }
-        m["beats"]?.toIntOrNull()?.let { beatsPerBar = it }
-        m["bpm"]?.toIntOrNull()?.let { bpm = it }
-        Kv.bool(m["metro"])?.let { metronomeOn = it }
-    }
-
 }

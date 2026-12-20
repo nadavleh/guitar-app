@@ -27,6 +27,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -57,7 +58,7 @@ import kotlinx.coroutines.launch
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun DecomposeScreen(state: AppState) {
+fun DecomposeScreen(state: AppState, onBack: () -> Unit) {
     var root by remember { mutableStateOf(PitchClass.C) }
     var quality by remember { mutableStateOf(ChordDecompositions.ALL.first().quality) }
     var showGuide by remember { mutableStateOf(false) }
@@ -72,17 +73,22 @@ fun DecomposeScreen(state: AppState) {
     if (showGuide) DecomposeGuideDialog(onDismiss = { showGuide = false })
     if (toneSheetOpen) ToneSheet(state, onDismiss = { toneSheetOpen = false })
 
-    Column(modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
-    // Shared app bar. Decompose has no transport dock, so Tone stays a bar action;
-    // Guide (help) lives in the overflow (GUI_DESIGN.md §3.2).
-    AppBar(
-        title = "Decompose",
-        actions = listOf(AppBarAction(Icons.Outlined.Tune, "Tone") { toneSheetOpen = true }),
-        overflow = listOf(AppBarMenuItem("Guide") { showGuide = true }),
-    )
     Column(
-        modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 12.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),
     ) {
+        // Header
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Text("DECOMPOSE", style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+            OutlinedButton(onClick = { showGuide = true }) { Text("Guide") }
+            Spacer(Modifier.width(8.dp))
+            IconButton(onClick = { toneSheetOpen = true }) {
+                Icon(Icons.Outlined.Tune, contentDescription = "Tone")
+            }
+            Spacer(Modifier.width(4.dp))
+            OutlinedButton(onClick = onBack) { Text("Back") }
+        }
+        Spacer(Modifier.height(6.dp))
         Text("See how an extended chord = a shell (root + guide tones) plus a triad on top — " +
             "the way pianists voice extensions with two hands.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -140,10 +146,10 @@ fun DecomposeScreen(state: AppState) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = {
                 scope.launch { play(shellMidis); delay(700); play(upperMidis) }
-            }) { IconLabel("Shell then triad", leading = UiIcons.Play) }
-            TonalButton(onClick = { play(shellMidis) }) { Text("Shell") }
-            TonalButton(onClick = { play(upperMidis) }) { Text("Triad") }
-            TonalButton(onClick = { play(shellMidis + upperMidis) }) { Text("Full chord") }
+            }) { Text("Shell → triad") }
+            OutlinedButton(onClick = { play(shellMidis) }) { Text("Shell") }
+            OutlinedButton(onClick = { play(upperMidis) }) { Text("Triad") }
+            OutlinedButton(onClick = { play(shellMidis + upperMidis) }) { Text("Full chord") }
         }
         Spacer(Modifier.height(6.dp))
         // Upper-triad inversion (how comping voicings actually get grabbed) +
@@ -156,7 +162,7 @@ fun DecomposeScreen(state: AppState) {
             }
             val symbol = NoteSpeller.spell(root) + dec.quality
             val parseable = app.guitar.theory.ChordLibrary.parse(symbol) != null
-            TonalButton(
+            OutlinedButton(
                 onClick = { state.loadProgressionIntoLoop(listOf(symbol)) },
                 enabled = parseable,
             ) { Text("Send $symbol to Loop") }
@@ -190,7 +196,6 @@ fun DecomposeScreen(state: AppState) {
             )
         }
         Spacer(Modifier.height(20.dp))
-    }
     }
 }
 
@@ -242,7 +247,7 @@ private fun DecomposeGuideDialog(onDismiss: () -> Unit) {
 private fun RootPicker(root: PitchClass, onPick: (PitchClass) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        TonalButton(onClick = { open = true }) { IconLabel(NoteSpeller.spell(root), trailing = UiIcons.Down) }
+        OutlinedButton(onClick = { open = true }) { Text(NoteSpeller.spell(root) + " ▾") }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             for (i in 0..11) {
                 val pc = PitchClass(i)

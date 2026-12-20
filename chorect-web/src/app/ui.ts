@@ -7,7 +7,6 @@ import {
   ThemeMode, ALL_THEME_MODES, AccentName, ALL_ACCENTS,
 } from "./appState";
 import { icon, IconName } from "./icons";
-import { appBar, setGlobalBarHooks, globalBarControls } from "./dom";
 import { renderChallengeStatsOverlay } from "./statsOverlay";
 import { speak } from "./speech";
 import { FretboardCanvas, FretboardData } from "./fretboardCanvas";
@@ -16,7 +15,7 @@ import { computeMarks, scaleInfo, intervalName, shapeMarks } from "./marks";
 import { TunerState } from "./tunerState";
 import { EarTrainingState, EarSubMode, EarMode } from "./earTrainingState";
 import { EarTrainingUI } from "./earTrainingUI";
-import { SambaLooperState, PLAYHEAD_LEAD_MAX_MS } from "./sambaLooperState";
+import { SambaLooperState } from "./sambaLooperState";
 import { BlocksState } from "./blocksState";
 import { SambaLooperUI } from "./sambaLooperUI";
 import { DecomposeUI } from "./decomposeUI";
@@ -34,21 +33,16 @@ import { MetronomeUI } from "./metronomeUI";
 import { TheoryUI } from "./theoryUI";
 import { SongsUI } from "./songsUI";
 import { loadDrumSample } from "./drumSamples";
-import { SessionPart, Kv } from "./session";
 import { Timbres } from "../audio";
 import { Colors, withAlpha } from "./theme";
-import { el, clear, btn, segmented, chipRow, valueSlider, switchRow, labelSm, iconTextButton, stepButton, choiceGrid } from "./dom";
+import { el, clear, btn, segmented, chipRow, valueSlider, switchRow, labelSm } from "./dom";
 import { toneSheet } from "./transport";
-import { routeHash, parseRouteHash, earChallengeInFlight } from "./route";
-import { haptic } from "./fx";
-import { InTuneEdge } from "../theory/feedbackSpec";
 import {
   PC, Instrument, InstrumentInfo, ChordShape, ScalePosition, VoicingStyle,
   spellPc, spellNote, midiPitchClass, midiOctave, noteAt, stringCount, suggestFingering,
   parseChord, scaleNotesFrom, notesFrom, SCALES, parsePitchClass, scalePositionsFor,
 } from "../theory";
 import * as Tunings from "../theory/tunings";
-import { userDataFileName } from "../theory/userData";
 
 const PITCH_CLASS_ROW = [PC.C, PC.Cs, PC.D, PC.Ds, PC.E, PC.F, PC.Fs, PC.G, PC.Gs, PC.A, PC.As, PC.B];
 const COMMON_QUALITY_SYMBOLS = ["", "m", "7", "maj7", "m7", "dim", "aug", "sus4", "sus2", "6", "m6", "m7b5", "dim7", "9", "add9", "13"];
@@ -157,7 +151,6 @@ export class App {
   private editingChordSlot = -1;
 
   private tuner: TunerState | null = null;
-  private readonly inTuneEdge = new InTuneEdge();
   private tunerDialCanvas: HTMLCanvasElement | null = null;
   private tunerNoteEl: HTMLElement | null = null;
   private tunerHzEl: HTMLElement | null = null;
@@ -166,9 +159,6 @@ export class App {
   private tunerRefBtns: HTMLButtonElement[] = [];
 
   private toneSheetOpen = false;
-  /** Settings shown OVER the current screen (the app bar's gear): unlike
-   *  state.openSheet(Sheet.Options) it does not replace the screen you are on. */
-  private quickSettingsOpen = false;
 
   /** Settings → Personalize's Tabs & order editor: the local pending pick,
    *  distinct from the committed `state.tabOrder` so unchecking one of the 4
@@ -201,18 +191,12 @@ export class App {
 
   constructor(private state: AppState, root: HTMLElement) {
     this.fretboard = new FretboardCanvas(this.fretCanvasEl);
-    setGlobalBarHooks({
-      isCavaco: () => this.state.instrument === Instrument.Cavaquinho,
-      toggleInstrument: () => this.state.setInstrument(
-        this.state.instrument === Instrument.Guitar ? Instrument.Cavaquinho : Instrument.Guitar),
-      openSettings: () => { this.moreOpen = false; this.quickSettingsOpen = true; this.render(); },
-    });
     this.ear = new EarTrainingState({
       audio: state.audio,
-      // Ear training follows the selected instrument: cavaquinho voicings in its own
-      // tuning when Cavaco is picked (the voicing cache is keyed by tuning, so a switch
-      // re-voices at once). Mirror of Android AppState.
-      tuningProvider: () => state.liveTuning,
+      // Ear training is ALWAYS a guitar exercise: use the live tuning only on guitar,
+      // else fall back to standard guitar tuning so the cavaquinho's 4-string DGBD
+      // never drives ear-training voicings. Cavaco support may come later.
+      tuningProvider: () => (state.instrument === Instrument.Guitar ? state.liveTuning : Tunings.standard),
       sustainProvider: () => state.ringSustainMs,
       strumProvider: () => state.strumMs,
       onChange: () => this.scheduleRender(),
@@ -224,16 +208,10 @@ export class App {
       progressionMistakeTakeProvider: (k) => state.progressionMistakeTakes[k] ?? null,
       onIntervalMiss: (m) => state.recordIntervalMiss(m),
       intervalMissesProvider: () => state.intervalMisses,
-      onBarConfusions: (list) => state.recordBarConfusions(list),
-      barConfusionsProvider: () => state.barConfusions,
       speak,
     });
-    // Saved session (session.ts): parts saved last time, by key. Ear settings were saved
-    // on their own before v2.105.0: carry them over once.
-    this.savedSession = Kv.decodeParts(state.appSession);
-    if (!this.savedSession.has("ear") && state.earSettings) this.savedSession.set("ear", state.earSettings);
-    this.registerSession("ear", () => this.ear.exportSettings(), (raw) => this.ear.importSettings(raw));
-    this.registerSession("earRuns", () => this.ear.exportRuns(), (raw) => this.ear.importRuns(raw));   // after the settings: they choose the tab
+    // Remember the last-chosen ear-training settings (saved after every render).
+    if (state.earSettings) this.ear.importSettings(state.earSettings);
     this.loop = new LoopState({
       audio: state.audio,
       tuningProvider: () => state.liveTuning,
@@ -245,7 +223,7 @@ export class App {
       onChange: () => this.scheduleRender(),
     });
     this.loopUI = new LoopUI(this.loop, state, this.ear, () => state.closeSheet());
-    this.earUI = new EarTrainingUI(this.ear, state, (symbols) => {
+    this.earUI = new EarTrainingUI(this.ear, state, () => state.closeSheet(), (symbols) => {
       this.loop.loadProgressionIntoLoop(symbols);
       state.openSheet(Sheet.Loop);
     });
@@ -275,7 +253,7 @@ export class App {
       // Blocks is the same screen as the step editor: one master fader for both.
       masterVolume: () => this.samba.masterVolume,
     });
-    this.sambaUI = new SambaLooperUI(this.samba, this.drumBlocks, state, this.ear);
+    this.sambaUI = new SambaLooperUI(this.samba, this.drumBlocks, state, this.ear, () => state.closeSheet());
     this.cavaq = new CavaqProgState({
       audio: state.audio,
       // Progressions is a CAVAQUINHO screen: its voicing pool, neck and voice
@@ -294,38 +272,12 @@ export class App {
     this.cagedUI = new CagedTrainerUI(state, this.caged);
     this.rhythmUnits = new RhythmUnitState({ audio: state.audio, onChange: () => this.scheduleRender() });
     this.rhythmPhrase = new RhythmPhraseState({ audio: state.audio, onChange: () => this.scheduleRender() });
-    this.rhythmUnitsUI = new RhythmUnitsUI(this.rhythmUnits, this.rhythmPhrase, () => this.scheduleRender());
+    this.rhythmUnitsUI = new RhythmUnitsUI(this.rhythmUnits, this.rhythmPhrase, () => state.closeSheet(), () => this.scheduleRender());
     this.metronome = new MetronomeState({ audio: state.audio, onChange: () => this.scheduleRender() });
-    this.metronomeUI = new MetronomeUI(this.metronome, () => this.scheduleRender());
-    // Every screen's choices + the last screen, restored now (before the first render,
-    // so the app opens where it was left) and saved after renders from here on.
-    this.registerSession("app", () => state.exportAppSession(this.loop), (raw) => state.importAppSession(raw, this.loop));
-    this.registerSession("drums", () => this.samba.exportSession(), (raw) => this.samba.importSession(raw));
-    this.registerSession("blocks", () => this.drumBlocks.exportSession(), (raw) => this.drumBlocks.importSession(raw));
-    this.registerSession("cavaq", () => this.cavaq.exportSession(), (raw) => this.cavaq.importSession(raw));
-    this.registerSession("caged", () => this.caged.exportSession(), (raw) => this.caged.importSession(raw));
-    this.registerSession("rhythmUnits", () => this.rhythmUnits.exportSession(), (raw) => this.rhythmUnits.importSession(raw));
-    this.registerSession("rhythmPhrase", () => this.rhythmPhrase.exportSession(), (raw) => this.rhythmPhrase.importSession(raw));
-    this.registerSession("metronome", () => this.metronome.exportSession(), (raw) => this.metronome.importSession(raw));
-    // D3: one stopAllTransports() for focus-like events (page hidden, AudioContext
-    // interrupted). Each stop() notifies its UI, so every play button shows stopped.
-    state.registerTransport(() => this.ear.isTransportPlaying, () => this.ear.stopTransports());
-    state.registerTransport(() => this.loop.isLooping, () => this.loop.stopLoop());
-    state.registerTransport(() => this.samba.isPlaying, () => this.samba.stop());
-    state.registerTransport(() => this.drumBlocks.isPlaying, () => this.drumBlocks.stop());
-    state.registerTransport(() => this.cavaq.isPlaying, () => this.cavaq.stop());
-    state.registerTransport(() => this.caged.isPlaying, () => this.caged.stop());
-    state.registerTransport(() => this.rhythmUnits.isPlaying, () => this.rhythmUnits.stop());
-    state.registerTransport(() => this.rhythmPhrase.isPlaying, () => this.rhythmPhrase.stop());
-    state.registerTransport(() => this.metronome.isPlaying, () => this.metronome.stop());
-    // A quick close must not lose the last change still waiting in the debounce.
-    window.addEventListener("pagehide", () => this.flushSession());
-    document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "hidden") this.flushSession();
-    });
-    this.theoryUI = new TheoryUI(this.ear, () => this.scheduleRender());
+    this.metronomeUI = new MetronomeUI(this.metronome, () => state.closeSheet(), () => this.scheduleRender());
+    this.theoryUI = new TheoryUI(this.ear, () => state.closeSheet(), () => this.scheduleRender());
     this.songsUI = new SongsUI();
-    this.decomposeUI = new DecomposeUI(state, this.ear, (symbols) => {
+    this.decomposeUI = new DecomposeUI(state, this.ear, () => state.closeSheet(), (symbols) => {
       this.loop.loadProgressionIntoLoop(symbols);
       state.openSheet(Sheet.Loop);
     });
@@ -352,8 +304,8 @@ export class App {
     const shortcutsBtn = el("button", {
       title: "Keyboard shortcuts (?)",
       "aria-label": "Keyboard shortcuts",
-      style: "background:transparent;border:none;color:var(--text-primary);cursor:pointer;padding:4px 8px;display:inline-flex",
-    }, [icon("keyboard", 20)]);
+      style: "background:transparent;border:none;color:var(--text-primary);font-size:18px;cursor:pointer;padding:4px 8px",
+    }, ["⌨"]);
     shortcutsBtn.addEventListener("click", () => this.toggleShortcuts());
     const header = el("div", { class: "app-header" }, [
       el("span", { class: "app-brand" }, ["chorect"]),
@@ -385,161 +337,9 @@ export class App {
       if (this.state.themeMode === "Auto") this.scheduleRender();
     });
     this.render();
-    // Deep link: #ear/progressions, #drums, #tuner, … (and the old #EarTraining-style
-    // Sheet names) open that tool on load; then the Back-button history is set up.
-    this.applyRouteHash(location.hash);
-    this.initHistory();
-  }
-
-  // ---------- Back button, URL hash, Escape (GUI_DESIGN.md §3.3) ----------
-  //
-  // History holds at most two of our entries: a HOME entry ({chorect: 0}, #neck) and,
-  // while anything is open above home (a screen, sheet or overlay), one DEEP entry
-  // ({chorect: 1}, hash = current screen). Browser Back pops DEEP -> HOME; the popstate
-  // handler then runs ONE step of the shared priority chain (overlay -> car mode ->
-  // in-flight challenge -> home) and re-pushes DEEP if something is still open. Back on
-  // HOME leaves the site. Mirrors Android's BackHandler in App().
-
-  /** Whether we currently sit on our DEEP history entry. */
-  private histDeep = false;
-  /** history.back() calls of our own whose popstate must not run a Back step. */
-  private ignorePops = 0;
-  /** False until initHistory() has set up the HOME entry (the first render runs before it). */
-  private histReady = false;
-
-  private initHistory(): void {
-    const st = history.state as { chorect?: number } | null;
-    this.histDeep = st !== null && st.chorect === 1;
-    if (!this.histDeep) history.replaceState({ chorect: 0 }, "", "#" + routeHash(null, this.ear.progSubMode));
-    window.addEventListener("popstate", (e) => this.onPopState(e));
-    this.histReady = true;
-    this.syncHistory();
-  }
-
-  /** Open the screen a hash names (no-op for an empty/unknown hash). */
-  private applyRouteHash(hash: string): void {
-    const r = parseRouteHash(hash);
-    if (r === null) return;
-    if (r.sheet === null) {
-      if (this.state.currentSheet !== null) this.state.closeSheet();
-      return;
-    }
-    if (!(Object.values(Sheet) as string[]).includes(r.sheet)) return;
-    const sheet = r.sheet as Sheet;
-    if (this.state.currentSheet !== sheet) this.state.openSheet(sheet);
-    const sub = r.earSub;
-    if (sheet === Sheet.EarTraining && sub !== null &&
-        (Object.values(EarSubMode) as string[]).includes(sub) && this.ear.progSubMode !== sub) {
-      this.ear.switchTab(sub as EarSubMode);
-    }
-  }
-
-  /** Is anything open above home (a screen, a sheet, or an overlay)? */
-  private isDeep(): boolean {
-    return this.state.currentSheet !== null || this.moreOpen || this.moreStatsOpen ||
-      this.toneSheetOpen || this.quickSettingsOpen || this.topOverlay() !== null;
-  }
-
-  /** Bring the history entry and the hash in line with what is on screen. Runs after
-   *  every render (and after the shortcuts popup toggles, which skips render). */
-  private syncHistory(): void {
-    if (!this.histReady || this.ignorePops > 0) return;   // not set up yet, or our own history.back() is in flight
-    const deep = this.isDeep();
-    const hash = "#" + routeHash(this.state.currentSheet, this.ear.progSubMode);
-    if (deep) {
-      if (!this.histDeep) { history.pushState({ chorect: 1 }, "", hash); this.histDeep = true; }
-      else if (location.hash !== hash) history.replaceState({ chorect: 1 }, "", hash);
-    } else if (this.histDeep) {
-      // Everything closed by other means (tab bar, a Back/Done button): drop DEEP so the
-      // next browser Back leaves the site instead of doing nothing.
-      this.ignorePops++;
-      this.histDeep = false;
-      history.back();
-    } else if (location.hash !== hash) {
-      history.replaceState({ chorect: 0 }, "", hash);
-    }
-  }
-
-  private onPopState(e: PopStateEvent): void {
-    const st = e.state as { chorect?: number } | null;
-    if (this.ignorePops > 0) {
-      this.ignorePops--;
-      this.histDeep = st !== null && st.chorect === 1;
-      this.scheduleRender();
-      return;
-    }
-    if (st === null || st.chorect === undefined) {
-      // A hash typed into the address bar: a deep link to that screen.
-      this.applyRouteHash(location.hash);
-      const deep = this.isDeep();
-      history.replaceState({ chorect: deep ? 1 : 0 }, "", location.hash);
-      this.histDeep = deep;
-      this.scheduleRender();
-      return;
-    }
-    this.histDeep = st.chorect === 1;
-    // Landing on HOME from DEEP = the user pressed Back: one step of the chain.
-    if (!this.histDeep) this.backStep();
-    this.scheduleRender();   // render() ends in syncHistory(), which re-pushes DEEP if still open
-  }
-
-  /** One level of the Back priority chain. */
-  private backStep(): void {
-    const overlay = this.topOverlay();
-    if (overlay) { this.closeOverlay(overlay); return; }
-    if (this.moreStatsOpen) { this.moreStatsOpen = false; return; }
-    if (this.moreOpen) { this.closeMore(); return; }
-    if (this.toneSheetOpen) { this.toneSheetOpen = false; return; }
-    if (this.quickSettingsOpen) { this.quickSettingsOpen = false; return; }
-    const sheet = this.state.currentSheet;
-    if (sheet === Sheet.EarTraining) {
-      const ear = this.ear;
-      if (ear.earMode === EarMode.Car && ear.progSubMode === EarSubMode.Progression) {
-        if (window.confirm("Leave car mode? The current exercise stops.")) ear.exitCarMode();
-        return;
-      }
-      // Every scored ear challenge (progressions, intervals, chords…) asks first.
-      const inFlight = earChallengeInFlight(ear);
-      if (inFlight !== null) {
-        if (window.confirm("Quit this challenge? This run ends here.")) {
-          switch (inFlight) {
-            case "progression": ear.exitChallenge(); break;
-            case "advanced": ear.exitAdvChallenge(); break;
-            case "note2chord": ear.exitN2cChallenge(); break;
-            case "flavor": ear.exitFlavorChallenge(); break;
-            case "inversions": ear.exitInvChallenge(); break;
-            case "augdim": ear.exitAugDimChallenge(); break;
-            case "intervals": ear.exitIntervalChallenge(); break;
-          }
-        }
-        return;
-      }
-      ear.release();   // same as Ear's own Back button
-    }
-    if (sheet !== null) this.state.closeSheet();
-  }
-
-  /** The topmost open overlay layer (sheet scrim, dialog scrim, context-menu backdrop),
-   *  found in the DOM so screen-local popups are covered without each one registering. */
-  private topOverlay(): HTMLElement | null {
-    const nodes = Array.from(document.querySelectorAll<HTMLElement>(
-      '.sheet-scrim, .ctx-backdrop, div[style*="position:fixed;inset:0"]'));
-    let best: HTMLElement | null = null;
-    let bestZ = Number.NEGATIVE_INFINITY;
-    for (const n of nodes) {
-      const cs = getComputedStyle(n);
-      if (cs.display === "none") continue;
-      const z = Number.parseInt(cs.zIndex, 10);
-      const zz = Number.isNaN(z) ? 0 : z;
-      if (zz >= bestZ) { best = n; bestZ = zz; }   // ties: the later one in the DOM is on top
-    }
-    return best;
-  }
-
-  /** Close an overlay the way a click on its backdrop does. */
-  private closeOverlay(o: HTMLElement): void {
-    if (o.classList.contains("ctx-backdrop")) o.dispatchEvent(new Event("pointerdown"));
-    else o.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    // Deep link: #EarTraining / #Tuner / #Options / … opens that tool on load.
+    const hash = location.hash.replace("#", "");
+    if (hash && (Object.values(Sheet) as string[]).includes(hash)) state.openSheet(hash as Sheet);
   }
 
   // ---------- derived ----------
@@ -555,58 +355,6 @@ export class App {
     const sc = scaleInfo(this.state);
     if (!sc) return [];
     return scalePositionsFor(sc.root, sc.scale, this.state.liveTuning, DISPLAY_FRETS);
-  }
-
-  // ---------- saved session (session.ts) ----------
-
-  /** Parts saved last time, by key (decoded once at launch). */
-  private savedSession = new Map<string, string>();
-  private sessionParts: SessionPart[] = [];
-  private sessionSaveTimer: ReturnType<typeof setTimeout> | null = null;
-
-  /** Make export/import a saved part: capture its defaults, restore it now, keep it
-   *  saved from here on. A bad saved value is ignored (the holder keeps its defaults). */
-  private registerSession(key: string, exportFn: () => string, importFn: (raw: string) => void): void {
-    const part = new SessionPart(key, exportFn, importFn);   // captures the defaults first
-    const saved = this.savedSession.get(key);
-    if (saved !== undefined) {
-      try { importFn(saved); } catch { /* corrupt part: keep the defaults */ }
-    }
-    this.sessionParts.push(part);
-  }
-
-  /** All parts as one blob, keeping saved parts that have no holder registered. */
-  private encodeSession(): string {
-    const all = new Map<string, string>(this.savedSession);
-    for (const p of this.sessionParts) {
-      try { all.set(p.key, p.exportFn()); } catch { /* keep the saved text */ }
-    }
-    return Kv.encodeParts(all);
-  }
-
-  /** At most one export pass per 500 ms (a playing loop renders every tick, so a
-   *  restart-on-every-render debounce would never fire). */
-  private scheduleSessionSave(): void {
-    if (this.sessionSaveTimer !== null) return;
-    this.sessionSaveTimer = setTimeout(() => this.flushSession(), 500);
-  }
-
-  private flushSession(): void {
-    if (this.sessionSaveTimer !== null) { clearTimeout(this.sessionSaveTimer); this.sessionSaveTimer = null; }
-    if (this.sessionParts.length === 0) return;
-    this.state.setAppSession(this.encodeSession());
-  }
-
-  /** Settings → Data → "Reset saved state": every screen back to how a fresh launch
-   *  shows it. Statistics, drill lists, misses, saved beats and the older prefs stay. */
-  private resetSavedSession(): void {
-    if (this.sessionSaveTimer !== null) { clearTimeout(this.sessionSaveTimer); this.sessionSaveTimer = null; }
-    this.savedSession.clear();
-    for (const p of this.sessionParts) {
-      try { p.importFn(p.defaults); } catch { /* leave that part as it is */ }
-    }
-    this.state.clearSavedSession();
-    this.scheduleRender();
   }
 
   // ---------- render ----------
@@ -716,11 +464,6 @@ export class App {
   private setupSpacebarShortcut(): void {
     document.addEventListener("keydown", (e) => {
       if (e.repeat) return;
-      // Escape closes the topmost overlay (sheet, dialog, menu), even from a text field in it.
-      if (e.key === "Escape") {
-        const o = this.topOverlay();
-        if (o) { e.preventDefault(); this.closeOverlay(o); return; }
-      }
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
 
@@ -731,15 +474,7 @@ export class App {
       const digit = e.key >= "1" && e.key <= "9" ? Number(e.key) - 1 : -1;
 
       // Ctrl/Cmd-Z undoes the last drum-machine edit.
-      // Ctrl/Cmd-Shift-Z or Ctrl/Cmd-Y redoes it (the app-bar Undo's long-press).
-      const zKey = e.key.toLowerCase() === "z";
-      if ((e.ctrlKey || e.metaKey) && ((zKey && e.shiftKey) || e.key.toLowerCase() === "y") && sheet === Sheet.SambaLooper) {
-        e.preventDefault();
-        this.samba.redo();
-        this.scheduleRender();
-        return;
-      }
-      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && zKey && sheet === Sheet.SambaLooper) {
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z" && sheet === Sheet.SambaLooper) {
         e.preventDefault();
         this.samba.undo();
         this.scheduleRender();
@@ -813,7 +548,7 @@ export class App {
   /** Toggle the keyboard-shortcuts help popup. Lists the bindings for the active screen. */
   private shortcutsScrim: HTMLElement | null = null;
   private toggleShortcuts(): void {
-    if (this.shortcutsScrim) { this.shortcutsScrim.remove(); this.shortcutsScrim = null; this.syncHistory(); return; }
+    if (this.shortcutsScrim) { this.shortcutsScrim.remove(); this.shortcutsScrim = null; return; }
     const sheet = this.state.currentSheet;
     const rows: [string, string][] = [["?", "Show / hide this help"]];
     if (sheet === Sheet.CavaqProgressions) {
@@ -838,7 +573,7 @@ export class App {
     ])));
     const close = btn("Close", () => this.toggleShortcuts(), "btn primary");
     const card = el("div", { class: "et-card", style: "max-width:420px;margin:auto;background:var(--surface-elev);color:var(--text-primary)" }, [
-      el("div", { style: "font-weight:700;font-size:16px;margin-bottom:8px;display:flex;align-items:center;gap:8px" }, [icon("keyboard", 20), "Keyboard shortcuts"]),
+      el("div", { style: "font-weight:700;font-size:16px;margin-bottom:8px" }, ["⌨  Keyboard shortcuts"]),
       body,
       el("div", { style: "text-align:right;margin-top:10px" }, [close]),
     ]);
@@ -847,7 +582,6 @@ export class App {
     scrim.addEventListener("click", () => this.toggleShortcuts());
     document.body.appendChild(scrim);
     this.shortcutsScrim = scrim;
-    this.syncHistory();
   }
 
   /** Coalesced, press-aware render request. Prefer this over render() for state changes. */
@@ -875,17 +609,13 @@ export class App {
     else document.documentElement.dataset.accent = this.state.accent;
     try {
       this.renderInner();
-      this.syncHistory();
-      // Every settings change ends in a render, so this catches them all; the debounced
-      // save writes only when something actually changed.
-      this.scheduleSessionSave();
+      // Every settings change ends in a render, so this catches them all; it writes only
+      // when something actually changed.
+      this.state.setEarSettings(this.ear.exportSettings());
     } finally {
       this.rendering = false;
     }
   }
-
-  /** The route the last renderInner() drew (for leave-a-screen side effects). */
-  private renderedRoute: Sheet | null = null;
 
   private renderInner(): void {
     const route = this.state.currentSheet;
@@ -902,9 +632,6 @@ export class App {
     if (route !== Sheet.EarTraining) {
       if (this.ear.earMode === EarMode.Car) this.earUI.leaveCarMode();
       else if (this.ear.isLooping) this.ear.stopLoop();
-      // D4: on the transition away, every other sound the screen owns stops too (library
-      // preview, drill, interval preview) — Android's onDispose runs ear.release().
-      if (this.renderedRoute === Sheet.EarTraining) this.ear.release();
     }
     if (route !== Sheet.SambaLooper && this.samba.isPlaying) this.samba.stop();
     if (route !== Sheet.SambaLooper && this.drumBlocks.isPlaying) this.drumBlocks.stop();
@@ -913,12 +640,6 @@ export class App {
     if (route !== Sheet.RhythmUnits && this.rhythmPhrase.isPlaying) this.rhythmPhrase.stop();
     if (route !== Sheet.Metronome && this.metronome.isPlaying) this.metronome.stop();
     if (route !== Sheet.ScalesTriads && this.caged.isPlaying) this.caged.stop();
-    // Leaving Theory stops its interval preview (its Back button used to; Android:
-    // TheoryScreen's DisposableEffect). Only on the transition, so Ear's own previews live.
-    if (this.renderedRoute === Sheet.Theory && route !== Sheet.Theory && this.ear.intervalPreviewId !== null) {
-      this.ear.stopIntervalPreview();
-    }
-    this.renderedRoute = route;
 
     this.renderNav();
     // Preserve the scroll position of any long scrollable pane across full rebuilds.
@@ -1002,7 +723,7 @@ export class App {
       this.state.liveTuning.openStrings.map((n) => spellPc(midiPitchClass(n.midi))).join(" ");
     const statusRight = el("div", { class: "row" });
     if (this.state.currentSheet === null && this.state.lastSheet) {
-      statusRight.appendChild(iconTextButton("chevronUp", this.sheetLabel(this.state.lastSheet), () => this.state.reopenLastSheet(), "btn text"));
+      statusRight.appendChild(btn(`↑ ${this.sheetLabel(this.state.lastSheet)}`, () => this.state.reopenLastSheet(), "btn text"));
     }
     // While the loop plays, surface a Stop here (the loop keeps running across screens).
     if (this.loop.isLooping) {
@@ -1013,7 +734,6 @@ export class App {
       stop.style.color = "var(--root-tone)";
       statusRight.appendChild(stop);
     }
-    for (const c of globalBarControls()) statusRight.appendChild(c);
     statusRight.appendChild(this.tuneButton());
     const statusBar = el("div", { class: "status-bar" }, [
       wordmark,
@@ -1108,9 +828,9 @@ export class App {
   private positionScroller(label: string, onPrev: () => void, onNext: () => void): HTMLElement {
     return el("div", { class: "context-bar" }, [
       el("div", { class: "position-scroller" }, [
-        stepButton("chevronLeft", "Previous", onPrev, false, "btn text"),
+        btn("◀", onPrev, "btn icon"),
         el("div", { class: "label" }, [label]),
-        stepButton("chevronRight", "Next", onNext, false, "btn text"),
+        btn("▶", onNext, "btn icon"),
       ]),
     ]);
   }
@@ -1118,8 +838,8 @@ export class App {
   private pickActionBar(): HTMLElement {
     const canStrum = [...this.state.pickedPositions].some((k) => !this.state.mutedStrings.has(parseInt(k.split(",")[0], 10)));
     const counts = `Picked: ${this.state.pickedPositions.size}` + (this.state.mutedStrings.size ? `  ·  muted: ${this.state.mutedStrings.size}` : "");
-    const strumDownBtn = iconTextButton("arrowDown", "Strum", () => this.state.strumPicked(false, false), "btn primary", true);
-    const strumUpBtn = iconTextButton("arrowUp", "Strum", () => this.state.strumPicked(true, false), "btn primary", true);
+    const strumDownBtn = btn("Strum ↓", () => this.state.strumPicked(false, false), "btn primary");
+    const strumUpBtn = btn("Strum ↑", () => this.state.strumPicked(true, false), "btn primary");
     const arpBtn = btn("Arp", () => this.state.strumPicked(false, true));
     const clearBtn = btn("Clear", () => this.state.clearPicked());
     (strumDownBtn as HTMLButtonElement).disabled = !canStrum;
@@ -1142,16 +862,16 @@ export class App {
     const row = el("div", { class: "chip-row", style: "position:relative" });
     this.state.chordSlots.forEach((sym, i) => {
       const active = this.state.activeChordSlot === i;
-      const chip = el("button", { class: active ? "chip selected check-chip" : "chip check-chip" },
-        this.editChordSlots ? [icon("edit", 14), sym] : [sym]);
+      const chip = el("button", { class: active ? "chip selected" : "chip" }, [
+        this.editChordSlots ? `✎ ${sym}` : sym,
+      ]);
       chip.addEventListener("click", () => {
         if (this.editChordSlots) { this.editingChordSlot = i; this.render(); }
         else this.state.applyChordSlot(i);
       });
       row.appendChild(chip);
     });
-    const edit = el("button", { class: this.editChordSlots ? "chip selected check-chip" : "chip check-chip",
-      "aria-label": "Edit chord slots", title: "Edit chord slots" }, [icon("edit", 16)]);
+    const edit = el("button", { class: this.editChordSlots ? "chip selected" : "chip" }, ["✎"]);
     edit.addEventListener("click", () => {
       this.editChordSlots = !this.editChordSlots;
       this.editingChordSlot = -1;
@@ -1168,7 +888,7 @@ export class App {
         this.editChordSlots = false;
         this.render();
       }, "btn primary");
-      const cancel = stepButton("close", "Cancel", () => { this.editingChordSlot = -1; this.render(); });
+      const cancel = btn("✕", () => { this.editingChordSlot = -1; this.render(); });
       row.appendChild(el("div", { class: "drum-load-pop", style: "display:flex;gap:6px;padding:8px;position:absolute;right:0;top:100%;z-index:5" }, [
         el("span", { style: "align-self:center;font-size:12px;color:var(--text-secondary)" }, [`Slot ${idx + 1}:`]),
         input, save, cancel,
@@ -1183,8 +903,7 @@ export class App {
     for (let s = stringCount(tuning) - 1; s >= 0; s--) {
       const name = spellPc(midiPitchClass(tuning.openStrings[s].midi));
       const muted = this.state.mutedStrings.has(s);
-      const chip = el("button", { class: muted ? "chip selected check-chip" : "chip check-chip" },
-        muted ? [icon("close", 14), name] : [name]);
+      const chip = el("button", { class: muted ? "chip selected" : "chip" }, [muted ? `✕ ${name}` : name]);
       chip.addEventListener("click", () => this.state.toggleMutedString(s));
       row.appendChild(chip);
     }
@@ -1214,7 +933,7 @@ export class App {
     sheet.appendChild(el("div", { class: "sheet-grabber" }));
     sheet.appendChild(el("div", { class: "sheet-header" }, [
       el("h2", {}, ["More"]),
-      stepButton("close", "Close", () => this.closeMore(), false, "btn text"),
+      btn("✕", () => this.closeMore(), "btn text"),
     ]));
     const extra = ALL_TAB_DESTS.filter((d) => !this.state.tabOrder.includes(d) && availableFor(d, this.state.instrument));
     for (const dest of extra) {
@@ -1274,27 +993,12 @@ export class App {
       this.sheetLayer.appendChild(renderChallengeStatsOverlay(this.state, () => { this.moreStatsOpen = false; this.render(); }));
       return;
     }
-    // Settings from the app bar's gear, over the current screen: closing it lands you
-    // back exactly where you were.
-    if (this.quickSettingsOpen) {
-      const close = (): void => { this.quickSettingsOpen = false; this.render(); };
-      const sheet = el("div", { class: "sheet" });
-      sheet.appendChild(el("div", { class: "sheet-grabber" }));
-      sheet.appendChild(el("div", { class: "sheet-header" }, [
-        el("h2", {}, ["Settings"]),
-        stepButton("close", "Close", close, false, "btn text"),
-      ]));
-      this.fillOptionsSheet(sheet);
-      sheet.appendChild(el("div", { class: "row end" }, [btn("Done", close, "btn text")]));
-      const scrim = el("div", { class: "sheet-scrim" }, [sheet]);
-      scrim.addEventListener("click", (e) => { if (e.target === scrim) close(); });
-      this.sheetLayer.appendChild(scrim);
-    } else if (route === Sheet.Fretboard || route === Sheet.Options) {
+    if (route === Sheet.Fretboard || route === Sheet.Options) {
       const sheet = el("div", { class: "sheet" });
       sheet.appendChild(el("div", { class: "sheet-grabber" }));
       const header = el("div", { class: "sheet-header" }, [
         el("h2", {}, [route === Sheet.Fretboard ? "Fretboard" : "Settings"]),
-        stepButton("close", "Close", () => this.state.closeSheet(), false, "btn text"),
+        btn("✕", () => this.state.closeSheet(), "btn text"),
       ]);
       sheet.appendChild(header);
       if (route === Sheet.Fretboard) this.fillFretboardSheet(sheet);
@@ -1331,9 +1035,8 @@ export class App {
     const currentQ = parsed?.[1].symbol ?? null;
 
     sheet.appendChild(labelSm("Root"));
-    // Pick 1 of 12: fixed 6-column grid (stable positions, GUI_DESIGN.md §4).
-    sheet.appendChild(choiceGrid(
-      PITCH_CLASS_ROW.map((pc) => ({ value: pc, label: spellPc(pc) })), 6,
+    sheet.appendChild(chipRow(
+      PITCH_CLASS_ROW.map((pc) => ({ value: pc, label: spellPc(pc) })),
       (pc) => pc === currentRoot,
       (pc) => this.state.setChordInput(spellPc(pc) + (currentQ ?? "")),
     ));
@@ -1375,8 +1078,8 @@ export class App {
     const scale = SCALES.get(this.state.scaleType);
 
     sheet.appendChild(labelSm("Root"));
-    sheet.appendChild(choiceGrid(
-      PITCH_CLASS_ROW.map((pc) => ({ value: spellPc(pc), label: spellPc(pc) })), 6,
+    sheet.appendChild(chipRow(
+      PITCH_CLASS_ROW.map((pc) => ({ value: spellPc(pc), label: spellPc(pc) })),
       (name) => name === this.state.scaleRoot,
       (name) => this.state.setScaleRoot(name),
     ));
@@ -1491,9 +1194,8 @@ export class App {
         const selected = name === s.tuningName && !s.isEditedTuning;
         const chip = el("button", { class: selected ? "chip selected" : "chip" }, [name + "  "]);
         chip.addEventListener("click", () => s.selectTuning(name, t));
-        const x = el("span", { style: `margin-left:6px;color:var(--root-tone);display:inline-flex`,
-          "aria-label": `Delete tuning ${name}`, title: `Delete tuning ${name}` }, [icon("close", 14)]);
-        x.addEventListener("click", (e) => { e.stopPropagation(); haptic("Reject"); s.deleteCustomTuning(name); });
+        const x = el("span", { style: `margin-left:6px;color:var(--root-tone)` }, ["✕"]);
+        x.addEventListener("click", (e) => { e.stopPropagation(); s.deleteCustomTuning(name); });
         chip.appendChild(x);
         myRow.appendChild(chip);
       }
@@ -1517,15 +1219,6 @@ export class App {
       s.tapOnTouchDown, (v) => s.setTapOnTouchDown(v),
     ));
     sheet.appendChild(this.audioLatencyPanel());
-    // Drums playhead lead: a per-device calibration (moved here from under the drum
-    // grid, GUI review §3.4) — how far the highlight runs ahead of the sound.
-    const leadVS = valueSlider((v) => `Drums playhead lead: ${Math.round(v)} ms`, 0, PLAYHEAD_LEAD_MAX_MS,
-      this.samba.playheadLeadMs, (v) => this.samba.setPlayheadLeadMs(v), 10);
-    sheet.appendChild(el("div", { style: "margin-top:6px" }, [leadVS.label]));
-    sheet.appendChild(leadVS.input);
-    sheet.appendChild(el("div", { class: "settings-hint" }, [
-      "Moves the drum grid's highlight ahead of the sound; raise it if the highlight still trails what you hear.",
-    ]));
     sheet.appendChild(switchRow(
       "Jazz / shell voicings",
       "Drop the 5th (and root for 7+ chords); favor 2-4 note voicings.",
@@ -1580,67 +1273,13 @@ export class App {
    * each has its own button, and neither touches the other. Mirrors Android's
    * DataSection (Screens.kt).
    */
-  /** Settings → Data: one chorect-user-data JSON file of everything the user made or set
-   *  (review E7; ../theory/userData.ts). Android reads and writes the same file. Import
-   *  MERGES: it adds or overwrites by name, never deletes. Mirrors UserDataIO.kt. */
-  private userDataButtons(sheet: HTMLElement): void {
-    sheet.appendChild(el("div", { style: "margin-top:12px" }, ["Your data"]));
-    sheet.appendChild(el("div", { class: "et-muted", style: "font-size:12px" }, [
-      "Saved beats, blocks, phrases, tunings, stats, drill lists, mixer levels and settings " +
-      "in one file. Import adds to what you have; it never deletes anything.",
-    ]));
-    const exportBtn = btn("Export my data", () => {
-      const json = this.state.exportUserData();
-      const blob = new Blob([json], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = el("a", { href: url, download: userDataFileName(new Date().toISOString()) }) as HTMLAnchorElement;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    }, "btn");
-    const importBtn = btn("Import data…", () => {
-      const input = el("input", { type: "file", accept: ".json,application/json", style: "display:none" }) as HTMLInputElement;
-      input.addEventListener("change", () => {
-        const file = input.files?.[0];
-        input.remove();
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          const r = this.state.importUserData(String(reader.result ?? ""));
-          window.alert(r.ok ? `${r.message}.` : r.message);
-        };
-        reader.onerror = () => { window.alert("Import failed: the file could not be read."); };
-        reader.readAsText(file);
-      });
-      document.body.appendChild(input);
-      input.click();
-    }, "btn");
-    sheet.appendChild(el("div", { style: "margin-top:6px;display:flex;gap:8px;flex-wrap:wrap" }, [exportBtn, importBtn]));
-  }
-
   private dataSection(sheet: HTMLElement): void {
     const s = this.state;
     const scores = s.challengeScores;
     const mistakes = Object.keys(s.progressionMistakes);
 
     sheet.appendChild(this.sectionLabel("Data"));
-    sheet.appendChild(el("div", { style: "margin-top:6px" }, ["Saved state"]));
-    sheet.appendChild(el("div", { class: "et-muted", style: "font-size:12px" }, [
-      "The app reopens on the last screen with every choice you made. Reset puts every " +
-      "screen back to how a fresh install opens. Stats and drill lists are kept.",
-    ]));
-    const resetSessionBtn = btn("Reset saved state", () => {
-      if (!confirm("Reset saved state?\n\n" +
-        "Every screen's settings and the last-opened screen go back to the defaults. " +
-        "Challenge stats, drill lists and saved beats are not affected.")) return;
-      haptic("Reject");   // destructive commit (GUI_DESIGN.md §5.1)
-      this.resetSavedSession();
-    }, "btn");
-    sheet.appendChild(el("div", { style: "margin-top:6px" }, [resetSessionBtn]));
-    this.userDataButtons(sheet);   // E7: "Export my data" / "Import data…"
-
-    sheet.appendChild(el("div", { style: "margin-top:12px" },
+    sheet.appendChild(el("div", { style: "margin-top:6px" },
       [`Challenge stats — ${scores.length} recorded run${scores.length === 1 ? "" : "s"}`]));
     sheet.appendChild(el("div", { class: "et-muted", style: "font-size:12px" }, [
       "Every finished ear-training challenge. Deleting these does NOT change your Drill list.",
@@ -1656,7 +1295,7 @@ export class App {
             `${r.kind ?? "progression"}  ·  ${r.score}/${r.total}  ·  ${new Date(r.dateMillis).toLocaleDateString()}`,
           ]),
           // A single row is small enough to delete without a confirm.
-          stepButton("close", "Delete this run", () => { haptic("Reject"); s.deleteChallengeScore(r); row.remove(); }, false, "btn text"),
+          btn("✕", () => { s.deleteChallengeScore(r); row.remove(); }, "btn text"),
         ]);
         runsWrap.appendChild(row);
       }
@@ -1668,14 +1307,12 @@ export class App {
 
 ` +
         "Your Drill list is not affected.")) return;
-      haptic("Reject");
       s.clearChallengeScores();
       this.scheduleRender();
     }, "btn");
     (clearAllBtn as HTMLButtonElement).disabled = scores.length === 0;
 
-    const viewBtn = btn("View stats", () => { this.moreStatsOpen = true; this.render(); }, "btn");
-    sheet.appendChild(el("div", { class: "et-row-gap", style: "margin-top:6px" }, [viewBtn, listBtn, clearAllBtn]));
+    sheet.appendChild(el("div", { class: "et-row-gap", style: "margin-top:6px" }, [listBtn, clearAllBtn]));
     sheet.appendChild(runsWrap);
 
     sheet.appendChild(el("div", { style: "margin-top:12px" },
@@ -1689,29 +1326,11 @@ export class App {
 
 ` +
         "Your challenge stats are not affected.")) return;
-      haptic("Reject");
       s.clearProgressionMistakes();
       this.scheduleRender();
     }, "btn");
     (clearDrill as HTMLButtonElement).disabled = mistakes.length === 0;
     sheet.appendChild(el("div", { style: "margin-top:6px" }, [clearDrill]));
-
-    const conf = s.barConfusions.length;
-    sheet.appendChild(el("div", { style: "margin-top:12px" },
-      [`Trouble drill — ${conf} wrong bar${conf === 1 ? "" : "s"} recorded`]));
-    sheet.appendChild(el("div", { class: "et-muted", style: "font-size:12px" }, [
-      "Which chord moves you answered wrong; with the Drill list and your interval misses " +
-      "it builds the Trouble challenge source. Stats are not affected.",
-    ]));
-    const clearConf = btn("Clear wrong bars", () => {
-      if (!confirm(`Clear the wrong-bar record?\n\nAll ${conf} recorded wrong bars. The Drill list, ` +
-        "interval misses and challenge stats are not affected.")) return;
-      haptic("Reject");
-      s.clearBarConfusions();
-      this.scheduleRender();
-    }, "btn");
-    (clearConf as HTMLButtonElement).disabled = conf === 0;
-    sheet.appendChild(el("div", { style: "margin-top:6px" }, [clearConf]));
   }
 
   /** Settings → "Look & tabs": theme mode, accent swatches and the tab picker,
@@ -1725,9 +1344,9 @@ export class App {
     const head = el("div", { class: "settings-fold-head" }, [
       el("div", { style: "flex:1" }, [
         el("div", {}, ["Look & tabs"]),
-        el("div", { class: "settings-hint", style: "margin:0" }, ["Theme, accent, haptics, motion, which 4 tabs show"]),
+        el("div", { class: "settings-hint", style: "margin:0" }, ["Theme, accent, which 4 tabs show"]),
       ]),
-      el("span", { class: "settings-fold-chevron" }, [icon(open ? "chevronUp" : "chevronDown", 18)]),
+      el("span", { class: "settings-fold-chevron" }, [open ? "▴" : "▾"]),
     ]);
     head.addEventListener("click", () => s.setAppearanceExpanded(!open));
 
@@ -1743,9 +1362,6 @@ export class App {
 
     body.appendChild(labelSm("Accent"));
     body.appendChild(this.accentRow());
-
-    body.appendChild(switchRow("Haptics", "Light taps for answers, steps and toggles", s.haptics, (v) => s.setHaptics(v)));
-    body.appendChild(switchRow("Reduce motion", "No answer pulses, pops or tweens", s.reduceMotion, (v) => s.setReduceMotion(v)));
 
     body.appendChild(labelSm("Tabs & order"));
     body.appendChild(el("div", { class: "settings-hint" }, ["Pick 4 tabs; everything else lives in More"]));
@@ -1906,13 +1522,13 @@ export class App {
     const s = this.state;
     const screen = el("div", { class: "tool-screen" });
 
-    // Shared app bar: A4 reference as the context chip; no dock here, so Tone stays a
-    // bar action. Leaving stops the mic at the top of renderInner().
-    screen.appendChild(appBar({
-      title: "Tuner",
-      chip: `A4 = ${s.a4Hz} Hz`,
-      actions: [{ icon: "tune", label: "Tone", onClick: () => { this.toneSheetOpen = true; this.render(); } }],
-    }));
+    // top bar
+    screen.appendChild(el("div", { class: "tool-topbar" }, [
+      el("div", { class: "tool-title" }, ["TUNER"]),
+      el("div", { style: `font-size:12px;color:var(--muted)` }, [`A4 = ${s.a4Hz} Hz`]),
+      this.tuneButton(),
+      btn("Back", () => s.closeSheet()),
+    ]));
 
     // on-the-fly tuning chips
     const presets = [...Tunings.presetsFor(s.instrument).entries()];
@@ -2001,9 +1617,6 @@ export class App {
     // Signal spec: the needle/note turn FEEDBACK (teal) once within ±5 cents
     // (was ±10) — a display-threshold change only, not detector logic.
     const inTune = cents !== null && Math.abs(cents) <= 5;
-    // Confirm once per entry into ±5 ¢ (hysteresis in InTuneEdge); a dial locked to the
-    // reference tone is not a reading of the string. Android twin: TunerDial.
-    if (this.inTuneEdge.update(this.tuner.lockedMidi !== null ? null : cents)) haptic("Confirm");
     drawTunerDial(ctx, w, h, cents, inTune);
 
     if (this.tunerNoteEl && this.tuner.capturing) {

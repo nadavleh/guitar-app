@@ -5,8 +5,6 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
-import androidx.activity.viewModels
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -43,6 +41,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -55,7 +54,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,6 +66,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import app.guitar.audio.AudioEngine
+import app.guitar.audio.AudioRates
+import app.guitar.audio.AudioTrackEngine
 import app.guitar.theory.ChordLibrary
 import app.guitar.theory.ChordShape
 import app.guitar.theory.ChordShapeGenerator
@@ -78,19 +80,39 @@ import app.guitar.theory.ScalePositions
 import app.guitar.theory.Tunings
 
 class MainActivity : ComponentActivity() {
-    /** AppState + the audio engine live in a ViewModel so a configuration change the
-     *  manifest does not handle (dark mode, font scale, density, locale) recreates only
-     *  the UI, not the state (backend review D2). */
-    private val vm: AppViewModel by viewModels()
+    // Built in onCreate rather than as a field initializer: it reads the device's native
+    // output rate off AudioManager, which needs an attached Context.
+    private lateinit var audioEngine: AudioTrackEngine
+
+    /** Car-mode chord voice. Held by the Activity because TextToSpeech binds a service
+     *  that must be shut down in [onDestroy]; AppState only ever sees the (String) -> Unit.
+     *  Null until the first thing actually asks to speak. */
+    var speaker: Speaker? = null
+        private set
+
+    /** Headphone/speaker watcher driving the phone-speaker bass boost. */
+    private var outputRoute: OutputRoute? = null
+
+    /** The voice, starting the TTS engine on first ask. */
+    fun orCreateSpeaker(): Speaker = speaker ?: Speaker(this).also { speaker = it }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Run at the device's native rate so Android grants the low-latency output path
+        // instead of resampling every note.
+        audioEngine = AudioTrackEngine(AudioRates.outputRate(this), AudioRates.framesPerBuffer(this))
+        // Phone speaker → automatic bass shelf; headphones / BT / USB → flat. Re-checked
+        // on every plug, unplug, connect and disconnect.
+        outputRoute = OutputRoute(this) { onSpeaker ->
+            audioEngine.setSpeakerBassBoost(onSpeaker)
+        }.also { it.start() }
         setContent {
-            // Theme flag read straight from the repository so the theme wraps the whole app.
-            val repo = vm.repo
+            // Theme flag read straight from the repository so the theme wraps the
+            // whole app (AppState is created inside App()).
+            val repo = androidx.compose.runtime.remember { TuningRepository(applicationContext) }
             // Theme resolution: theme_mode is the source of truth ("dark"/"light"/
             // "auto"); repo.themeMode itself falls back to the old dark-only boolean
-            // pref for installs that predate this setting (see SettingsRepository).
+            // pref for installs that predate this setting (see TuningRepository).
             val themeMode by repo.themeMode.collectAsState(initial = "light")
             val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
             val dark = when (themeMode) {
@@ -104,68 +126,84 @@ class MainActivity : ComponentActivity() {
             }
             GuitarTheme(dark = dark, accent = accent) {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    ProvideFeedback(vm.state) {
-                        val st = vm.state
-                        val bar = remember(st.instrument) { GlobalBar(st.instrument, st::toggleInstrument, st::openQuickSettings) }
-                        androidx.compose.runtime.CompositionLocalProvider(LocalGlobalBar provides bar) { App(st, repo) }
-                    }
+                    App(audioEngine)
                 }
             }
         }
     }
 
-    /** No background play (product decision, D1): leaving the app stops every transport.
-     *  A configuration-change recreation also passes through onStop; that one keeps
-     *  playing, since the state survives in the ViewModel. */
-    override fun onStop() {
-        vm.onAudioSessionEvent(
-            if (isChangingConfigurations) app.guitar.theory.AudioSessionEvent.ConfigurationChange
-            else app.guitar.theory.AudioSessionPolicy.eventForVisibility(visible = false)
-        )
-        super.onStop()
+    override fun onDestroy() {
+        outputRoute?.stop()
+        if (::audioEngine.isInitialized) audioEngine.close()
+        speaker?.close()
+        speaker = null
+        super.onDestroy()
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun App(state: AppState, repo: SettingsRepository) {
+fun App(audio: AudioEngine) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val repo = remember { TuningRepository(context.applicationContext) }
+    // Loads bundled drum one-shots from assets/drums/<instrument>_<voice>.wav, decoded to
+    // mono at the ENGINE's rate (WavDecoder resamples) — decoding at a fixed 44.1 kHz while
+    // the engine runs at 48 kHz would play every drum ~8.8% sharp. Null → SambaLooperState
+    // falls back to the synth.
+    val drumSampleLoader = remember(context, audio.sampleRate) {
+        loader@{ inst: app.guitar.theory.PercussionInstrument, voice: Int ->
+            // Duplicated tracks ("surdo#2") share their base instrument's samples.
+            val name = "drums/${inst.id.substringBefore('#')}_$voice.wav"
+            runCatching {
+                context.applicationContext.assets.open(name).use { it.readBytes() }
+            }.getOrNull()?.let { app.guitar.audio.WavDecoder.decode(it, audio.sampleRate) }
+        }
+    }
+    // Loads a bundled guitar sample bank (assets/guitar/<inst>.json + wavs) for the
+    // Sound picker; null → GuitarBankLoader falls back and AppState keeps the synth.
+    val guitarBankLoader = remember(context, audio.sampleRate) {
+        loader@{ inst: String ->
+            GuitarBankLoader.load(inst, audio.sampleRate) { path ->
+                runCatching { context.applicationContext.assets.open(path).use { it.readBytes() } }.getOrNull()
+            }
+        }
+    }
+    // Car-mode chord voice. Created lazily on first use so a device with no TTS engine
+    // pays nothing, and remembered per-Activity — MainActivity.onDestroy shuts it down.
+    val speak = remember(context) {
+        { text: String, volume: Float ->
+            val activity = context as? MainActivity
+            if (text.isEmpty()) activity?.speaker?.stop() else activity?.orCreateSpeaker()?.say(text, volume)
+            Unit
+        }
+    }
+    val state = remember { AppState(repo, scope, audio, drumSampleLoader, guitarBankLoader, speak) }
 
-    // Persisted values are collected with the state's CURRENT value as the initial one,
-    // so a recreated Activity (state kept in the ViewModel) does not briefly push
-    // defaults back into the state before the DataStore flow emits.
-    // Null until loaded: the tuning is only resolved once BOTH flows have emitted.
-    val customTunings by state.customTunings.collectAsState(initial = null)
-    val savedSelected by state.savedSelectedName.collectAsState(initial = null)
-    val persistedLeftHanded by repo.leftHanded.collectAsState(initial = state.leftHanded)
-    val persistedAppearanceExpanded by repo.appearanceExpanded.collectAsState(initial = state.appearanceExpanded)
-    val persistedHaptics by repo.haptics.collectAsState(initial = state.hapticsEnabled)
-    val persistedReduceMotion by repo.reduceMotion.collectAsState(initial = state.reduceMotion)
-    val persistedVoicingShell by repo.voicingShell.collectAsState(
-        initial = state.voicingStyle == app.guitar.theory.VoicingStyle.Shell)
-    val persistedLabelMode by repo.labelMode.collectAsState(initial = state.labelMode.name)
-    val persistedA4 by repo.a4Hz.collectAsState(initial = state.a4Hz)
-    val persistedSustain by repo.ringSustainMs.collectAsState(initial = state.ringSustainMs)
-    val persistedStrum by repo.strumMs.collectAsState(initial = state.strumMs)
-    val persistedTapOnTouchDown by repo.tapOnTouchDown.collectAsState(initial = state.tapOnTouchDown)
-    val persistedGuitarVol by repo.guitarVolumePct.collectAsState(initial = state.guitarVolumePct)
-    val persistedCavaquinhoVol by repo.cavaquinhoVolumePct.collectAsState(initial = state.cavaquinhoVolumePct)
-    val persistedInstrument by repo.instrument.collectAsState(initial = state.instrument.name)
+    val customTunings by state.customTunings.collectAsState(initial = emptyMap())
+    val savedSelected by state.savedSelectedName.collectAsState(initial = "Standard")
+    val persistedLeftHanded by repo.leftHanded.collectAsState(initial = false)
+    val persistedAppearanceExpanded by repo.appearanceExpanded.collectAsState(initial = false)
+    val persistedVoicingShell by repo.voicingShell.collectAsState(initial = false)
+    val persistedLabelMode by repo.labelMode.collectAsState(initial = LabelMode.Intervals.name)
+    val persistedA4 by repo.a4Hz.collectAsState(initial = 440f)
+    val persistedSustain by repo.ringSustainMs.collectAsState(initial = 1500)
+    val persistedStrum by repo.strumMs.collectAsState(initial = 30)
+    val persistedTapOnTouchDown by repo.tapOnTouchDown.collectAsState(initial = true)
+    val persistedGuitarVol by repo.guitarVolumePct.collectAsState(initial = 100)
+    val persistedCavaquinhoVol by repo.cavaquinhoVolumePct.collectAsState(initial = 100)
+    val persistedInstrument by repo.instrument.collectAsState(initial = app.guitar.theory.Instrument.Guitar.name)
 
     LaunchedEffect(savedSelected, customTunings) {
-        val selected = savedSelected ?: return@LaunchedEffect
-        val customs = customTunings ?: return@LaunchedEffect
         if (!state.isEditedTuning) {
-            state.tuningName = selected
-            state.liveTuning = Tunings.all[selected]
-                ?: customs[selected]
+            state.tuningName = savedSelected
+            state.liveTuning = Tunings.all[savedSelected]
+                ?: customTunings[savedSelected]
                 ?: Tunings.standard
         }
     }
     LaunchedEffect(persistedLeftHanded) { state.leftHanded = persistedLeftHanded }
     LaunchedEffect(persistedAppearanceExpanded) { state.appearanceExpanded = persistedAppearanceExpanded }
-    LaunchedEffect(persistedHaptics) { state.hapticsEnabled = persistedHaptics }
-    LaunchedEffect(persistedReduceMotion) { state.reduceMotion = persistedReduceMotion }
     LaunchedEffect(persistedVoicingShell) {
         state.voicingStyle =
             if (persistedVoicingShell) app.guitar.theory.VoicingStyle.Shell
@@ -181,8 +219,7 @@ fun App(state: AppState, repo: SettingsRepository) {
     // Instrument + label restore, combined so cavaquinho can seed its fretboard default
     // (G by position, intervals) ONCE on first resolution — after which the user's own
     // label choice is honored. Guitar just restores the persisted label mode.
-    // Saveable: a recreated Activity must not re-seed (and so reset) the cavaquinho board.
-    var cavaqDefaultSeeded by rememberSaveable { mutableStateOf(false) }
+    var cavaqDefaultSeeded by remember { mutableStateOf(false) }
     LaunchedEffect(persistedInstrument, persistedLabelMode) {
         val inst = runCatching { app.guitar.theory.Instrument.valueOf(persistedInstrument) }
             .getOrDefault(app.guitar.theory.Instrument.Guitar)
@@ -196,8 +233,7 @@ fun App(state: AppState, repo: SettingsRepository) {
             state.labelMode = persistedLabel
         }
     }
-    // Engine teardown lives in AppViewModel.onCleared (D2): leaving the composition on a
-    // configuration change must not stop the audio.
+    DisposableEffect(Unit) { onDispose { audio.stop() } }
 
     // ---------- RECORD_AUDIO runtime permission ----------
     var micGranted by remember {
@@ -284,28 +320,28 @@ fun App(state: AppState, repo: SettingsRepository) {
     // FretboardView Box) keeps resolving against whichever Column hosts it.
     val content: @Composable ColumnScope.() -> Unit = {
         if (state.currentSheet == Sheet.Loop) {
-            // Loop takes over the content area — it has its own controls (no Back button; system Back / tab bar).
+            // Loop takes over the content area — it has its own controls and Back button.
             LoopScreen(state)
         } else if (state.currentSheet == Sheet.Tuner) {
-            TunerScreen(state)
+            TunerScreen(state, onBack = { state.closeSheet() })
         } else if (state.currentSheet == Sheet.EarTraining) {
-            EarTrainingScreen(state)
+            EarTrainingScreen(state, onBack = { state.closeSheet() })
         } else if (state.currentSheet == Sheet.SambaLooper) {
-            SambaLooperScreen(state)
+            SambaLooperScreen(state, onBack = { state.closeSheet() })
         } else if (state.currentSheet == Sheet.Decompose) {
-            DecomposeScreen(state)
+            DecomposeScreen(state, onBack = { state.closeSheet() })
         } else if (state.currentSheet == Sheet.CavaqProgressions) {
-            CavaqProgressionsScreen(state)
+            CavaqProgressionsScreen(state, onBack = { state.closeSheet() })
         } else if (state.currentSheet == Sheet.ScalesTriads) {
-            ScalesTriadsScreen(state)
+            ScalesTriadsScreen(state, onBack = { state.closeSheet() })
         } else if (state.currentSheet == Sheet.RhythmUnits) {
-            RhythmUnitsScreen(state)
+            RhythmUnitsScreen(state, onBack = { state.closeSheet() })
         } else if (state.currentSheet == Sheet.Metronome) {
-            MetronomeScreen(state)
+            MetronomeScreen(state, onBack = { state.closeSheet() })
         } else if (state.currentSheet == Sheet.Songs) {
-            SongsScreen()
+            SongsScreen(onBack = { state.closeSheet() })
         } else if (state.currentSheet == Sheet.Theory) {
-            TheoryScreen(state)
+            TheoryScreen(state, onBack = { state.closeSheet() })
         } else {
             StatusBar(state)
             HorizontalDivider(color = MaterialTheme.colorScheme.outline)
@@ -369,52 +405,6 @@ fun App(state: AppState, repo: SettingsRepository) {
         }
     }
 
-    // ---------- System Back (GUI_DESIGN.md §3.3) ----------
-    // One priority chain, one level per press. Levels 1–2 (dialogs, menus, popovers,
-    // ModalBottomSheets — Fretboard, Settings, More, Tone, setup sheets) are their own
-    // windows and consume Back before this handler sees it. This handler covers:
-    // car mode (confirm) → in-flight progression challenge (confirm) → non-home screen
-    // goes home. Disabled on home, so Back there exits the app as usual. Going home via
-    // closeSheet() stops the screen's audio through the same DisposableEffects that a
-    // tab-bar switch runs.
-    var backConfirm by remember { mutableStateOf<BackConfirm?>(null) }
-    BackHandler(enabled = state.currentSheet != null) {
-        val sheetNow = state.currentSheet
-        if (sheetNow == Sheet.EarTraining) {
-            val ear = state.earTraining
-            when {
-                ear.earMode == EarMode.Car && ear.progSubMode == EarSubMode.Progression ->
-                    backConfirm = BackConfirm.LeaveCarMode
-                // Every scored ear challenge (progressions, intervals, chords…) asks first.
-                earChallengeInFlight(ear) != null -> backConfirm = BackConfirm.QuitChallenge
-                else -> { ear.release(); state.closeSheet() }   // same as Ear's own Back button
-            }
-        } else {
-            state.closeSheet()
-        }
-    }
-    backConfirm?.let { which ->
-        AlertDialog(
-            onDismissRequest = { backConfirm = null },
-            title = { Text(if (which == BackConfirm.LeaveCarMode) "Leave car mode?" else "Quit this challenge?") },
-            text = {
-                Text(
-                    if (which == BackConfirm.LeaveCarMode) "The current exercise stops."
-                    else "This run ends here."
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    backConfirm = null
-                    val ear = state.earTraining
-                    if (which == BackConfirm.LeaveCarMode) ear.exitCarMode()
-                    else earChallengeInFlight(ear)?.let { quitEarChallenge(ear, it) }
-                }) { Text(if (which == BackConfirm.LeaveCarMode) "Leave" else "Quit") }
-            },
-            dismissButton = { TextButton(onClick = { backConfirm = null }) { Text("Keep going") } },
-        )
-    }
-
     // ---------- Tool bottom sheets (drag up from the bottom; scrollable) ----------
     // Chord / Scale / Pick / Options open as draggable bottom sheets so the neck
     // keeps its full height. Loop / Tuner / Ear / Drums are full-screen routes.
@@ -428,21 +418,10 @@ fun App(state: AppState, repo: SettingsRepository) {
         ) {
             when (sheet) {
                 Sheet.Fretboard -> FretboardSheet(state)
-                Sheet.Options   -> OptionsSheet(state, customTunings ?: emptyMap())
+                Sheet.Options   -> OptionsSheet(state, customTunings)
                 else -> {}
             }
         }
-    }
-
-    // Settings from the app bar's gear: over the current screen, so closing it lands you
-    // back exactly where you were.
-    if (state.quickSettingsOpen) {
-        val qsState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
-        ModalBottomSheet(
-            onDismissRequest = { state.closeQuickSettings() },
-            sheetState = qsState,
-            containerColor = MaterialTheme.colorScheme.surface,
-        ) { OptionsSheet(state, customTunings ?: emptyMap()) }
     }
 
     // "More" overlay (Shell.kt): lists every destination not currently tabbed,
@@ -458,53 +437,6 @@ fun App(state: AppState, repo: SettingsRepository) {
             MoreScreen(state)
         }
     }
-}
-
-/** What the system-Back handler asks before acting (GUI_DESIGN.md §3.3). */
-private enum class BackConfirm { LeaveCarMode, QuitChallenge }
-
-/** Which scored ear challenge is running and not yet finished. */
-internal enum class EarChallengeKind { Progression, Advanced, Note2Chord, Flavor, Inversions, AugDim, Intervals }
-
-/**
- * The challenge system Back must confirm before leaving (GUI review §8 items 1/4): a
- * started, unfinished run on the sub-mode on screen. Challenge-only Intervals counts in
- * either Practice/Challenge position; the others only while their Challenge view is
- * shown. Web twin: earChallengeInFlight in chorect-web/src/app/route.ts.
- */
-internal fun earChallengeInFlight(ear: EarTrainingState): EarChallengeKind? {
-    val challenge = ear.earMode == EarMode.Challenge
-    return when (ear.progSubMode) {
-        EarSubMode.Progression -> when {
-            !challenge -> null
-            ear.specialProgMode ->
-                if (ear.advChActive && ear.advChIndex < ear.advChallengeTotal) EarChallengeKind.Advanced else null
-            else ->
-                if (ear.challengeActive && ear.challengeIndex < ear.challengeTotal) EarChallengeKind.Progression else null
-        }
-        EarSubMode.Note2Chord ->
-            if (challenge && ear.n2cChActive && ear.n2cChIndex < ear.n2cChallengeTotal) EarChallengeKind.Note2Chord else null
-        EarSubMode.Flavor ->
-            if (challenge && ear.flavorChActive && ear.flavorChIndex < ear.flavorChallengeTotal) EarChallengeKind.Flavor else null
-        EarSubMode.Inversions ->
-            if (challenge && ear.invChActive && ear.invChIndex < ear.invChallengeTotal) EarChallengeKind.Inversions else null
-        EarSubMode.AugDim ->
-            if (challenge && ear.adChActive && ear.adChIndex < ear.augDimChallengeTotal) EarChallengeKind.AugDim else null
-        EarSubMode.Intervals ->
-            if (ear.intervalChActive && ear.intervalChIndex < ear.intervalChallengeTotal) EarChallengeKind.Intervals else null
-        else -> null
-    }
-}
-
-/** End the [kind] run (the confirmed Back / Quit). */
-internal fun quitEarChallenge(ear: EarTrainingState, kind: EarChallengeKind) = when (kind) {
-    EarChallengeKind.Progression -> ear.exitChallenge()
-    EarChallengeKind.Advanced -> ear.exitAdvChallenge()
-    EarChallengeKind.Note2Chord -> ear.exitN2cChallenge()
-    EarChallengeKind.Flavor -> ear.exitFlavorChallenge()
-    EarChallengeKind.Inversions -> ear.exitInvChallenge()
-    EarChallengeKind.AugDim -> ear.exitAugDimChallenge()
-    EarChallengeKind.Intervals -> ear.exitIntervalChallenge()
 }
 
 private fun sheetLabel(s: Sheet): String = when (s) {
@@ -593,11 +525,8 @@ private fun StatusBar(state: AppState) {
                     onClick = { state.reopenLastSheet() },
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                 ) {
-                    Icon(UiIcons.Up, contentDescription = null, tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(4.dp))
                     Text(
-                        sheetLabel(sh),
+                        "↑ ${sheetLabel(sh)}",
                         color = MaterialTheme.colorScheme.primary,
                         style = MaterialTheme.typography.titleSmall
                     )
@@ -624,8 +553,6 @@ private fun StatusBar(state: AppState) {
             }
             Spacer(Modifier.width(2.dp))
         }
-        // The global Guitar/Cavaco chip + settings gear, same as every tool's app bar.
-        LocalGlobalBar.current?.let { GlobalBarControls(it) }
         // Quick light/dark toggle (the full Dark/Light/Auto control lives in
         // Settings -> Personalize). Shows the mode you'd switch TO.
         val goingDark = state.themeMode != ThemeMode.Dark
@@ -709,14 +636,14 @@ private fun PositionScroller(label: String, onPrev: () -> Unit, onNext: () -> Un
             .background(MaterialTheme.colorScheme.surface)
             .padding(horizontal = 8.dp, vertical = 6.dp)
     ) {
-        IconButton(onClick = onPrev) { Icon(UiIcons.Prev, contentDescription = "Previous") }
+        TextButton(onClick = onPrev) { Text("◀", style = MaterialTheme.typography.titleLarge) }
         Text(
             label,
             modifier = Modifier.weight(1f),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             style = MaterialTheme.typography.bodyMedium,
         )
-        IconButton(onClick = onNext) { Icon(UiIcons.Next, contentDescription = "Next") }
+        TextButton(onClick = onNext) { Text("▶", style = MaterialTheme.typography.titleLarge) }
     }
 }
 
@@ -744,16 +671,13 @@ private fun PickActionBar(state: AppState) {
                 FilterChip(
                     selected = state.activeChordSlot == i,
                     onClick = { if (editSlots) editingSlot = i else state.applyChordSlot(i) },
-                    label = { Text(sym) },
-                    leadingIcon = if (editSlots) {
-                        { Icon(UiIcons.Edit, contentDescription = "Edit", modifier = Modifier.size(16.dp)) }
-                    } else null,
+                    label = { Text(if (editSlots) "✎ $sym" else sym) },
                 )
             }
             FilterChip(
                 selected = editSlots,
                 onClick = { editSlots = !editSlots },
-                label = { Icon(UiIcons.Edit, contentDescription = "Edit chord slots", modifier = Modifier.size(18.dp)) },
+                label = { Text("✎") },
             )
         }
         if (editingSlot >= 0) {
@@ -805,8 +729,8 @@ private fun PickActionBar(state: AppState) {
                 modifier = Modifier.weight(1f),
             )
             Button(onClick = { state.strumPicked(false) }, enabled = canStrum) { Text("Strum") }
-            TonalButton(onClick = { state.strumPicked(true) }, enabled = canStrum) { Text("Arp") }
-            TonalButton(onClick = { state.clearPicked() }, enabled = state.pickedPositions.isNotEmpty() || state.mutedStrings.isNotEmpty()) { Text("Clear") }
+            OutlinedButton(onClick = { state.strumPicked(true) }, enabled = canStrum) { Text("Arp") }
+            OutlinedButton(onClick = { state.clearPicked() }, enabled = state.pickedPositions.isNotEmpty() || state.mutedStrings.isNotEmpty()) { Text("Clear") }
         }
     }
 }

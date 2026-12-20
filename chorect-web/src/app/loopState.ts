@@ -4,7 +4,7 @@
 
 import {
   Tuning, PitchClass, PC, ChordShape, ChordShapeGenerator, VoicingStyle, CagedShape,
-  parseChord, spellPc, TrainingMode, ChordTypeLevel, degreeRoot, degreesMapFor, bestPath,
+  parseChord, spellPc, TrainingMode, ChordTypeLevel, degreeRoot, degreesMapFor, pickMinMovement,
 } from "../theory";
 import { WebAudioEngine, Timbre } from "../audio";
 
@@ -107,31 +107,31 @@ export class LoopState {
     this.notify();
   }
 
-  /** Idempotent voice-leading pass: first chord prefers E-shape; the rest are chosen
-   *  together for the least total movement around the loop (bestPath, Viterbi,
-   *  wrap-around included). Mirror of Kotlin AppState.normalizeLoopVoicings. */
+  /** Idempotent voice-leading pass: first chord prefers E-shape, then min-movement. */
   normalizeLoopVoicings() {
-    // Flatten the chord slots, solve the whole loop, then write the picks back.
-    const where: [number, number][] = [];
-    const syms: string[] = [];
-    const cands: ChordShape[][] = [];
-    this.progression.forEach((bar, b) => {
-      bar.forEach((s, si) => {
+    const newBars: LoopSlot[][] = [];
+    let prevShape: ChordShape | null = null;
+    for (const bar of this.progression) {
+      const newBar: LoopSlot[] = [];
+      for (const s of bar) {
         const sym = s.chordSymbol;
-        if (sym == null) return; // sustain / empty
+        if (sym == null) { newBar.push(s); continue; }
         const parsed = parseChord(sym);
-        if (!parsed) return;
+        if (!parsed) { newBar.push(s); continue; }
         const shapes = this.gen().shapesFor(parsed[0], parsed[1], this.deps.tuningProvider(), DISPLAY_FRETS);
-        if (shapes.length === 0) return;
-        where.push([b, si]); syms.push(sym); cands.push(shapes);
-      });
-    });
-    const eIdx = cands.length > 0 ? cands[0].findIndex((sh) => sh.cagedShape === CagedShape.E) : -1;
-    const pick = bestPath(cands, true, eIdx >= 0 ? eIdx : 0, syms);
-    const newBars: LoopSlot[][] = this.progression.map((bar) => bar.slice());
-    where.forEach(([b, si], k) => {
-      newBars[b][si] = { ...newBars[b][si], voicingIndex: pick[k] ?? 0 };
-    });
+        if (shapes.length === 0) { newBar.push(s); continue; }
+        let pickedIdx: number;
+        if (prevShape == null) {
+          const eIdx = shapes.findIndex((sh) => sh.cagedShape === CagedShape.E);
+          pickedIdx = eIdx >= 0 ? eIdx : 0;
+        } else {
+          pickedIdx = pickMinMovement(prevShape, shapes);
+        }
+        newBar.push({ ...s, voicingIndex: pickedIdx });
+        prevShape = shapes[pickedIdx];
+      }
+      newBars.push(newBar);
+    }
     this.progression = newBars;
     this.normalized = true;
   }

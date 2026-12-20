@@ -32,6 +32,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -75,7 +76,7 @@ import kotlin.math.sin
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun TunerScreen(state: AppState) {
+fun TunerScreen(state: AppState, onBack: () -> Unit) {
     val tuner = remember(state) { TunerState(a4Provider = { state.a4Hz }) }
     val portrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
     val customTunings by state.customTunings.collectAsState(initial = emptyMap())
@@ -97,13 +98,21 @@ fun TunerScreen(state: AppState) {
             .padding(12.dp)
     ) {
         // -------- Top bar --------
-        // Shared app bar: A4 reference as the context chip; no dock here, so Tone stays a
-        // bar action. Leaving stops the mic via the DisposableEffect above.
-        AppBar(
-            title = "Tuner",
-            chip = "A4 = ${state.a4Hz.toInt()} Hz",
-            actions = listOf(AppBarAction(Icons.Outlined.Tune, "Tone") { toneSheetOpen = true }),
-        )
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Text("TUNER",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.weight(1f))
+            Text("A4 = ${state.a4Hz.toInt()} Hz",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.width(8.dp))
+            IconButton(onClick = { toneSheetOpen = true }) {
+                Icon(Icons.Outlined.Tune, contentDescription = "Tone")
+            }
+            Spacer(Modifier.width(4.dp))
+            OutlinedButton(onClick = onBack) { Text("Back") }
+        }
         if (toneSheetOpen) ToneSheet(state, onDismiss = { toneSheetOpen = false })
 
         Spacer(Modifier.height(8.dp))
@@ -170,13 +179,6 @@ private fun TunerDial(tuner: TunerState, state: AppState) {
     val cents = tuner.cents
     // Signal spec: the needle/note turn FEEDBACK (teal) once within ±5 cents.
     val inTune = cents != null && abs(cents) <= 5f
-    // CONFIRM once per entry into ±5 ¢ (with exit hysteresis, theory InTuneEdge). A dial
-    // locked to a reference tone is not a reading of the string, so it does not count.
-    val fx = rememberFeedback()
-    val inTuneEdge = remember { app.guitar.theory.InTuneEdge() }
-    androidx.compose.runtime.SideEffect {
-        if (inTuneEdge.update(if (tuner.lockedMidi != null) null else cents)) fx.haptic(app.guitar.theory.HapticKind.Confirm)
-    }
     val tunedColor = palette.feedback
     val noteColor = if (inTune) tunedColor else MaterialTheme.colorScheme.onSurface
     // Track = outline (the Signal "line" token); needle = act (primary) until in tune.

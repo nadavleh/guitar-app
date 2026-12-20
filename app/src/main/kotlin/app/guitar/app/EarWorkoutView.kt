@@ -1,7 +1,5 @@
 package app.guitar.app
 
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,6 +16,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -115,7 +114,7 @@ internal fun WorkoutView(state: AppState, ear: EarTrainingState) {
             for (w in EarWorkout.WEEKS.filter { it.month == month }) {
                 WorkoutGroup("w${w.week}", "Week ${w.week} — ${w.title}",
                     w.sessions.joinToString(" · ") { it.song?.title ?: "student choice" }, open, toggleOpen) {
-                    WorkoutWeekBody(state, ear, w, revealed, toggleReveal)
+                    WorkoutWeekBody(ear, w, revealed, toggleReveal)
                 }
             }
         }
@@ -158,8 +157,7 @@ private fun WorkoutGroup(
             ) {
                 Text(title, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.weight(1f))
-                Icon(if (isOpen) UiIcons.Down else UiIcons.Next, contentDescription = if (isOpen) "Collapse" else "Expand",
-                    tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                Text(if (isOpen) "▾" else "▸", color = MaterialTheme.colorScheme.primary)
             }
             if (sub != null) {
                 Text(sub, style = MaterialTheme.typography.bodySmall, fontStyle = FontStyle.Italic,
@@ -196,8 +194,7 @@ private fun WorkoutMonthCard(month: Int, open: Set<String>, toggleOpen: (String)
                     Text(m.phase, style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Icon(if (isOpen) UiIcons.Down else UiIcons.Next, contentDescription = if (isOpen) "Collapse" else "Expand",
-                    tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                Text(if (isOpen) "▾" else "▸", color = MaterialTheme.colorScheme.primary)
             }
             // The scope caveat stays visible even when folded — it's the one thing you need
             // while working the month's sessions.
@@ -223,13 +220,12 @@ private fun WorkoutMonthCard(month: Int, open: Set<String>, toggleOpen: (String)
 
 @Composable
 private fun WorkoutWeekBody(
-    state: AppState,
     ear: EarTrainingState,
     w: WorkoutWeek,
     revealed: Set<String>,
     toggleReveal: (String) -> Unit,
 ) {
-    for (s in w.sessions) WorkoutSessionCard(state, ear, s, revealed, toggleReveal)
+    for (s in w.sessions) WorkoutSessionCard(ear, s, revealed, toggleReveal)
 }
 
 /**
@@ -244,7 +240,6 @@ private fun WorkoutWeekBody(
  */
 @Composable
 private fun WorkoutSessionCard(
-    state: AppState,
     ear: EarTrainingState,
     s: WorkoutSession,
     revealed: Set<String>,
@@ -267,7 +262,7 @@ private fun WorkoutSessionCard(
             Text(note, style = MaterialTheme.typography.bodySmall, fontStyle = FontStyle.Italic,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (s.spoiler.isNotEmpty()) WorkoutSpoiler(state, ear, "s${s.number}", s.spoiler, s.loop, revealed, toggleReveal)
+        if (s.spoiler.isNotEmpty()) WorkoutSpoiler(ear, "s${s.number}", s.spoiler, s.loop, revealed, toggleReveal)
         HorizontalDivider(modifier = Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
@@ -282,7 +277,6 @@ private fun WorkoutSubHeading(text: String) {
 /** Tap-to-reveal spoiler + optional ▶ loop playback (fixed key C / Am). */
 @Composable
 private fun WorkoutSpoiler(
-    state: AppState,
     ear: EarTrainingState,
     key: String,
     spoiler: String,
@@ -296,7 +290,7 @@ private fun WorkoutSpoiler(
         Button(onClick = { toggleReveal(key) }) { Text("Reveal answer") }
         return
     }
-    TonalButton(onClick = { toggleReveal(key) }) { Text("Hide answer") }
+    OutlinedButton(onClick = { toggleReveal(key) }) { Text("Hide answer") }
     Surface(
         color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.35f),
         shape = MaterialTheme.shapes.medium,
@@ -309,12 +303,10 @@ private fun WorkoutSpoiler(
                 val id = "workout:$key"
                 val playing = ear.libPlayingId == id
                 val keyPc = if (loop.mode == TrainingMode.Major) PitchClass.C else PitchClass.A
-                TonalButton(onClick = {
+                OutlinedButton(onClick = {
                     if (playing) ear.libraryStop()
                     else ear.libraryPlay(id, EarTraining.resolveProgression(loop, keyPc, ChordTypeLevel.Triads))
-                }) { IconLabel(if (playing) "Stop" else "Hear the loop", leading = if (playing) UiIcons.Stop else UiIcons.Play) }
-                // The board follows the loop's chord while it plays (empty neck when stopped).
-                ShapeOnFretboard(state, ear, if (playing) ear.libShape else null)
+                }) { Text(if (playing) "Stop ■" else "▶ Hear the loop") }
             }
         }
     }

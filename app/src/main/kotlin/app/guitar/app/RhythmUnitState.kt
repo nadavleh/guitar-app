@@ -1,6 +1,5 @@
 package app.guitar.app
 
-import app.guitar.theory.Kv
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -102,13 +101,4 @@ class RhythmUnitState(
         }
         return buf
     }
-
-    // ---- Saved session (see Session.kt) ----
-    fun exportSession(): String = Kv.encode(mapOf("sel" to (selectedId ?: ""), "bpm" to "$bpm"))
-    fun importSession(raw: String) {
-        val m = Kv.decode(raw)
-        m["sel"]?.let { selectedId = it.ifEmpty { null } }
-        m["bpm"]?.toIntOrNull()?.let { bpm = it }
-    }
-
 }

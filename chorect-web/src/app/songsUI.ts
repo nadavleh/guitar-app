@@ -1,4 +1,4 @@
-import { el, btn, clear, appBar, prevButton } from "./dom";
+import { el, btn, clear } from "./dom";
 import {
   SongPack, PackSong, PackIndexRow, canPickDirectory, loadCachedPack, pickAndLoadPack,
   refreshFromRememberedDirectory, clearPack,
@@ -39,13 +39,10 @@ export class SongsUI {
   /** Paint into [outer], matching the other sheets' render(host) contract. */
   render(outer: HTMLElement): void {
     clear(outer);
-    // Shared app bar (as on Android's SongsScreen) above the scrolling list.
-    const screen = el("div", { class: "tool-screen" }, [appBar({ title: "Songs" })]);
-    const scroll = el("div", { class: "et-scroll" });
-    const host = el("div", { style: "display:flex;flex-direction:column;gap:10px;padding:0 0 10px" });
+    const scroll = el("div", { class: "et-scroll", style: "overflow:auto;height:100%" });
+    const host = el("div", { style: "display:flex;flex-direction:column;gap:10px;padding:10px" });
     scroll.appendChild(host);
-    screen.appendChild(scroll);
-    outer.appendChild(screen);
+    outer.appendChild(scroll);
     this.host = host;
     this.paint();
     if (!this.loaded) {
@@ -129,7 +126,7 @@ export class SongsUI {
           this.status = "cache cleared";
           this.rerender();
         });
-      }, "btn danger"));
+      }));
     }
     const bar = el("div", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap" }, kids);
     if (this.status.length > 0) {
@@ -214,7 +211,7 @@ export class SongsUI {
     const flats = prefersFlats(key);
     const shownKey = key !== null ? transposeKey(key, this.shift, flats) : "—";
 
-    const back = prevButton(() => { this.selected = null; this.rerender(); }, "Songs");
+    const back = btn("← Songs", () => { this.selected = null; this.rerender(); });
     const head = el("div", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap" }, [
       back,
       el("span", { style: "font-weight:700" }, [song.title]),
