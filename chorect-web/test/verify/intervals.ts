@@ -55,7 +55,7 @@ export function run(): void {
     check("interval song lookup", ok);
     const allRefs = [...INTERVAL_SONGS_ASCENDING, ...INTERVAL_SONGS_DESCENDING];
     // Pinned to Kotlin EarTrainingTest: same song count, every snippet sounds its interval.
-    check("interval song count = 66", allRefs.reduce((n, r) => n + r.songs.length, 0) === 66);
+    check("interval song count = 67", allRefs.reduce((n, r) => n + r.songs.length, 0) === 67);
     let melOk = true;
     for (const r of allRefs) for (const sg of r.songs) {
       const notes = melodyNotes(sg.melody);

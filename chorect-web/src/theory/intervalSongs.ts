@@ -135,6 +135,8 @@ export const INTERVAL_SONGS_ASCENDING: IntervalSongRef[] = [
       "0/2 9/2 5/4 0/2 9/2 5/4"),
     s("Jingle Bells (verse)", "traditional", "“Dash-ing” — the first two notes of the verse.",
       "0/1 9/1 7/1 5/1 0/4 0/0.5 0/0.5 0/1 9/1 7/1 5/1 2/4"),
+    s("Nocturne Op. 9 No. 2", "Chopin", "The opening: the pickup B♭ leaps up a major 6th to G.",
+      "0/1 9/4 7/1 9/3 7/1 5/3"),
   ]),
   asc("m7", "Minor 7th", 10, "inverts to M2 descending", [
     s("Somewhere (West Side Story)", "Leonard Bernstein", "“There's a place” — the wide opening leap.",

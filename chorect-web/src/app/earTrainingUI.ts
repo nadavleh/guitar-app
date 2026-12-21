@@ -723,16 +723,7 @@ export class EarTrainingUI {
     // While a Progression challenge is in flight both rows fold into ONE compact
     // dropdown (v2.64) — they cost two rows of prime space while answering.
     if (progChallengeInFlight) {
-      // The header has no room for the Guitar/Cavaco chip in flight; the free right end
-      // of the fold's row takes it, absolutely positioned so the row's flow (and its
-      // height — a flex row came out 2 px taller) stays exactly as before.
-      const foldRow = el("div", { style: "margin:8px 0;position:relative" }, [this.challengeModeFold()]);
-      const instChip = globalBarControls(true);
-      if (instChip.length > 1) {
-        instChip[0].style.cssText += ";position:absolute;right:0;top:50%;transform:translateY(-50%)";
-        foldRow.appendChild(instChip[0]);
-      }
-      screen.appendChild(foldRow);
+      screen.appendChild(el("div", { style: "margin:8px 0" }, [this.challengeModeFold()]));
     } else {
       // The fold isn't on screen — never let a stale open flag pop it open later.
       this.modeFoldOpen = false;
